@@ -76,6 +76,7 @@ create table if not exists public.squads (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   league_id uuid not null references public.leagues(id) on delete cascade,
+  team_id uuid references public.teams(id) on delete set null,
   name text not null check (char_length(trim(name)) between 1 and 80),
   captain_id uuid references public.players(id) on delete set null,
   vice_captain_id uuid references public.players(id) on delete set null,
@@ -110,6 +111,7 @@ create index if not exists idx_players_credits on public.players(credits desc);
 
 create index if not exists idx_squads_user_id on public.squads(user_id);
 create index if not exists idx_squads_league_id on public.squads(league_id);
+create index if not exists idx_squads_team_id on public.squads(team_id);
 create index if not exists idx_squads_created_at on public.squads(created_at desc);
 
 create index if not exists idx_squad_players_player_id on public.squad_players(player_id);
@@ -388,6 +390,7 @@ as $$
     'id', s.id,
     'name', s.name,
     'league_id', s.league_id,
+    'team_id', s.team_id,
     'captain_id', s.captain_id,
     'vice_captain_id', s.vice_captain_id,
     'created_at', s.created_at,
@@ -400,6 +403,16 @@ as $$
       'logo_url', l.logo_url,
       'is_active', l.is_active
     ),
+    'team', case
+      when st.id is not null then jsonb_build_object(
+        'id', st.id,
+        'name', st.name,
+        'short_code', st.short_code,
+        'color_hex', st.color_hex,
+        'logo_url', st.logo_url
+      )
+      else null
+    end,
     'players', coalesce(
       (
         select jsonb_agg(
@@ -456,6 +469,7 @@ as $$
   )
   from public.squads s
   join public.leagues l on l.id = s.league_id
+  left join public.teams st on st.id = s.team_id
   where s.id = p_squad_id;
 $$;
 

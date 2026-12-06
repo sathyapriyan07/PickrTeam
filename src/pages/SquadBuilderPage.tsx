@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowDownUp,
@@ -47,6 +47,8 @@ export function SquadBuilderPage() {
     leagueCode: string;
     squadId?: string;
   }>();
+  const [searchParams] = useSearchParams();
+  const teamParam = searchParams.get('team');
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -75,6 +77,7 @@ export function SquadBuilderPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [captainId, setCaptainId] = useState<string | null>(null);
   const [viceCaptainId, setViceCaptainId] = useState<string | null>(null);
+  const [selectedTeamId, setSelectedTeamId] = useState<string>('');
   const [squadName, setSquadName] = useState('');
   const [hydratedSquadId, setHydratedSquadId] = useState<string | null>(null);
 
@@ -92,12 +95,23 @@ export function SquadBuilderPage() {
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [statsPlayer, setStatsPlayer] = useState<Player | null>(null);
 
+  const leagueTeams = useMemo(
+    () => (league ? teams.filter((t) => t.league_id === league.id) : []),
+    [teams, league]
+  );
+
+  const selectedTeam = useMemo(
+    () => leagueTeams.find((t) => t.id === selectedTeamId) ?? null,
+    [leagueTeams, selectedTeamId]
+  );
+
   // Reset draft when switching leagues in create mode
   useEffect(() => {
     if (!isEditMode) {
       setSelectedIds([]);
       setCaptainId(null);
       setViceCaptainId(null);
+      setSelectedTeamId('');
       setSquadName('');
       setTeamFilter('ALL');
       setRoleFilter('ALL');
@@ -108,6 +122,19 @@ export function SquadBuilderPage() {
     }
   }, [leagueCode, isEditMode]);
 
+  // Pre-select team from URL query (?team=MI or ?team=<uuid>) if provided
+  useEffect(() => {
+    if (!isEditMode && teamParam && leagueTeams.length > 0 && !selectedTeamId) {
+      const normalized = teamParam.trim().toUpperCase();
+      const matched = leagueTeams.find(
+        (t) => t.id === teamParam || t.short_code.toUpperCase() === normalized
+      );
+      if (matched) {
+        setSelectedTeamId(matched.id);
+      }
+    }
+  }, [isEditMode, teamParam, leagueTeams, selectedTeamId]);
+
   // Hydrate edit mode squad once loaded
   useEffect(() => {
     if (isEditMode && existingSquad && hydratedSquadId !== existingSquad.id) {
@@ -115,9 +142,30 @@ export function SquadBuilderPage() {
       setCaptainId(existingSquad.captain_id);
       setViceCaptainId(existingSquad.vice_captain_id);
       setSquadName(existingSquad.name);
+      if (existingSquad.team_id) {
+        setSelectedTeamId(existingSquad.team_id);
+      }
       setHydratedSquadId(existingSquad.id);
     }
   }, [isEditMode, existingSquad, hydratedSquadId]);
+
+  // Fallback team match by name in edit mode when team_id column isn't populated yet
+  useEffect(() => {
+    if (
+      isEditMode &&
+      existingSquad &&
+      !existingSquad.team_id &&
+      !selectedTeamId &&
+      leagueTeams.length > 0
+    ) {
+      const matched = leagueTeams.find(
+        (t) => t.name.toLowerCase() === existingSquad.name.trim().toLowerCase()
+      );
+      if (matched) {
+        setSelectedTeamId(matched.id);
+      }
+    }
+  }, [isEditMode, existingSquad, selectedTeamId, leagueTeams]);
 
   const playerMap = useMemo(() => {
     const map = new Map<string, Player>();
@@ -138,8 +186,12 @@ export function SquadBuilderPage() {
   }, [selectedIds, playerMap]);
 
   const validation = useMemo(
-    () => validateSquad(selectedPlayers, captainId, viceCaptainId),
-    [selectedPlayers, captainId, viceCaptainId]
+    () =>
+      validateSquad(selectedPlayers, captainId, viceCaptainId, {
+        required: leagueTeams.length > 0,
+        teamLabel: selectedTeam ? `${selectedTeam.short_code} — ${selectedTeam.name}` : null,
+      }),
+    [selectedPlayers, captainId, viceCaptainId, leagueTeams.length, selectedTeam]
   );
 
   const filteredPlayers = useMemo(() => {
@@ -231,10 +283,23 @@ export function SquadBuilderPage() {
 
     if (!league) return;
 
-    const nameParsed = squadSaveSchema.safeParse({ name: squadName });
-    if (!nameParsed.success) {
-      setActionAlert(nameParsed.error.issues[0]?.message ?? 'Enter a valid squad name');
-      return;
+    let finalName = squadName;
+    let finalTeamId: string | null = null;
+
+    if (leagueTeams.length > 0) {
+      if (!selectedTeam) {
+        setActionAlert(`Select a team from ${league.code} before saving your squad.`);
+        return;
+      }
+      finalName = selectedTeam.name;
+      finalTeamId = selectedTeam.id;
+    } else {
+      const nameParsed = squadSaveSchema.safeParse({ name: squadName });
+      if (!nameParsed.success) {
+        setActionAlert(nameParsed.error.issues[0]?.message ?? 'Enter a valid squad name');
+        return;
+      }
+      finalName = nameParsed.data.name;
     }
 
     if (!validation.isValid) {
@@ -252,7 +317,8 @@ export function SquadBuilderPage() {
         squadId: isEditMode ? squadId : undefined,
         userId: user.id,
         leagueId: league.id,
-        name: nameParsed.data.name,
+        teamId: finalTeamId,
+        name: finalName,
         captainId: captainId as string,
         viceCaptainId: viceCaptainId as string,
         playerIds: selectedIds,
@@ -305,24 +371,81 @@ export function SquadBuilderPage() {
 
   const LivePanelContent = (
     <div className="space-y-4">
-      {/* Squad Name */}
-      <div className="space-y-1.5">
-        <label
-          htmlFor="squad-name-input"
-          className="block text-xs font-medium text-[#6E6E73]"
-        >
-          Squad Name
-        </label>
-        <input
-          id="squad-name-input"
-          type="text"
-          value={squadName}
-          onChange={(e) => setSquadName(e.target.value)}
-          placeholder={`${league.code} Matchday Squad`}
-          maxLength={80}
-          className="apple-input w-full px-3.5 py-2.5 text-sm font-medium"
-        />
-      </div>
+      {/* League Team Selection (or fallback custom name if league has no teams) */}
+      {leagueTeams.length > 0 ? (
+        <div className="space-y-2">
+          <label
+            htmlFor="squad-team-select"
+            className="block text-xs font-medium text-[#6E6E73]"
+          >
+            Team to Build ({league.code})
+          </label>
+          <select
+            id="squad-team-select"
+            value={selectedTeamId}
+            onChange={(e) => {
+              setSelectedTeamId(e.target.value);
+              setActionAlert(null);
+              setSaveSuccessId(null);
+            }}
+            className="apple-input w-full px-3.5 py-2.5 text-sm font-semibold"
+          >
+            <option value="">Select any {league.code} team...</option>
+            {leagueTeams.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.short_code} — {team.name}
+              </option>
+            ))}
+          </select>
+
+          {selectedTeam && (
+            <div className="rounded-xl bg-[#FAFAFC] border border-black/[0.06] px-3 py-2 flex items-center gap-2.5">
+              {sanitizeUrl(selectedTeam.logo_url) ? (
+                <img
+                  src={sanitizeUrl(selectedTeam.logo_url) as string}
+                  alt={selectedTeam.name}
+                  referrerPolicy="no-referrer"
+                  className="w-7 h-7 rounded-lg object-cover border border-black/[0.08] bg-white shrink-0"
+                />
+              ) : (
+                <span
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-bold text-white shrink-0"
+                  style={{ backgroundColor: selectedTeam.color_hex }}
+                >
+                  {selectedTeam.short_code}
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-bold text-[#1D1D1F] truncate">
+                  {selectedTeam.name}
+                </div>
+                <div className="text-[11px] text-[#6E6E73]">
+                  {selectedTeam.short_code} · {league.code}
+                </div>
+              </div>
+              <CheckCircle2 className="w-4 h-4 text-[#136B36] shrink-0" />
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-1.5">
+          <label
+            htmlFor="squad-name-input"
+            className="block text-xs font-medium text-[#6E6E73]"
+          >
+            Squad Name
+          </label>
+          <input
+            id="squad-name-input"
+            type="text"
+            value={squadName}
+            onChange={(e) => setSquadName(e.target.value)}
+            placeholder={`${league.code} Matchday Squad`}
+            maxLength={80}
+            className="apple-input w-full px-3.5 py-2.5 text-sm font-medium"
+          />
+        </div>
+      )}
 
       {/* Live Metrics */}
       <div className="grid grid-cols-2 gap-2.5">
@@ -558,6 +681,7 @@ export function SquadBuilderPage() {
           <div className="space-y-0.5">
             <div className="text-xs font-semibold text-[#6E6E73]">
               {isEditMode ? 'Editing Saved Squad' : 'Squad Builder'} · {league.country} · {league.season}
+              {selectedTeam ? ` · Building ${selectedTeam.short_code}` : ''}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl tracking-tight text-[#1D1D1F]">
               {league.code} — {league.name}
@@ -587,6 +711,83 @@ export function SquadBuilderPage() {
           </div>
         )}
       </section>
+
+      {/* Select Team from League Strip */}
+      {leagueTeams.length > 0 && (
+        <section className="apple-card rounded-3xl bg-white p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base sm:text-lg text-[#1D1D1F]">
+                Select Team from {league.code}
+              </h2>
+              <p className="text-xs text-[#6E6E73]">
+                Pick the franchise you are building your matchday squad for.
+              </p>
+            </div>
+            {selectedTeam ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F8EE] border border-[#28A745]/20 px-3 py-1 text-xs font-semibold text-[#136B36]">
+                <Check className="w-3.5 h-3.5" />
+                <span>
+                  {selectedTeam.short_code} — {selectedTeam.name}
+                </span>
+              </span>
+            ) : (
+              <span className="text-xs font-semibold text-[#B42318] bg-[#FEECEE] border border-[#FF3B30]/20 rounded-full px-3 py-1">
+                Choose 1 Team ({leagueTeams.length} available)
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-2.5">
+            {leagueTeams.map((team) => {
+              const active = team.id === selectedTeamId;
+              const logoUrl = sanitizeUrl(team.logo_url);
+              return (
+                <button
+                  key={team.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedTeamId(team.id);
+                    setActionAlert(null);
+                    setSaveSuccessId(null);
+                  }}
+                  aria-pressed={active}
+                  className={`flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-all cursor-pointer ${
+                    active
+                      ? 'bg-[#EEF5FF] border-[#007AFF] ring-1 ring-[#007AFF]/30 shadow-xs'
+                      : 'bg-[#FAFAFC] border-black/[0.06] hover:bg-white hover:border-black/15'
+                  }`}
+                >
+                  {logoUrl ? (
+                    <img
+                      src={logoUrl}
+                      alt={team.name}
+                      referrerPolicy="no-referrer"
+                      className="w-8 h-8 rounded-xl object-cover border border-black/[0.08] bg-white shrink-0"
+                    />
+                  ) : (
+                    <span
+                      className="w-8 h-8 rounded-xl flex items-center justify-center text-[11px] font-bold text-white shrink-0 shadow-xs"
+                      style={{ backgroundColor: team.color_hex }}
+                    >
+                      {team.short_code}
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="font-display text-xs font-bold text-[#1D1D1F] leading-tight">
+                      {team.short_code}
+                    </div>
+                    <div className="text-[11px] text-[#6E6E73] truncate leading-tight mt-0.5">
+                      {team.name}
+                    </div>
+                  </div>
+                  {active && <Check className="w-3.5 h-3.5 text-[#007AFF] shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Main 2-column Builder */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

@@ -84,7 +84,7 @@ export function HomePage() {
               Select Active League
             </h2>
             <p className="text-sm text-[#6E6E73] mt-1">
-              Choose a tournament to open its live player pool and squad builder.
+              Choose a league, select any franchise team, and draft your matchday squad.
             </p>
           </div>
           {isSupabaseConfigured && (

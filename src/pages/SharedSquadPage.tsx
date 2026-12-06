@@ -5,7 +5,7 @@ import { PlayerCard } from '../components/PlayerCard';
 import { PlayerStatsModal } from '../components/PlayerStatsModal';
 import { SetupBanner } from '../components/SetupBanner';
 import { useSharedSquad } from '../hooks/useQueries';
-import { getLeagueTheme, ROLE_META, ROLES_ORDER } from '../lib/constants';
+import { getLeagueTheme, ROLE_META, ROLES_ORDER, sanitizeUrl } from '../lib/constants';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { Player } from '../types/database';
 
@@ -64,15 +64,34 @@ export function SharedSquadPage() {
         className="apple-card rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
         style={{ backgroundColor: theme.tintBg }}
       >
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#6E6E73]">
-            Read-Only Squad · {squad.league.code} ({squad.league.season})
-          </div>
-          <h1 className="font-display text-3xl sm:text-4xl tracking-tight text-[#1D1D1F]">
-            {squad.name}
-          </h1>
-          <div className="text-xs font-semibold text-[#6E6E73] tabular-nums">
-            {squad.players.length} Players · {overseasCount} Overseas
+        <div className="flex items-center gap-4">
+          {squad.team &&
+            (sanitizeUrl(squad.team.logo_url) ? (
+              <img
+                src={sanitizeUrl(squad.team.logo_url) as string}
+                alt={squad.team.name}
+                referrerPolicy="no-referrer"
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-black/[0.08] bg-white shrink-0 shadow-xs"
+              />
+            ) : (
+              <span
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center font-display text-base font-bold text-white shrink-0 shadow-xs"
+                style={{ backgroundColor: squad.team.color_hex }}
+              >
+                {squad.team.short_code}
+              </span>
+            ))}
+          <div className="space-y-1.5">
+            <div className="text-xs font-semibold text-[#6E6E73]">
+              Read-Only Squad · {squad.league.code} ({squad.league.season})
+              {squad.team ? ` · ${squad.team.short_code}` : ''}
+            </div>
+            <h1 className="font-display text-3xl sm:text-4xl tracking-tight text-[#1D1D1F]">
+              {squad.name}
+            </h1>
+            <div className="text-xs font-semibold text-[#6E6E73] tabular-nums">
+              {squad.players.length} Players · {overseasCount} Overseas
+            </div>
           </div>
         </div>
 

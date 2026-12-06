@@ -212,7 +212,8 @@ export interface SquadValidationResult {
 export function validateSquad(
   selectedPlayers: Player[],
   captainId: string | null,
-  viceCaptainId: string | null
+  viceCaptainId: string | null,
+  teamSelection?: { required: boolean; teamLabel?: string | null }
 ): SquadValidationResult {
   const totalPlayers = selectedPlayers.length;
   const overseasCount = selectedPlayers.filter((p) => p.is_overseas).length;
@@ -237,6 +238,18 @@ export function validateSquad(
     selectedIds.has(viceCaptainId as string);
 
   const rules: SquadRuleCheck[] = [
+    ...(teamSelection?.required
+      ? [
+          {
+            id: 'team',
+            label: 'SELECT LEAGUE TEAM',
+            passed: Boolean(teamSelection.teamLabel),
+            message: teamSelection.teamLabel
+              ? `Building team: ${teamSelection.teamLabel}`
+              : 'Select a team from this league',
+          },
+        ]
+      : []),
     {
       id: 'count',
       label: `${MIN_SQUAD_PLAYERS}–${MAX_SQUAD_PLAYERS} PLAYERS`,

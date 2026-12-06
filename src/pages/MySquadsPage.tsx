@@ -9,7 +9,7 @@ import {
   useDuplicateSquadMutation,
   useMySquads,
 } from '../hooks/useQueries';
-import { getLeagueTheme, ROLES_ORDER } from '../lib/constants';
+import { getLeagueTheme, ROLES_ORDER, sanitizeUrl } from '../lib/constants';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { Squad } from '../types/database';
 
@@ -154,13 +154,32 @@ export function MySquadsPage() {
                   </div>
 
                   <div className="p-5 space-y-4">
-                    <div>
-                      <h2 className="font-display text-xl tracking-tight text-[#1D1D1F]">
-                        {squad.name}
-                      </h2>
-                      <p className="text-xs text-[#86868B] mt-1">
-                        Created {new Date(squad.created_at).toLocaleDateString()}
-                      </p>
+                    <div className="flex items-center gap-3">
+                      {squad.team &&
+                        (sanitizeUrl(squad.team.logo_url) ? (
+                          <img
+                            src={sanitizeUrl(squad.team.logo_url) as string}
+                            alt={squad.team.name}
+                            referrerPolicy="no-referrer"
+                            className="w-10 h-10 rounded-xl object-cover border border-black/[0.08] bg-white shrink-0"
+                          />
+                        ) : (
+                          <span
+                            className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold text-white shrink-0"
+                            style={{ backgroundColor: squad.team.color_hex }}
+                          >
+                            {squad.team.short_code}
+                          </span>
+                        ))}
+                      <div className="min-w-0">
+                        <h2 className="font-display text-xl tracking-tight text-[#1D1D1F] truncate">
+                          {squad.name}
+                        </h2>
+                        <p className="text-xs text-[#86868B] mt-0.5">
+                          {squad.team ? `${squad.team.short_code} · ` : ''}
+                          Created {new Date(squad.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 text-xs">

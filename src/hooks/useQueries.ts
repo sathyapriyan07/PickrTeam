@@ -129,6 +129,10 @@ function isMissingOverallRatingColumn(message?: string): boolean {
   return Boolean(message && message.toLowerCase().includes('overall_rating'));
 }
 
+function isMissingSquadTeamColumn(message?: string): boolean {
+  return Boolean(message && message.toLowerCase().includes('team_id'));
+}
+
 function normalizePlayerRow(row: Record<string, unknown>): Player {
   const rawRating = row.overall_rating;
   const overallRating =
@@ -236,13 +240,17 @@ export function useMySquads(userId?: string) {
     enabled: isSupabaseConfigured && Boolean(userId),
     queryFn: async () => {
       const sb = getSupabase();
-      const runQuery = (cols: typeof PLAYER_COLUMNS | typeof PLAYER_COLUMNS_LEGACY) =>
+      const runQuery = (
+        cols: typeof PLAYER_COLUMNS | typeof PLAYER_COLUMNS_LEGACY,
+        includeTeam: boolean
+      ) =>
         sb
           .from('squads')
           .select(
             `
-          id, user_id, league_id, name, captain_id, vice_captain_id, created_at, updated_at,
+          id, user_id, league_id, ${includeTeam ? 'team_id,' : ''} name, captain_id, vice_captain_id, created_at, updated_at,
           league:leagues(id, code, name, country, season, logo_url, is_active),
+          ${includeTeam ? 'team:teams(id, name, short_code, color_hex, logo_url),' : ''}
           squad_players(
             player:players(
               ${cols},
@@ -254,11 +262,23 @@ export function useMySquads(userId?: string) {
           .eq('user_id', userId as string)
           .order('created_at', { ascending: false });
 
-      let { data, error } = await runQuery(PLAYER_COLUMNS);
-      if (error && isMissingOverallRatingColumn(error.message)) {
-        const fallback = await runQuery(PLAYER_COLUMNS_LEGACY);
+      let includeTeam = true;
+      let playerCols: typeof PLAYER_COLUMNS | typeof PLAYER_COLUMNS_LEGACY = PLAYER_COLUMNS;
+      let { data, error } = await runQuery(playerCols, includeTeam);
+
+      if (error && (isMissingSquadTeamColumn(error.message) || isMissingOverallRatingColumn(error.message))) {
+        if (isMissingSquadTeamColumn(error.message)) includeTeam = false;
+        if (isMissingOverallRatingColumn(error.message)) playerCols = PLAYER_COLUMNS_LEGACY;
+        const fallback = await runQuery(playerCols, includeTeam);
         data = fallback.data;
         error = fallback.error;
+        if (error && (isMissingSquadTeamColumn(error.message) || isMissingOverallRatingColumn(error.message))) {
+          if (isMissingSquadTeamColumn(error.message)) includeTeam = false;
+          if (isMissingOverallRatingColumn(error.message)) playerCols = PLAYER_COLUMNS_LEGACY;
+          const fallback2 = await runQuery(playerCols, includeTeam);
+          data = fallback2.data;
+          error = fallback2.error;
+        }
       }
 
       if (error) throw new Error(error.message);
@@ -266,6 +286,7 @@ export function useMySquads(userId?: string) {
       const rows = (data ?? []) as unknown as Array<Record<string, unknown>>;
       return rows.map((row) => {
         const rawLeague = Array.isArray(row.league) ? row.league[0] : row.league;
+        const rawTeam = Array.isArray(row.team) ? row.team[0] : row.team;
         const rawSP = (row.squad_players as Array<{ player: unknown }>) ?? [];
         const players: Player[] = rawSP
           .map((sp) => (Array.isArray(sp.player) ? sp.player[0] : sp.player))
@@ -276,12 +297,14 @@ export function useMySquads(userId?: string) {
           id: row.id as string,
           user_id: row.user_id as string,
           league_id: row.league_id as string,
+          team_id: (row.team_id as string | null | undefined) ?? null,
           name: row.name as string,
           captain_id: row.captain_id as string | null,
           vice_captain_id: row.vice_captain_id as string | null,
           created_at: row.created_at as string,
           updated_at: row.updated_at as string | undefined,
           league: rawLeague as League,
+          team: (rawTeam as Squad['team']) ?? null,
           players,
         };
       });
@@ -295,13 +318,17 @@ export function useSquadById(squadId?: string, enabled = true) {
     enabled: isSupabaseConfigured && Boolean(squadId) && enabled,
     queryFn: async () => {
       const sb = getSupabase();
-      const runQuery = (cols: typeof PLAYER_COLUMNS | typeof PLAYER_COLUMNS_LEGACY) =>
+      const runQuery = (
+        cols: typeof PLAYER_COLUMNS | typeof PLAYER_COLUMNS_LEGACY,
+        includeTeam: boolean
+      ) =>
         sb
           .from('squads')
           .select(
             `
-          id, user_id, league_id, name, captain_id, vice_captain_id, created_at, updated_at,
+          id, user_id, league_id, ${includeTeam ? 'team_id,' : ''} name, captain_id, vice_captain_id, created_at, updated_at,
           league:leagues(id, code, name, country, season, logo_url, is_active),
+          ${includeTeam ? 'team:teams(id, name, short_code, color_hex, logo_url),' : ''}
           squad_players(
             player:players(
               ${cols},
@@ -313,11 +340,23 @@ export function useSquadById(squadId?: string, enabled = true) {
           .eq('id', squadId as string)
           .maybeSingle();
 
-      let { data, error } = await runQuery(PLAYER_COLUMNS);
-      if (error && isMissingOverallRatingColumn(error.message)) {
-        const fallback = await runQuery(PLAYER_COLUMNS_LEGACY);
+      let includeTeam = true;
+      let playerCols: typeof PLAYER_COLUMNS | typeof PLAYER_COLUMNS_LEGACY = PLAYER_COLUMNS;
+      let { data, error } = await runQuery(playerCols, includeTeam);
+
+      if (error && (isMissingSquadTeamColumn(error.message) || isMissingOverallRatingColumn(error.message))) {
+        if (isMissingSquadTeamColumn(error.message)) includeTeam = false;
+        if (isMissingOverallRatingColumn(error.message)) playerCols = PLAYER_COLUMNS_LEGACY;
+        const fallback = await runQuery(playerCols, includeTeam);
         data = fallback.data;
         error = fallback.error;
+        if (error && (isMissingSquadTeamColumn(error.message) || isMissingOverallRatingColumn(error.message))) {
+          if (isMissingSquadTeamColumn(error.message)) includeTeam = false;
+          if (isMissingOverallRatingColumn(error.message)) playerCols = PLAYER_COLUMNS_LEGACY;
+          const fallback2 = await runQuery(playerCols, includeTeam);
+          data = fallback2.data;
+          error = fallback2.error;
+        }
       }
 
       if (error) throw new Error(error.message);
@@ -330,16 +369,20 @@ export function useSquadById(squadId?: string, enabled = true) {
         .filter(Boolean)
         .map((p: Record<string, unknown>) => normalizePlayerRow(p));
 
+      const rawTeam = Array.isArray(row.team) ? row.team[0] : row.team;
+
       return {
         id: row.id as string,
         user_id: row.user_id as string,
         league_id: row.league_id as string,
+        team_id: (row.team_id as string | null | undefined) ?? null,
         name: row.name as string,
         captain_id: row.captain_id as string | null,
         vice_captain_id: row.vice_captain_id as string | null,
         created_at: row.created_at as string,
         updated_at: row.updated_at as string | undefined,
         league: (Array.isArray(row.league) ? row.league[0] : row.league) as League,
+        team: (rawTeam as Squad['team']) ?? null,
         players,
       };
     },
@@ -375,6 +418,7 @@ export function useSaveSquadMutation() {
       squadId?: string;
       userId: string;
       leagueId: string;
+      teamId?: string | null;
       name: string;
       captainId: string;
       viceCaptainId: string;
@@ -384,15 +428,27 @@ export function useSaveSquadMutation() {
       let targetSquadId = input.squadId;
 
       if (targetSquadId) {
-        const { error: updateErr } = await sb
+        const baseUpdate = {
+          name: input.name.trim(),
+          captain_id: input.captainId,
+          vice_captain_id: input.viceCaptainId,
+        };
+        let { error: updateErr } = await sb
           .from('squads')
           .update({
-            name: input.name.trim(),
-            captain_id: input.captainId,
-            vice_captain_id: input.viceCaptainId,
+            ...baseUpdate,
+            team_id: input.teamId ?? null,
           })
           .eq('id', targetSquadId)
           .eq('user_id', input.userId);
+        if (updateErr && isMissingSquadTeamColumn(updateErr.message)) {
+          const fallback = await sb
+            .from('squads')
+            .update(baseUpdate)
+            .eq('id', targetSquadId)
+            .eq('user_id', input.userId);
+          updateErr = fallback.error;
+        }
         if (updateErr) throw new Error(updateErr.message);
 
         const { error: clearErr } = await sb
@@ -401,18 +457,31 @@ export function useSaveSquadMutation() {
           .eq('squad_id', targetSquadId);
         if (clearErr) throw new Error(clearErr.message);
       } else {
-        const { data: created, error: insertErr } = await sb
+        const baseInsert = {
+          user_id: input.userId,
+          league_id: input.leagueId,
+          name: input.name.trim(),
+          captain_id: input.captainId,
+          vice_captain_id: input.viceCaptainId,
+        };
+        let { data: created, error: insertErr } = await sb
           .from('squads')
           .insert({
-            user_id: input.userId,
-            league_id: input.leagueId,
-            name: input.name.trim(),
-            captain_id: input.captainId,
-            vice_captain_id: input.viceCaptainId,
+            ...baseInsert,
+            team_id: input.teamId ?? null,
           })
           .select('id')
           .single();
-        if (insertErr) throw new Error(insertErr.message);
+        if (insertErr && isMissingSquadTeamColumn(insertErr.message)) {
+          const fallback = await sb
+            .from('squads')
+            .insert(baseInsert)
+            .select('id')
+            .single();
+          created = fallback.data;
+          insertErr = fallback.error;
+        }
+        if (insertErr || !created) throw new Error(insertErr?.message ?? 'Failed to create squad');
         targetSquadId = created.id;
       }
 
@@ -441,18 +510,31 @@ export function useDuplicateSquadMutation() {
     mutationFn: async (input: { squad: Squad; userId: string }) => {
       const sb = getSupabase();
       const copyName = `${input.squad.name} (Copy)`.slice(0, 80);
-      const { data: created, error: insertErr } = await sb
+      const baseInsert = {
+        user_id: input.userId,
+        league_id: input.squad.league_id,
+        name: copyName,
+        captain_id: input.squad.captain_id,
+        vice_captain_id: input.squad.vice_captain_id,
+      };
+      let { data: created, error: insertErr } = await sb
         .from('squads')
         .insert({
-          user_id: input.userId,
-          league_id: input.squad.league_id,
-          name: copyName,
-          captain_id: input.squad.captain_id,
-          vice_captain_id: input.squad.vice_captain_id,
+          ...baseInsert,
+          team_id: input.squad.team_id ?? null,
         })
         .select('id')
         .single();
-      if (insertErr) throw new Error(insertErr.message);
+      if (insertErr && isMissingSquadTeamColumn(insertErr.message)) {
+        const fallback = await sb
+          .from('squads')
+          .insert(baseInsert)
+          .select('id')
+          .single();
+        created = fallback.data;
+        insertErr = fallback.error;
+      }
+      if (insertErr || !created) throw new Error(insertErr?.message ?? 'Failed to duplicate squad');
 
       const playerIds = (input.squad.players ?? []).map((p) => p.id);
       if (playerIds.length > 0) {

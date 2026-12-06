@@ -47,9 +47,7 @@ export function PlayerRoleStats({
 
   const gridCols =
     items.length === 4
-      ? compact
-        ? 'grid-cols-2'
-        : 'grid-cols-2 sm:grid-cols-4'
+      ? 'grid-cols-4'
       : items.length === 2
       ? 'grid-cols-2'
       : 'grid-cols-3';
@@ -57,17 +55,21 @@ export function PlayerRoleStats({
   return (
     <div
       className={`grid ${gridCols} ${
-        compact ? 'gap-1 px-1.5 py-1.5' : 'gap-1 sm:gap-1.5 px-2 py-2'
+        compact
+          ? 'gap-0.5 px-1.5 py-1.5'
+          : items.length === 4
+          ? 'gap-0.5 sm:gap-1.5 px-1.5 sm:px-2 py-2'
+          : 'gap-1 sm:gap-1.5 px-2 py-2'
       } rounded-xl border border-black/[0.05] text-center ${bgClass}`}
     >
       {items.map((item) => (
         <div key={item.label} className="min-w-0">
-          <div className="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide text-[#6E6E73] truncate">
+          <div className="text-[8px] sm:text-[10px] font-semibold uppercase tracking-wide text-[#6E6E73] truncate">
             {item.label}
           </div>
           <div
             className={`font-display ${
-              compact ? 'text-xs' : 'text-xs sm:text-[13px]'
+              compact ? 'text-[11px] sm:text-xs' : 'text-[11px] sm:text-[13px]'
             } font-bold text-[#1D1D1F] tabular-nums truncate mt-0.5`}
           >
             {item.value}

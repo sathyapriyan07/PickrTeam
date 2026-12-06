@@ -77,12 +77,14 @@ export interface Squad {
   id: string;
   user_id: string;
   league_id: string;
+  team_id?: string | null;
   name: string;
   captain_id: string | null;
   vice_captain_id: string | null;
   created_at: string;
   updated_at?: string;
   league?: League;
+  team?: Pick<Team, 'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url'> | null;
   players?: Player[];
 }
 
@@ -90,9 +92,11 @@ export interface SharedSquadPayload {
   id: string;
   name: string;
   league_id: string;
+  team_id?: string | null;
   captain_id: string | null;
   vice_captain_id: string | null;
   created_at: string;
   league: League;
+  team?: Pick<Team, 'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url'> | null;
   players: Player[];
 }
