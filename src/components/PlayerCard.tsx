@@ -51,8 +51,8 @@ export function PlayerCard({
     <article
       className={`apple-card-sm flex flex-col justify-between transition-all ${
         isSelected
-          ? 'bg-[#F4F9FF] ring-2 ring-[#007AFF] border-transparent'
-          : 'bg-white hover:shadow-[0_10px_24px_rgba(0,0,0,0.06)]'
+          ? 'bg-[#F4F9FF] dark:bg-[#0D1E36] ring-2 ring-[#007AFF] border-transparent'
+          : 'bg-white dark:bg-[#111114] hover:shadow-[0_10px_24px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_10px_28px_rgba(0,0,0,0.75)]'
       }`}
     >
       <div
@@ -69,7 +69,7 @@ export function PlayerCard({
           <div
             className={`absolute inset-x-0 bottom-0 ${
               compact ? 'top-1.5 rounded-lg sm:rounded-xl' : 'top-2.5 sm:top-3 rounded-xl sm:rounded-2xl'
-            } overflow-hidden bg-[#F2F1E8]`}
+            } overflow-hidden bg-[#F2F1E8] dark:bg-[#1A1D24]`}
           >
             {/* Diagonal Navy Accent Wedge */}
             <div
@@ -84,7 +84,7 @@ export function PlayerCard({
                 compact
                   ? 'left-1.5 top-2 text-[7px] sm:text-[8px]'
                   : 'left-2 sm:left-2.5 top-2.5 sm:top-3.5 text-[9px] sm:text-[11px]'
-              } font-bold uppercase tracking-[0.08em] text-[#052E5C] leading-none z-20`}
+              } font-bold uppercase tracking-[0.08em] text-[#052E5C] dark:text-white/90 leading-none z-20`}
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
             >
               {compact ? player.role : roleMeta.fullName}
@@ -163,7 +163,7 @@ export function PlayerCard({
                 ? 'bg-[#FF9500] text-white'
                 : isViceCaptain
                 ? 'bg-[#5856D6] text-white'
-                : 'bg-white text-[#052E5C] border border-black/[0.06]'
+                : 'bg-white dark:bg-[#1C1C22] text-[#052E5C] dark:text-white border border-black/[0.06] dark:border-white/15'
             }`}
           >
             {isCaptain
@@ -183,7 +183,7 @@ export function PlayerCard({
               <div
                 className={`${
                   compact ? 'text-[10px]' : 'text-[11px] sm:text-sm'
-                } font-medium text-[#052E5C]/85 leading-tight truncate`}
+                } font-medium text-[#052E5C]/85 dark:text-[#A1A1AA] leading-tight truncate`}
               >
                 {first}
               </div>
@@ -191,7 +191,7 @@ export function PlayerCard({
             <div
               className={`font-display ${
                 compact ? 'text-xs sm:text-sm' : 'text-base sm:text-xl'
-              } font-extrabold text-[#052E5C] group-hover:text-[#007AFF] transition-colors leading-[1.08] tracking-tight truncate`}
+              } font-extrabold text-[#052E5C] dark:text-[#F5F5F7] group-hover:text-[#007AFF] transition-colors leading-[1.08] tracking-tight truncate`}
             >
               {last}
             </div>
@@ -200,7 +200,7 @@ export function PlayerCard({
           <div
             className={`${
               compact ? 'text-[9px] sm:text-[10px]' : 'text-[10px] sm:text-[11px]'
-            } text-[#6E6E73] truncate`}
+            } text-[#6E6E73] dark:text-[#A1A1AA] truncate`}
           >
             {player.nationality}
             {player.is_overseas ? ' · OS' : ''}
@@ -211,7 +211,7 @@ export function PlayerCard({
             <PlayerRoleStats
               player={player}
               compact={compact}
-              bgClass={isSelected ? 'bg-white' : 'bg-[#F5F5F7]'}
+              bgClass={isSelected ? 'bg-white dark:bg-[#091527]' : 'bg-[#F5F5F7] dark:bg-[#18181D]'}
             />
           )}
         </div>
@@ -219,9 +219,9 @@ export function PlayerCard({
 
       {/* Card Footer */}
       <div
-        className={`border-t border-black/[0.06] rounded-b-2xl ${
+        className={`border-t border-black/[0.06] dark:border-white/[0.08] rounded-b-2xl ${
           compact ? 'px-1.5 py-1' : 'px-2.5 sm:px-3 py-2'
-        } ${isSelected ? 'bg-[#EAF3FF]/60' : 'bg-[#FAFAFC]'}`}
+        } ${isSelected ? 'bg-[#EAF3FF]/60 dark:bg-[#0B192E]' : 'bg-[#FAFAFC] dark:bg-[#15151A]'}`}
       >
         {footer}
       </div>

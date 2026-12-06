@@ -4,6 +4,7 @@ import { Check, Copy, CopyPlus, Edit3, ExternalLink, Plus, Trash2 } from 'lucide
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { SetupBanner } from '../components/SetupBanner';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import {
   useDeleteSquadMutation,
   useDuplicateSquadMutation,
@@ -15,6 +16,7 @@ import type { Squad } from '../types/database';
 
 export function MySquadsPage() {
   const { user, loading: authLoading } = useAuth();
+  const { isDark } = useTheme();
   const { data: squads, isLoading, isError, error } = useMySquads(user?.id);
   const duplicateMutation = useDuplicateSquadMutation();
   const deleteMutation = useDeleteSquadMutation();
@@ -130,7 +132,7 @@ export function MySquadsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {squads.map((squad) => {
             const leagueCode = squad.league?.code ?? 'IPL';
-            const theme = getLeagueTheme(leagueCode);
+            const theme = getLeagueTheme(leagueCode, isDark);
             const players = squad.players ?? [];
             const captain = players.find((p) => p.id === squad.captain_id);
             const viceCaptain = players.find((p) => p.id === squad.vice_captain_id);

@@ -19,6 +19,7 @@ import { PlayerCard } from '../components/PlayerCard';
 import { PlayerStatsModal } from '../components/PlayerStatsModal';
 import { SetupBanner } from '../components/SetupBanner';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import {
   useLeagueByCode,
   useLeagues,
@@ -51,6 +52,7 @@ export function SquadBuilderPage() {
   const teamParam = searchParams.get('team');
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { isDark } = useTheme();
 
   const { data: allLeagues } = useLeagues(true);
   const {
@@ -337,7 +339,7 @@ export function SquadBuilderPage() {
     );
   }
 
-  const theme = getLeagueTheme(leagueCode);
+  const theme = getLeagueTheme(leagueCode, isDark);
 
   if (leagueLoading || (isEditMode && existingLoading)) {
     return (
@@ -1008,8 +1010,8 @@ export function SquadBuilderPage() {
 
       {/* Mobile Bottom Sheet Drawer for Live Squad Panel */}
       {mobilePanelOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex flex-col justify-end">
-          <div className="bg-white rounded-t-3xl border-t border-black/[0.08] max-h-[88vh] overflow-y-auto px-5 pb-6 pt-3 shadow-2xl">
+        <div className="lg:hidden fixed inset-0 z-50 bg-black/40 dark:bg-black/75 backdrop-blur-xs flex flex-col justify-end">
+          <div className="bg-white dark:bg-[#111114] rounded-t-3xl border-t border-black/[0.08] dark:border-white/10 max-h-[88vh] overflow-y-auto px-5 pb-6 pt-3 shadow-2xl">
             <div className="w-10 h-1 rounded-full bg-black/15 mx-auto mb-3" />
             <div className="flex items-center justify-between border-b border-black/[0.06] pb-3 mb-4">
               <h2 className="font-display text-lg text-[#1D1D1F] flex items-center gap-2">

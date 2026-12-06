@@ -3,6 +3,7 @@ import type { PlayerRole } from '../types/database';
 export interface LeagueTheme {
   accent: string;
   tintBg: string;
+  darkTintBg: string;
   textOnAccent: string;
   label: string;
 }
@@ -11,44 +12,75 @@ export const LEAGUE_THEMES: Record<string, LeagueTheme> = {
   IPL: {
     accent: '#007AFF',
     tintBg: '#EEF5FF',
+    darkTintBg: '#0B1829',
     textOnAccent: '#FFFFFF',
     label: 'India T20',
   },
   BBL: {
     accent: '#FF6B00',
     tintBg: '#FFF3EB',
+    darkTintBg: '#23140A',
     textOnAccent: '#FFFFFF',
     label: 'Australia T20',
   },
   SA20: {
     accent: '#159947',
     tintBg: '#ECF9F0',
+    darkTintBg: '#091F12',
     textOnAccent: '#FFFFFF',
     label: 'South Africa T20',
   },
   MLC: {
     accent: '#5856D6',
     tintBg: '#F1F0FF',
+    darkTintBg: '#16142B',
     textOnAccent: '#FFFFFF',
     label: 'USA T20',
   },
 };
 
 const FALLBACK_ACCENTS: LeagueTheme[] = [
-  { accent: '#007AFF', tintBg: '#EEF5FF', textOnAccent: '#FFFFFF', label: 'T20 League' },
-  { accent: '#FF6B00', tintBg: '#FFF3EB', textOnAccent: '#FFFFFF', label: 'T20 League' },
-  { accent: '#159947', tintBg: '#ECF9F0', textOnAccent: '#FFFFFF', label: 'T20 League' },
-  { accent: '#5856D6', tintBg: '#F1F0FF', textOnAccent: '#FFFFFF', label: 'T20 League' },
+  {
+    accent: '#007AFF',
+    tintBg: '#EEF5FF',
+    darkTintBg: '#0B1829',
+    textOnAccent: '#FFFFFF',
+    label: 'T20 League',
+  },
+  {
+    accent: '#FF6B00',
+    tintBg: '#FFF3EB',
+    darkTintBg: '#23140A',
+    textOnAccent: '#FFFFFF',
+    label: 'T20 League',
+  },
+  {
+    accent: '#159947',
+    tintBg: '#ECF9F0',
+    darkTintBg: '#091F12',
+    textOnAccent: '#FFFFFF',
+    label: 'T20 League',
+  },
+  {
+    accent: '#5856D6',
+    tintBg: '#F1F0FF',
+    darkTintBg: '#16142B',
+    textOnAccent: '#FFFFFF',
+    label: 'T20 League',
+  },
 ];
 
-export function getLeagueTheme(code: string): LeagueTheme {
+export function getLeagueTheme(code: string, isDark = false): LeagueTheme {
   const upper = code.toUpperCase();
-  if (LEAGUE_THEMES[upper]) return LEAGUE_THEMES[upper];
-  let hash = 0;
-  for (let i = 0; i < upper.length; i++) {
-    hash = (hash * 31 + upper.charCodeAt(i)) >>> 0;
+  let theme = LEAGUE_THEMES[upper];
+  if (!theme) {
+    let hash = 0;
+    for (let i = 0; i < upper.length; i++) {
+      hash = (hash * 31 + upper.charCodeAt(i)) >>> 0;
+    }
+    theme = FALLBACK_ACCENTS[hash % FALLBACK_ACCENTS.length];
   }
-  return FALLBACK_ACCENTS[hash % FALLBACK_ACCENTS.length];
+  return isDark ? { ...theme, tintBg: theme.darkTintBg } : theme;
 }
 
 export const ROLE_META: Record<
@@ -58,6 +90,8 @@ export const ROLE_META: Record<
     fullName: string;
     bg: string;
     text: string;
+    darkBg: string;
+    darkText: string;
     dot: string;
     min: number;
     max: number;
@@ -68,6 +102,8 @@ export const ROLE_META: Record<
     fullName: 'Wicketkeeper',
     bg: '#FFF4DE',
     text: '#9A5B00',
+    darkBg: '#2A1D08',
+    darkText: '#FBBF24',
     dot: '#FF9500',
     min: 1,
     max: 6,
@@ -77,6 +113,8 @@ export const ROLE_META: Record<
     fullName: 'Batter',
     bg: '#EAF2FF',
     text: '#0056B3',
+    darkBg: '#0D2038',
+    darkText: '#60A5FA',
     dot: '#007AFF',
     min: 3,
     max: 12,
@@ -86,6 +124,8 @@ export const ROLE_META: Record<
     fullName: 'All-Rounder',
     bg: '#F2EFFE',
     text: '#5841C0',
+    darkBg: '#1D1838',
+    darkText: '#A78BFA',
     dot: '#5856D6',
     min: 1,
     max: 10,
@@ -95,6 +135,8 @@ export const ROLE_META: Record<
     fullName: 'Bowler',
     bg: '#E8F8EE',
     text: '#136B36',
+    darkBg: '#0C2617',
+    darkText: '#4ADE80',
     dot: '#28A745',
     min: 3,
     max: 12,

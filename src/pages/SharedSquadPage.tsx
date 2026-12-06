@@ -4,6 +4,7 @@ import { ArrowRight, BarChart3, Check, Copy } from 'lucide-react';
 import { PlayerCard } from '../components/PlayerCard';
 import { PlayerStatsModal } from '../components/PlayerStatsModal';
 import { SetupBanner } from '../components/SetupBanner';
+import { useTheme } from '../context/ThemeContext';
 import { useSharedSquad } from '../hooks/useQueries';
 import { getLeagueTheme, ROLE_META, ROLES_ORDER, sanitizeUrl } from '../lib/constants';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -11,6 +12,7 @@ import type { Player } from '../types/database';
 
 export function SharedSquadPage() {
   const { id } = useParams<{ id: string }>();
+  const { isDark } = useTheme();
   const { data: squad, isLoading, isError } = useSharedSquad(id);
   const [copied, setCopied] = useState(false);
   const [statsPlayer, setStatsPlayer] = useState<Player | null>(null);
@@ -48,7 +50,7 @@ export function SharedSquadPage() {
     );
   }
 
-  const theme = getLeagueTheme(squad.league.code);
+  const theme = getLeagueTheme(squad.league.code, isDark);
   const overseasCount = squad.players.filter((p) => p.is_overseas).length;
 
   const handleCopy = async () => {

@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, RefreshCw, ShieldCheck, Trophy, Users } from 'lucide-react';
 import { SetupBanner } from '../components/SetupBanner';
+import { useTheme } from '../context/ThemeContext';
 import { useLeagues } from '../hooks/useQueries';
 import { getLeagueTheme, sanitizeUrl } from '../lib/constants';
 import { isSupabaseConfigured } from '../lib/supabase';
 
 export function HomePage() {
+  const { isDark } = useTheme();
   const { data: leagues, isLoading, isError, error, refetch } = useLeagues(true);
 
   return (
@@ -142,7 +144,7 @@ export function HomePage() {
         {isSupabaseConfigured && !isLoading && !isError && leagues && leagues.length > 0 && (
           <div className="grid grid-cols-2 gap-3.5 sm:gap-6">
             {leagues.map((league) => {
-              const theme = getLeagueTheme(league.code);
+              const theme = getLeagueTheme(league.code, isDark);
               const logoUrl = sanitizeUrl(league.logo_url);
               return (
                 <article

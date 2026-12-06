@@ -1,7 +1,9 @@
+import { useTheme } from '../../context/ThemeContext';
 import { useAdminSquadCount, useLeagues, usePlayers, useTeams } from '../../hooks/useQueries';
 import { getLeagueTheme, ROLE_META, ROLES_ORDER } from '../../lib/constants';
 
 export function AdminDashboard() {
+  const { isDark } = useTheme();
   const { data: leagues = [], isLoading: lLoading } = useLeagues(false);
   const { data: teams = [], isLoading: tLoading } = useTeams(undefined, false);
   const { data: players = [], isLoading: pLoading } = usePlayers(undefined, false);
@@ -76,7 +78,7 @@ export function AdminDashboard() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {leagues.map((league) => {
-            const theme = getLeagueTheme(league.code);
+            const theme = getLeagueTheme(league.code, isDark);
             const leaguePlayers = players.filter((p) => p.league_id === league.id);
             const overseasCount = leaguePlayers.filter((p) => p.is_overseas).length;
             return (
@@ -129,9 +131,12 @@ export function AdminDashboard() {
               <div
                 key={role}
                 className="rounded-2xl border border-black/[0.05] p-4 space-y-1"
-                style={{ backgroundColor: meta.bg }}
+                style={{ backgroundColor: isDark ? meta.darkBg : meta.bg }}
               >
-                <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: meta.text }}>
+                <div
+                  className="flex items-center gap-1.5 text-xs font-semibold"
+                  style={{ color: isDark ? meta.darkText : meta.text }}
+                >
                   <span
                     className="w-2 h-2 rounded-full"
                     style={{ backgroundColor: meta.dot }}
