@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Khand", sans-serif;
-  --font-sans: "Khand", sans-serif;
-  --font-mono: "Khand", sans-serif;
+  --font-display: "Rajdhani", sans-serif;
+  --font-sans: "Rajdhani", sans-serif;
+  --font-mono: "Rajdhani", sans-serif;
 }
 
 @layer base {
