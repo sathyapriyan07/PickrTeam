@@ -34,6 +34,8 @@ export function PlayerRoleStats({
     items = [
       { label: 'WKTS', value: player.t20_wickets },
       { label: 'ECON', value: player.t20_economy.toFixed(2) },
+      { label: 'AVG', value: player.t20_bowling_avg.toFixed(2) },
+      { label: 'BEST', value: player.t20_best_bowling || '0/0' },
     ];
   } else {
     // BAT or WK

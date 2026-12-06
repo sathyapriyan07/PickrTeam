@@ -58,6 +58,7 @@ export interface Player {
   t20_wickets: number;
   t20_economy: number;
   t20_bowling_avg: number;
+  t20_best_bowling: string;
   is_active: boolean;
   created_at?: string;
   updated_at?: string;

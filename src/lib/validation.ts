@@ -110,6 +110,17 @@ export const playerFormSchema = z.object({
   t20_wickets: nonNegInt,
   t20_economy: nonNegNum,
   t20_bowling_avg: nonNegNum,
+  t20_best_bowling: z
+    .union([z.string(), z.null(), z.undefined()])
+    .transform((v) => {
+      const trimmed = String(v ?? '').trim();
+      return trimmed === '' ? '0/0' : trimmed;
+    })
+    .pipe(
+      z
+        .string()
+        .regex(/^(-|\d{1,2}\/\d{1,3})$/, 'Best bowling must be like 5/14, 0/0, or -')
+    ),
   is_active: z.boolean(),
 });
 
@@ -170,6 +181,17 @@ export const csvPlayerRowSchema = z.object({
   t20_wickets: optionalNonNegInt,
   t20_economy: optionalNonNegNum,
   t20_bowling_avg: optionalNonNegNum,
+  t20_best_bowling: z
+    .union([z.string(), z.null(), z.undefined()])
+    .transform((v) => {
+      const trimmed = String(v ?? '').trim();
+      return trimmed === '' ? '0/0' : trimmed;
+    })
+    .pipe(
+      z
+        .string()
+        .regex(/^(-|\d{1,2}\/\d{1,3})$/, 'Best bowling must be like 5/14, 0/0, or -')
+    ),
   is_active: z
     .union([z.boolean(), z.string(), z.undefined()])
     .transform((v) => {

@@ -59,6 +59,7 @@ create table if not exists public.players (
   t20_wickets integer not null default 0 check (t20_wickets >= 0),
   t20_economy numeric(5,2) not null default 0 check (t20_economy >= 0),
   t20_bowling_avg numeric(6,2) not null default 0 check (t20_bowling_avg >= 0),
+  t20_best_bowling text not null default '0/0',
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -443,6 +444,7 @@ as $$
             't20_wickets', p.t20_wickets,
             't20_economy', p.t20_economy,
             't20_bowling_avg', p.t20_bowling_avg,
+            't20_best_bowling', p.t20_best_bowling,
             'is_active', p.is_active,
             'team', case
               when t.id is not null then jsonb_build_object(

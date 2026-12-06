@@ -134,21 +134,21 @@ export function PlayersPage() {
       </section>
 
       {/* Search, Filters & Sort */}
-      <section className="apple-card bg-white p-4 sm:p-5 space-y-3.5">
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div className="sm:col-span-5 relative">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#86868B]" />
+      <section className="apple-card bg-white p-3 sm:p-5 space-y-2.5 sm:space-y-3.5">
+        <div className="grid grid-cols-12 gap-1.5 sm:gap-3">
+          <div className="col-span-4 sm:col-span-5 relative">
+            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-[#86868B]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, nationality, club, style..."
               aria-label="Search players"
-              className="apple-input w-full pl-10 pr-3.5 py-2 text-sm"
+              className="apple-input w-full pl-8 sm:pl-10 pr-2 sm:pr-3.5 py-2 text-xs sm:text-sm"
             />
           </div>
 
-          <div className="sm:col-span-2">
+          <div className="col-span-2">
             <select
               value={leagueFilter}
               onChange={(e) => {
@@ -156,7 +156,7 @@ export function PlayersPage() {
                 setTeamFilter('ALL');
               }}
               aria-label="Filter by league"
-              className="apple-input w-full px-3 py-2 text-xs font-semibold"
+              className="apple-input w-full px-1.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold"
             >
               <option value="ALL">All Leagues</option>
               <option value="NONE">Global (No League)</option>
@@ -168,12 +168,12 @@ export function PlayersPage() {
             </select>
           </div>
 
-          <div className="sm:col-span-2">
+          <div className="col-span-3 sm:col-span-2">
             <select
               value={teamFilter}
               onChange={(e) => setTeamFilter(e.target.value)}
               aria-label="Filter by team"
-              className="apple-input w-full px-3 py-2 text-xs font-semibold"
+              className="apple-input w-full px-1.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold"
             >
               <option value="ALL">All Teams</option>
               <option value="UNASSIGNED">Free Agents</option>
@@ -185,14 +185,14 @@ export function PlayersPage() {
             </select>
           </div>
 
-          <div className="sm:col-span-3">
+          <div className="col-span-3">
             <div className="relative">
-              <ArrowDownUp className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#86868B] pointer-events-none" />
+              <ArrowDownUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 text-[#86868B] pointer-events-none" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                 aria-label="Sort players"
-                className="apple-input w-full pl-9 pr-3 py-2 text-xs font-semibold"
+                className="apple-input w-full pl-6 sm:pl-9 pr-1.5 sm:pr-3 py-2 text-[11px] sm:text-xs font-semibold"
               >
                 <option value="NAME_ASC">Name: A–Z</option>
                 <option value="OVR_DESC">Overall Rating: High–Low</option>
@@ -205,12 +205,12 @@ export function PlayersPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="apple-segmented inline-flex flex-wrap items-center gap-0.5">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-3 overflow-x-auto">
+          <div className="apple-segmented inline-flex shrink-0 items-center gap-0.5">
             <button
               type="button"
               onClick={() => setRoleFilter('ALL')}
-              className={`px-3 py-1.5 text-xs font-semibold transition-all tabular-nums ${
+              className={`px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-all tabular-nums whitespace-nowrap ${
                 roleFilter === 'ALL'
                   ? 'apple-segment-active'
                   : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -223,7 +223,7 @@ export function PlayersPage() {
                 key={r}
                 type="button"
                 onClick={() => setRoleFilter(r)}
-                className={`px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-all whitespace-nowrap ${
                   roleFilter === r
                     ? 'apple-segment-active'
                     : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -234,7 +234,7 @@ export function PlayersPage() {
             ))}
           </div>
 
-          <div className="apple-segmented inline-flex items-center gap-0.5">
+          <div className="apple-segmented inline-flex shrink-0 items-center gap-0.5">
             {([
               { id: 'ALL', label: 'All' },
               { id: 'DOMESTIC', label: 'Domestic' },
@@ -244,7 +244,7 @@ export function PlayersPage() {
                 key={opt.id}
                 type="button"
                 onClick={() => setOverseasFilter(opt.id)}
-                className={`px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-all whitespace-nowrap ${
                   overseasFilter === opt.id
                     ? 'apple-segment-active'
                     : 'text-[#6E6E73] hover:text-[#1D1D1F]'

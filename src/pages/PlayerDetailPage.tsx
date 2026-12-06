@@ -68,6 +68,7 @@ export function PlayerDetailPage() {
   const bowlingStats = [
     { label: 'Matches', value: player.t20_matches },
     { label: 'Wickets', value: player.t20_wickets, accent: 'purple' as const },
+    { label: 'Best Bowling', value: player.t20_best_bowling || '0/0' },
     { label: 'Economy', value: player.t20_economy.toFixed(2) },
     { label: 'Bowling Avg', value: player.t20_bowling_avg.toFixed(2) },
   ];

@@ -62,6 +62,7 @@ interface CsvParsedPreview {
     t20_wickets: number;
     t20_economy: number;
     t20_bowling_avg: number;
+    t20_best_bowling: string;
     is_active: boolean;
     label: string;
   }>;
@@ -116,6 +117,7 @@ export function PlayersManager() {
   const [formWickets, setFormWickets] = useState('0');
   const [formEconomy, setFormEconomy] = useState('0');
   const [formBowlingAvg, setFormBowlingAvg] = useState('0');
+  const [formBestBowling, setFormBestBowling] = useState('0/0');
   const [formActive, setFormActive] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -219,6 +221,7 @@ export function PlayersManager() {
     setFormWickets('0');
     setFormEconomy('0');
     setFormBowlingAvg('0');
+    setFormBestBowling('0/0');
     setFormActive(true);
     setFormError(null);
     setModalOpen(true);
@@ -255,6 +258,7 @@ export function PlayersManager() {
     setFormWickets(String(player.t20_wickets ?? 0));
     setFormEconomy(String(player.t20_economy ?? 0));
     setFormBowlingAvg(String(player.t20_bowling_avg ?? 0));
+    setFormBestBowling(player.t20_best_bowling || '0/0');
     setFormActive(player.is_active);
     setFormError(null);
     setModalOpen(true);
@@ -316,6 +320,7 @@ export function PlayersManager() {
       t20_wickets: formWickets,
       t20_economy: formEconomy,
       t20_bowling_avg: formBowlingAvg,
+      t20_best_bowling: formBestBowling || '0/0',
       is_active: formActive,
     });
 
@@ -436,6 +441,7 @@ export function PlayersManager() {
         t20_wickets: res.data.t20_wickets,
         t20_economy: res.data.t20_economy,
         t20_bowling_avg: res.data.t20_bowling_avg,
+        t20_best_bowling: res.data.t20_best_bowling,
         is_active: res.data.is_active,
         label: `${res.data.name} (${tag} · ${res.data.role}${
           res.data.overall_rating !== null ? ` · OVR ${res.data.overall_rating}` : ''
@@ -457,9 +463,9 @@ export function PlayersManager() {
 
   const handleDownloadSampleCsv = () => {
     const sample = [
-      'league_code,team_short_code,name,role,nationality,is_overseas,overall_rating,image_url,batting_style,bowling_style,t20_matches,t20_innings,t20_runs,t20_not_outs,t20_highest,t20_avg,t20_50s,t20_100s,t20_strike_rate,t20_4s,t20_6s,t20_wickets,t20_economy,t20_bowling_avg,is_active',
-      'IPL,MI,Tilak Varma,BAT,India,false,89,,Left-Handed Bat,Right-Arm Offbreak,95,88,2840,15,120*,38.90,18,2,148.50,245,132,5,7.40,28.00,true',
-      ',,Jos Buttler,WK,England,true,94,,Right-Handed Bat,Does Not Bowl,410,390,11850,48,124,34.65,82,8,145.20,1080,515,0,0,0,true',
+      'league_code,team_short_code,name,role,nationality,is_overseas,overall_rating,image_url,batting_style,bowling_style,t20_matches,t20_innings,t20_runs,t20_not_outs,t20_highest,t20_avg,t20_50s,t20_100s,t20_strike_rate,t20_4s,t20_6s,t20_wickets,t20_economy,t20_bowling_avg,t20_best_bowling,is_active',
+      'IPL,MI,Jasprit Bumrah,BOWL,India,false,98,,Right-Handed Bat,Right-Arm Fast,235,55,70,22,16*,4.50,0,0,75.00,6,2,295,6.92,20.80,5/10,true',
+      ',,Jos Buttler,WK,England,true,94,,Right-Handed Bat,Does Not Bowl,410,390,11850,48,124,34.65,82,8,145.20,1080,515,0,0,0,0/0,true',
     ].join('\n');
     const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -1145,6 +1151,18 @@ export function PlayersManager() {
                       min="0"
                       value={formBowlingAvg}
                       onChange={(e) => setFormBowlingAvg(e.target.value)}
+                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                      Best Bowling
+                    </label>
+                    <input
+                      type="text"
+                      value={formBestBowling}
+                      onChange={(e) => setFormBestBowling(e.target.value)}
+                      placeholder="5/14"
                       className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
                     />
                   </div>

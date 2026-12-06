@@ -27,6 +27,7 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
     { label: 'Wickets', value: player.t20_wickets, highlight: 'purple' },
     { label: 'Economy', value: player.t20_economy.toFixed(2) },
     { label: 'Bowling Avg', value: player.t20_bowling_avg.toFixed(2) },
+    { label: 'Best Bowling', value: player.t20_best_bowling || '0/0' },
   ];
 
   const highlightStyle = (highlight?: 'blue' | 'green' | 'purple') => {
@@ -119,7 +120,7 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
           <div className="text-xs font-semibold text-[#6E6E73] tracking-wide uppercase">
             T20 Career Stats
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
             {statBoxes.map((stat) => (
               <div
                 key={stat.label}
