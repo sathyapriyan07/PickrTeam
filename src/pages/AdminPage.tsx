@@ -1,0 +1,186 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { BarChart3, Lock, RefreshCw, Shield, Trophy, Users } from 'lucide-react';
+import { AdminDashboard } from '../components/admin/AdminDashboard';
+import { LeaguesManager } from '../components/admin/LeaguesManager';
+import { PlayersManager } from '../components/admin/PlayersManager';
+import { TeamsManager } from '../components/admin/TeamsManager';
+import { SetupBanner } from '../components/SetupBanner';
+import { useAuth } from '../context/AuthContext';
+import { isSupabaseConfigured } from '../lib/supabase';
+
+type AdminTab = 'dashboard' | 'leagues' | 'teams' | 'players';
+
+export function AdminPage() {
+  const { user, profile, profileError, isAdmin, loading, refreshProfile } = useAuth();
+  const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
+  const [checkingRole, setCheckingRole] = useState(false);
+
+  // Re-fetch profile whenever an authenticated user opens /admin so role updates take effect immediately
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    setCheckingRole(true);
+    refreshProfile().finally(() => {
+      if (active) setCheckingRole(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, refreshProfile]);
+
+  if (!isSupabaseConfigured) {
+    return (
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <SetupBanner />
+      </main>
+    );
+  }
+
+  if (loading || (user && checkingRole && !isAdmin)) {
+    return (
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+        <div className="apple-card bg-white h-56 animate-pulse" />
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="max-w-xl mx-auto px-4 sm:px-6 py-12">
+        <div className="apple-card rounded-3xl bg-white p-8 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#EEF5FF] text-[#007AFF] flex items-center justify-center shrink-0">
+              <Lock className="w-5 h-5" />
+            </div>
+            <h1 className="font-display text-2xl text-[#1D1D1F]">Admin Sign In Required</h1>
+          </div>
+          <p className="text-sm text-[#6E6E73]">
+            Sign in with an account that has{' '}
+            <code className="bg-[#F5F5F7] text-[#1D1D1F] px-1.5 py-0.5 rounded text-xs font-semibold">
+              profiles.role = &apos;admin&apos;
+            </code>
+            .
+          </p>
+          <Link
+            to="/auth?redirect=/admin"
+            className="inline-block apple-btn-primary rounded-full px-6 py-3 text-xs"
+          >
+            Go to Sign In
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <main className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+        <div className="apple-card rounded-3xl bg-white p-8 space-y-4">
+          <h1 className="font-display text-2xl sm:text-3xl text-[#B42318]">
+            403 — Admin Access Required
+          </h1>
+          <p className="text-sm text-[#6E6E73]">
+            Your account (<span className="font-semibold text-[#1D1D1F]">{user.email}</span>) currently returned role{' '}
+            <code className="bg-[#F5F5F7] text-[#1D1D1F] px-1.5 py-0.5 rounded text-xs font-semibold">
+              {profile?.role ?? 'none (profile row unreadable or missing)'}
+            </code>
+            .
+          </p>
+          {profileError && (
+            <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-3 text-xs font-medium text-[#B42318]">
+              Supabase Error: {profileError}
+            </div>
+          )}
+          <div className="apple-surface p-3.5 text-xs text-[#6E6E73] space-y-1">
+            <div>Auth User ID: {user.id}</div>
+            <div>Profile ID Matched: {profile?.id ?? 'null'}</div>
+          </div>
+          <p className="text-xs text-[#6E6E73]">
+            Ensure your <code className="bg-[#F5F5F7] px-1 rounded">public.profiles</code> row has{' '}
+            <code className="bg-[#F5F5F7] px-1 rounded">id = {user.id}</code> and{' '}
+            <code className="bg-[#F5F5F7] px-1 rounded">role = &apos;admin&apos;</code>, and that RLS allows reading your own row:
+          </p>
+          <pre className="apple-surface p-4 text-xs overflow-x-auto text-[#1D1D1F]">
+{`update public.profiles
+set role = 'admin'
+where id = '${user.id}';`}
+          </pre>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={async () => {
+                setCheckingRole(true);
+                await refreshProfile();
+                setCheckingRole(false);
+              }}
+              className="apple-btn-primary rounded-full px-5 py-2.5 text-xs inline-flex items-center gap-2"
+            >
+              <RefreshCw className="w-4 h-4" />
+              <span>Re-check Admin Status</span>
+            </button>
+            <Link
+              to="/"
+              className="inline-block apple-btn-secondary rounded-full px-5 py-2.5 text-xs"
+            >
+              Back to Home
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const navItems: Array<{ id: AdminTab; label: string; icon: typeof Trophy }> = [
+    { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
+    { id: 'leagues', label: 'Leagues', icon: Trophy },
+    { id: 'teams', label: 'Teams', icon: Shield },
+    { id: 'players', label: 'Players', icon: Users },
+  ];
+
+  return (
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Sidebar */}
+        <aside className="lg:col-span-3 apple-card rounded-3xl bg-white p-4 space-y-2">
+          <div className="border-b border-black/[0.06] pb-3 mb-2 px-1">
+            <div className="text-[11px] font-semibold text-[#007AFF]">
+              Admin Console
+            </div>
+            <h1 className="font-display text-xl text-[#1D1D1F] mt-0.5">League Control</h1>
+          </div>
+
+          <nav className="grid grid-cols-2 lg:grid-cols-1 gap-1.5" aria-label="Admin sections">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#EEF5FF] text-[#007AFF]'
+                      : 'text-[#6E6E73] hover:bg-[#F5F5F7] hover:text-[#1D1D1F]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* Main Content */}
+        <section className="lg:col-span-9 min-w-0">
+          {activeTab === 'dashboard' && <AdminDashboard />}
+          {activeTab === 'leagues' && <LeaguesManager />}
+          {activeTab === 'teams' && <TeamsManager />}
+          {activeTab === 'players' && <PlayersManager />}
+        </section>
+      </div>
+    </main>
+  );
+}

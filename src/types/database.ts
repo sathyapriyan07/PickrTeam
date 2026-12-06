@@ -1,0 +1,98 @@
+export type PlayerRole = 'WK' | 'BAT' | 'AR' | 'BOWL';
+export type UserRole = 'user' | 'admin';
+
+export interface League {
+  id: string;
+  code: string;
+  name: string;
+  country: string;
+  season: string;
+  logo_url: string | null;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface LeagueWithCounts extends League {
+  team_count: number;
+  player_count: number;
+}
+
+export interface Team {
+  id: string;
+  league_id: string;
+  name: string;
+  short_code: string;
+  color_hex: string;
+  logo_url: string | null;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+  league?: Pick<League, 'id' | 'code' | 'name'>;
+}
+
+export interface Player {
+  id: string;
+  team_id: string | null;
+  league_id: string | null;
+  name: string;
+  role: PlayerRole;
+  nationality: string;
+  is_overseas: boolean;
+  credits: number;
+  overall_rating: number | null;
+  image_url: string | null;
+  batting_style: string | null;
+  bowling_style: string | null;
+  t20_matches: number;
+  t20_innings: number;
+  t20_runs: number;
+  t20_not_outs: number;
+  t20_highest: string;
+  t20_avg: number;
+  t20_50s: number;
+  t20_100s: number;
+  t20_strike_rate: number;
+  t20_4s: number;
+  t20_6s: number;
+  t20_wickets: number;
+  t20_economy: number;
+  t20_bowling_avg: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+  team?: Pick<Team, 'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url'> | null;
+  league?: Pick<League, 'id' | 'code' | 'name'> | null;
+}
+
+export interface Profile {
+  id: string;
+  email: string | null;
+  role: UserRole;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface Squad {
+  id: string;
+  user_id: string;
+  league_id: string;
+  name: string;
+  captain_id: string | null;
+  vice_captain_id: string | null;
+  created_at: string;
+  updated_at?: string;
+  league?: League;
+  players?: Player[];
+}
+
+export interface SharedSquadPayload {
+  id: string;
+  name: string;
+  league_id: string;
+  captain_id: string | null;
+  vice_captain_id: string | null;
+  created_at: string;
+  league: League;
+  players: Player[];
+}

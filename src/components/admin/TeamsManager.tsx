@@ -1,0 +1,507 @@
+import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { ArrowUpDown, Edit3, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import {
+  uploadAssetImage,
+  useDeleteTeamMutation,
+  useLeagues,
+  useTeams,
+  useToggleTeamActiveMutation,
+  useUpsertTeamMutation,
+} from '../../hooks/useQueries';
+import { teamFormSchema } from '../../lib/validation';
+import type { Team } from '../../types/database';
+import { ConfirmDialog } from '../ConfirmDialog';
+import { PlayerAvatar } from '../PlayerAvatar';
+
+const PAGE_SIZE = 10;
+
+export function TeamsManager() {
+  const { data: leagues = [] } = useLeagues(false);
+  const { data: teams = [], isLoading, isError, error } = useTeams(undefined, false);
+  const upsertMutation = useUpsertTeamMutation();
+  const toggleActiveMutation = useToggleTeamActiveMutation();
+  const deleteMutation = useDeleteTeamMutation();
+
+  const [search, setSearch] = useState('');
+  const [leagueFilter, setLeagueFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  const [sortField, setSortField] = useState<'short_code' | 'name'>('name');
+  const [sortAsc, setSortAsc] = useState(true);
+  const [page, setPage] = useState(1);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Team | null>(null);
+  const [formLeagueId, setFormLeagueId] = useState('');
+  const [formName, setFormName] = useState('');
+  const [formShortCode, setFormShortCode] = useState('');
+  const [formColorHex, setFormColorHex] = useState('#007AFF');
+  const [formLogoUrl, setFormLogoUrl] = useState('');
+  const [formActive, setFormActive] = useState(true);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState<Team | null>(null);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return teams
+      .filter((t) => {
+        if (leagueFilter !== 'ALL' && t.league_id !== leagueFilter) return false;
+        if (statusFilter === 'ACTIVE' && !t.is_active) return false;
+        if (statusFilter === 'INACTIVE' && t.is_active) return false;
+        if (
+          q &&
+          !t.name.toLowerCase().includes(q) &&
+          !t.short_code.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const dir = sortAsc ? 1 : -1;
+        return a[sortField].localeCompare(b[sortField]) * dir;
+      });
+  }, [teams, search, leagueFilter, statusFilter, sortField, sortAsc]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const openCreate = () => {
+    setEditing(null);
+    setFormLeagueId(leagues[0]?.id ?? '');
+    setFormName('');
+    setFormShortCode('');
+    setFormColorHex('#007AFF');
+    setFormLogoUrl('');
+    setFormActive(true);
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const openEdit = (team: Team) => {
+    setEditing(team);
+    setFormLeagueId(team.league_id);
+    setFormName(team.name);
+    setFormShortCode(team.short_code);
+    setFormColorHex(team.color_hex);
+    setFormLogoUrl(team.logo_url ?? '');
+    setFormActive(team.is_active);
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    const parsed = teamFormSchema.safeParse({
+      league_id: formLeagueId,
+      name: formName,
+      short_code: formShortCode,
+      color_hex: formColorHex,
+      logo_url: formLogoUrl || null,
+      is_active: formActive,
+    });
+
+    if (!parsed.success) {
+      setFormError(parsed.error.issues[0]?.message ?? 'Invalid team fields');
+      return;
+    }
+
+    try {
+      await upsertMutation.mutateAsync({
+        id: editing?.id,
+        ...parsed.data,
+      });
+      setModalOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Failed to save team');
+    }
+  };
+
+  const handleLogoFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFormError(null);
+    setUploadingLogo(true);
+    try {
+      const publicUrl = await uploadAssetImage(file, 'teams');
+      setFormLogoUrl(publicUrl);
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Failed to upload team logo'
+      );
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const handleSort = (field: 'short_code' | 'name') => {
+    if (sortField === field) {
+      setSortAsc((prev) => !prev);
+    } else {
+      setSortField(field);
+      setSortAsc(true);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="apple-card bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3 flex-1">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#86868B]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search teams..."
+              className="apple-input w-full pl-10 pr-3.5 py-2 text-xs"
+            />
+          </div>
+
+          <select
+            value={leagueFilter}
+            onChange={(e) => {
+              setLeagueFilter(e.target.value);
+              setPage(1);
+            }}
+            className="apple-input px-3 py-2 text-xs font-semibold"
+          >
+            <option value="ALL">All Leagues</option>
+            {leagues.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.code}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE');
+              setPage(1);
+            }}
+            className="apple-input px-3 py-2 text-xs font-semibold"
+          >
+            <option value="ALL">All Status</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreate}
+          className="apple-btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Team</span>
+        </button>
+      </div>
+
+      {isLoading ? (
+        <div className="apple-card bg-white h-60 animate-pulse" />
+      ) : isError ? (
+        <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-4 text-xs font-medium text-[#B42318]">
+          {error instanceof Error ? error.message : 'Failed to load teams'}
+        </div>
+      ) : (
+        <div className="apple-card bg-white overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-xs font-semibold text-[#6E6E73]">
+                  <th className="px-4 py-3">League</th>
+                  <th className="px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() => handleSort('short_code')}
+                      className="inline-flex items-center gap-1 font-semibold hover:text-[#1D1D1F]"
+                    >
+                      Code <ArrowUpDown className="w-3 h-3" />
+                    </button>
+                  </th>
+                  <th className="px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() => handleSort('name')}
+                      className="inline-flex items-center gap-1 font-semibold hover:text-[#1D1D1F]"
+                    >
+                      Team Name <ArrowUpDown className="w-3 h-3" />
+                    </button>
+                  </th>
+                  <th className="px-4 py-3">Color</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-black/[0.05] text-xs text-[#1D1D1F]">
+                {rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-[#6E6E73]">
+                      No teams match your filters.
+                    </td>
+                  </tr>
+                ) : (
+                  rows.map((team) => (
+                    <tr key={team.id} className="hover:bg-[#F5F5F7]/70 transition-colors">
+                      <td className="px-4 py-2.5 font-semibold text-[#6E6E73]">
+                        {team.league?.code ?? '—'}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <PlayerAvatar
+                            name={team.short_code}
+                            imageUrl={team.logo_url}
+                            accentHex={team.color_hex}
+                            size="sm"
+                          />
+                          <span className="font-semibold">{team.short_code}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 font-semibold">{team.name}</td>
+                      <td className="px-4 py-2.5">
+                        <span className="inline-flex items-center gap-2 text-[#6E6E73]">
+                          <span
+                            className="w-4 h-4 rounded-md border border-black/10 inline-block"
+                            style={{ backgroundColor: team.color_hex }}
+                          />
+                          {team.color_hex}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            toggleActiveMutation.mutate({
+                              id: team.id,
+                              is_active: !team.is_active,
+                            })
+                          }
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                            team.is_active
+                              ? 'bg-[#E8F8EE] text-[#136B36] hover:bg-[#D4F3DF]'
+                              : 'bg-[#FEECEE] text-[#B42318] hover:bg-[#FDD8DD]'
+                          }`}
+                        >
+                          {team.is_active ? 'Active' : 'Inactive'}
+                        </button>
+                      </td>
+                      <td className="px-4 py-2.5 text-right space-x-1.5 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(team)}
+                          className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#007AFF] hover:bg-[#EEF5FF] inline-flex transition-colors"
+                          aria-label={`Edit ${team.name}`}
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(team)}
+                          className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#FF3B30] hover:bg-[#FEECEE] inline-flex transition-colors"
+                          aria-label={`Delete ${team.name}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-4 py-2.5 flex items-center justify-between text-xs font-medium text-[#6E6E73]">
+            <span className="tabular-nums">
+              Page {safePage} of {totalPages} ({filtered.length} total)
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="apple-btn-white px-3 py-1 text-xs"
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="apple-btn-white px-3 py-1 text-xs"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4">
+          <div className="apple-sheet w-full max-w-lg p-6">
+            <div className="flex items-center justify-between border-b border-black/[0.08] pb-3.5 mb-4">
+              <h3 className="font-display text-lg text-[#1D1D1F]">
+                {editing ? `Edit Team (${editing.short_code})` : 'Create Team'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#6E6E73] flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-medium text-[#6E6E73] mb-1">League</label>
+                <select
+                  value={formLeagueId}
+                  onChange={(e) => setFormLeagueId(e.target.value)}
+                  className="apple-input w-full px-3 py-2 text-sm font-medium"
+                  required
+                >
+                  {leagues.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.code} — {l.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#6E6E73] mb-1">Short Code</label>
+                  <input
+                    type="text"
+                    value={formShortCode}
+                    onChange={(e) => setFormShortCode(e.target.value)}
+                    placeholder="MI"
+                    className="apple-input w-full px-3 py-2 text-sm uppercase font-semibold"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#6E6E73] mb-1">Color Hex</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={/^#[0-9A-Fa-f]{6}$/.test(formColorHex) ? formColorHex : '#007AFF'}
+                      onChange={(e) => setFormColorHex(e.target.value.toUpperCase())}
+                      className="w-10 h-10 rounded-xl border border-black/10 bg-white cursor-pointer p-0.5"
+                    />
+                    <input
+                      type="text"
+                      value={formColorHex}
+                      onChange={(e) => setFormColorHex(e.target.value)}
+                      className="apple-input flex-1 px-3 py-2 text-sm uppercase"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#6E6E73] mb-1">Team Name</label>
+                <input
+                  type="text"
+                  value={formName}
+                  onChange={(e) => setFormName(e.target.value)}
+                  placeholder="Mumbai Indians"
+                  className="apple-input w-full px-3 py-2 text-sm"
+                  required
+                />
+              </div>
+
+              <div className="apple-surface p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#1D1D1F]">
+                    Team Logo (Supabase Storage)
+                  </span>
+                  <PlayerAvatar
+                    name={formShortCode || formName || 'TM'}
+                    imageUrl={formLogoUrl}
+                    accentHex={/^#[0-9A-Fa-f]{6}$/.test(formColorHex) ? formColorHex : '#007AFF'}
+                    size="sm"
+                  />
+                </div>
+                <label className="apple-btn-white px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploadingLogo ? 'Uploading...' : 'Upload PNG/JPG/WebP'}</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleLogoFile}
+                    disabled={uploadingLogo}
+                    className="hidden"
+                  />
+                </label>
+                <input
+                  type="url"
+                  value={formLogoUrl}
+                  onChange={(e) => setFormLogoUrl(e.target.value)}
+                  placeholder="Or paste https:// logo URL"
+                  className="apple-input bg-white w-full px-3 py-1.5 text-xs"
+                />
+              </div>
+
+              <label className="flex items-center gap-2.5 pt-1 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formActive}
+                  onChange={(e) => setFormActive(e.target.checked)}
+                  className="w-4 h-4 rounded accent-[#007AFF]"
+                />
+                <span className="text-xs font-semibold text-[#1D1D1F]">Active Team</span>
+              </label>
+
+              {formError && (
+                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2.5 text-xs font-medium text-[#B42318]">
+                  {formError}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="apple-btn-secondary px-4 py-2 text-xs"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={upsertMutation.isPending || uploadingLogo}
+                  className="apple-btn-primary px-5 py-2 text-xs"
+                >
+                  {upsertMutation.isPending ? 'Saving...' : 'Save Team'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Team"
+        message={`Delete ${deleteTarget?.name} (${deleteTarget?.short_code})? All players assigned to this team will also be deleted.`}
+        busy={deleteMutation.isPending}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          await deleteMutation.mutateAsync(deleteTarget.id);
+          setDeleteTarget(null);
+        }}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+}

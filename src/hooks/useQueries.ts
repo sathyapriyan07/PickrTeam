@@ -1,0 +1,874 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
+import type {
+  League,
+  LeagueWithCounts,
+  Player,
+  PlayerRole,
+  SharedSquadPayload,
+  Squad,
+  Team,
+} from '../types/database';
+
+export const queryKeys = {
+  leagues: (activeOnly?: boolean) => ['leagues', { activeOnly }] as const,
+  leagueByCode: (code: string) => ['league', code.toUpperCase()] as const,
+  teams: (leagueId?: string, activeOnly?: boolean) => ['teams', { leagueId, activeOnly }] as const,
+  players: (leagueId?: string, activeOnly?: boolean) =>
+    ['players', { leagueId, activeOnly }] as const,
+  playerById: (playerId?: string) => ['player', playerId] as const,
+  mySquads: (userId?: string) => ['my-squads', userId] as const,
+  squadById: (squadId?: string) => ['squad', squadId] as const,
+  sharedSquad: (squadId?: string) => ['shared-squad', squadId] as const,
+  adminSquadCount: ['admin-squad-count'] as const,
+};
+
+export function useLeagues(activeOnly = false) {
+  return useQuery<LeagueWithCounts[]>({
+    queryKey: queryKeys.leagues(activeOnly),
+    enabled: isSupabaseConfigured,
+    queryFn: async () => {
+      const sb = getSupabase();
+      let leagueQuery = sb
+        .from('leagues')
+        .select('id, code, name, country, season, logo_url, is_active, created_at, updated_at')
+        .order('code', { ascending: true });
+      if (activeOnly) {
+        leagueQuery = leagueQuery.eq('is_active', true);
+      }
+
+      const [leaguesRes, teamsRes, playersRes] = await Promise.all([
+        leagueQuery,
+        sb.from('teams').select('id, league_id, is_active'),
+        sb.from('players').select('id, league_id, is_active'),
+      ]);
+
+      if (leaguesRes.error) throw new Error(leaguesRes.error.message);
+      if (teamsRes.error) throw new Error(teamsRes.error.message);
+      if (playersRes.error) throw new Error(playersRes.error.message);
+
+      const teamCounts = new Map<string, number>();
+      for (const t of teamsRes.data ?? []) {
+        if (!activeOnly || t.is_active) {
+          teamCounts.set(t.league_id, (teamCounts.get(t.league_id) ?? 0) + 1);
+        }
+      }
+
+      const playerCounts = new Map<string, number>();
+      let totalActivePlayers = 0;
+      for (const p of playersRes.data ?? []) {
+        if (p.is_active) {
+          totalActivePlayers += 1;
+        }
+        if ((!activeOnly || p.is_active) && p.league_id) {
+          playerCounts.set(p.league_id, (playerCounts.get(p.league_id) ?? 0) + 1);
+        }
+      }
+
+      return (leaguesRes.data ?? []).map((league) => ({
+        ...league,
+        team_count: teamCounts.get(league.id) ?? 0,
+        player_count: activeOnly
+          ? totalActivePlayers
+          : (playerCounts.get(league.id) ?? 0),
+      }));
+    },
+  });
+}
+
+export function useLeagueByCode(code: string) {
+  return useQuery<League | null>({
+    queryKey: queryKeys.leagueByCode(code),
+    enabled: isSupabaseConfigured && Boolean(code),
+    queryFn: async () => {
+      const sb = getSupabase();
+      const { data, error } = await sb
+        .from('leagues')
+        .select('id, code, name, country, season, logo_url, is_active, created_at, updated_at')
+        .eq('code', code.toUpperCase())
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data;
+    },
+  });
+}
+
+export function useTeams(leagueId?: string, activeOnly = false) {
+  return useQuery<Team[]>({
+    queryKey: queryKeys.teams(leagueId, activeOnly),
+    enabled: isSupabaseConfigured,
+    queryFn: async () => {
+      const sb = getSupabase();
+      let query = sb
+        .from('teams')
+        .select(
+          'id, league_id, name, short_code, color_hex, logo_url, is_active, created_at, updated_at, league:leagues(id, code, name)'
+        )
+        .order('name', { ascending: true });
+
+      if (leagueId) query = query.eq('league_id', leagueId);
+      if (activeOnly) query = query.eq('is_active', true);
+
+      const { data, error } = await query;
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((row) => ({
+        ...row,
+        league: Array.isArray(row.league) ? row.league[0] : row.league,
+      })) as Team[];
+    },
+  });
+}
+
+const PLAYER_COLUMNS =
+  'id, team_id, league_id, name, role, nationality, is_overseas, credits, overall_rating, image_url, batting_style, bowling_style, t20_matches, t20_innings, t20_runs, t20_not_outs, t20_highest, t20_avg, t20_50s, t20_100s, t20_strike_rate, t20_4s, t20_6s, t20_wickets, t20_economy, t20_bowling_avg, is_active, created_at, updated_at';
+
+const PLAYER_COLUMNS_LEGACY =
+  'id, team_id, league_id, name, role, nationality, is_overseas, credits, image_url, batting_style, bowling_style, t20_matches, t20_innings, t20_runs, t20_not_outs, t20_highest, t20_avg, t20_50s, t20_100s, t20_strike_rate, t20_4s, t20_6s, t20_wickets, t20_economy, t20_bowling_avg, is_active, created_at, updated_at';
+
+function isMissingOverallRatingColumn(message?: string): boolean {
+  return Boolean(message && message.toLowerCase().includes('overall_rating'));
+}
+
+function normalizePlayerRow(row: Record<string, unknown>): Player {
+  const rawRating = row.overall_rating;
+  const overallRating =
+    rawRating === null || rawRating === undefined || rawRating === ''
+      ? null
+      : Number(rawRating);
+
+  return {
+    ...(row as unknown as Player),
+    team_id: (row.team_id as string | null) ?? null,
+    league_id: (row.league_id as string | null) ?? null,
+    credits: Number(row.credits ?? 0),
+    overall_rating: Number.isFinite(overallRating) ? overallRating : null,
+    batting_style: (row.batting_style as string | null) ?? null,
+    bowling_style: (row.bowling_style as string | null) ?? null,
+    t20_matches: Number(row.t20_matches ?? 0),
+    t20_innings: Number(row.t20_innings ?? 0),
+    t20_runs: Number(row.t20_runs ?? 0),
+    t20_not_outs: Number(row.t20_not_outs ?? 0),
+    t20_highest: String(row.t20_highest ?? '0'),
+    t20_avg: Number(row.t20_avg ?? 0),
+    t20_50s: Number(row.t20_50s ?? 0),
+    t20_100s: Number(row.t20_100s ?? 0),
+    t20_strike_rate: Number(row.t20_strike_rate ?? 0),
+    t20_4s: Number(row.t20_4s ?? 0),
+    t20_6s: Number(row.t20_6s ?? 0),
+    t20_wickets: Number(row.t20_wickets ?? 0),
+    t20_economy: Number(row.t20_economy ?? 0),
+    t20_bowling_avg: Number(row.t20_bowling_avg ?? 0),
+    team: Array.isArray(row.team)
+      ? ((row.team[0] as Player['team']) ?? null)
+      : ((row.team as Player['team']) ?? null),
+    league: Array.isArray(row.league)
+      ? ((row.league[0] as Player['league']) ?? null)
+      : ((row.league as Player['league']) ?? null),
+  };
+}
+
+export function usePlayers(leagueId?: string, activeOnly = false) {
+  return useQuery<Player[]>({
+    queryKey: queryKeys.players(leagueId, activeOnly),
+    enabled: isSupabaseConfigured,
+    queryFn: async () => {
+      const sb = getSupabase();
+      const buildQuery = (cols: string) => {
+        let query = sb
+          .from('players')
+          .select(
+            `${cols}, team:teams(id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)`
+          )
+          .order('name', { ascending: true });
+
+        if (leagueId) query = query.eq('league_id', leagueId);
+        if (activeOnly) query = query.eq('is_active', true);
+        return query;
+      };
+
+      let { data, error } = await buildQuery(PLAYER_COLUMNS);
+      if (error && isMissingOverallRatingColumn(error.message)) {
+        const fallback = await buildQuery(PLAYER_COLUMNS_LEGACY);
+        data = fallback.data;
+        error = fallback.error;
+      }
+      if (error) throw new Error(error.message);
+
+      return (data ?? []).map((row) =>
+        normalizePlayerRow(row as unknown as Record<string, unknown>)
+      );
+    },
+  });
+}
+
+export function usePlayerById(playerId?: string) {
+  return useQuery<Player | null>({
+    queryKey: queryKeys.playerById(playerId),
+    enabled: isSupabaseConfigured && Boolean(playerId),
+    queryFn: async () => {
+      const sb = getSupabase();
+      const runQuery = (cols: string) =>
+        sb
+          .from('players')
+          .select(
+            `${cols}, team:teams(id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)`
+          )
+          .eq('id', playerId as string)
+          .maybeSingle();
+
+      let { data, error } = await runQuery(PLAYER_COLUMNS);
+      if (error && isMissingOverallRatingColumn(error.message)) {
+        const fallback = await runQuery(PLAYER_COLUMNS_LEGACY);
+        data = fallback.data;
+        error = fallback.error;
+      }
+
+      if (error) throw new Error(error.message);
+      if (!data) return null;
+      return normalizePlayerRow(data as unknown as Record<string, unknown>);
+    },
+  });
+}
+
+export function useMySquads(userId?: string) {
+  return useQuery<Squad[]>({
+    queryKey: queryKeys.mySquads(userId),
+    enabled: isSupabaseConfigured && Boolean(userId),
+    queryFn: async () => {
+      const sb = getSupabase();
+      const runQuery = (cols: typeof PLAYER_COLUMNS | typeof PLAYER_COLUMNS_LEGACY) =>
+        sb
+          .from('squads')
+          .select(
+            `
+          id, user_id, league_id, name, captain_id, vice_captain_id, created_at, updated_at,
+          league:leagues(id, code, name, country, season, logo_url, is_active),
+          squad_players(
+            player:players(
+              ${cols},
+              team:teams(id, name, short_code, color_hex, logo_url)
+            )
+          )
+        `
+          )
+          .eq('user_id', userId as string)
+          .order('created_at', { ascending: false });
+
+      let { data, error } = await runQuery(PLAYER_COLUMNS);
+      if (error && isMissingOverallRatingColumn(error.message)) {
+        const fallback = await runQuery(PLAYER_COLUMNS_LEGACY);
+        data = fallback.data;
+        error = fallback.error;
+      }
+
+      if (error) throw new Error(error.message);
+
+      const rows = (data ?? []) as unknown as Array<Record<string, unknown>>;
+      return rows.map((row) => {
+        const rawLeague = Array.isArray(row.league) ? row.league[0] : row.league;
+        const rawSP = (row.squad_players as Array<{ player: unknown }>) ?? [];
+        const players: Player[] = rawSP
+          .map((sp) => (Array.isArray(sp.player) ? sp.player[0] : sp.player))
+          .filter(Boolean)
+          .map((p: Record<string, unknown>) => normalizePlayerRow(p));
+
+        return {
+          id: row.id as string,
+          user_id: row.user_id as string,
+          league_id: row.league_id as string,
+          name: row.name as string,
+          captain_id: row.captain_id as string | null,
+          vice_captain_id: row.vice_captain_id as string | null,
+          created_at: row.created_at as string,
+          updated_at: row.updated_at as string | undefined,
+          league: rawLeague as League,
+          players,
+        };
+      });
+    },
+  });
+}
+
+export function useSquadById(squadId?: string, enabled = true) {
+  return useQuery<Squad | null>({
+    queryKey: queryKeys.squadById(squadId),
+    enabled: isSupabaseConfigured && Boolean(squadId) && enabled,
+    queryFn: async () => {
+      const sb = getSupabase();
+      const runQuery = (cols: typeof PLAYER_COLUMNS | typeof PLAYER_COLUMNS_LEGACY) =>
+        sb
+          .from('squads')
+          .select(
+            `
+          id, user_id, league_id, name, captain_id, vice_captain_id, created_at, updated_at,
+          league:leagues(id, code, name, country, season, logo_url, is_active),
+          squad_players(
+            player:players(
+              ${cols},
+              team:teams(id, name, short_code, color_hex, logo_url)
+            )
+          )
+        `
+          )
+          .eq('id', squadId as string)
+          .maybeSingle();
+
+      let { data, error } = await runQuery(PLAYER_COLUMNS);
+      if (error && isMissingOverallRatingColumn(error.message)) {
+        const fallback = await runQuery(PLAYER_COLUMNS_LEGACY);
+        data = fallback.data;
+        error = fallback.error;
+      }
+
+      if (error) throw new Error(error.message);
+      if (!data) return null;
+
+      const row = data as unknown as Record<string, unknown>;
+      const rawSP = (row.squad_players as Array<{ player: unknown }>) ?? [];
+      const players: Player[] = rawSP
+        .map((sp) => (Array.isArray(sp.player) ? sp.player[0] : sp.player))
+        .filter(Boolean)
+        .map((p: Record<string, unknown>) => normalizePlayerRow(p));
+
+      return {
+        id: row.id as string,
+        user_id: row.user_id as string,
+        league_id: row.league_id as string,
+        name: row.name as string,
+        captain_id: row.captain_id as string | null,
+        vice_captain_id: row.vice_captain_id as string | null,
+        created_at: row.created_at as string,
+        updated_at: row.updated_at as string | undefined,
+        league: (Array.isArray(row.league) ? row.league[0] : row.league) as League,
+        players,
+      };
+    },
+  });
+}
+
+export function useSharedSquad(squadId?: string) {
+  return useQuery<SharedSquadPayload | null>({
+    queryKey: queryKeys.sharedSquad(squadId),
+    enabled: isSupabaseConfigured && Boolean(squadId),
+    queryFn: async () => {
+      const sb = getSupabase();
+      const { data, error } = await sb.rpc('get_shared_squad', {
+        p_squad_id: squadId,
+      });
+      if (error) throw new Error(error.message);
+      if (!data) return null;
+      const payload = data as SharedSquadPayload;
+      return {
+        ...payload,
+        players: (payload.players ?? []).map((p) =>
+          normalizePlayerRow(p as unknown as Record<string, unknown>)
+        ),
+      };
+    },
+  });
+}
+
+export function useSaveSquadMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      squadId?: string;
+      userId: string;
+      leagueId: string;
+      name: string;
+      captainId: string;
+      viceCaptainId: string;
+      playerIds: string[];
+    }) => {
+      const sb = getSupabase();
+      let targetSquadId = input.squadId;
+
+      if (targetSquadId) {
+        const { error: updateErr } = await sb
+          .from('squads')
+          .update({
+            name: input.name.trim(),
+            captain_id: input.captainId,
+            vice_captain_id: input.viceCaptainId,
+          })
+          .eq('id', targetSquadId)
+          .eq('user_id', input.userId);
+        if (updateErr) throw new Error(updateErr.message);
+
+        const { error: clearErr } = await sb
+          .from('squad_players')
+          .delete()
+          .eq('squad_id', targetSquadId);
+        if (clearErr) throw new Error(clearErr.message);
+      } else {
+        const { data: created, error: insertErr } = await sb
+          .from('squads')
+          .insert({
+            user_id: input.userId,
+            league_id: input.leagueId,
+            name: input.name.trim(),
+            captain_id: input.captainId,
+            vice_captain_id: input.viceCaptainId,
+          })
+          .select('id')
+          .single();
+        if (insertErr) throw new Error(insertErr.message);
+        targetSquadId = created.id;
+      }
+
+      const rows = input.playerIds.map((playerId) => ({
+        squad_id: targetSquadId as string,
+        player_id: playerId,
+      }));
+      const { error: spErr } = await sb.from('squad_players').insert(rows);
+      if (spErr) throw new Error(spErr.message);
+
+      return targetSquadId as string;
+    },
+    onSuccess: (_id, vars) => {
+      qc.invalidateQueries({ queryKey: queryKeys.mySquads(vars.userId) });
+      if (vars.squadId) {
+        qc.invalidateQueries({ queryKey: queryKeys.squadById(vars.squadId) });
+        qc.invalidateQueries({ queryKey: queryKeys.sharedSquad(vars.squadId) });
+      }
+    },
+  });
+}
+
+export function useDuplicateSquadMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { squad: Squad; userId: string }) => {
+      const sb = getSupabase();
+      const copyName = `${input.squad.name} (Copy)`.slice(0, 80);
+      const { data: created, error: insertErr } = await sb
+        .from('squads')
+        .insert({
+          user_id: input.userId,
+          league_id: input.squad.league_id,
+          name: copyName,
+          captain_id: input.squad.captain_id,
+          vice_captain_id: input.squad.vice_captain_id,
+        })
+        .select('id')
+        .single();
+      if (insertErr) throw new Error(insertErr.message);
+
+      const playerIds = (input.squad.players ?? []).map((p) => p.id);
+      if (playerIds.length > 0) {
+        const { error: spErr } = await sb.from('squad_players').insert(
+          playerIds.map((pid) => ({
+            squad_id: created.id,
+            player_id: pid,
+          }))
+        );
+        if (spErr) throw new Error(spErr.message);
+      }
+
+      return created.id as string;
+    },
+    onSuccess: (_id, vars) => {
+      qc.invalidateQueries({ queryKey: queryKeys.mySquads(vars.userId) });
+    },
+  });
+}
+
+export function useDeleteSquadMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { squadId: string; userId: string }) => {
+      const sb = getSupabase();
+      const { error } = await sb
+        .from('squads')
+        .delete()
+        .eq('id', input.squadId)
+        .eq('user_id', input.userId);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: queryKeys.mySquads(vars.userId) });
+    },
+  });
+}
+
+export function useAdminSquadCount(enabled: boolean) {
+  return useQuery<number>({
+    queryKey: queryKeys.adminSquadCount,
+    enabled: isSupabaseConfigured && enabled,
+    queryFn: async () => {
+      const sb = getSupabase();
+      const { data, error } = await sb.rpc('get_admin_squad_count');
+      if (error) throw new Error(error.message);
+      return Number(data ?? 0);
+    },
+  });
+}
+
+export function useUpsertLeagueMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      id?: string;
+      code: string;
+      name: string;
+      country: string;
+      season: string;
+      logo_url?: string | null;
+      is_active: boolean;
+    }) => {
+      const sb = getSupabase();
+      const payload = {
+        code: input.code.trim().toUpperCase(),
+        name: input.name.trim(),
+        country: input.country.trim(),
+        season: input.season.trim(),
+        logo_url: input.logo_url?.trim() || null,
+        is_active: input.is_active,
+      };
+      if (input.id) {
+        const { error } = await sb.from('leagues').update(payload).eq('id', input.id);
+        if (error) throw new Error(error.message);
+      } else {
+        const { error } = await sb.from('leagues').insert(payload);
+        if (error) throw new Error(error.message);
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['leagues'] });
+      qc.invalidateQueries({ queryKey: ['league'] });
+    },
+  });
+}
+
+export function useToggleLeagueActiveMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string; is_active: boolean }) => {
+      const sb = getSupabase();
+      const { error } = await sb
+        .from('leagues')
+        .update({ is_active: input.is_active })
+        .eq('id', input.id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['leagues'] });
+    },
+  });
+}
+
+export function useDeleteLeagueMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const sb = getSupabase();
+      const { error } = await sb.from('leagues').delete().eq('id', id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['leagues'] });
+      qc.invalidateQueries({ queryKey: ['teams'] });
+      qc.invalidateQueries({ queryKey: ['players'] });
+    },
+  });
+}
+
+export function useUpsertTeamMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      id?: string;
+      league_id: string;
+      name: string;
+      short_code: string;
+      color_hex: string;
+      logo_url?: string | null;
+      is_active: boolean;
+    }) => {
+      const sb = getSupabase();
+      const payload = {
+        league_id: input.league_id,
+        name: input.name.trim(),
+        short_code: input.short_code.trim().toUpperCase(),
+        color_hex: input.color_hex.trim(),
+        logo_url: input.logo_url?.trim() || null,
+        is_active: input.is_active,
+      };
+      if (input.id) {
+        const { error } = await sb.from('teams').update(payload).eq('id', input.id);
+        if (error) throw new Error(error.message);
+      } else {
+        const { error } = await sb.from('teams').insert(payload);
+        if (error) throw new Error(error.message);
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['teams'] });
+      qc.invalidateQueries({ queryKey: ['leagues'] });
+      qc.invalidateQueries({ queryKey: ['players'] });
+    },
+  });
+}
+
+export function useToggleTeamActiveMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string; is_active: boolean }) => {
+      const sb = getSupabase();
+      const { error } = await sb
+        .from('teams')
+        .update({ is_active: input.is_active })
+        .eq('id', input.id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['teams'] });
+      qc.invalidateQueries({ queryKey: ['leagues'] });
+    },
+  });
+}
+
+export function useDeleteTeamMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const sb = getSupabase();
+      const { error } = await sb.from('teams').delete().eq('id', id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['teams'] });
+      qc.invalidateQueries({ queryKey: ['leagues'] });
+      qc.invalidateQueries({ queryKey: ['players'] });
+    },
+  });
+}
+
+export function useUpsertPlayerMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      id?: string;
+      league_id?: string | null;
+      team_id?: string | null;
+      name: string;
+      role: PlayerRole;
+      nationality: string;
+      is_overseas: boolean;
+      credits?: number;
+      overall_rating?: number | null;
+      image_url?: string | null;
+      batting_style?: string | null;
+      bowling_style?: string | null;
+      t20_matches: number;
+      t20_innings: number;
+      t20_runs: number;
+      t20_not_outs: number;
+      t20_highest: string;
+      t20_avg: number;
+      t20_50s: number;
+      t20_100s: number;
+      t20_strike_rate: number;
+      t20_4s: number;
+      t20_6s: number;
+      t20_wickets: number;
+      t20_economy: number;
+      t20_bowling_avg: number;
+      is_active: boolean;
+    }) => {
+      const sb = getSupabase();
+      const basePayload = {
+        league_id: input.league_id || null,
+        team_id: input.team_id || null,
+        name: input.name.trim(),
+        role: input.role,
+        nationality: input.nationality.trim(),
+        is_overseas: input.is_overseas,
+        credits: Number(input.credits ?? 8.5),
+        image_url: input.image_url?.trim() || null,
+        batting_style: input.batting_style?.trim() || null,
+        bowling_style: input.bowling_style?.trim() || null,
+        t20_matches: Number(input.t20_matches),
+        t20_innings: Number(input.t20_innings),
+        t20_runs: Number(input.t20_runs),
+        t20_not_outs: Number(input.t20_not_outs),
+        t20_highest: input.t20_highest.trim() || '0',
+        t20_avg: Number(input.t20_avg),
+        t20_50s: Number(input.t20_50s),
+        t20_100s: Number(input.t20_100s),
+        t20_strike_rate: Number(input.t20_strike_rate),
+        t20_4s: Number(input.t20_4s),
+        t20_6s: Number(input.t20_6s),
+        t20_wickets: Number(input.t20_wickets),
+        t20_economy: Number(input.t20_economy),
+        t20_bowling_avg: Number(input.t20_bowling_avg),
+        is_active: input.is_active,
+      };
+      const payload = {
+        ...basePayload,
+        overall_rating:
+          input.overall_rating === null || input.overall_rating === undefined
+            ? null
+            : Number(input.overall_rating),
+      };
+
+      const writePayload = async (body: Record<string, unknown>) =>
+        input.id
+          ? sb.from('players').update(body).eq('id', input.id)
+          : sb.from('players').insert(body);
+
+      let { error } = await writePayload(payload);
+      if (error && isMissingOverallRatingColumn(error.message)) {
+        if (payload.overall_rating !== null) {
+          throw new Error(
+            'Run supabase/migrations/004_player_overall_rating.sql in your Supabase SQL Editor to save overall ratings.'
+          );
+        }
+        const fallback = await writePayload(basePayload);
+        error = fallback.error;
+      }
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['players'] });
+      qc.invalidateQueries({ queryKey: ['player'] });
+      qc.invalidateQueries({ queryKey: ['leagues'] });
+    },
+  });
+}
+
+export function useBulkInsertPlayersMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      rows: Array<{
+        league_id: string | null;
+        team_id: string | null;
+        name: string;
+        role: PlayerRole;
+        nationality: string;
+        is_overseas: boolean;
+        credits?: number;
+        overall_rating?: number | null;
+        image_url: string | null;
+        batting_style: string | null;
+        bowling_style: string | null;
+        t20_matches: number;
+        t20_innings: number;
+        t20_runs: number;
+        t20_not_outs: number;
+        t20_highest: string;
+        t20_avg: number;
+        t20_50s: number;
+        t20_100s: number;
+        t20_strike_rate: number;
+        t20_4s: number;
+        t20_6s: number;
+        t20_wickets: number;
+        t20_economy: number;
+        t20_bowling_avg: number;
+        is_active: boolean;
+      }>
+    ) => {
+      const sb = getSupabase();
+      const normalizedRows = rows.map((r) => ({
+        ...r,
+        credits: Number(r.credits ?? 8.5),
+        overall_rating:
+          r.overall_rating === null || r.overall_rating === undefined
+            ? null
+            : Number(r.overall_rating),
+      }));
+      let { error } = await sb.from('players').insert(normalizedRows);
+      if (error && isMissingOverallRatingColumn(error.message)) {
+        const hasRatings = normalizedRows.some((r) => r.overall_rating !== null);
+        if (hasRatings) {
+          throw new Error(
+            'Run supabase/migrations/004_player_overall_rating.sql in your Supabase SQL Editor to import overall ratings.'
+          );
+        }
+        const legacyRows = normalizedRows.map(({ overall_rating: _omit, ...rest }) => rest);
+        const fallback = await sb.from('players').insert(legacyRows);
+        error = fallback.error;
+      }
+      if (error) throw new Error(error.message);
+      return rows.length;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['players'] });
+      qc.invalidateQueries({ queryKey: ['leagues'] });
+    },
+  });
+}
+
+export function useTogglePlayerActiveMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string; is_active: boolean }) => {
+      const sb = getSupabase();
+      const { error } = await sb
+        .from('players')
+        .update({ is_active: input.is_active })
+        .eq('id', input.id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['players'] });
+      qc.invalidateQueries({ queryKey: ['player'] });
+      qc.invalidateQueries({ queryKey: ['leagues'] });
+    },
+  });
+}
+
+export function useDeletePlayerMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const sb = getSupabase();
+      const { error } = await sb.from('players').delete().eq('id', id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['players'] });
+      qc.invalidateQueries({ queryKey: ['player'] });
+      qc.invalidateQueries({ queryKey: ['leagues'] });
+    },
+  });
+}
+
+export async function uploadAssetImage(
+  file: File,
+  folder: 'players' | 'leagues' | 'teams'
+): Promise<string> {
+  const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error('Only PNG, JPEG, or WebP images are allowed.');
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    throw new Error('Image size must be 2 MB or smaller.');
+  }
+
+  const sb = getSupabase();
+  const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
+  const safeExt = ['png', 'jpg', 'jpeg', 'webp'].includes(ext) ? ext : 'png';
+  const filePath = `${folder}/${Date.now()}-${crypto.randomUUID()}.${safeExt}`;
+
+  const { error: uploadError } = await sb.storage
+    .from('player-images')
+    .upload(filePath, file, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: file.type,
+    });
+
+  if (uploadError) {
+    throw new Error(uploadError.message);
+  }
+
+  const { data } = sb.storage.from('player-images').getPublicUrl(filePath);
+  return data.publicUrl;
+}
+
+export async function uploadPlayerImage(file: File): Promise<string> {
+  return uploadAssetImage(file, 'players');
+}

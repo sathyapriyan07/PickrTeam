@@ -1,0 +1,332 @@
+import { z } from 'zod';
+import type { Player, PlayerRole } from '../types/database';
+import {
+  MAX_OVERSEAS,
+  MAX_SQUAD_PLAYERS,
+  MIN_SQUAD_PLAYERS,
+  ROLE_META,
+} from './constants';
+
+export const optionalUrlSchema = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .refine(
+    (val) => {
+      if (!val) return true;
+      if (val.startsWith('/')) return true;
+      try {
+        const u = new URL(val);
+        return u.protocol === 'http:' || u.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Must be a valid http(s) URL or empty' }
+  );
+
+export const leagueFormSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(2, 'Code must be 2–12 characters')
+    .max(12, 'Code must be 2–12 characters')
+    .transform((v) => v.toUpperCase()),
+  name: z.string().trim().min(2, 'League name is required').max(80),
+  country: z.string().trim().min(2, 'Country is required').max(60),
+  season: z.string().trim().min(2, 'Season is required').max(20),
+  logo_url: optionalUrlSchema,
+  is_active: z.boolean(),
+});
+
+export const teamFormSchema = z.object({
+  league_id: z.string().uuid('Select a valid league'),
+  name: z.string().trim().min(2, 'Team name is required').max(80),
+  short_code: z
+    .string()
+    .trim()
+    .min(2, 'Short code must be 2–6 chars')
+    .max(6, 'Short code must be 2–6 chars')
+    .transform((v) => v.toUpperCase()),
+  color_hex: z
+    .string()
+    .trim()
+    .regex(/^#[0-9A-Fa-f]{6}$/, 'Color must be a 6-digit hex code like #FFE500'),
+  logo_url: optionalUrlSchema,
+  is_active: z.boolean(),
+});
+
+const nonNegInt = z.coerce.number().int().min(0, 'Must be 0 or greater');
+const nonNegNum = z.coerce.number().min(0, 'Must be 0 or greater');
+
+const optionalRating = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .transform((v) => {
+    if (v === null || v === undefined) return null;
+    const trimmed = String(v).trim();
+    if (trimmed === '') return null;
+    return Number(trimmed);
+  })
+  .pipe(
+    z
+      .number({ message: 'Overall rating must be a whole number (0–100)' })
+      .int('Overall rating must be a whole number (0–100)')
+      .min(0, 'Overall rating must be between 0 and 100')
+      .max(100, 'Overall rating must be between 0 and 100')
+      .nullable()
+  );
+
+export const playerFormSchema = z.object({
+  league_id: z
+    .union([z.string().uuid('Select a valid league'), z.literal(''), z.null(), z.undefined()])
+    .transform((v) => (v ? v : null)),
+  team_id: z
+    .union([z.string().uuid('Select a valid team'), z.literal(''), z.null(), z.undefined()])
+    .transform((v) => (v ? v : null)),
+  name: z.string().trim().min(2, 'Player name is required').max(80),
+  role: z.enum(['WK', 'BAT', 'AR', 'BOWL']),
+  nationality: z.string().trim().min(2, 'Nationality is required').max(60),
+  is_overseas: z.boolean(),
+  overall_rating: optionalRating,
+  image_url: optionalUrlSchema,
+  batting_style: z.string().trim().optional().nullable(),
+  bowling_style: z.string().trim().optional().nullable(),
+  t20_matches: nonNegInt,
+  t20_innings: nonNegInt,
+  t20_runs: nonNegInt,
+  t20_not_outs: nonNegInt,
+  t20_highest: z
+    .string()
+    .trim()
+    .regex(/^\d+\*?$/, 'Highest must be a number like 113 or 113*')
+    .default('0'),
+  t20_avg: nonNegNum,
+  t20_50s: nonNegInt,
+  t20_100s: nonNegInt,
+  t20_strike_rate: nonNegNum,
+  t20_4s: nonNegInt,
+  t20_6s: nonNegInt,
+  t20_wickets: nonNegInt,
+  t20_economy: nonNegNum,
+  t20_bowling_avg: nonNegNum,
+  is_active: z.boolean(),
+});
+
+const optionalNonNegInt = z
+  .union([z.string(), z.number(), z.undefined()])
+  .transform((v) => (v === undefined || v === '' ? 0 : Number(v)))
+  .pipe(z.number().int().min(0));
+
+const optionalNonNegNum = z
+  .union([z.string(), z.number(), z.undefined()])
+  .transform((v) => (v === undefined || v === '' ? 0 : Number(v)))
+  .pipe(z.number().min(0));
+
+export const csvPlayerRowSchema = z.object({
+  league_code: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v.toUpperCase() : '')),
+  team_short_code: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v.toUpperCase() : '')),
+  name: z.string().trim().min(2).max(80),
+  role: z.string().trim().toUpperCase().pipe(z.enum(['WK', 'BAT', 'AR', 'BOWL'])),
+  nationality: z.string().trim().min(2).max(60),
+  is_overseas: z
+    .union([z.boolean(), z.string()])
+    .transform((v) => {
+      if (typeof v === 'boolean') return v;
+      const norm = v.trim().toLowerCase();
+      return norm === 'true' || norm === '1' || norm === 'yes' || norm === 'y';
+    }),
+  overall_rating: optionalRating,
+  image_url: optionalUrlSchema,
+  batting_style: z.string().trim().optional().nullable(),
+  bowling_style: z.string().trim().optional().nullable(),
+  t20_matches: optionalNonNegInt,
+  t20_innings: optionalNonNegInt,
+  t20_runs: optionalNonNegInt,
+  t20_not_outs: optionalNonNegInt,
+  t20_highest: z
+    .union([z.string(), z.number(), z.undefined()])
+    .transform((v) => {
+      if (v === undefined || String(v).trim() === '') return '0';
+      return String(v).trim();
+    })
+    .pipe(z.string().regex(/^\d+\*?$/, 'Highest must be like 98 or 113*')),
+  t20_avg: optionalNonNegNum,
+  t20_50s: optionalNonNegInt,
+  t20_100s: optionalNonNegInt,
+  t20_strike_rate: optionalNonNegNum,
+  t20_4s: optionalNonNegInt,
+  t20_6s: optionalNonNegInt,
+  t20_wickets: optionalNonNegInt,
+  t20_economy: optionalNonNegNum,
+  t20_bowling_avg: optionalNonNegNum,
+  is_active: z
+    .union([z.boolean(), z.string(), z.undefined()])
+    .transform((v) => {
+      if (v === undefined || v === '') return true;
+      if (typeof v === 'boolean') return v;
+      const norm = v.trim().toLowerCase();
+      return norm !== 'false' && norm !== '0' && norm !== 'no';
+    }),
+});
+
+export const squadSaveSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Squad name must be at least 2 characters')
+    .max(80, 'Squad name max 80 characters'),
+});
+
+export const authSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
+});
+
+export interface SquadRuleCheck {
+  id: string;
+  label: string;
+  passed: boolean;
+  message: string;
+}
+
+export interface SquadValidationResult {
+  isValid: boolean;
+  totalPlayers: number;
+  overseasCount: number;
+  roleCounts: Record<PlayerRole, number>;
+  rules: SquadRuleCheck[];
+  errors: string[];
+}
+
+export function validateSquad(
+  selectedPlayers: Player[],
+  captainId: string | null,
+  viceCaptainId: string | null
+): SquadValidationResult {
+  const totalPlayers = selectedPlayers.length;
+  const overseasCount = selectedPlayers.filter((p) => p.is_overseas).length;
+
+  const roleCounts: Record<PlayerRole, number> = {
+    WK: 0,
+    BAT: 0,
+    AR: 0,
+    BOWL: 0,
+  };
+
+  for (const player of selectedPlayers) {
+    roleCounts[player.role] += 1;
+  }
+
+  const selectedIds = new Set(selectedPlayers.map((p) => p.id));
+  const captainsValid =
+    Boolean(captainId) &&
+    Boolean(viceCaptainId) &&
+    captainId !== viceCaptainId &&
+    selectedIds.has(captainId as string) &&
+    selectedIds.has(viceCaptainId as string);
+
+  const rules: SquadRuleCheck[] = [
+    {
+      id: 'count',
+      label: `${MIN_SQUAD_PLAYERS}–${MAX_SQUAD_PLAYERS} PLAYERS`,
+      passed: totalPlayers >= MIN_SQUAD_PLAYERS && totalPlayers <= MAX_SQUAD_PLAYERS,
+      message:
+        totalPlayers >= MIN_SQUAD_PLAYERS && totalPlayers <= MAX_SQUAD_PLAYERS
+          ? `${totalPlayers}/${MAX_SQUAD_PLAYERS} players selected (min ${MIN_SQUAD_PLAYERS})`
+          : totalPlayers < MIN_SQUAD_PLAYERS
+          ? `Select at least ${MIN_SQUAD_PLAYERS - totalPlayers} more player${
+              MIN_SQUAD_PLAYERS - totalPlayers === 1 ? '' : 's'
+            } (${totalPlayers}/${MIN_SQUAD_PLAYERS} min · max ${MAX_SQUAD_PLAYERS})`
+          : `Remove ${totalPlayers - MAX_SQUAD_PLAYERS} player(s) (${totalPlayers}/${MAX_SQUAD_PLAYERS} max)`,
+    },
+    {
+      id: 'wk',
+      label: `${ROLE_META.WK.min}–${ROLE_META.WK.max} WK`,
+      passed: roleCounts.WK >= ROLE_META.WK.min && roleCounts.WK <= ROLE_META.WK.max,
+      message:
+        roleCounts.WK >= ROLE_META.WK.min && roleCounts.WK <= ROLE_META.WK.max
+          ? `${roleCounts.WK} WK selected`
+          : roleCounts.WK < ROLE_META.WK.min
+          ? `Pick at least ${ROLE_META.WK.min} Wicketkeeper (${roleCounts.WK} selected)`
+          : `Too many Wicketkeepers: ${roleCounts.WK}/${ROLE_META.WK.max} max`,
+    },
+    {
+      id: 'bat',
+      label: `${ROLE_META.BAT.min}–${ROLE_META.BAT.max} BAT`,
+      passed: roleCounts.BAT >= ROLE_META.BAT.min && roleCounts.BAT <= ROLE_META.BAT.max,
+      message:
+        roleCounts.BAT >= ROLE_META.BAT.min && roleCounts.BAT <= ROLE_META.BAT.max
+          ? `${roleCounts.BAT} BAT selected`
+          : roleCounts.BAT < ROLE_META.BAT.min
+          ? `Need ${ROLE_META.BAT.min - roleCounts.BAT} more Batter(s) (${roleCounts.BAT}/${ROLE_META.BAT.min} min)`
+          : `Too many Batters: ${roleCounts.BAT}/${ROLE_META.BAT.max} max`,
+    },
+    {
+      id: 'ar',
+      label: `${ROLE_META.AR.min}–${ROLE_META.AR.max} AR`,
+      passed: roleCounts.AR >= ROLE_META.AR.min && roleCounts.AR <= ROLE_META.AR.max,
+      message:
+        roleCounts.AR >= ROLE_META.AR.min && roleCounts.AR <= ROLE_META.AR.max
+          ? `${roleCounts.AR} AR selected`
+          : roleCounts.AR < ROLE_META.AR.min
+          ? `Need at least ${ROLE_META.AR.min} All-Rounder (${roleCounts.AR}/${ROLE_META.AR.min} min)`
+          : `Too many All-Rounders: ${roleCounts.AR}/${ROLE_META.AR.max} max`,
+    },
+    {
+      id: 'bowl',
+      label: `${ROLE_META.BOWL.min}–${ROLE_META.BOWL.max} BOWL`,
+      passed: roleCounts.BOWL >= ROLE_META.BOWL.min && roleCounts.BOWL <= ROLE_META.BOWL.max,
+      message:
+        roleCounts.BOWL >= ROLE_META.BOWL.min && roleCounts.BOWL <= ROLE_META.BOWL.max
+          ? `${roleCounts.BOWL} BOWL selected`
+          : roleCounts.BOWL < ROLE_META.BOWL.min
+          ? `Need ${ROLE_META.BOWL.min - roleCounts.BOWL} more Bowler(s) (${roleCounts.BOWL}/${ROLE_META.BOWL.min} min)`
+          : `Too many Bowlers: ${roleCounts.BOWL}/${ROLE_META.BOWL.max} max`,
+    },
+    {
+      id: 'overseas',
+      label: `MAX ${MAX_OVERSEAS} OVERSEAS`,
+      passed: overseasCount <= MAX_OVERSEAS,
+      message:
+        overseasCount <= MAX_OVERSEAS
+          ? `${overseasCount}/${MAX_OVERSEAS} overseas used`
+          : `Too many overseas players (${overseasCount}/${MAX_OVERSEAS} max)`,
+    },
+    {
+      id: 'captains',
+      label: 'C (2X) & VC (1.5X)',
+      passed: captainsValid,
+      message: captainsValid
+        ? 'Captain & Vice-Captain locked'
+        : !captainId && !viceCaptainId
+        ? 'Assign both Captain (2x) and Vice-Captain (1.5x)'
+        : !captainId
+        ? 'Assign a Captain (2x)'
+        : !viceCaptainId
+        ? 'Assign a Vice-Captain (1.5x)'
+        : 'Captain and Vice-Captain must be different players',
+    },
+  ];
+
+  const errors = rules.filter((r) => !r.passed).map((r) => r.message);
+
+  return {
+    isValid: errors.length === 0,
+    totalPlayers,
+    overseasCount,
+    roleCounts,
+    rules,
+    errors,
+  };
+}
