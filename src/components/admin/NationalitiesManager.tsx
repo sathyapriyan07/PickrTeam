@@ -245,12 +245,10 @@ export function NationalitiesManager() {
                               src={url}
                               alt={`${row.nationality} flag`}
                               referrerPolicy="no-referrer"
-                              className="w-8 h-5 rounded-[4px] object-cover border border-black/15 dark:border-white/20"
+                              className="h-5 w-auto object-contain"
                             />
                           ) : (
-                            <div className="w-8 h-5 rounded-[4px] border border-dashed border-black/15 flex items-center justify-center text-[#86868B]">
-                              <Flag className="w-3 h-3" />
-                            </div>
+                            <Flag className="w-3.5 h-3.5 text-[#86868B]" />
                           )}
                         </td>
                         <td className="px-4 py-2.5 font-semibold">{row.nationality}</td>
@@ -413,12 +411,10 @@ export function NationalitiesManager() {
                       src={previewUrl}
                       alt={formNationality || 'Flag preview'}
                       referrerPolicy="no-referrer"
-                      className="w-8 h-5 rounded-[4px] object-cover border border-black/15 dark:border-white/20"
+                      className="h-5 w-auto object-contain"
                     />
                   ) : (
-                    <div className="w-8 h-5 rounded-[4px] border border-dashed border-black/15 flex items-center justify-center text-[#86868B]">
-                      <Flag className="w-3 h-3" />
-                    </div>
+                    <Flag className="w-3.5 h-3.5 text-[#86868B]" />
                   )}
                 </div>
 

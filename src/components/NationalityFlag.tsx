@@ -10,9 +10,9 @@ interface NationalityFlagProps {
 }
 
 const SIZE_CLASSES: Record<'xs' | 'sm' | 'md', string> = {
-  xs: 'w-3.5 h-2.5 rounded-[2px]',
-  sm: 'w-4 h-3 rounded-[2.5px]',
-  md: 'w-5 h-3.5 rounded-[3px]',
+  xs: 'h-2.5 w-auto',
+  sm: 'h-3 w-auto',
+  md: 'h-3.5 w-auto',
 };
 
 export function NationalityFlag({
@@ -39,7 +39,7 @@ export function NationalityFlag({
       title={nationality ?? undefined}
       referrerPolicy="no-referrer"
       onError={() => setFailedUrl(resolvedUrl)}
-      className={`${SIZE_CLASSES[size]} object-cover border border-black/15 dark:border-white/20 shrink-0 inline-block ${className}`}
+      className={`${SIZE_CLASSES[size]} object-contain shrink-0 inline-block ${className}`}
     />
   );
 }

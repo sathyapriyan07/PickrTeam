@@ -2,6 +2,10 @@ import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 import type {
+  PlayerInsertPayload,
+  PlayerUpdatePayload,
+} from '../lib/excelPlayers';
+import type {
   League,
   LeagueWithCounts,
   NationalityFlag,
@@ -941,6 +945,107 @@ export function useBulkInsertPlayersMutation() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['players'] });
+      qc.invalidateQueries({ queryKey: ['leagues'] });
+    },
+  });
+}
+
+export function useBulkUpsertPlayersMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      inserts: PlayerInsertPayload[];
+      updates: PlayerUpdatePayload[];
+    }) => {
+      const sb = getSupabase();
+
+      if (input.inserts.length > 0) {
+        const normalizedRows = input.inserts.map((r) => ({
+          ...r,
+          credits: 8.5,
+          overall_rating:
+            r.overall_rating === null || r.overall_rating === undefined
+              ? null
+              : Number(r.overall_rating),
+          t20_best_bowling: (r.t20_best_bowling ?? '').trim() || '0/0',
+        }));
+
+        let includeRating = true;
+        let includeBest = true;
+
+        const buildRows = (withRating: boolean, withBest: boolean) =>
+          normalizedRows.map((row) => {
+            const copy: Record<string, unknown> = { ...row };
+            if (!withRating) delete copy.overall_rating;
+            if (!withBest) delete copy.t20_best_bowling;
+            return copy;
+          });
+
+        let { error } = await sb.from('players').insert(buildRows(includeRating, includeBest));
+        for (let attempt = 0; attempt < 2 && error; attempt += 1) {
+          if (includeRating && isMissingOverallRatingColumn(error.message)) {
+            if (normalizedRows.some((r) => r.overall_rating !== null)) {
+              throw new Error(
+                'Run supabase/migrations/004_player_overall_rating.sql in your Supabase SQL Editor to import overall ratings.'
+              );
+            }
+            includeRating = false;
+          } else if (includeBest && isMissingBestBowlingColumn(error.message)) {
+            if (
+              normalizedRows.some(
+                (r) => r.t20_best_bowling !== '0/0' && r.t20_best_bowling !== '-'
+              )
+            ) {
+              throw new Error(
+                'Run supabase/migrations/006_player_best_bowling.sql in your Supabase SQL Editor to import best bowling figures.'
+              );
+            }
+            includeBest = false;
+          } else {
+            break;
+          }
+          const retry = await sb.from('players').insert(buildRows(includeRating, includeBest));
+          error = retry.error;
+        }
+        if (error) throw new Error(error.message);
+      }
+
+      let updatedCount = 0;
+      const nonEmptyUpdates = input.updates.filter((u) => Object.keys(u.patch).length > 0);
+      const CHUNK_SIZE = 10;
+
+      for (let i = 0; i < nonEmptyUpdates.length; i += CHUNK_SIZE) {
+        const chunk = nonEmptyUpdates.slice(i, i + CHUNK_SIZE);
+        await Promise.all(
+          chunk.map(async (item) => {
+            const body: Record<string, unknown> = { ...item.patch };
+            const { error } = await sb.from('players').update(body).eq('id', item.id);
+            if (error) {
+              if (isMissingOverallRatingColumn(error.message)) {
+                throw new Error(
+                  'Run supabase/migrations/004_player_overall_rating.sql in your Supabase SQL Editor to update overall ratings.'
+                );
+              }
+              if (isMissingBestBowlingColumn(error.message)) {
+                throw new Error(
+                  'Run supabase/migrations/006_player_best_bowling.sql in your Supabase SQL Editor to update best bowling figures.'
+                );
+              }
+              throw new Error(error.message);
+            }
+          })
+        );
+        updatedCount += chunk.length;
+      }
+
+      return {
+        inserted: input.inserts.length,
+        updated: updatedCount,
+      };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['players'] });
+      qc.invalidateQueries({ queryKey: ['player'] });
       qc.invalidateQueries({ queryKey: ['leagues'] });
     },
   });

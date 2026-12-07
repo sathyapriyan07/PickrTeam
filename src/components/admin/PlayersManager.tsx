@@ -1,4 +1,3 @@
-import Papa from 'papaparse';
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   ArrowUpDown,
@@ -14,7 +13,7 @@ import {
 import {
   uploadAssetImage,
   uploadPlayerImage,
-  useBulkInsertPlayersMutation,
+  useBulkUpsertPlayersMutation,
   useDeletePlayerMutation,
   useLeagues,
   useNationalityFlags,
@@ -30,8 +29,16 @@ import {
   NATIONALITIES,
   ROLES_ORDER,
 } from '../../lib/constants';
-import { csvPlayerRowSchema, playerFormSchema } from '../../lib/validation';
-import type { Player, PlayerRole, Team } from '../../types/database';
+import {
+  buildSpreadsheetPreview,
+  downloadSamplePlayersExcel,
+  exportPlayersToExcel,
+  parseCsvTextRows,
+  parseSpreadsheetFile,
+  type ParsedWorkbook,
+} from '../../lib/excelPlayers';
+import { playerFormSchema } from '../../lib/validation';
+import type { Player, PlayerRole } from '../../types/database';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { NationalityFlag } from '../NationalityFlag';
 import { PlayerAvatar } from '../PlayerAvatar';
@@ -39,39 +46,6 @@ import { PlayerStatsModal } from '../PlayerStatsModal';
 import { RoleBadge } from '../RoleBadge';
 
 const PAGE_SIZE = 10;
-
-interface CsvParsedPreview {
-  validRows: Array<{
-    league_id: string | null;
-    team_id: string | null;
-    name: string;
-    role: PlayerRole;
-    nationality: string;
-    is_overseas: boolean;
-    overall_rating: number | null;
-    image_url: string | null;
-    batting_style: string | null;
-    bowling_style: string | null;
-    t20_matches: number;
-    t20_innings: number;
-    t20_runs: number;
-    t20_not_outs: number;
-    t20_highest: string;
-    t20_avg: number;
-    t20_50s: number;
-    t20_100s: number;
-    t20_strike_rate: number;
-    t20_4s: number;
-    t20_6s: number;
-    t20_wickets: number;
-    t20_economy: number;
-    t20_bowling_avg: number;
-    t20_best_bowling: string;
-    is_active: boolean;
-    label: string;
-  }>;
-  errors: string[];
-}
 
 export function PlayersManager() {
   const { data: leagues = [] } = useLeagues(false);
@@ -81,7 +55,7 @@ export function PlayersManager() {
 
   const upsertMutation = useUpsertPlayerMutation();
   const upsertFlagMutation = useUpsertNationalityFlagMutation();
-  const bulkInsertMutation = useBulkInsertPlayersMutation();
+  const bulkUpsertMutation = useBulkUpsertPlayersMutation();
   const toggleActiveMutation = useTogglePlayerActiveMutation();
   const deleteMutation = useDeletePlayerMutation();
 
@@ -129,11 +103,14 @@ export function PlayersManager() {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingFlag, setUploadingFlag] = useState(false);
 
-  // CSV Import modal state
-  const [csvOpen, setCsvOpen] = useState(false);
+  // Excel / CSV Import modal state
+  const [importOpen, setImportOpen] = useState(false);
+  const [workbook, setWorkbook] = useState<ParsedWorkbook | null>(null);
+  const [selectedSheet, setSelectedSheet] = useState('');
   const [csvRaw, setCsvRaw] = useState('');
-  const [csvError, setCsvError] = useState<string | null>(null);
-  const [csvSuccessMsg, setCsvSuccessMsg] = useState<string | null>(null);
+  const [parsingFile, setParsingFile] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importSuccessMsg, setImportSuccessMsg] = useState<string | null>(null);
 
   const [statsPlayer, setStatsPlayer] = useState<Player | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Player | null>(null);
@@ -376,157 +353,74 @@ export function PlayersManager() {
     }
   };
 
-  const csvPreview: CsvParsedPreview = useMemo(() => {
-    if (!csvRaw.trim()) return { validRows: [], errors: [] };
-
-    const parsed = Papa.parse<Record<string, string>>(csvRaw.trim(), {
-      header: true,
-      skipEmptyLines: true,
-      transformHeader: (h) => h.trim().toLowerCase(),
-    });
-
-    const leagueByCode = new Map(leagues.map((l) => [l.code.toUpperCase(), l]));
-    const teamByLeagueAndCode = new Map<string, string>();
-    const teamsByShortCode = new Map<string, Team[]>();
-    for (const t of teams) {
-      const code = t.short_code.toUpperCase();
-      const list = teamsByShortCode.get(code) ?? [];
-      list.push(t);
-      teamsByShortCode.set(code, list);
-
-      const league = leagues.find((l) => l.id === t.league_id);
-      if (league) {
-        teamByLeagueAndCode.set(`${league.code.toUpperCase()}::${code}`, t.id);
-      }
+  const activeSpreadsheetRows = useMemo(() => {
+    if (workbook) {
+      return workbook.sheets[selectedSheet] ?? [];
     }
+    if (csvRaw.trim()) {
+      return parseCsvTextRows(csvRaw);
+    }
+    return [];
+  }, [workbook, selectedSheet, csvRaw]);
 
-    const validRows: CsvParsedPreview['validRows'] = [];
-    const errors: string[] = [];
+  const importPreview = useMemo(() => {
+    if (activeSpreadsheetRows.length === 0) {
+      return { inserts: [], updates: [], errors: [] };
+    }
+    return buildSpreadsheetPreview(activeSpreadsheetRows, leagues, teams, players);
+  }, [activeSpreadsheetRows, leagues, teams, players]);
 
-    parsed.data.forEach((rawRow, idx) => {
-      const rowNum = idx + 2;
-      const res = csvPlayerRowSchema.safeParse(rawRow);
-      if (!res.success) {
-        errors.push(`Row ${rowNum}: ${res.error.issues[0]?.message ?? 'Invalid fields'}`);
-        return;
-      }
-
-      let leagueId: string | null = null;
-      if (res.data.league_code) {
-        const league = leagueByCode.get(res.data.league_code);
-        if (!league) {
-          errors.push(`Row ${rowNum}: Unknown league_code "${res.data.league_code}"`);
-          return;
-        }
-        leagueId = league.id;
-      }
-
-      let teamId: string | null = null;
-      if (res.data.team_short_code) {
-        if (res.data.league_code) {
-          const matchedId = teamByLeagueAndCode.get(
-            `${res.data.league_code}::${res.data.team_short_code}`
-          );
-          if (!matchedId) {
-            errors.push(
-              `Row ${rowNum}: Team "${res.data.team_short_code}" not found in ${res.data.league_code}`
-            );
-            return;
-          }
-          teamId = matchedId;
-        } else {
-          const matches = teamsByShortCode.get(res.data.team_short_code) ?? [];
-          if (matches.length === 0) {
-            errors.push(`Row ${rowNum}: Team "${res.data.team_short_code}" not found`);
-            return;
-          }
-          if (matches.length > 1) {
-            errors.push(
-              `Row ${rowNum}: Team "${res.data.team_short_code}" exists in multiple leagues; specify league_code`
-            );
-            return;
-          }
-          teamId = matches[0].id;
-        }
-      }
-
-      const tag = `${res.data.league_code || 'ALL'}/${res.data.team_short_code || 'FREE'}`;
-
-      validRows.push({
-        league_id: leagueId,
-        team_id: teamId,
-        name: res.data.name,
-        role: res.data.role,
-        nationality: res.data.nationality,
-        is_overseas: res.data.is_overseas,
-        overall_rating: res.data.overall_rating,
-        image_url: res.data.image_url ?? null,
-        batting_style: res.data.batting_style || null,
-        bowling_style: res.data.bowling_style || null,
-        t20_matches: res.data.t20_matches,
-        t20_innings: res.data.t20_innings,
-        t20_runs: res.data.t20_runs,
-        t20_not_outs: res.data.t20_not_outs,
-        t20_highest: res.data.t20_highest,
-        t20_avg: res.data.t20_avg,
-        t20_50s: res.data.t20_50s,
-        t20_100s: res.data.t20_100s,
-        t20_strike_rate: res.data.t20_strike_rate,
-        t20_4s: res.data.t20_4s,
-        t20_6s: res.data.t20_6s,
-        t20_wickets: res.data.t20_wickets,
-        t20_economy: res.data.t20_economy,
-        t20_bowling_avg: res.data.t20_bowling_avg,
-        t20_best_bowling: res.data.t20_best_bowling,
-        is_active: res.data.is_active,
-        label: `${res.data.name} (${tag} · ${res.data.role}${
-          res.data.overall_rating !== null ? ` · OVR ${res.data.overall_rating}` : ''
-        })`,
-      });
-    });
-
-    return { validRows, errors };
-  }, [csvRaw, leagues, teams]);
-
-  const handleCsvFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handleSpreadsheetUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    const text = await file.text();
-    setCsvRaw(text);
-    setCsvError(null);
-    setCsvSuccessMsg(null);
+
+    setImportError(null);
+    setImportSuccessMsg(null);
+    setParsingFile(true);
+
+    try {
+      const parsed = await parseSpreadsheetFile(file);
+      if (parsed.sheetNames.length === 0) {
+        throw new Error('No worksheets found in this file.');
+      }
+      setWorkbook(parsed);
+      setSelectedSheet(parsed.sheetNames[0]);
+      setCsvRaw('');
+    } catch (err) {
+      setImportError(
+        err instanceof Error ? err.message : 'Could not read Excel or CSV file.'
+      );
+    } finally {
+      setParsingFile(false);
+    }
   };
 
-  const handleDownloadSampleCsv = () => {
-    const sample = [
-      'league_code,team_short_code,name,role,nationality,is_overseas,overall_rating,image_url,batting_style,bowling_style,t20_matches,t20_innings,t20_runs,t20_not_outs,t20_highest,t20_avg,t20_50s,t20_100s,t20_strike_rate,t20_4s,t20_6s,t20_wickets,t20_economy,t20_bowling_avg,t20_best_bowling,is_active',
-      'IPL,MI,Jasprit Bumrah,BOWL,India,false,98,,Right-Handed Bat,Right-Arm Fast,235,55,70,22,16*,4.50,0,0,75.00,6,2,295,6.92,20.80,5/10,true',
-      ',,Jos Buttler,WK,England,true,94,,Right-Handed Bat,Does Not Bowl,410,390,11850,48,124,34.65,82,8,145.20,1080,515,0,0,0,0/0,true',
-    ].join('\n');
-    const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'sample-players.csv';
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleCsvCommit = async () => {
-    setCsvError(null);
-    setCsvSuccessMsg(null);
-    if (csvPreview.validRows.length === 0) {
-      setCsvError('No valid player rows found to import.');
+  const handleImportCommit = async () => {
+    setImportError(null);
+    setImportSuccessMsg(null);
+    const totalChanges = importPreview.inserts.length + importPreview.updates.length;
+    if (totalChanges === 0) {
+      setImportError('No valid player rows found to import or update.');
       return;
     }
 
     try {
-      const payload = csvPreview.validRows.map(({ label: _label, ...rest }) => rest);
-      const count = await bulkInsertMutation.mutateAsync(payload);
-      setCsvSuccessMsg(`Imported ${count} player(s) into Supabase.`);
+      const insertsPayload = importPreview.inserts.map(({ label: _label, ...rest }) => rest);
+      const updatesPayload = importPreview.updates.map(({ id, patch }) => ({ id, patch }));
+      const result = await bulkUpsertMutation.mutateAsync({
+        inserts: insertsPayload,
+        updates: updatesPayload,
+      });
+      const parts: string[] = [];
+      if (result.inserted > 0) parts.push(`added ${result.inserted} player(s)`);
+      if (result.updated > 0) parts.push(`updated ${result.updated} player(s)`);
+      setImportSuccessMsg(`Successfully ${parts.join(' and ')} in Supabase.`);
+      setWorkbook(null);
+      setSelectedSheet('');
       setCsvRaw('');
     } catch (err) {
-      setCsvError(err instanceof Error ? err.message : 'Bulk import failed');
+      setImportError(err instanceof Error ? err.message : 'Excel import failed');
     }
   };
 
@@ -627,15 +521,24 @@ export function PlayersManager() {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={() => exportPlayersToExcel(filtered.length > 0 ? filtered : players)}
+              disabled={players.length === 0}
+              className="apple-btn-white px-3.5 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <Download className="w-4 h-4 text-[#6E6E73]" />
+              <span>Export Excel</span>
+            </button>
+            <button
+              type="button"
               onClick={() => {
-                setCsvError(null);
-                setCsvSuccessMsg(null);
-                setCsvOpen(true);
+                setImportError(null);
+                setImportSuccessMsg(null);
+                setImportOpen(true);
               }}
               className="apple-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <FileSpreadsheet className="w-4 h-4 text-[#157347]" />
-              <span>Bulk CSV Import</span>
+              <span>Upload Excel / CSV</span>
             </button>
             <button
               type="button"
@@ -1307,15 +1210,22 @@ export function PlayersManager() {
         </div>
       )}
 
-      {/* Bulk CSV Import Modal */}
-      {csvOpen && (
+      {/* Bulk Excel / CSV Stats Import Modal */}
+      {importOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4 overflow-y-auto">
           <div className="apple-sheet w-full max-w-2xl p-6 my-8 space-y-4">
             <div className="flex items-center justify-between border-b border-black/[0.08] pb-3.5">
-              <h3 className="font-display text-lg text-[#1D1D1F]">Bulk CSV Player Import</h3>
+              <div>
+                <h3 className="font-display text-lg text-[#1D1D1F]">
+                  Upload Player Stats (Excel / CSV)
+                </h3>
+                <p className="text-[11px] text-[#6E6E73] mt-0.5">
+                  Updates stats for matching existing players or adds new players in bulk.
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setCsvOpen(false)}
+                onClick={() => setImportOpen(false)}
                 className="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#6E6E73] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
@@ -1325,75 +1235,148 @@ export function PlayersManager() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="apple-btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer">
                 <Upload className="w-4 h-4" />
-                <span>Choose CSV File</span>
+                <span>{parsingFile ? 'Reading File...' : 'Choose Excel / CSV File'}</span>
                 <input
                   type="file"
-                  accept=".csv,text/csv"
-                  onChange={handleCsvFileUpload}
+                  accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+                  onChange={handleSpreadsheetUpload}
+                  disabled={parsingFile}
                   className="hidden"
                 />
               </label>
-              <button
-                type="button"
-                onClick={handleDownloadSampleCsv}
-                className="apple-btn-white px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
-              >
-                <Download className="w-4 h-4" />
-                <span>Download Sample CSV</span>
-              </button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {players.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => exportPlayersToExcel(players)}
+                    className="apple-btn-white px-3 py-2 text-xs inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Export Current (.xlsx)</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={downloadSamplePlayersExcel}
+                  className="apple-btn-white px-3 py-2 text-xs inline-flex items-center gap-1.5"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-[#157347]" />
+                  <span>Sample Excel (.xlsx)</span>
+                </button>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1.5">
-                Required: name, role, nationality, is_overseas (league_code &amp; team_short_code optional)
-              </label>
-              <textarea
-                rows={6}
-                value={csvRaw}
-                onChange={(e) => {
-                  setCsvRaw(e.target.value);
-                  setCsvError(null);
-                  setCsvSuccessMsg(null);
-                }}
-                placeholder="league_code,team_short_code,name,role,nationality,is_overseas&#10;,,Jos Buttler,WK,England,true&#10;IPL,MI,Tilak Varma,BAT,India,false"
-                className="apple-input w-full p-3 text-xs"
-              />
-            </div>
-
-            {csvRaw.trim() && (
-              <div className="apple-surface p-3 space-y-2 max-h-48 overflow-y-auto">
-                <div className="text-xs font-semibold text-[#1D1D1F] tabular-nums">
-                  Ready to import: {csvPreview.validRows.length} · Errors: {csvPreview.errors.length}
+            {workbook ? (
+              <div className="apple-surface p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <FileSpreadsheet className="w-5 h-5 text-[#157347] shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-[#1D1D1F] truncate">
+                      {workbook.fileName}
+                    </div>
+                    <div className="text-[11px] text-[#6E6E73] tabular-nums">
+                      {activeSpreadsheetRows.length} data row(s) detected
+                    </div>
+                  </div>
                 </div>
-                {csvPreview.errors.map((err, i) => (
-                  <div key={i} className="text-xs font-medium text-[#B42318] bg-[#FEECEE] rounded-lg px-2.5 py-1">
+
+                <div className="flex items-center gap-2">
+                  {workbook.sheetNames.length > 1 && (
+                    <select
+                      value={selectedSheet}
+                      onChange={(e) => setSelectedSheet(e.target.value)}
+                      className="apple-input bg-white px-2.5 py-1.5 text-xs font-semibold"
+                    >
+                      {workbook.sheetNames.map((name) => (
+                        <option key={name} value={name}>
+                          Sheet: {name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWorkbook(null);
+                      setSelectedSheet('');
+                    }}
+                    className="apple-btn-white px-2.5 py-1.5 text-[11px]"
+                  >
+                    Clear File
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1.5">
+                  Or paste CSV rows directly (supports Excel column names like Name, Matches, Runs, Strike Rate, Wickets, Economy, Best Bowling)
+                </label>
+                <textarea
+                  rows={5}
+                  value={csvRaw}
+                  onChange={(e) => {
+                    setCsvRaw(e.target.value);
+                    setImportError(null);
+                    setImportSuccessMsg(null);
+                  }}
+                  placeholder="name,t20_matches,t20_runs,t20_strike_rate,t20_wickets,t20_economy,t20_best_bowling&#10;Jasprit Bumrah,235,70,75.00,295,6.92,5/10"
+                  className="apple-input w-full p-3 text-xs"
+                />
+              </div>
+            )}
+
+            {activeSpreadsheetRows.length > 0 && (
+              <div className="apple-surface p-3 space-y-2 max-h-52 overflow-y-auto">
+                <div className="text-xs font-semibold text-[#1D1D1F] tabular-nums">
+                  New Players: {importPreview.inserts.length} · Update Stats:{' '}
+                  {importPreview.updates.length} · Errors: {importPreview.errors.length}
+                </div>
+                {importPreview.errors.map((err, i) => (
+                  <div
+                    key={`err-${i}`}
+                    className="text-xs font-medium text-[#B42318] bg-[#FEECEE] rounded-lg px-2.5 py-1"
+                  >
                     {err}
                   </div>
                 ))}
-                {csvPreview.validRows.slice(0, 8).map((row, i) => (
-                  <div key={i} className="text-xs font-medium text-[#136B36] bg-[#E8F8EE] rounded-lg px-2.5 py-1">
-                    + {row.label}
+                {importPreview.updates.slice(0, 8).map((row, i) => (
+                  <div
+                    key={`upd-${i}`}
+                    className="text-xs font-medium text-[#0056B3] bg-[#EEF5FF] rounded-lg px-2.5 py-1 flex items-center gap-2"
+                  >
+                    <span className="text-[10px] font-bold uppercase tracking-wide">UPDATE</span>
+                    <span className="truncate">{row.label}</span>
+                  </div>
+                ))}
+                {importPreview.inserts.slice(0, 8).map((row, i) => (
+                  <div
+                    key={`ins-${i}`}
+                    className="text-xs font-medium text-[#136B36] bg-[#E8F8EE] rounded-lg px-2.5 py-1 flex items-center gap-2"
+                  >
+                    <span className="text-[10px] font-bold uppercase tracking-wide">NEW</span>
+                    <span className="truncate">{row.label}</span>
                   </div>
                 ))}
               </div>
             )}
 
-            {csvError && (
+            {importError && (
               <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2.5 text-xs font-medium text-[#B42318]">
-                {csvError}
+                {importError}
               </div>
             )}
 
-            {csvSuccessMsg && (
+            {importSuccessMsg && (
               <div className="rounded-xl bg-[#E8F8EE] border border-[#28A745]/20 p-2.5 text-xs font-medium text-[#136B36]">
-                {csvSuccessMsg}
+                {importSuccessMsg}
               </div>
             )}
 
             <div className="flex justify-end gap-2.5">
               <button
                 type="button"
-                onClick={() => setCsvOpen(false)}
+                onClick={() => setImportOpen(false)}
                 className="apple-btn-secondary px-4 py-2 text-xs"
               >
                 Close
@@ -1401,14 +1384,19 @@ export function PlayersManager() {
               <button
                 type="button"
                 disabled={
-                  bulkInsertMutation.isPending || csvPreview.validRows.length === 0
+                  bulkUpsertMutation.isPending ||
+                  importPreview.inserts.length + importPreview.updates.length === 0
                 }
-                onClick={handleCsvCommit}
+                onClick={handleImportCommit}
                 className="apple-btn-primary px-5 py-2 text-xs"
               >
-                {bulkInsertMutation.isPending
-                  ? 'Importing...'
-                  : `Import ${csvPreview.validRows.length} Players`}
+                {bulkUpsertMutation.isPending
+                  ? 'Saving...'
+                  : importPreview.updates.length > 0 && importPreview.inserts.length > 0
+                  ? `Add ${importPreview.inserts.length} & Update ${importPreview.updates.length}`
+                  : importPreview.updates.length > 0
+                  ? `Update ${importPreview.updates.length} Player Stats`
+                  : `Import ${importPreview.inserts.length} Players`}
               </button>
             </div>
           </div>
