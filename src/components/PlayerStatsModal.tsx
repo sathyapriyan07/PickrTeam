@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { ArrowUpRight, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { Player } from '../types/database';
+import { getAvailablePlayerFormats, getPlayerFormatStats } from '../lib/formatStats';
+import type { CricketFormat, Player } from '../types/database';
 import { NationalityFlag } from './NationalityFlag';
 import { PlayerAvatar } from './PlayerAvatar';
 import { RoleBadge } from './RoleBadge';
@@ -11,24 +13,39 @@ interface PlayerStatsModalProps {
 }
 
 export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
+  const availableFormats = player ? getAvailablePlayerFormats(player) : (['T20'] as CricketFormat[]);
+  const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('T20');
+
+  useEffect(() => {
+    if (player) {
+      const fmts = getAvailablePlayerFormats(player);
+      setSelectedFormat(fmts[0] ?? 'T20');
+    }
+  }, [player]);
+
   if (!player) return null;
 
+  const activeFormat = availableFormats.includes(selectedFormat)
+    ? selectedFormat
+    : availableFormats[0] ?? 'T20';
+  const stats = getPlayerFormatStats(player, activeFormat);
+
   const statBoxes: Array<{ label: string; value: string | number; highlight?: 'blue' | 'green' | 'purple' }> = [
-    { label: 'Matches', value: player.t20_matches },
-    { label: 'Innings', value: player.t20_innings },
-    { label: 'Runs', value: player.t20_runs, highlight: 'blue' },
-    { label: 'Not Outs', value: player.t20_not_outs },
-    { label: 'Highest', value: player.t20_highest || '0' },
-    { label: 'Avg', value: player.t20_avg.toFixed(2) },
-    { label: '50s', value: player.t20_50s },
-    { label: '100s', value: player.t20_100s },
-    { label: 'Strike Rate', value: player.t20_strike_rate.toFixed(2), highlight: 'green' },
-    { label: '4s', value: player.t20_4s },
-    { label: '6s', value: player.t20_6s },
-    { label: 'Wickets', value: player.t20_wickets, highlight: 'purple' },
-    { label: 'Economy', value: player.t20_economy.toFixed(2) },
-    { label: 'Bowling Avg', value: player.t20_bowling_avg.toFixed(2) },
-    { label: 'Best Bowling', value: player.t20_best_bowling || '0/0' },
+    { label: 'Matches', value: stats.matches },
+    { label: 'Innings', value: stats.innings },
+    { label: 'Runs', value: stats.runs, highlight: 'blue' },
+    { label: 'Not Outs', value: stats.not_outs },
+    { label: 'Highest', value: stats.highest || '0' },
+    { label: 'Avg', value: stats.avg.toFixed(2) },
+    { label: '50s', value: stats.fifties },
+    { label: '100s', value: stats.hundreds },
+    { label: 'Strike Rate', value: stats.strike_rate.toFixed(2), highlight: 'green' },
+    { label: '4s', value: stats.fours },
+    { label: '6s', value: stats.sixes },
+    { label: 'Wickets', value: stats.wickets, highlight: 'purple' },
+    { label: 'Economy', value: stats.economy.toFixed(2) },
+    { label: 'Bowling Avg', value: stats.bowling_avg.toFixed(2) },
+    { label: 'Best Bowling', value: stats.best_bowling || '0/0' },
   ];
 
   const highlightStyle = (highlight?: 'blue' | 'green' | 'purple') => {
@@ -121,10 +138,30 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
           )}
         </div>
 
-        {/* T20 Career Stats */}
+        {/* Format Career Stats */}
         <div className="space-y-2.5">
-          <div className="text-xs font-semibold text-[#6E6E73] tracking-wide uppercase">
-            T20 Career Stats
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-[#6E6E73] tracking-wide uppercase">
+              {activeFormat} Career Stats
+            </div>
+            {availableFormats.length > 1 && (
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#F5F5F7] p-1">
+                {availableFormats.map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => setSelectedFormat(fmt)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                      activeFormat === fmt
+                        ? 'bg-white text-[#1D1D1F] shadow-xs'
+                        : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    }`}
+                  >
+                    {fmt}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
             {statBoxes.map((stat) => (

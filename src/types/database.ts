@@ -1,5 +1,26 @@
 export type PlayerRole = 'WK' | 'BAT' | 'AR' | 'BOWL';
 export type UserRole = 'user' | 'admin';
+export type CricketFormat = 'T20' | 'T20I' | 'ODI' | 'TEST' | 'T10';
+
+export interface FormatCareerStats {
+  matches: number;
+  innings: number;
+  runs: number;
+  not_outs: number;
+  highest: string;
+  avg: number;
+  fifties: number;
+  hundreds: number;
+  strike_rate: number;
+  fours: number;
+  sixes: number;
+  wickets: number;
+  economy: number;
+  bowling_avg: number;
+  best_bowling: string;
+}
+
+export type PlayerFormatStatsMap = Partial<Record<CricketFormat, FormatCareerStats>>;
 
 export interface League {
   id: string;
@@ -71,6 +92,7 @@ export interface Player {
   t20_economy: number;
   t20_bowling_avg: number;
   t20_best_bowling: string;
+  format_stats?: PlayerFormatStatsMap;
   is_active: boolean;
   created_at?: string;
   updated_at?: string;

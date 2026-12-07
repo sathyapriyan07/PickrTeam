@@ -80,6 +80,42 @@ export const nationalityFlagFormSchema = z.object({
 const nonNegInt = z.coerce.number().int().min(0, 'Must be 0 or greater');
 const nonNegNum = z.coerce.number().min(0, 'Must be 0 or greater');
 
+const highestScoreSchema = z
+  .string()
+  .trim()
+  .regex(/^\d+\*?$/, 'Highest must be a number like 113 or 113*')
+  .default('0');
+
+const bestBowlingSchema = z
+  .union([z.string(), z.null(), z.undefined()])
+  .transform((v) => {
+    const trimmed = String(v ?? '').trim();
+    return trimmed === '' ? '0/0' : trimmed;
+  })
+  .pipe(
+    z
+      .string()
+      .regex(/^(-|\d{1,2}\/\d{1,3})$/, 'Best bowling must be like 5/14, 0/0, or -')
+  );
+
+export const formatCareerStatsSchema = z.object({
+  matches: nonNegInt,
+  innings: nonNegInt,
+  runs: nonNegInt,
+  not_outs: nonNegInt,
+  highest: highestScoreSchema,
+  avg: nonNegNum,
+  fifties: nonNegInt,
+  hundreds: nonNegInt,
+  strike_rate: nonNegNum,
+  fours: nonNegInt,
+  sixes: nonNegInt,
+  wickets: nonNegInt,
+  economy: nonNegNum,
+  bowling_avg: nonNegNum,
+  best_bowling: bestBowlingSchema,
+});
+
 const optionalRating = z
   .union([z.string(), z.number(), z.null(), z.undefined()])
   .transform((v) => {
@@ -120,11 +156,7 @@ export const playerFormSchema = z.object({
   t20_innings: nonNegInt,
   t20_runs: nonNegInt,
   t20_not_outs: nonNegInt,
-  t20_highest: z
-    .string()
-    .trim()
-    .regex(/^\d+\*?$/, 'Highest must be a number like 113 or 113*')
-    .default('0'),
+  t20_highest: highestScoreSchema,
   t20_avg: nonNegNum,
   t20_50s: nonNegInt,
   t20_100s: nonNegInt,
@@ -134,17 +166,16 @@ export const playerFormSchema = z.object({
   t20_wickets: nonNegInt,
   t20_economy: nonNegNum,
   t20_bowling_avg: nonNegNum,
-  t20_best_bowling: z
-    .union([z.string(), z.null(), z.undefined()])
-    .transform((v) => {
-      const trimmed = String(v ?? '').trim();
-      return trimmed === '' ? '0/0' : trimmed;
+  t20_best_bowling: bestBowlingSchema,
+  format_stats: z
+    .object({
+      T20: formatCareerStatsSchema.optional(),
+      T20I: formatCareerStatsSchema.optional(),
+      ODI: formatCareerStatsSchema.optional(),
+      TEST: formatCareerStatsSchema.optional(),
+      T10: formatCareerStatsSchema.optional(),
     })
-    .pipe(
-      z
-        .string()
-        .regex(/^(-|\d{1,2}\/\d{1,3})$/, 'Best bowling must be like 5/14, 0/0, or -')
-    ),
+    .optional(),
   is_active: z.boolean(),
 });
 
@@ -171,6 +202,16 @@ export const csvPlayerRowSchema = z.object({
     .optional()
     .nullable()
     .transform((v) => (v ? v.toUpperCase() : '')),
+  format: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v.toUpperCase() : ''))
+    .refine(
+      (v) => v === '' || ['T20', 'T20I', 'ODI', 'TEST', 'T10'].includes(v),
+      { message: 'Format must be T20, T20I, ODI, TEST, or T10' }
+    ),
   name: z.string().trim().min(2).max(80),
   role: z.string().trim().toUpperCase().pipe(z.enum(['WK', 'BAT', 'AR', 'BOWL'])),
   nationality: z.string().trim().min(2).max(60),
@@ -205,17 +246,7 @@ export const csvPlayerRowSchema = z.object({
   t20_wickets: optionalNonNegInt,
   t20_economy: optionalNonNegNum,
   t20_bowling_avg: optionalNonNegNum,
-  t20_best_bowling: z
-    .union([z.string(), z.null(), z.undefined()])
-    .transform((v) => {
-      const trimmed = String(v ?? '').trim();
-      return trimmed === '' ? '0/0' : trimmed;
-    })
-    .pipe(
-      z
-        .string()
-        .regex(/^(-|\d{1,2}\/\d{1,3})$/, 'Best bowling must be like 5/14, 0/0, or -')
-    ),
+  t20_best_bowling: bestBowlingSchema,
   is_active: z
     .union([z.boolean(), z.string(), z.undefined()])
     .transform((v) => {

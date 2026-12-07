@@ -1,7 +1,23 @@
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
+import {
+  compactFormatStatsForStorage,
+  createEmptyFormatStats,
+  getAvailablePlayerFormats,
+  getPlayerFormatStats,
+  hasFormatStats,
+  normalizeFormatKey,
+} from './formatStats';
 import { csvPlayerRowSchema } from './validation';
-import type { LeagueWithCounts, Player, PlayerRole, Team } from '../types/database';
+import type {
+  CricketFormat,
+  FormatCareerStats,
+  LeagueWithCounts,
+  Player,
+  PlayerFormatStatsMap,
+  PlayerRole,
+  Team,
+} from '../types/database';
 
 export interface ParsedWorkbook {
   fileName: string;
@@ -36,6 +52,7 @@ export interface PlayerInsertPayload {
   t20_economy: number;
   t20_bowling_avg: number;
   t20_best_bowling: string;
+  format_stats?: PlayerFormatStatsMap;
   is_active: boolean;
 }
 
@@ -59,6 +76,9 @@ const COLUMN_ALIASES: Record<string, string> = {
   team_code: 'team_short_code',
   team: 'team_short_code',
   club: 'team_short_code',
+  format: 'format',
+  match_format: 'format',
+  cricket_format: 'format',
   name: 'name',
   player: 'name',
   player_name: 'name',
@@ -147,7 +167,12 @@ function normalizeRawHeaderKey(rawHeader: string): string {
 
 function normalizeHeader(rawHeader: string): string {
   const key = normalizeRawHeaderKey(rawHeader);
-  return COLUMN_ALIASES[key] ?? key;
+  if (COLUMN_ALIASES[key]) return COLUMN_ALIASES[key];
+  const prefixMatch = key.match(/^(t20i|odi|test|t10)_(.+)$/);
+  if (prefixMatch && COLUMN_ALIASES[prefixMatch[2]]) {
+    return COLUMN_ALIASES[prefixMatch[2]];
+  }
+  return key;
 }
 
 function normalizeRowKeys(row: Record<string, unknown>): Record<string, string> {
@@ -272,26 +297,104 @@ function parseBool(val: string): boolean {
   return norm === 'true' || norm === '1' || norm === 'yes' || norm === 'y';
 }
 
-const STAT_KEYS_SET = new Set([
-  'overall_rating',
-  'batting_style',
-  'bowling_style',
-  't20_matches',
-  't20_innings',
-  't20_runs',
-  't20_not_outs',
-  't20_highest',
-  't20_avg',
-  't20_50s',
-  't20_100s',
-  't20_strike_rate',
-  't20_4s',
-  't20_6s',
-  't20_wickets',
-  't20_economy',
-  't20_bowling_avg',
-  't20_best_bowling',
-]);
+function extractRowFormatStatsPatch(rawRow: Record<string, string>): Partial<FormatCareerStats> {
+  const formatPatch: Partial<FormatCareerStats> = {};
+  if (rawRow.t20_matches !== undefined && rawRow.t20_matches !== '') {
+    formatPatch.matches = parseNonNegInt(rawRow.t20_matches, 'matches');
+  }
+  if (rawRow.t20_innings !== undefined && rawRow.t20_innings !== '') {
+    formatPatch.innings = parseNonNegInt(rawRow.t20_innings, 'innings');
+  }
+  if (rawRow.t20_runs !== undefined && rawRow.t20_runs !== '') {
+    formatPatch.runs = parseNonNegInt(rawRow.t20_runs, 'runs');
+  }
+  if (rawRow.t20_not_outs !== undefined && rawRow.t20_not_outs !== '') {
+    formatPatch.not_outs = parseNonNegInt(rawRow.t20_not_outs, 'not_outs');
+  }
+  if (rawRow.t20_highest !== undefined && rawRow.t20_highest !== '') {
+    const hs = rawRow.t20_highest.trim();
+    if (!/^\d+\*?$/.test(hs)) throw new Error('highest must be like 98 or 113*');
+    formatPatch.highest = hs;
+  }
+  if (rawRow.t20_avg !== undefined && rawRow.t20_avg !== '') {
+    formatPatch.avg = parseNonNegFloat(rawRow.t20_avg, 'avg');
+  }
+  if (rawRow.t20_50s !== undefined && rawRow.t20_50s !== '') {
+    formatPatch.fifties = parseNonNegInt(rawRow.t20_50s, '50s');
+  }
+  if (rawRow.t20_100s !== undefined && rawRow.t20_100s !== '') {
+    formatPatch.hundreds = parseNonNegInt(rawRow.t20_100s, '100s');
+  }
+  if (rawRow.t20_strike_rate !== undefined && rawRow.t20_strike_rate !== '') {
+    formatPatch.strike_rate = parseNonNegFloat(rawRow.t20_strike_rate, 'strike_rate');
+  }
+  if (rawRow.t20_4s !== undefined && rawRow.t20_4s !== '') {
+    formatPatch.fours = parseNonNegInt(rawRow.t20_4s, '4s');
+  }
+  if (rawRow.t20_6s !== undefined && rawRow.t20_6s !== '') {
+    formatPatch.sixes = parseNonNegInt(rawRow.t20_6s, '6s');
+  }
+  if (rawRow.t20_wickets !== undefined && rawRow.t20_wickets !== '') {
+    formatPatch.wickets = parseNonNegInt(rawRow.t20_wickets, 'wickets');
+  }
+  if (rawRow.t20_economy !== undefined && rawRow.t20_economy !== '') {
+    formatPatch.economy = parseNonNegFloat(rawRow.t20_economy, 'economy');
+  }
+  if (rawRow.t20_bowling_avg !== undefined && rawRow.t20_bowling_avg !== '') {
+    formatPatch.bowling_avg = parseNonNegFloat(rawRow.t20_bowling_avg, 'bowling_avg');
+  }
+  if (rawRow.t20_best_bowling !== undefined && rawRow.t20_best_bowling !== '') {
+    const bb = rawRow.t20_best_bowling.trim();
+    if (!/^(-|\d{1,2}\/\d{1,3})$/.test(bb)) {
+      throw new Error('best_bowling must be like 5/14, 0/0, or -');
+    }
+    formatPatch.best_bowling = bb;
+  }
+  return formatPatch;
+}
+
+function applyFormatPatchToT20Fields(
+  target: Partial<PlayerInsertPayload>,
+  formatPatch: Partial<FormatCareerStats>
+): void {
+  if (formatPatch.matches !== undefined) target.t20_matches = formatPatch.matches;
+  if (formatPatch.innings !== undefined) target.t20_innings = formatPatch.innings;
+  if (formatPatch.runs !== undefined) target.t20_runs = formatPatch.runs;
+  if (formatPatch.not_outs !== undefined) target.t20_not_outs = formatPatch.not_outs;
+  if (formatPatch.highest !== undefined) target.t20_highest = formatPatch.highest;
+  if (formatPatch.avg !== undefined) target.t20_avg = formatPatch.avg;
+  if (formatPatch.fifties !== undefined) target.t20_50s = formatPatch.fifties;
+  if (formatPatch.hundreds !== undefined) target.t20_100s = formatPatch.hundreds;
+  if (formatPatch.strike_rate !== undefined) target.t20_strike_rate = formatPatch.strike_rate;
+  if (formatPatch.fours !== undefined) target.t20_4s = formatPatch.fours;
+  if (formatPatch.sixes !== undefined) target.t20_6s = formatPatch.sixes;
+  if (formatPatch.wickets !== undefined) target.t20_wickets = formatPatch.wickets;
+  if (formatPatch.economy !== undefined) target.t20_economy = formatPatch.economy;
+  if (formatPatch.bowling_avg !== undefined) target.t20_bowling_avg = formatPatch.bowling_avg;
+  if (formatPatch.best_bowling !== undefined) target.t20_best_bowling = formatPatch.best_bowling;
+}
+
+export function payloadToFormatCareerStats(
+  stats: Partial<PlayerInsertPayload>
+): Partial<FormatCareerStats> {
+  const out: Partial<FormatCareerStats> = {};
+  if (stats.t20_matches !== undefined) out.matches = stats.t20_matches;
+  if (stats.t20_innings !== undefined) out.innings = stats.t20_innings;
+  if (stats.t20_runs !== undefined) out.runs = stats.t20_runs;
+  if (stats.t20_not_outs !== undefined) out.not_outs = stats.t20_not_outs;
+  if (stats.t20_highest !== undefined) out.highest = stats.t20_highest;
+  if (stats.t20_avg !== undefined) out.avg = stats.t20_avg;
+  if (stats.t20_50s !== undefined) out.fifties = stats.t20_50s;
+  if (stats.t20_100s !== undefined) out.hundreds = stats.t20_100s;
+  if (stats.t20_strike_rate !== undefined) out.strike_rate = stats.t20_strike_rate;
+  if (stats.t20_4s !== undefined) out.fours = stats.t20_4s;
+  if (stats.t20_6s !== undefined) out.sixes = stats.t20_6s;
+  if (stats.t20_wickets !== undefined) out.wickets = stats.t20_wickets;
+  if (stats.t20_economy !== undefined) out.economy = stats.t20_economy;
+  if (stats.t20_bowling_avg !== undefined) out.bowling_avg = stats.t20_bowling_avg;
+  if (stats.t20_best_bowling !== undefined) out.best_bowling = stats.t20_best_bowling;
+  return out;
+}
 
 export function buildSpreadsheetPreview(
   rows: Record<string, string>[],
@@ -324,12 +427,45 @@ export function buildSpreadsheetPreview(
     playersByName.set(key, list);
   }
 
-  const inserts: SpreadsheetPreview['inserts'] = [];
-  const updates: SpreadsheetPreview['updates'] = [];
+  const pendingUpdates = new Map<
+    string,
+    {
+      player: Player;
+      patch: Partial<PlayerInsertPayload>;
+      formatStats: PlayerFormatStatsMap;
+      updatedStatCount: number;
+      formatsUpdated: Set<CricketFormat>;
+      teamTagFallback: string;
+      leagueTagFallback: string;
+    }
+  >();
+
+  const pendingInserts = new Map<
+    string,
+    PlayerInsertPayload & {
+      formatsAdded: Set<CricketFormat>;
+      tag: string;
+    }
+  >();
+
   const errors: string[] = [];
 
   rows.forEach((rawRow, idx) => {
     const rowNum = idx + 2;
+
+    // Validate optional format column (defaults to T20)
+    const rawFormatStr = (rawRow.format ?? '').trim();
+    let rowFormat: CricketFormat = 'T20';
+    if (rawFormatStr) {
+      const normalizedFmt = normalizeFormatKey(rawFormatStr);
+      if (!normalizedFmt) {
+        errors.push(
+          `Row ${rowNum}: Unknown format "${rawFormatStr}" (use T20, T20I, ODI, TEST, or T10)`
+        );
+        return;
+      }
+      rowFormat = normalizedFmt;
+    }
 
     // Resolve optional league_id and team_id if provided
     let resolvedLeagueId: string | null | undefined = undefined;
@@ -422,109 +558,85 @@ export function buildSpreadsheetPreview(
 
     if (matchedPlayers.length > 0) {
       try {
-        const patch: Partial<PlayerInsertPayload> = {};
-        if (resolvedLeagueId !== undefined) patch.league_id = resolvedLeagueId;
+        const profilePatch: Partial<PlayerInsertPayload> = {};
+        if (resolvedLeagueId !== undefined) profilePatch.league_id = resolvedLeagueId;
         if (resolvedTeamIds !== undefined) {
-          patch.team_id = resolvedTeamId ?? null;
-          patch.team_ids = resolvedTeamIds;
+          profilePatch.team_id = resolvedTeamId ?? null;
+          profilePatch.team_ids = resolvedTeamIds;
         }
-        if (rawRow.name) patch.name = rawRow.name.trim();
+        if (rawRow.name) profilePatch.name = rawRow.name.trim();
         if (rawRow.role) {
           const upperRole = rawRow.role.trim().toUpperCase();
           if (!['WK', 'BAT', 'AR', 'BOWL'].includes(upperRole)) {
             throw new Error(`Invalid role "${rawRow.role}"`);
           }
-          patch.role = upperRole as PlayerRole;
+          profilePatch.role = upperRole as PlayerRole;
         }
-        if (rawRow.nationality) patch.nationality = rawRow.nationality.trim();
+        if (rawRow.nationality) profilePatch.nationality = rawRow.nationality.trim();
         if (rawRow.is_overseas !== undefined && rawRow.is_overseas !== '') {
-          patch.is_overseas = parseBool(rawRow.is_overseas);
+          profilePatch.is_overseas = parseBool(rawRow.is_overseas);
         }
         if (rawRow.overall_rating !== undefined && rawRow.overall_rating !== '') {
           const rating = parseNonNegInt(rawRow.overall_rating, 'overall_rating');
           if (rating > 100) throw new Error('overall_rating must be between 0 and 100');
-          patch.overall_rating = rating;
+          profilePatch.overall_rating = rating;
         }
         if (rawRow.image_url !== undefined && rawRow.image_url !== '') {
-          patch.image_url = rawRow.image_url.trim();
+          profilePatch.image_url = rawRow.image_url.trim();
         }
         if (rawRow.batting_style !== undefined && rawRow.batting_style !== '') {
-          patch.batting_style = rawRow.batting_style.trim();
+          profilePatch.batting_style = rawRow.batting_style.trim();
         }
         if (rawRow.bowling_style !== undefined && rawRow.bowling_style !== '') {
-          patch.bowling_style = rawRow.bowling_style.trim();
-        }
-        if (rawRow.t20_matches !== undefined && rawRow.t20_matches !== '') {
-          patch.t20_matches = parseNonNegInt(rawRow.t20_matches, 't20_matches');
-        }
-        if (rawRow.t20_innings !== undefined && rawRow.t20_innings !== '') {
-          patch.t20_innings = parseNonNegInt(rawRow.t20_innings, 't20_innings');
-        }
-        if (rawRow.t20_runs !== undefined && rawRow.t20_runs !== '') {
-          patch.t20_runs = parseNonNegInt(rawRow.t20_runs, 't20_runs');
-        }
-        if (rawRow.t20_not_outs !== undefined && rawRow.t20_not_outs !== '') {
-          patch.t20_not_outs = parseNonNegInt(rawRow.t20_not_outs, 't20_not_outs');
-        }
-        if (rawRow.t20_highest !== undefined && rawRow.t20_highest !== '') {
-          const hs = rawRow.t20_highest.trim();
-          if (!/^\d+\*?$/.test(hs)) throw new Error('t20_highest must be like 98 or 113*');
-          patch.t20_highest = hs;
-        }
-        if (rawRow.t20_avg !== undefined && rawRow.t20_avg !== '') {
-          patch.t20_avg = parseNonNegFloat(rawRow.t20_avg, 't20_avg');
-        }
-        if (rawRow.t20_50s !== undefined && rawRow.t20_50s !== '') {
-          patch.t20_50s = parseNonNegInt(rawRow.t20_50s, 't20_50s');
-        }
-        if (rawRow.t20_100s !== undefined && rawRow.t20_100s !== '') {
-          patch.t20_100s = parseNonNegInt(rawRow.t20_100s, 't20_100s');
-        }
-        if (rawRow.t20_strike_rate !== undefined && rawRow.t20_strike_rate !== '') {
-          patch.t20_strike_rate = parseNonNegFloat(rawRow.t20_strike_rate, 't20_strike_rate');
-        }
-        if (rawRow.t20_4s !== undefined && rawRow.t20_4s !== '') {
-          patch.t20_4s = parseNonNegInt(rawRow.t20_4s, 't20_4s');
-        }
-        if (rawRow.t20_6s !== undefined && rawRow.t20_6s !== '') {
-          patch.t20_6s = parseNonNegInt(rawRow.t20_6s, 't20_6s');
-        }
-        if (rawRow.t20_wickets !== undefined && rawRow.t20_wickets !== '') {
-          patch.t20_wickets = parseNonNegInt(rawRow.t20_wickets, 't20_wickets');
-        }
-        if (rawRow.t20_economy !== undefined && rawRow.t20_economy !== '') {
-          patch.t20_economy = parseNonNegFloat(rawRow.t20_economy, 't20_economy');
-        }
-        if (rawRow.t20_bowling_avg !== undefined && rawRow.t20_bowling_avg !== '') {
-          patch.t20_bowling_avg = parseNonNegFloat(rawRow.t20_bowling_avg, 't20_bowling_avg');
-        }
-        if (rawRow.t20_best_bowling !== undefined && rawRow.t20_best_bowling !== '') {
-          const bb = rawRow.t20_best_bowling.trim();
-          if (!/^(-|\d{1,2}\/\d{1,3})$/.test(bb)) {
-            throw new Error('t20_best_bowling must be like 5/14, 0/0, or -');
-          }
-          patch.t20_best_bowling = bb;
+          profilePatch.bowling_style = rawRow.bowling_style.trim();
         }
         if (rawRow.is_active !== undefined && rawRow.is_active !== '') {
           const norm = rawRow.is_active.trim().toLowerCase();
-          patch.is_active = norm !== 'false' && norm !== '0' && norm !== 'no';
+          profilePatch.is_active = norm !== 'false' && norm !== '0' && norm !== 'no';
         }
 
-        const updatedStatCount = Object.keys(patch).filter((k) => STAT_KEYS_SET.has(k)).length;
-        for (const matchedPlayer of matchedPlayers) {
-          const leagueTag = matchedPlayer.league?.code ?? (rawLeagueCode || 'ALL');
-          const teamTag =
-            matchedPlayer.teams && matchedPlayer.teams.length > 0
-              ? matchedPlayer.teams.map((t) => t.short_code).join(', ')
-              : matchedPlayer.team?.short_code ?? (rawTeamCodesStr || 'FREE');
+        const formatPatch = extractRowFormatStatsPatch(rawRow);
+        const formatFieldCount = Object.keys(formatPatch).length;
+        const metaStatCount = ['overall_rating', 'batting_style', 'bowling_style'].filter(
+          (k) => k in profilePatch
+        ).length;
 
-          updates.push({
-            id: matchedPlayer.id,
-            patch,
-            label: `${matchedPlayer.name} (${leagueTag}/${teamTag} · ${
-              updatedStatCount > 0 ? `${updatedStatCount} stat fields` : 'profile update'
-            })`,
-          });
+        for (const matchedPlayer of matchedPlayers) {
+          let acc = pendingUpdates.get(matchedPlayer.id);
+          if (!acc) {
+            acc = {
+              player: matchedPlayer,
+              patch: {},
+              formatStats: { ...(matchedPlayer.format_stats ?? {}) },
+              updatedStatCount: 0,
+              formatsUpdated: new Set<CricketFormat>(),
+              leagueTagFallback: matchedPlayer.league?.code ?? (rawLeagueCode || 'ALL'),
+              teamTagFallback:
+                matchedPlayer.teams && matchedPlayer.teams.length > 0
+                  ? matchedPlayer.teams.map((t) => t.short_code).join(', ')
+                  : matchedPlayer.team?.short_code ?? (rawTeamCodesStr || 'FREE'),
+            };
+            pendingUpdates.set(matchedPlayer.id, acc);
+          }
+
+          Object.assign(acc.patch, profilePatch);
+          acc.updatedStatCount += metaStatCount;
+
+          if (formatFieldCount > 0) {
+            const baseFormatStats =
+              acc.formatStats[rowFormat] ?? getPlayerFormatStats(matchedPlayer, rowFormat);
+            acc.formatStats[rowFormat] = {
+              ...baseFormatStats,
+              ...formatPatch,
+            };
+            acc.formatsUpdated.add(rowFormat);
+            acc.updatedStatCount += formatFieldCount;
+
+            if (rowFormat === 'T20') {
+              applyFormatPatchToT20Fields(acc.patch, formatPatch);
+            }
+            acc.patch.format_stats = compactFormatStatsForStorage(acc.formatStats);
+          }
         }
       } catch (err) {
         errors.push(`Row ${rowNum}: ${err instanceof Error ? err.message : 'Invalid update fields'}`);
@@ -535,6 +647,7 @@ export function buildSpreadsheetPreview(
     // Otherwise validate as a new player insert
     const normalizedForInsert = {
       ...rawRow,
+      format: rowFormat,
       is_overseas: rawRow.is_overseas ?? 'false',
     };
     const res = csvPlayerRowSchema.safeParse(normalizedForInsert);
@@ -543,9 +656,50 @@ export function buildSpreadsheetPreview(
       return;
     }
 
-    const tag = `${res.data.league_code || 'ALL'}/${res.data.team_short_code || 'FREE'}`;
+    const rowStats: FormatCareerStats = {
+      matches: res.data.t20_matches,
+      innings: res.data.t20_innings,
+      runs: res.data.t20_runs,
+      not_outs: res.data.t20_not_outs,
+      highest: res.data.t20_highest,
+      avg: res.data.t20_avg,
+      fifties: res.data.t20_50s,
+      hundreds: res.data.t20_100s,
+      strike_rate: res.data.t20_strike_rate,
+      fours: res.data.t20_4s,
+      sixes: res.data.t20_6s,
+      wickets: res.data.t20_wickets,
+      economy: res.data.t20_economy,
+      bowling_avg: res.data.t20_bowling_avg,
+      best_bowling: res.data.t20_best_bowling,
+    };
 
-    inserts.push({
+    const tag = `${res.data.league_code || 'ALL'}/${res.data.team_short_code || 'FREE'}`;
+    const insertKey = `${resolvedLeagueId ?? 'NONE'}::${(resolvedTeamIds ?? []).join(',')}::${res.data.name
+      .trim()
+      .toLowerCase()}`;
+
+    const existingInsert = pendingInserts.get(insertKey);
+    if (existingInsert) {
+      const nextMap: PlayerFormatStatsMap = {
+        ...(existingInsert.format_stats ?? {}),
+        [rowFormat]: rowStats,
+      };
+      existingInsert.format_stats = compactFormatStatsForStorage(nextMap);
+      existingInsert.formatsAdded.add(rowFormat);
+      if (rowFormat === 'T20') {
+        applyFormatPatchToT20Fields(existingInsert, rowStats);
+      }
+      return;
+    }
+
+    const emptyT20 = createEmptyFormatStats();
+    const t20Source = rowFormat === 'T20' ? rowStats : emptyT20;
+    const initialFormatMap: PlayerFormatStatsMap = hasFormatStats(rowStats)
+      ? { [rowFormat]: rowStats }
+      : {};
+
+    pendingInserts.set(insertKey, {
       league_id: resolvedLeagueId ?? null,
       team_id: resolvedTeamId ?? null,
       team_ids: resolvedTeamIds ?? [],
@@ -557,27 +711,53 @@ export function buildSpreadsheetPreview(
       image_url: res.data.image_url ?? null,
       batting_style: res.data.batting_style || null,
       bowling_style: res.data.bowling_style || null,
-      t20_matches: res.data.t20_matches,
-      t20_innings: res.data.t20_innings,
-      t20_runs: res.data.t20_runs,
-      t20_not_outs: res.data.t20_not_outs,
-      t20_highest: res.data.t20_highest,
-      t20_avg: res.data.t20_avg,
-      t20_50s: res.data.t20_50s,
-      t20_100s: res.data.t20_100s,
-      t20_strike_rate: res.data.t20_strike_rate,
-      t20_4s: res.data.t20_4s,
-      t20_6s: res.data.t20_6s,
-      t20_wickets: res.data.t20_wickets,
-      t20_economy: res.data.t20_economy,
-      t20_bowling_avg: res.data.t20_bowling_avg,
-      t20_best_bowling: res.data.t20_best_bowling,
+      t20_matches: t20Source.matches,
+      t20_innings: t20Source.innings,
+      t20_runs: t20Source.runs,
+      t20_not_outs: t20Source.not_outs,
+      t20_highest: t20Source.highest,
+      t20_avg: t20Source.avg,
+      t20_50s: t20Source.fifties,
+      t20_100s: t20Source.hundreds,
+      t20_strike_rate: t20Source.strike_rate,
+      t20_4s: t20Source.fours,
+      t20_6s: t20Source.sixes,
+      t20_wickets: t20Source.wickets,
+      t20_economy: t20Source.economy,
+      t20_bowling_avg: t20Source.bowling_avg,
+      t20_best_bowling: t20Source.best_bowling,
+      format_stats: compactFormatStatsForStorage(initialFormatMap),
       is_active: res.data.is_active,
-      label: `${res.data.name} (${tag} · ${res.data.role}${
-        res.data.overall_rating !== null ? ` · OVR ${res.data.overall_rating}` : ''
-      })`,
+      formatsAdded: new Set([rowFormat]),
+      tag,
     });
   });
+
+  const updates: SpreadsheetPreview['updates'] = Array.from(pendingUpdates.values()).map((acc) => {
+    const fmtList = Array.from(acc.formatsUpdated);
+    const fmtLabel = fmtList.length > 0 ? `${fmtList.join('/')} · ` : '';
+    return {
+      id: acc.player.id,
+      patch: acc.patch,
+      label: `${acc.player.name} (${acc.leagueTagFallback}/${acc.teamTagFallback} · ${
+        acc.updatedStatCount > 0
+          ? `${fmtLabel}${acc.updatedStatCount} stat fields`
+          : 'profile update'
+      })`,
+    };
+  });
+
+  const inserts: SpreadsheetPreview['inserts'] = Array.from(pendingInserts.values()).map(
+    ({ formatsAdded, tag, ...payload }) => {
+      const fmtList = Array.from(formatsAdded);
+      return {
+        ...payload,
+        label: `${payload.name} (${tag} · ${payload.role} · ${fmtList.join('/')}${
+          payload.overall_rating !== null ? ` · OVR ${payload.overall_rating}` : ''
+        })`,
+      };
+    }
+  );
 
   return { inserts, updates, errors };
 }
@@ -586,6 +766,7 @@ const EXCEL_HEADERS = [
   'id',
   'league_code',
   'team_short_code',
+  'format',
   'name',
   'role',
   'nationality',
@@ -593,21 +774,21 @@ const EXCEL_HEADERS = [
   'overall_rating',
   'batting_style',
   'bowling_style',
-  't20_matches',
-  't20_innings',
-  't20_runs',
-  't20_not_outs',
-  't20_highest',
-  't20_avg',
-  't20_50s',
-  't20_100s',
-  't20_strike_rate',
-  't20_4s',
-  't20_6s',
-  't20_wickets',
-  't20_economy',
-  't20_bowling_avg',
-  't20_best_bowling',
+  'matches',
+  'innings',
+  'runs',
+  'not_outs',
+  'highest',
+  'avg',
+  '50s',
+  '100s',
+  'strike_rate',
+  '4s',
+  '6s',
+  'wickets',
+  'economy',
+  'bowling_avg',
+  'best_bowling',
   'is_active',
 ];
 
@@ -617,6 +798,7 @@ export function downloadSamplePlayersExcel(): void {
       id: '',
       league_code: 'IPL',
       team_short_code: 'MI',
+      format: 'T20',
       name: 'Jasprit Bumrah',
       role: 'BOWL',
       nationality: 'India',
@@ -624,27 +806,57 @@ export function downloadSamplePlayersExcel(): void {
       overall_rating: 98,
       batting_style: 'Right-Handed Bat',
       bowling_style: 'Right-Arm Fast',
-      t20_matches: 235,
-      t20_innings: 55,
-      t20_runs: 70,
-      t20_not_outs: 22,
-      t20_highest: '16*',
-      t20_avg: 4.5,
-      t20_50s: 0,
-      t20_100s: 0,
-      t20_strike_rate: 75.0,
-      t20_4s: 6,
-      t20_6s: 2,
-      t20_wickets: 295,
-      t20_economy: 6.92,
-      t20_bowling_avg: 20.8,
-      t20_best_bowling: '5/10',
+      matches: 235,
+      innings: 55,
+      runs: 70,
+      not_outs: 22,
+      highest: '16*',
+      avg: 4.5,
+      '50s': 0,
+      '100s': 0,
+      strike_rate: 75.0,
+      '4s': 6,
+      '6s': 2,
+      wickets: 295,
+      economy: 6.92,
+      bowling_avg: 20.8,
+      best_bowling: '5/10',
+      is_active: 'true',
+    },
+    {
+      id: '',
+      league_code: 'IPL',
+      team_short_code: 'MI',
+      format: 'ODI',
+      name: 'Jasprit Bumrah',
+      role: 'BOWL',
+      nationality: 'India',
+      is_overseas: 'false',
+      overall_rating: 98,
+      batting_style: 'Right-Handed Bat',
+      bowling_style: 'Right-Arm Fast',
+      matches: 89,
+      innings: 27,
+      runs: 91,
+      not_outs: 13,
+      highest: '16',
+      avg: 6.5,
+      '50s': 0,
+      '100s': 0,
+      strike_rate: 68.4,
+      '4s': 11,
+      '6s': 1,
+      wickets: 149,
+      economy: 4.59,
+      bowling_avg: 23.55,
+      best_bowling: '6/19',
       is_active: 'true',
     },
     {
       id: '',
       league_code: '',
       team_short_code: '',
+      format: 'T20I',
       name: 'Jos Buttler',
       role: 'WK',
       nationality: 'England',
@@ -652,21 +864,21 @@ export function downloadSamplePlayersExcel(): void {
       overall_rating: 94,
       batting_style: 'Right-Handed Bat',
       bowling_style: 'Does Not Bowl',
-      t20_matches: 410,
-      t20_innings: 390,
-      t20_runs: 11850,
-      t20_not_outs: 48,
-      t20_highest: '124',
-      t20_avg: 34.65,
-      t20_50s: 82,
-      t20_100s: 8,
-      t20_strike_rate: 145.2,
-      t20_4s: 1080,
-      t20_6s: 515,
-      t20_wickets: 0,
-      t20_economy: 0,
-      t20_bowling_avg: 0,
-      t20_best_bowling: '0/0',
+      matches: 129,
+      innings: 118,
+      runs: 3440,
+      not_outs: 22,
+      highest: '101*',
+      avg: 35.83,
+      '50s': 26,
+      '100s': 1,
+      strike_rate: 146.9,
+      '4s': 310,
+      '6s': 146,
+      wickets: 0,
+      economy: 0,
+      bowling_avg: 0,
+      best_bowling: '0/0',
       is_active: 'true',
     },
   ];
@@ -675,54 +887,58 @@ export function downloadSamplePlayersExcel(): void {
   ws['!cols'] = EXCEL_HEADERS.map((h) => ({ wch: Math.max(h.length + 2, 14) }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Players');
-  XLSX.writeFile(wb, 't20-players-template.xlsx');
+  XLSX.writeFile(wb, 'cricket-players-multi-format-template.xlsx');
 }
 
 export function exportPlayersToExcel(players: Player[]): void {
-  const rows = players.map((p) => ({
-    id: p.id,
-    league_code: p.league?.code ?? '',
-    team_short_code:
+  const rows: Array<Record<string, string | number>> = [];
+
+  for (const p of players) {
+    const formats = getAvailablePlayerFormats(p);
+    const teamCodes =
       p.teams && p.teams.length > 0
         ? p.teams.map((t) => t.short_code).join(', ')
-        : p.team?.short_code ?? '',
-    name: p.name,
-    role: p.role,
-    nationality: p.nationality,
-    is_overseas: p.is_overseas ? 'true' : 'false',
-    overall_rating: p.overall_rating ?? '',
-    batting_style: p.batting_style ?? '',
-    bowling_style: p.bowling_style ?? '',
-    t20_matches: p.t20_matches,
-    t20_innings: p.t20_innings,
-    t20_runs: p.t20_runs,
-    t20_not_outs: p.t20_not_outs,
-    t20_highest: p.t20_highest || '0',
-    t20_avg: p.t20_avg,
-    t20_50s: p.t20_50s,
-    t20_100s: p.t20_100s,
-    t20_strike_rate: p.t20_strike_rate,
-    t20_4s: p.t20_4s,
-    t20_6s: p.t20_6s,
-    t20_wickets: p.t20_wickets,
-    t20_economy: p.t20_economy,
-    t20_bowling_avg: p.t20_bowling_avg,
-    t20_best_bowling: p.t20_best_bowling || '0/0',
-    is_active: p.is_active ? 'true' : 'false',
-  }));
+        : p.team?.short_code ?? '';
+
+    for (const fmt of formats) {
+      const s = getPlayerFormatStats(p, fmt);
+      rows.push({
+        id: p.id,
+        league_code: p.league?.code ?? '',
+        team_short_code: teamCodes,
+        format: fmt,
+        name: p.name,
+        role: p.role,
+        nationality: p.nationality,
+        is_overseas: p.is_overseas ? 'true' : 'false',
+        overall_rating: p.overall_rating ?? '',
+        batting_style: p.batting_style ?? '',
+        bowling_style: p.bowling_style ?? '',
+        matches: s.matches,
+        innings: s.innings,
+        runs: s.runs,
+        not_outs: s.not_outs,
+        highest: s.highest || '0',
+        avg: s.avg,
+        '50s': s.fifties,
+        '100s': s.hundreds,
+        strike_rate: s.strike_rate,
+        '4s': s.fours,
+        '6s': s.sixes,
+        wickets: s.wickets,
+        economy: s.economy,
+        bowling_avg: s.bowling_avg,
+        best_bowling: s.best_bowling || '0/0',
+        is_active: p.is_active ? 'true' : 'false',
+      });
+    }
+  }
 
   const ws = XLSX.utils.json_to_sheet(rows, { header: EXCEL_HEADERS });
   ws['!cols'] = EXCEL_HEADERS.map((h) => ({ wch: h === 'id' ? 38 : Math.max(h.length + 2, 14) }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Player Stats');
-  XLSX.writeFile(wb, 't20-players-stats.xlsx');
-}
-
-export interface SinglePlayerStatsExtract {
-  stats: Partial<PlayerInsertPayload>;
-  fieldCount: number;
-  matchedName?: string;
-  summaryNote?: string;
+  XLSX.writeFile(wb, 'players-multi-format-stats.xlsx');
 }
 
 function round2(n: number): number {
@@ -1016,9 +1232,18 @@ function aggregateBattingBreakdown(rawRows: Record<string, string>[]): {
   return { stats, seasonsCount: rows.length };
 }
 
+export interface SinglePlayerStatsExtract {
+  stats: Partial<PlayerInsertPayload>;
+  formatStatsPatch: Partial<FormatCareerStats>;
+  fieldCount: number;
+  matchedName?: string;
+  summaryNote?: string;
+}
+
 export async function extractSinglePlayerStatsFromFile(
   file: File,
-  targetPlayerName?: string
+  targetPlayerName?: string,
+  targetFormat?: CricketFormat
 ): Promise<SinglePlayerStatsExtract> {
   const wb = await parseSpreadsheetWithRaw(file);
 
@@ -1044,6 +1269,7 @@ export async function extractSinglePlayerStatsFromFile(
   if (Object.keys(breakdownStats).length > 0) {
     return {
       stats: breakdownStats,
+      formatStatsPatch: payloadToFormatCareerStats(breakdownStats),
       fieldCount: Object.keys(breakdownStats).length,
       summaryNote: breakdownNotes.join(' + '),
     };
@@ -1056,26 +1282,40 @@ export async function extractSinglePlayerStatsFromFile(
     throw new Error('No data rows found in this Excel or CSV file.');
   }
 
+  let candidateRows = allRows;
+  if (targetFormat) {
+    const formatMatched = allRows.filter(
+      (r) => normalizeFormatKey(r.format) === targetFormat
+    );
+    if (formatMatched.length > 0) {
+      candidateRows = formatMatched;
+    }
+  }
+
   let row: Record<string, string> | undefined;
   let matchedName: string | undefined;
   const trimmedTarget = targetPlayerName?.trim().toLowerCase();
 
   if (trimmedTarget) {
-    row = allRows.find((r) => (r.name ?? '').trim().toLowerCase() === trimmedTarget);
+    row = candidateRows.find((r) => (r.name ?? '').trim().toLowerCase() === trimmedTarget);
     if (row) {
       matchedName = row.name;
     }
   }
 
   if (!row) {
-    if (firstSheetRows.length === 1) {
+    if (candidateRows.length === 1) {
+      row = candidateRows[0];
+    } else if (firstSheetRows.length === 1) {
       row = firstSheetRows[0];
     } else if (allRows.length === 1) {
       row = allRows[0];
     } else {
       throw new Error(
         targetPlayerName
-          ? `Multiple rows found, but none matched "${targetPlayerName}". Upload a 1-row stats file, a year-by-year batting/bowling CSV, or include a "name" column matching "${targetPlayerName}".`
+          ? `Multiple rows found, but none matched "${targetPlayerName}"${
+              targetFormat ? ` (${targetFormat})` : ''
+            }. Upload a 1-row stats file, a year-by-year batting/bowling CSV, or include a "name" column matching "${targetPlayerName}".`
           : 'Multiple rows found. Upload a 1-row stats file, a year-by-year batting/bowling CSV, or use "Upload Excel / CSV" for bulk updates.'
       );
     }
@@ -1095,16 +1335,16 @@ export async function extractSinglePlayerStatsFromFile(
     stats.bowling_style = row.bowling_style.trim();
   }
   if (row.t20_matches !== undefined && row.t20_matches !== '') {
-    stats.t20_matches = parseNonNegInt(row.t20_matches, 't20_matches');
+    stats.t20_matches = parseNonNegInt(row.t20_matches, 'matches');
   }
   if (row.t20_innings !== undefined && row.t20_innings !== '') {
-    stats.t20_innings = parseNonNegInt(row.t20_innings, 't20_innings');
+    stats.t20_innings = parseNonNegInt(row.t20_innings, 'innings');
   }
   if (row.t20_runs !== undefined && row.t20_runs !== '') {
-    stats.t20_runs = parseNonNegInt(row.t20_runs, 't20_runs');
+    stats.t20_runs = parseNonNegInt(row.t20_runs, 'runs');
   }
   if (row.t20_not_outs !== undefined && row.t20_not_outs !== '') {
-    stats.t20_not_outs = parseNonNegInt(row.t20_not_outs, 't20_not_outs');
+    stats.t20_not_outs = parseNonNegInt(row.t20_not_outs, 'not_outs');
   }
   if (row.t20_highest !== undefined && row.t20_highest !== '') {
     const hs = row.t20_highest.trim();
@@ -1112,31 +1352,31 @@ export async function extractSinglePlayerStatsFromFile(
     stats.t20_highest = hs;
   }
   if (row.t20_avg !== undefined && row.t20_avg !== '') {
-    stats.t20_avg = parseNonNegFloat(row.t20_avg, 't20_avg');
+    stats.t20_avg = parseNonNegFloat(row.t20_avg, 'avg');
   }
   if (row.t20_50s !== undefined && row.t20_50s !== '') {
-    stats.t20_50s = parseNonNegInt(row.t20_50s, 't20_50s');
+    stats.t20_50s = parseNonNegInt(row.t20_50s, '50s');
   }
   if (row.t20_100s !== undefined && row.t20_100s !== '') {
-    stats.t20_100s = parseNonNegInt(row.t20_100s, 't20_100s');
+    stats.t20_100s = parseNonNegInt(row.t20_100s, '100s');
   }
   if (row.t20_strike_rate !== undefined && row.t20_strike_rate !== '') {
-    stats.t20_strike_rate = parseNonNegFloat(row.t20_strike_rate, 't20_strike_rate');
+    stats.t20_strike_rate = parseNonNegFloat(row.t20_strike_rate, 'strike_rate');
   }
   if (row.t20_4s !== undefined && row.t20_4s !== '') {
-    stats.t20_4s = parseNonNegInt(row.t20_4s, 't20_4s');
+    stats.t20_4s = parseNonNegInt(row.t20_4s, '4s');
   }
   if (row.t20_6s !== undefined && row.t20_6s !== '') {
-    stats.t20_6s = parseNonNegInt(row.t20_6s, 't20_6s');
+    stats.t20_6s = parseNonNegInt(row.t20_6s, '6s');
   }
   if (row.t20_wickets !== undefined && row.t20_wickets !== '') {
-    stats.t20_wickets = parseNonNegInt(row.t20_wickets, 't20_wickets');
+    stats.t20_wickets = parseNonNegInt(row.t20_wickets, 'wickets');
   }
   if (row.t20_economy !== undefined && row.t20_economy !== '') {
-    stats.t20_economy = parseNonNegFloat(row.t20_economy, 't20_economy');
+    stats.t20_economy = parseNonNegFloat(row.t20_economy, 'economy');
   }
   if (row.t20_bowling_avg !== undefined && row.t20_bowling_avg !== '') {
-    stats.t20_bowling_avg = parseNonNegFloat(row.t20_bowling_avg, 't20_bowling_avg');
+    stats.t20_bowling_avg = parseNonNegFloat(row.t20_bowling_avg, 'bowling_avg');
   }
   if (row.t20_best_bowling !== undefined && row.t20_best_bowling !== '') {
     const bb = row.t20_best_bowling.trim();
@@ -1153,6 +1393,11 @@ export async function extractSinglePlayerStatsFromFile(
     );
   }
 
-  return { stats, fieldCount, matchedName };
+  return {
+    stats,
+    formatStatsPatch: payloadToFormatCareerStats(stats),
+    fieldCount,
+    matchedName,
+  };
 }
 

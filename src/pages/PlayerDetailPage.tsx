@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Shield } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
@@ -6,12 +7,21 @@ import { RoleBadge } from '../components/RoleBadge';
 import { SetupBanner } from '../components/SetupBanner';
 import { usePlayerById } from '../hooks/useQueries';
 import { ROLE_META, sanitizeUrl } from '../lib/constants';
+import { getAvailablePlayerFormats, getPlayerFormatStats } from '../lib/formatStats';
 import { isSupabaseConfigured } from '../lib/supabase';
-import type { PlayerTeamSummary } from '../types/database';
+import type { CricketFormat, PlayerTeamSummary } from '../types/database';
 
 export function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: player, isLoading, isError, error } = usePlayerById(id);
+  const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('T20');
+
+  useEffect(() => {
+    if (player) {
+      const fmts = getAvailablePlayerFormats(player);
+      setSelectedFormat(fmts[0] ?? 'T20');
+    }
+  }, [player]);
 
   if (!isSupabaseConfigured) {
     return (
@@ -67,25 +77,31 @@ export function PlayerDetailPage() {
   const builderLeagueCode = player.league?.code ?? leagueCodes[0] ?? 'IPL';
   const isBowler = player.role === 'BOWL';
 
+  const availableFormats = getAvailablePlayerFormats(player);
+  const activeFormat = availableFormats.includes(selectedFormat)
+    ? selectedFormat
+    : availableFormats[0] ?? 'T20';
+  const formatStats = getPlayerFormatStats(player, activeFormat);
+
   const battingStats = [
-    { label: 'Innings', value: player.t20_innings },
-    { label: 'Runs', value: player.t20_runs },
-    { label: 'Not Outs', value: player.t20_not_outs },
-    { label: 'Highest Score', value: player.t20_highest || '0' },
-    { label: 'Batting Avg', value: player.t20_avg.toFixed(2) },
-    { label: 'Strike Rate', value: player.t20_strike_rate.toFixed(2) },
-    { label: '50s', value: player.t20_50s },
-    { label: '100s', value: player.t20_100s },
-    { label: '4s', value: player.t20_4s },
-    { label: '6s', value: player.t20_6s },
+    { label: 'Innings', value: formatStats.innings },
+    { label: 'Runs', value: formatStats.runs },
+    { label: 'Not Outs', value: formatStats.not_outs },
+    { label: 'Highest Score', value: formatStats.highest || '0' },
+    { label: 'Batting Avg', value: formatStats.avg.toFixed(2) },
+    { label: 'Strike Rate', value: formatStats.strike_rate.toFixed(2) },
+    { label: '50s', value: formatStats.fifties },
+    { label: '100s', value: formatStats.hundreds },
+    { label: '4s', value: formatStats.fours },
+    { label: '6s', value: formatStats.sixes },
   ];
 
   const bowlingStats = [
-    { label: 'Matches', value: player.t20_matches },
-    { label: 'Wickets', value: player.t20_wickets },
-    { label: 'Best Bowling', value: player.t20_best_bowling || '0/0' },
-    { label: 'Economy', value: player.t20_economy.toFixed(2) },
-    { label: 'Bowling Avg', value: player.t20_bowling_avg.toFixed(2) },
+    { label: 'Matches', value: formatStats.matches },
+    { label: 'Wickets', value: formatStats.wickets },
+    { label: 'Best Bowling', value: formatStats.best_bowling || '0/0' },
+    { label: 'Economy', value: formatStats.economy.toFixed(2) },
+    { label: 'Bowling Avg', value: formatStats.bowling_avg.toFixed(2) },
   ];
 
   const overviewRows: Array<{
@@ -93,18 +109,18 @@ export function PlayerDetailPage() {
     value: string | number;
   }> = isBowler
     ? [
-        { label: 'Matches', value: player.t20_matches },
-        { label: 'Wickets', value: player.t20_wickets },
-        { label: 'Economy', value: player.t20_economy.toFixed(2) },
-        { label: 'Total Runs', value: player.t20_runs },
-        { label: 'Strike Rate', value: player.t20_strike_rate.toFixed(2) },
+        { label: 'Matches', value: formatStats.matches },
+        { label: 'Wickets', value: formatStats.wickets },
+        { label: 'Economy', value: formatStats.economy.toFixed(2) },
+        { label: 'Total Runs', value: formatStats.runs },
+        { label: 'Strike Rate', value: formatStats.strike_rate.toFixed(2) },
       ]
     : [
-        { label: 'Matches', value: player.t20_matches },
-        { label: 'Total Runs', value: player.t20_runs },
-        { label: 'Strike Rate', value: player.t20_strike_rate.toFixed(2) },
-        { label: 'Wickets', value: player.t20_wickets },
-        { label: 'Economy', value: player.t20_economy.toFixed(2) },
+        { label: 'Matches', value: formatStats.matches },
+        { label: 'Total Runs', value: formatStats.runs },
+        { label: 'Strike Rate', value: formatStats.strike_rate.toFixed(2) },
+        { label: 'Wickets', value: formatStats.wickets },
+        { label: 'Economy', value: formatStats.economy.toFixed(2) },
       ];
 
   const BattingBreakdownCard = (
@@ -114,7 +130,7 @@ export function PlayerDetailPage() {
     >
       <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-5 sm:px-6 py-3 flex items-center justify-between gap-2">
         <h2 className="font-display text-base sm:text-lg text-[#1D1D1F]">
-          T20 Batting Career
+          {activeFormat} Batting Career
         </h2>
         {!isBowler && (
           <span className="text-[11px] font-semibold text-[#6E6E73]">Primary Craft</span>
@@ -143,7 +159,7 @@ export function PlayerDetailPage() {
     >
       <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-5 sm:px-6 py-3 flex items-center justify-between gap-2">
         <h2 className="font-display text-base sm:text-lg text-[#1D1D1F]">
-          T20 Bowling Career
+          {activeFormat} Bowling Career
         </h2>
         {isBowler && (
           <span className="text-[11px] font-semibold text-[#6E6E73]">Primary Craft</span>
@@ -307,10 +323,30 @@ export function PlayerDetailPage() {
         </div>
       </section>
 
-      {/* Headline T20 Summary */}
+      {/* Headline Format Summary */}
       <section className="apple-card bg-white overflow-hidden">
-        <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-5 sm:px-6 py-3">
-          <h2 className="font-display text-base sm:text-lg text-[#1D1D1F]">T20 Overview</h2>
+        <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-base sm:text-lg text-[#1D1D1F]">
+            {activeFormat} Overview
+          </h2>
+          {availableFormats.length > 1 && (
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-black/[0.05] p-1">
+              {availableFormats.map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  onClick={() => setSelectedFormat(fmt)}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    activeFormat === fmt
+                      ? 'bg-white text-[#1D1D1F] shadow-xs'
+                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                  }`}
+                >
+                  {fmt}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <dl className="divide-y divide-black/[0.06]">
           {overviewRows.map((item) => (

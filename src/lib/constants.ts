@@ -145,6 +145,8 @@ export const ROLE_META: Record<
 
 export const ROLES_ORDER: PlayerRole[] = ['WK', 'BAT', 'AR', 'BOWL'];
 
+export const CRICKET_FORMATS = ['T20', 'T20I', 'ODI', 'TEST', 'T10'] as const;
+
 export const BATTING_STYLES = [
   'Right-Handed Bat',
   'Left-Handed Bat',

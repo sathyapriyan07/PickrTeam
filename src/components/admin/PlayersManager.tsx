@@ -26,6 +26,7 @@ import {
 import {
   BATTING_STYLES,
   BOWLING_STYLES,
+  CRICKET_FORMATS,
   NATIONALITIES,
   ROLES_ORDER,
 } from '../../lib/constants';
@@ -38,8 +39,20 @@ import {
   parseSpreadsheetFile,
   type ParsedWorkbook,
 } from '../../lib/excelPlayers';
+import {
+  createEmptyFormatStats,
+  getAvailablePlayerFormats,
+  getPlayerFormatStats,
+  hasFormatStats,
+} from '../../lib/formatStats';
 import { playerFormSchema } from '../../lib/validation';
-import type { Player, PlayerRole } from '../../types/database';
+import type {
+  CricketFormat,
+  FormatCareerStats,
+  Player,
+  PlayerFormatStatsMap,
+  PlayerRole,
+} from '../../types/database';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { NationalityFlag } from '../NationalityFlag';
 import { PlayerAvatar } from '../PlayerAvatar';
@@ -47,6 +60,75 @@ import { PlayerStatsModal } from '../PlayerStatsModal';
 import { RoleBadge } from '../RoleBadge';
 
 const PAGE_SIZE = 10;
+
+interface FormatStatsFormState {
+  matches: string;
+  innings: string;
+  runs: string;
+  not_outs: string;
+  highest: string;
+  avg: string;
+  fifties: string;
+  hundreds: string;
+  strike_rate: string;
+  fours: string;
+  sixes: string;
+  wickets: string;
+  economy: string;
+  bowling_avg: string;
+  best_bowling: string;
+}
+
+function toFormatStatsFormState(stats: FormatCareerStats): FormatStatsFormState {
+  return {
+    matches: String(stats.matches ?? 0),
+    innings: String(stats.innings ?? 0),
+    runs: String(stats.runs ?? 0),
+    not_outs: String(stats.not_outs ?? 0),
+    highest: stats.highest || '0',
+    avg: String(stats.avg ?? 0),
+    fifties: String(stats.fifties ?? 0),
+    hundreds: String(stats.hundreds ?? 0),
+    strike_rate: String(stats.strike_rate ?? 0),
+    fours: String(stats.fours ?? 0),
+    sixes: String(stats.sixes ?? 0),
+    wickets: String(stats.wickets ?? 0),
+    economy: String(stats.economy ?? 0),
+    bowling_avg: String(stats.bowling_avg ?? 0),
+    best_bowling: stats.best_bowling || '0/0',
+  };
+}
+
+function createEmptyAllFormatFormState(): Record<CricketFormat, FormatStatsFormState> {
+  const empty = toFormatStatsFormState(createEmptyFormatStats());
+  return {
+    T20: { ...empty },
+    T20I: { ...empty },
+    ODI: { ...empty },
+    TEST: { ...empty },
+    T10: { ...empty },
+  };
+}
+
+function formatFormStateHasData(state: FormatStatsFormState): boolean {
+  return hasFormatStats({
+    matches: Number(state.matches || 0),
+    innings: Number(state.innings || 0),
+    runs: Number(state.runs || 0),
+    not_outs: Number(state.not_outs || 0),
+    highest: state.highest || '0',
+    avg: Number(state.avg || 0),
+    fifties: Number(state.fifties || 0),
+    hundreds: Number(state.hundreds || 0),
+    strike_rate: Number(state.strike_rate || 0),
+    fours: Number(state.fours || 0),
+    sixes: Number(state.sixes || 0),
+    wickets: Number(state.wickets || 0),
+    economy: Number(state.economy || 0),
+    bowling_avg: Number(state.bowling_avg || 0),
+    best_bowling: state.best_bowling || '0/0',
+  });
+}
 
 export function PlayersManager() {
   const { data: leagues = [] } = useLeagues(false);
@@ -84,21 +166,10 @@ export function PlayersManager() {
   const [formImageUrl, setFormImageUrl] = useState('');
   const [formBattingStyle, setFormBattingStyle] = useState<string>('');
   const [formBowlingStyle, setFormBowlingStyle] = useState<string>('');
-  const [formMatches, setFormMatches] = useState('0');
-  const [formInnings, setFormInnings] = useState('0');
-  const [formRuns, setFormRuns] = useState('0');
-  const [formNotOuts, setFormNotOuts] = useState('0');
-  const [formHighest, setFormHighest] = useState('0');
-  const [formAvg, setFormAvg] = useState('0');
-  const [form50s, setForm50s] = useState('0');
-  const [form100s, setForm100s] = useState('0');
-  const [formStrikeRate, setFormStrikeRate] = useState('0');
-  const [form4s, setForm4s] = useState('0');
-  const [form6s, setForm6s] = useState('0');
-  const [formWickets, setFormWickets] = useState('0');
-  const [formEconomy, setFormEconomy] = useState('0');
-  const [formBowlingAvg, setFormBowlingAvg] = useState('0');
-  const [formBestBowling, setFormBestBowling] = useState('0/0');
+  const [activeStatFormat, setActiveStatFormat] = useState<CricketFormat>('T20');
+  const [formFormatStats, setFormFormatStats] = useState<
+    Record<CricketFormat, FormatStatsFormState>
+  >(() => createEmptyAllFormatFormState());
   const [formActive, setFormActive] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
   const [statsUploadNotice, setStatsUploadNotice] = useState<string | null>(null);
@@ -231,21 +302,8 @@ export function PlayersManager() {
     setFormImageUrl('');
     setFormBattingStyle('');
     setFormBowlingStyle('');
-    setFormMatches('0');
-    setFormInnings('0');
-    setFormRuns('0');
-    setFormNotOuts('0');
-    setFormHighest('0');
-    setFormAvg('0');
-    setForm50s('0');
-    setForm100s('0');
-    setFormStrikeRate('0');
-    setForm4s('0');
-    setForm6s('0');
-    setFormWickets('0');
-    setFormEconomy('0');
-    setFormBowlingAvg('0');
-    setFormBestBowling('0/0');
+    setActiveStatFormat('T20');
+    setFormFormatStats(createEmptyAllFormatFormState());
     setFormActive(true);
     setFormError(null);
     setStatsUploadNotice(null);
@@ -275,25 +333,37 @@ export function PlayersManager() {
     setFormImageUrl(player.image_url ?? '');
     setFormBattingStyle(player.batting_style ?? '');
     setFormBowlingStyle(player.bowling_style ?? '');
-    setFormMatches(String(player.t20_matches ?? 0));
-    setFormInnings(String(player.t20_innings ?? 0));
-    setFormRuns(String(player.t20_runs ?? 0));
-    setFormNotOuts(String(player.t20_not_outs ?? 0));
-    setFormHighest(player.t20_highest || '0');
-    setFormAvg(String(player.t20_avg ?? 0));
-    setForm50s(String(player.t20_50s ?? 0));
-    setForm100s(String(player.t20_100s ?? 0));
-    setFormStrikeRate(String(player.t20_strike_rate ?? 0));
-    setForm4s(String(player.t20_4s ?? 0));
-    setForm6s(String(player.t20_6s ?? 0));
-    setFormWickets(String(player.t20_wickets ?? 0));
-    setFormEconomy(String(player.t20_economy ?? 0));
-    setFormBowlingAvg(String(player.t20_bowling_avg ?? 0));
-    setFormBestBowling(player.t20_best_bowling || '0/0');
+    const availableFormats = getAvailablePlayerFormats(player);
+    setActiveStatFormat(availableFormats[0] ?? 'T20');
+    setFormFormatStats({
+      T20: toFormatStatsFormState(getPlayerFormatStats(player, 'T20')),
+      T20I: toFormatStatsFormState(getPlayerFormatStats(player, 'T20I')),
+      ODI: toFormatStatsFormState(getPlayerFormatStats(player, 'ODI')),
+      TEST: toFormatStatsFormState(getPlayerFormatStats(player, 'TEST')),
+      T10: toFormatStatsFormState(getPlayerFormatStats(player, 'T10')),
+    });
     setFormActive(player.is_active);
     setFormError(null);
     setStatsUploadNotice(null);
     setModalOpen(true);
+  };
+
+  const updateActiveFormatField = (field: keyof FormatStatsFormState, value: string) => {
+    setFormFormatStats((prev) => ({
+      ...prev,
+      [activeStatFormat]: {
+        ...prev[activeStatFormat],
+        [field]: value,
+      },
+    }));
+  };
+
+  const clearActiveFormatStats = () => {
+    setFormFormatStats((prev) => ({
+      ...prev,
+      [activeStatFormat]: toFormatStatsFormState(createEmptyFormatStats()),
+    }));
+    setStatsUploadNotice(`Cleared ${activeStatFormat} stats. Click Save Player to apply.`);
   };
 
   const handleLeagueChangeInModal = (nextLeagueId: string) => {
@@ -356,21 +426,25 @@ export function PlayersManager() {
     e.target.value = '';
     if (files.length === 0) return;
 
+    const targetFormat = activeStatFormat;
     setFormError(null);
     setStatsUploadNotice(null);
     setImportingSingleStats(true);
 
     try {
       const mergedStats: Record<string, unknown> = {};
+      const mergedFormatPatch: Partial<FormatCareerStats> = {};
       const notes: string[] = [];
       let matchedName: string | undefined;
 
       for (const file of files) {
         const result = await extractSinglePlayerStatsFromFile(
           file,
-          formName || editing?.name
+          formName || editing?.name,
+          targetFormat
         );
         Object.assign(mergedStats, result.stats);
+        Object.assign(mergedFormatPatch, result.formatStatsPatch);
         if (result.matchedName) matchedName = result.matchedName;
         if (result.summaryNote) {
           notes.push(result.summaryNote);
@@ -392,25 +466,65 @@ export function PlayersManager() {
       if (stats.bowling_style !== undefined) {
         setFormBowlingStyle(stats.bowling_style ?? '');
       }
-      if (stats.t20_matches !== undefined) setFormMatches(String(stats.t20_matches));
-      if (stats.t20_innings !== undefined) setFormInnings(String(stats.t20_innings));
-      if (stats.t20_runs !== undefined) setFormRuns(String(stats.t20_runs));
-      if (stats.t20_not_outs !== undefined) setFormNotOuts(String(stats.t20_not_outs));
-      if (stats.t20_highest !== undefined) setFormHighest(stats.t20_highest);
-      if (stats.t20_avg !== undefined) setFormAvg(String(stats.t20_avg));
-      if (stats.t20_50s !== undefined) setForm50s(String(stats.t20_50s));
-      if (stats.t20_100s !== undefined) setForm100s(String(stats.t20_100s));
-      if (stats.t20_strike_rate !== undefined) setFormStrikeRate(String(stats.t20_strike_rate));
-      if (stats.t20_4s !== undefined) setForm4s(String(stats.t20_4s));
-      if (stats.t20_6s !== undefined) setForm6s(String(stats.t20_6s));
-      if (stats.t20_wickets !== undefined) setFormWickets(String(stats.t20_wickets));
-      if (stats.t20_economy !== undefined) setFormEconomy(String(stats.t20_economy));
-      if (stats.t20_bowling_avg !== undefined) setFormBowlingAvg(String(stats.t20_bowling_avg));
-      if (stats.t20_best_bowling !== undefined) setFormBestBowling(stats.t20_best_bowling);
+
+      setFormFormatStats((prev) => {
+        const cur = prev[targetFormat];
+        return {
+          ...prev,
+          [targetFormat]: {
+            ...cur,
+            ...(mergedFormatPatch.matches !== undefined
+              ? { matches: String(mergedFormatPatch.matches) }
+              : {}),
+            ...(mergedFormatPatch.innings !== undefined
+              ? { innings: String(mergedFormatPatch.innings) }
+              : {}),
+            ...(mergedFormatPatch.runs !== undefined
+              ? { runs: String(mergedFormatPatch.runs) }
+              : {}),
+            ...(mergedFormatPatch.not_outs !== undefined
+              ? { not_outs: String(mergedFormatPatch.not_outs) }
+              : {}),
+            ...(mergedFormatPatch.highest !== undefined
+              ? { highest: mergedFormatPatch.highest }
+              : {}),
+            ...(mergedFormatPatch.avg !== undefined
+              ? { avg: String(mergedFormatPatch.avg) }
+              : {}),
+            ...(mergedFormatPatch.fifties !== undefined
+              ? { fifties: String(mergedFormatPatch.fifties) }
+              : {}),
+            ...(mergedFormatPatch.hundreds !== undefined
+              ? { hundreds: String(mergedFormatPatch.hundreds) }
+              : {}),
+            ...(mergedFormatPatch.strike_rate !== undefined
+              ? { strike_rate: String(mergedFormatPatch.strike_rate) }
+              : {}),
+            ...(mergedFormatPatch.fours !== undefined
+              ? { fours: String(mergedFormatPatch.fours) }
+              : {}),
+            ...(mergedFormatPatch.sixes !== undefined
+              ? { sixes: String(mergedFormatPatch.sixes) }
+              : {}),
+            ...(mergedFormatPatch.wickets !== undefined
+              ? { wickets: String(mergedFormatPatch.wickets) }
+              : {}),
+            ...(mergedFormatPatch.economy !== undefined
+              ? { economy: String(mergedFormatPatch.economy) }
+              : {}),
+            ...(mergedFormatPatch.bowling_avg !== undefined
+              ? { bowling_avg: String(mergedFormatPatch.bowling_avg) }
+              : {}),
+            ...(mergedFormatPatch.best_bowling !== undefined
+              ? { best_bowling: mergedFormatPatch.best_bowling }
+              : {}),
+          },
+        };
+      });
 
       const fieldCount = Object.keys(stats).length;
       setStatsUploadNotice(
-        `Loaded ${fieldCount} stat field(s) from ${notes.join(' + ')}${
+        `Loaded ${fieldCount} ${targetFormat} stat field(s) from ${notes.join(' + ')}${
           matchedName ? ` (${matchedName})` : ''
         }. Click Save Player to apply.`
       );
@@ -427,6 +541,31 @@ export function PlayersManager() {
     e.preventDefault();
     setFormError(null);
 
+    const t20State = formFormatStats.T20;
+    const formatStatsInput: Partial<Record<CricketFormat, Record<string, unknown>>> = {};
+    for (const fmt of CRICKET_FORMATS) {
+      const s = formFormatStats[fmt];
+      if (fmt === 'T20' || formatFormStateHasData(s)) {
+        formatStatsInput[fmt] = {
+          matches: s.matches,
+          innings: s.innings,
+          runs: s.runs,
+          not_outs: s.not_outs,
+          highest: s.highest || '0',
+          avg: s.avg,
+          fifties: s.fifties,
+          hundreds: s.hundreds,
+          strike_rate: s.strike_rate,
+          fours: s.fours,
+          sixes: s.sixes,
+          wickets: s.wickets,
+          economy: s.economy,
+          bowling_avg: s.bowling_avg,
+          best_bowling: s.best_bowling || '0/0',
+        };
+      }
+    }
+
     const parsed = playerFormSchema.safeParse({
       league_id: formLeagueId,
       team_id: formTeamIds[0] ?? '',
@@ -439,21 +578,22 @@ export function PlayersManager() {
       image_url: formImageUrl || null,
       batting_style: formBattingStyle || null,
       bowling_style: formBowlingStyle || null,
-      t20_matches: formMatches,
-      t20_innings: formInnings,
-      t20_runs: formRuns,
-      t20_not_outs: formNotOuts,
-      t20_highest: formHighest || '0',
-      t20_avg: formAvg,
-      t20_50s: form50s,
-      t20_100s: form100s,
-      t20_strike_rate: formStrikeRate,
-      t20_4s: form4s,
-      t20_6s: form6s,
-      t20_wickets: formWickets,
-      t20_economy: formEconomy,
-      t20_bowling_avg: formBowlingAvg,
-      t20_best_bowling: formBestBowling || '0/0',
+      t20_matches: t20State.matches,
+      t20_innings: t20State.innings,
+      t20_runs: t20State.runs,
+      t20_not_outs: t20State.not_outs,
+      t20_highest: t20State.highest || '0',
+      t20_avg: t20State.avg,
+      t20_50s: t20State.fifties,
+      t20_100s: t20State.hundreds,
+      t20_strike_rate: t20State.strike_rate,
+      t20_4s: t20State.fours,
+      t20_6s: t20State.sixes,
+      t20_wickets: t20State.wickets,
+      t20_economy: t20State.economy,
+      t20_bowling_avg: t20State.bowling_avg,
+      t20_best_bowling: t20State.best_bowling || '0/0',
+      format_stats: formatStatsInput,
       is_active: formActive,
     });
 
@@ -466,6 +606,7 @@ export function PlayersManager() {
       await upsertMutation.mutateAsync({
         id: editing?.id,
         ...parsed.data,
+        format_stats: parsed.data.format_stats as PlayerFormatStatsMap | undefined,
       });
       setModalOpen(false);
     } catch (err) {
@@ -1111,216 +1252,265 @@ export function PlayersManager() {
                 </div>
               </div>
 
-              {/* T20 Career Stats */}
+              {/* Multi-Format Career Stats */}
               <div className="apple-surface p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-2">
-                  <span className="text-xs font-semibold text-[#1D1D1F]">
-                    T20 Career Stats
-                  </span>
-                  <label className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-[#157347]" />
-                    <span>{importingSingleStats ? 'Reading...' : 'Import Stats (Excel / CSV)'}</span>
-                    <input
-                      type="file"
-                      multiple
-                      accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
-                      onChange={handleSinglePlayerStatsExcel}
-                      disabled={importingSingleStats}
-                      className="hidden"
-                    />
-                  </label>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {CRICKET_FORMATS.map((fmt) => {
+                      const isActive = activeStatFormat === fmt;
+                      const hasData = formatFormStateHasData(formFormatStats[fmt]);
+                      return (
+                        <button
+                          key={fmt}
+                          type="button"
+                          onClick={() => {
+                            setActiveStatFormat(fmt);
+                            setStatsUploadNotice(null);
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                            isActive
+                              ? 'bg-[#1D1D1F] text-white shadow-xs'
+                              : 'bg-white text-[#6E6E73] hover:text-[#1D1D1F] border border-black/[0.08]'
+                          }`}
+                        >
+                          <span>{fmt}</span>
+                          {hasData && (
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                isActive ? 'bg-[#34C759]' : 'bg-[#007AFF]'
+                              }`}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    {formatFormStateHasData(formFormatStats[activeStatFormat]) && (
+                      <button
+                        type="button"
+                        onClick={clearActiveFormatStats}
+                        className="apple-btn-white px-2.5 py-1 text-[11px] text-[#6E6E73] hover:text-[#FF3B30]"
+                      >
+                        Clear {activeStatFormat}
+                      </button>
+                    )}
+                    <label className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-[#157347]" />
+                      <span>
+                        {importingSingleStats
+                          ? 'Reading...'
+                          : `Import ${activeStatFormat} Stats (Excel / CSV)`}
+                      </span>
+                      <input
+                        type="file"
+                        multiple
+                        accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+                        onChange={handleSinglePlayerStatsExcel}
+                        disabled={importingSingleStats}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
                 </div>
                 {statsUploadNotice && (
                   <div className="rounded-xl bg-[#E8F8EE] border border-[#28A745]/20 px-3 py-2 text-[11px] font-medium text-[#136B36]">
                     {statsUploadNotice}
                   </div>
                 )}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      Matches
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={formMatches}
-                      onChange={(e) => setFormMatches(e.target.value)}
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      Innings
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={formInnings}
-                      onChange={(e) => setFormInnings(e.target.value)}
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      Runs
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={formRuns}
-                      onChange={(e) => setFormRuns(e.target.value)}
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      Not Outs
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={formNotOuts}
-                      onChange={(e) => setFormNotOuts(e.target.value)}
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      Highest
-                    </label>
-                    <input
-                      type="text"
-                      value={formHighest}
-                      onChange={(e) => setFormHighest(e.target.value)}
-                      placeholder="113*"
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      Avg
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={formAvg}
-                      onChange={(e) => setFormAvg(e.target.value)}
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      50s
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={form50s}
-                      onChange={(e) => setForm50s(e.target.value)}
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      100s
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={form100s}
-                      onChange={(e) => setForm100s(e.target.value)}
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      Strike Rate
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={formStrikeRate}
-                      onChange={(e) => setFormStrikeRate(e.target.value)}
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      4s
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={form4s}
-                      onChange={(e) => setForm4s(e.target.value)}
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      6s
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={form6s}
-                      onChange={(e) => setForm6s(e.target.value)}
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      Wickets
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={formWickets}
-                      onChange={(e) => setFormWickets(e.target.value)}
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      Economy
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={formEconomy}
-                      onChange={(e) => setFormEconomy(e.target.value)}
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      Bowling Avg
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={formBowlingAvg}
-                      onChange={(e) => setFormBowlingAvg(e.target.value)}
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                      Best Bowling
-                    </label>
-                    <input
-                      type="text"
-                      value={formBestBowling}
-                      onChange={(e) => setFormBestBowling(e.target.value)}
-                      placeholder="5/14"
-                      className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                    />
-                  </div>
-                </div>
+                {(() => {
+                  const activeStats = formFormatStats[activeStatFormat];
+                  return (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          Matches
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={activeStats.matches}
+                          onChange={(e) => updateActiveFormatField('matches', e.target.value)}
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          Innings
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={activeStats.innings}
+                          onChange={(e) => updateActiveFormatField('innings', e.target.value)}
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          Runs
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={activeStats.runs}
+                          onChange={(e) => updateActiveFormatField('runs', e.target.value)}
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          Not Outs
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={activeStats.not_outs}
+                          onChange={(e) => updateActiveFormatField('not_outs', e.target.value)}
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          Highest
+                        </label>
+                        <input
+                          type="text"
+                          value={activeStats.highest}
+                          onChange={(e) => updateActiveFormatField('highest', e.target.value)}
+                          placeholder="113*"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          Avg
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={activeStats.avg}
+                          onChange={(e) => updateActiveFormatField('avg', e.target.value)}
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          50s
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={activeStats.fifties}
+                          onChange={(e) => updateActiveFormatField('fifties', e.target.value)}
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          100s
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={activeStats.hundreds}
+                          onChange={(e) => updateActiveFormatField('hundreds', e.target.value)}
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          Strike Rate
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={activeStats.strike_rate}
+                          onChange={(e) => updateActiveFormatField('strike_rate', e.target.value)}
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          4s
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={activeStats.fours}
+                          onChange={(e) => updateActiveFormatField('fours', e.target.value)}
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          6s
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={activeStats.sixes}
+                          onChange={(e) => updateActiveFormatField('sixes', e.target.value)}
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          Wickets
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={activeStats.wickets}
+                          onChange={(e) => updateActiveFormatField('wickets', e.target.value)}
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          Economy
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={activeStats.economy}
+                          onChange={(e) => updateActiveFormatField('economy', e.target.value)}
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          Bowling Avg
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={activeStats.bowling_avg}
+                          onChange={(e) => updateActiveFormatField('bowling_avg', e.target.value)}
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
+                          Best Bowling
+                        </label>
+                        <input
+                          type="text"
+                          value={activeStats.best_bowling}
+                          onChange={(e) => updateActiveFormatField('best_bowling', e.target.value)}
+                          placeholder="5/14"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Supabase Storage Image Upload */}
@@ -1504,7 +1694,7 @@ export function PlayersManager() {
             ) : (
               <div>
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1.5">
-                  Or paste CSV rows directly (supports Excel column names like Name, Matches, Runs, Strike Rate, Wickets, Economy, Best Bowling)
+                  Or paste CSV rows directly (include optional <code className="font-semibold">format</code> column: T20, T20I, ODI, TEST, T10)
                 </label>
                 <textarea
                   rows={5}
@@ -1514,7 +1704,7 @@ export function PlayersManager() {
                     setImportError(null);
                     setImportSuccessMsg(null);
                   }}
-                  placeholder="name,t20_matches,t20_runs,t20_strike_rate,t20_wickets,t20_economy,t20_best_bowling&#10;Jasprit Bumrah,235,70,75.00,295,6.92,5/10"
+                  placeholder="name,format,matches,runs,strike_rate,wickets,economy,best_bowling&#10;Jasprit Bumrah,ODI,89,91,68.40,149,4.59,6/19"
                   className="apple-input w-full p-3 text-xs"
                 />
               </div>

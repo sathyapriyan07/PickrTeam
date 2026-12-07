@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CRICKET_FORMATS } from '../lib/constants';
+import {
+  compactFormatStatsForStorage,
+  hasFormatStats,
+  sanitizeFormatCareerStats,
+} from '../lib/formatStats';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 import type {
   PlayerInsertPayload,
@@ -10,6 +16,7 @@ import type {
   LeagueWithCounts,
   NationalityFlag,
   Player,
+  PlayerFormatStatsMap,
   PlayerRole,
   PlayerTeamSummary,
   SharedSquadPayload,
@@ -154,7 +161,11 @@ export function useTeams(leagueId?: string, activeOnly = false) {
   });
 }
 
-function getPlayerCols(includeRating: boolean, includeBestBowling: boolean): string {
+function getPlayerCols(
+  includeRating: boolean,
+  includeBestBowling: boolean,
+  includeFormatStats: boolean
+): string {
   const cols = [
     'id, team_id, league_id, name, role, nationality, is_overseas, credits',
     ...(includeRating ? ['overall_rating'] : []),
@@ -162,6 +173,7 @@ function getPlayerCols(includeRating: boolean, includeBestBowling: boolean): str
     't20_matches, t20_innings, t20_runs, t20_not_outs, t20_highest, t20_avg, t20_50s, t20_100s, t20_strike_rate, t20_4s, t20_6s',
     't20_wickets, t20_economy, t20_bowling_avg',
     ...(includeBestBowling ? ['t20_best_bowling'] : []),
+    ...(includeFormatStats ? ['format_stats'] : []),
     'is_active, created_at, updated_at',
   ];
   return cols.join(', ');
@@ -173,6 +185,10 @@ function isMissingOverallRatingColumn(message?: string): boolean {
 
 function isMissingBestBowlingColumn(message?: string): boolean {
   return Boolean(message && message.toLowerCase().includes('t20_best_bowling'));
+}
+
+function isMissingFormatStatsColumn(message?: string): boolean {
+  return Boolean(message && message.toLowerCase().includes('format_stats'));
 }
 
 function isMissingSquadTeamColumn(message?: string): boolean {
@@ -295,6 +311,59 @@ function normalizePlayerRow(
 
   const teamIds = mergedTeams.map((t) => t.id);
 
+  const t20Matches = Number(row.t20_matches ?? 0);
+  const t20Innings = Number(row.t20_innings ?? 0);
+  const t20Runs = Number(row.t20_runs ?? 0);
+  const t20NotOuts = Number(row.t20_not_outs ?? 0);
+  const t20Highest = String(row.t20_highest ?? '0');
+  const t20Avg = Number(row.t20_avg ?? 0);
+  const t2050s = Number(row.t20_50s ?? 0);
+  const t20100s = Number(row.t20_100s ?? 0);
+  const t20StrikeRate = Number(row.t20_strike_rate ?? 0);
+  const t204s = Number(row.t20_4s ?? 0);
+  const t206s = Number(row.t20_6s ?? 0);
+  const t20Wickets = Number(row.t20_wickets ?? 0);
+  const t20Economy = Number(row.t20_economy ?? 0);
+  const t20BowlingAvg = Number(row.t20_bowling_avg ?? 0);
+  const t20BestBowling = String(row.t20_best_bowling ?? '0/0');
+
+  const rawFormatStats =
+    row.format_stats && typeof row.format_stats === 'object' && !Array.isArray(row.format_stats)
+      ? (row.format_stats as Record<string, unknown>)
+      : {};
+  const parsedFormatStats: PlayerFormatStatsMap = {};
+  for (const fmt of CRICKET_FORMATS) {
+    const rawEntry = rawFormatStats[fmt];
+    if (rawEntry && typeof rawEntry === 'object') {
+      const clean = sanitizeFormatCareerStats(rawEntry as Record<string, unknown>);
+      if (hasFormatStats(clean)) {
+        parsedFormatStats[fmt] = clean;
+      }
+    }
+  }
+  if (!parsedFormatStats.T20) {
+    const t20Fallback = sanitizeFormatCareerStats({
+      matches: t20Matches,
+      innings: t20Innings,
+      runs: t20Runs,
+      not_outs: t20NotOuts,
+      highest: t20Highest,
+      avg: t20Avg,
+      fifties: t2050s,
+      hundreds: t20100s,
+      strike_rate: t20StrikeRate,
+      fours: t204s,
+      sixes: t206s,
+      wickets: t20Wickets,
+      economy: t20Economy,
+      bowling_avg: t20BowlingAvg,
+      best_bowling: t20BestBowling,
+    });
+    if (hasFormatStats(t20Fallback)) {
+      parsedFormatStats.T20 = t20Fallback;
+    }
+  }
+
   return {
     ...(row as unknown as Player),
     team_id: (row.team_id as string | null) ?? contextualTeam?.id ?? null,
@@ -305,21 +374,22 @@ function normalizePlayerRow(
     overall_rating: Number.isFinite(overallRating) ? overallRating : null,
     batting_style: (row.batting_style as string | null) ?? null,
     bowling_style: (row.bowling_style as string | null) ?? null,
-    t20_matches: Number(row.t20_matches ?? 0),
-    t20_innings: Number(row.t20_innings ?? 0),
-    t20_runs: Number(row.t20_runs ?? 0),
-    t20_not_outs: Number(row.t20_not_outs ?? 0),
-    t20_highest: String(row.t20_highest ?? '0'),
-    t20_avg: Number(row.t20_avg ?? 0),
-    t20_50s: Number(row.t20_50s ?? 0),
-    t20_100s: Number(row.t20_100s ?? 0),
-    t20_strike_rate: Number(row.t20_strike_rate ?? 0),
-    t20_4s: Number(row.t20_4s ?? 0),
-    t20_6s: Number(row.t20_6s ?? 0),
-    t20_wickets: Number(row.t20_wickets ?? 0),
-    t20_economy: Number(row.t20_economy ?? 0),
-    t20_bowling_avg: Number(row.t20_bowling_avg ?? 0),
-    t20_best_bowling: String(row.t20_best_bowling ?? '0/0'),
+    t20_matches: t20Matches,
+    t20_innings: t20Innings,
+    t20_runs: t20Runs,
+    t20_not_outs: t20NotOuts,
+    t20_highest: t20Highest,
+    t20_avg: t20Avg,
+    t20_50s: t2050s,
+    t20_100s: t20100s,
+    t20_strike_rate: t20StrikeRate,
+    t20_4s: t204s,
+    t20_6s: t206s,
+    t20_wickets: t20Wickets,
+    t20_economy: t20Economy,
+    t20_bowling_avg: t20BowlingAvg,
+    t20_best_bowling: t20BestBowling,
+    format_stats: parsedFormatStats,
     team: contextualTeam
       ? {
           id: contextualTeam.id,
@@ -356,14 +426,17 @@ export function usePlayers(leagueId?: string, activeOnly = false) {
       const runPlayers = async () => {
         let includeRating = true;
         let includeBest = true;
-        let res = await buildQuery(getPlayerCols(includeRating, includeBest));
-        for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
+        let includeFormatStats = true;
+        let res = await buildQuery(getPlayerCols(includeRating, includeBest, includeFormatStats));
+        for (let attempt = 0; attempt < 3 && res.error; attempt += 1) {
           const missingRating = includeRating && isMissingOverallRatingColumn(res.error.message);
           const missingBest = includeBest && isMissingBestBowlingColumn(res.error.message);
-          if (!missingRating && !missingBest) break;
+          const missingFormat = includeFormatStats && isMissingFormatStatsColumn(res.error.message);
+          if (!missingRating && !missingBest && !missingFormat) break;
           if (missingRating) includeRating = false;
           if (missingBest) includeBest = false;
-          res = await buildQuery(getPlayerCols(includeRating, includeBest));
+          if (missingFormat) includeFormatStats = false;
+          res = await buildQuery(getPlayerCols(includeRating, includeBest, includeFormatStats));
         }
         return res;
       };
@@ -408,14 +481,17 @@ export function usePlayerById(playerId?: string) {
       const runPlayer = async () => {
         let includeRating = true;
         let includeBest = true;
-        let res = await runQuery(getPlayerCols(includeRating, includeBest));
-        for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
+        let includeFormatStats = true;
+        let res = await runQuery(getPlayerCols(includeRating, includeBest, includeFormatStats));
+        for (let attempt = 0; attempt < 3 && res.error; attempt += 1) {
           const missingRating = includeRating && isMissingOverallRatingColumn(res.error.message);
           const missingBest = includeBest && isMissingBestBowlingColumn(res.error.message);
-          if (!missingRating && !missingBest) break;
+          const missingFormat = includeFormatStats && isMissingFormatStatsColumn(res.error.message);
+          if (!missingRating && !missingBest && !missingFormat) break;
           if (missingRating) includeRating = false;
           if (missingBest) includeBest = false;
-          res = await runQuery(getPlayerCols(includeRating, includeBest));
+          if (missingFormat) includeFormatStats = false;
+          res = await runQuery(getPlayerCols(includeRating, includeBest, includeFormatStats));
         }
         return res;
       };
@@ -461,17 +537,26 @@ export function useMySquads(userId?: string) {
       let includeTeam = true;
       let includeRating = true;
       let includeBest = true;
-      let res = await runQuery(getPlayerCols(includeRating, includeBest), includeTeam);
+      let includeFormatStats = true;
+      let res = await runQuery(
+        getPlayerCols(includeRating, includeBest, includeFormatStats),
+        includeTeam
+      );
 
-      for (let attempt = 0; attempt < 3 && res.error; attempt += 1) {
+      for (let attempt = 0; attempt < 4 && res.error; attempt += 1) {
         const missingTeam = includeTeam && isMissingSquadTeamColumn(res.error.message);
         const missingRating = includeRating && isMissingOverallRatingColumn(res.error.message);
         const missingBest = includeBest && isMissingBestBowlingColumn(res.error.message);
-        if (!missingTeam && !missingRating && !missingBest) break;
+        const missingFormat = includeFormatStats && isMissingFormatStatsColumn(res.error.message);
+        if (!missingTeam && !missingRating && !missingBest && !missingFormat) break;
         if (missingTeam) includeTeam = false;
         if (missingRating) includeRating = false;
         if (missingBest) includeBest = false;
-        res = await runQuery(getPlayerCols(includeRating, includeBest), includeTeam);
+        if (missingFormat) includeFormatStats = false;
+        res = await runQuery(
+          getPlayerCols(includeRating, includeBest, includeFormatStats),
+          includeTeam
+        );
       }
 
       if (res.error) throw new Error(res.error.message);
@@ -534,17 +619,26 @@ export function useSquadById(squadId?: string, enabled = true) {
       let includeTeam = true;
       let includeRating = true;
       let includeBest = true;
-      let res = await runQuery(getPlayerCols(includeRating, includeBest), includeTeam);
+      let includeFormatStats = true;
+      let res = await runQuery(
+        getPlayerCols(includeRating, includeBest, includeFormatStats),
+        includeTeam
+      );
 
-      for (let attempt = 0; attempt < 3 && res.error; attempt += 1) {
+      for (let attempt = 0; attempt < 4 && res.error; attempt += 1) {
         const missingTeam = includeTeam && isMissingSquadTeamColumn(res.error.message);
         const missingRating = includeRating && isMissingOverallRatingColumn(res.error.message);
         const missingBest = includeBest && isMissingBestBowlingColumn(res.error.message);
-        if (!missingTeam && !missingRating && !missingBest) break;
+        const missingFormat = includeFormatStats && isMissingFormatStatsColumn(res.error.message);
+        if (!missingTeam && !missingRating && !missingBest && !missingFormat) break;
         if (missingTeam) includeTeam = false;
         if (missingRating) includeRating = false;
         if (missingBest) includeBest = false;
-        res = await runQuery(getPlayerCols(includeRating, includeBest), includeTeam);
+        if (missingFormat) includeFormatStats = false;
+        res = await runQuery(
+          getPlayerCols(includeRating, includeBest, includeFormatStats),
+          includeTeam
+        );
       }
 
       if (res.error) throw new Error(res.error.message);
@@ -947,6 +1041,7 @@ export function useUpsertPlayerMutation() {
       t20_economy: number;
       t20_bowling_avg: number;
       t20_best_bowling?: string;
+      format_stats?: PlayerFormatStatsMap;
       is_active: boolean;
     }) => {
       const sb = getSupabase();
@@ -962,6 +1057,49 @@ export function useUpsertPlayerMutation() {
       );
       const primaryTeamId = resolvedTeamIds[0] ?? input.team_id ?? null;
 
+      const t20FromFormat = input.format_stats?.T20;
+      const t20Matches = t20FromFormat ? t20FromFormat.matches : Number(input.t20_matches);
+      const t20Innings = t20FromFormat ? t20FromFormat.innings : Number(input.t20_innings);
+      const t20Runs = t20FromFormat ? t20FromFormat.runs : Number(input.t20_runs);
+      const t20NotOuts = t20FromFormat ? t20FromFormat.not_outs : Number(input.t20_not_outs);
+      const t20Highest = (t20FromFormat ? t20FromFormat.highest : input.t20_highest).trim() || '0';
+      const t20Avg = t20FromFormat ? t20FromFormat.avg : Number(input.t20_avg);
+      const t2050s = t20FromFormat ? t20FromFormat.fifties : Number(input.t20_50s);
+      const t20100s = t20FromFormat ? t20FromFormat.hundreds : Number(input.t20_100s);
+      const t20StrikeRate = t20FromFormat ? t20FromFormat.strike_rate : Number(input.t20_strike_rate);
+      const t204s = t20FromFormat ? t20FromFormat.fours : Number(input.t20_4s);
+      const t206s = t20FromFormat ? t20FromFormat.sixes : Number(input.t20_6s);
+      const t20Wickets = t20FromFormat ? t20FromFormat.wickets : Number(input.t20_wickets);
+      const t20Economy = t20FromFormat ? t20FromFormat.economy : Number(input.t20_economy);
+      const t20BowlingAvg = t20FromFormat ? t20FromFormat.bowling_avg : Number(input.t20_bowling_avg);
+      const bestBowlingVal =
+        (t20FromFormat ? t20FromFormat.best_bowling : input.t20_best_bowling ?? '').trim() ||
+        '0/0';
+
+      const compactedFormatStats = compactFormatStatsForStorage({
+        ...(input.format_stats ?? {}),
+        T20: sanitizeFormatCareerStats({
+          matches: t20Matches,
+          innings: t20Innings,
+          runs: t20Runs,
+          not_outs: t20NotOuts,
+          highest: t20Highest,
+          avg: t20Avg,
+          fifties: t2050s,
+          hundreds: t20100s,
+          strike_rate: t20StrikeRate,
+          fours: t204s,
+          sixes: t206s,
+          wickets: t20Wickets,
+          economy: t20Economy,
+          bowling_avg: t20BowlingAvg,
+          best_bowling: bestBowlingVal,
+        }),
+      });
+      const hasExtraFormats = (['T20I', 'ODI', 'TEST', 'T10'] as const).some((fmt) =>
+        Boolean(compactedFormatStats[fmt])
+      );
+
       const basePayload = {
         league_id: input.league_id || null,
         team_id: primaryTeamId,
@@ -973,32 +1111,32 @@ export function useUpsertPlayerMutation() {
         image_url: input.image_url?.trim() || null,
         batting_style: input.batting_style?.trim() || null,
         bowling_style: input.bowling_style?.trim() || null,
-        t20_matches: Number(input.t20_matches),
-        t20_innings: Number(input.t20_innings),
-        t20_runs: Number(input.t20_runs),
-        t20_not_outs: Number(input.t20_not_outs),
-        t20_highest: input.t20_highest.trim() || '0',
-        t20_avg: Number(input.t20_avg),
-        t20_50s: Number(input.t20_50s),
-        t20_100s: Number(input.t20_100s),
-        t20_strike_rate: Number(input.t20_strike_rate),
-        t20_4s: Number(input.t20_4s),
-        t20_6s: Number(input.t20_6s),
-        t20_wickets: Number(input.t20_wickets),
-        t20_economy: Number(input.t20_economy),
-        t20_bowling_avg: Number(input.t20_bowling_avg),
+        t20_matches: t20Matches,
+        t20_innings: t20Innings,
+        t20_runs: t20Runs,
+        t20_not_outs: t20NotOuts,
+        t20_highest: t20Highest,
+        t20_avg: t20Avg,
+        t20_50s: t2050s,
+        t20_100s: t20100s,
+        t20_strike_rate: t20StrikeRate,
+        t20_4s: t204s,
+        t20_6s: t206s,
+        t20_wickets: t20Wickets,
+        t20_economy: t20Economy,
+        t20_bowling_avg: t20BowlingAvg,
         is_active: input.is_active,
       };
       const overallRatingVal =
         input.overall_rating === null || input.overall_rating === undefined
           ? null
           : Number(input.overall_rating);
-      const bestBowlingVal = (input.t20_best_bowling ?? '').trim() || '0/0';
 
-      const buildPayload = (withRating: boolean, withBest: boolean) => ({
+      const buildPayload = (withRating: boolean, withBest: boolean, withFormatStats: boolean) => ({
         ...basePayload,
         ...(withRating ? { overall_rating: overallRatingVal } : {}),
         ...(withBest ? { t20_best_bowling: bestBowlingVal } : {}),
+        ...(withFormatStats ? { format_stats: compactedFormatStats } : {}),
       });
 
       const writePayload = async (body: Record<string, unknown>) =>
@@ -1008,9 +1146,10 @@ export function useUpsertPlayerMutation() {
 
       let withRating = true;
       let withBest = true;
-      let res = await writePayload(buildPayload(withRating, withBest));
+      let withFormatStats = true;
+      let res = await writePayload(buildPayload(withRating, withBest, withFormatStats));
 
-      for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
+      for (let attempt = 0; attempt < 3 && res.error; attempt += 1) {
         if (withRating && isMissingOverallRatingColumn(res.error.message)) {
           if (overallRatingVal !== null) {
             throw new Error(
@@ -1025,10 +1164,17 @@ export function useUpsertPlayerMutation() {
             );
           }
           withBest = false;
+        } else if (withFormatStats && isMissingFormatStatsColumn(res.error.message)) {
+          if (hasExtraFormats) {
+            throw new Error(
+              'Run supabase/migrations/010_player_format_stats.sql in your Supabase SQL Editor to save ODI, T20I, TEST, and T10 stats.'
+            );
+          }
+          withFormatStats = false;
         } else {
           break;
         }
-        res = await writePayload(buildPayload(withRating, withBest));
+        res = await writePayload(buildPayload(withRating, withBest, withFormatStats));
       }
       if (res.error) throw new Error(res.error.message);
 
@@ -1170,25 +1316,32 @@ export function useBulkUpsertPlayersMutation() {
                 ? null
                 : Number(r.overall_rating),
             t20_best_bowling: (r.t20_best_bowling ?? '').trim() || '0/0',
+            format_stats: compactFormatStatsForStorage(r.format_stats),
           };
         });
 
+        const hasExtraFormatsInInserts = normalizedRows.some((r) =>
+          (['T20I', 'ODI', 'TEST', 'T10'] as const).some((fmt) => Boolean(r.format_stats?.[fmt]))
+        );
+
         let includeRating = true;
         let includeBest = true;
+        let includeFormatStats = true;
 
-        const buildRows = (withRating: boolean, withBest: boolean) =>
+        const buildRows = (withRating: boolean, withBest: boolean, withFormatStats: boolean) =>
           normalizedRows.map((row) => {
             const copy: Record<string, unknown> = { ...row };
             if (!withRating) delete copy.overall_rating;
             if (!withBest) delete copy.t20_best_bowling;
+            if (!withFormatStats) delete copy.format_stats;
             return copy;
           });
 
         let res = await sb
           .from('players')
-          .insert(buildRows(includeRating, includeBest))
+          .insert(buildRows(includeRating, includeBest, includeFormatStats))
           .select('id');
-        for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
+        for (let attempt = 0; attempt < 3 && res.error; attempt += 1) {
           if (includeRating && isMissingOverallRatingColumn(res.error.message)) {
             if (normalizedRows.some((r) => r.overall_rating !== null)) {
               throw new Error(
@@ -1207,12 +1360,19 @@ export function useBulkUpsertPlayersMutation() {
               );
             }
             includeBest = false;
+          } else if (includeFormatStats && isMissingFormatStatsColumn(res.error.message)) {
+            if (hasExtraFormatsInInserts) {
+              throw new Error(
+                'Run supabase/migrations/010_player_format_stats.sql in your Supabase SQL Editor to import ODI, T20I, TEST, and T10 stats.'
+              );
+            }
+            includeFormatStats = false;
           } else {
             break;
           }
           res = await sb
             .from('players')
-            .insert(buildRows(includeRating, includeBest))
+            .insert(buildRows(includeRating, includeBest, includeFormatStats))
             .select('id');
         }
         if (res.error) throw new Error(res.error.message);
@@ -1239,8 +1399,21 @@ export function useBulkUpsertPlayersMutation() {
             if (patchTeamIds !== undefined) {
               body.team_id = patchTeamIds[0] ?? null;
             }
+            const hasExtraFormatsInUpdate = (['T20I', 'ODI', 'TEST', 'T10'] as const).some(
+              (fmt) => Boolean(item.patch.format_stats?.[fmt])
+            );
             if (Object.keys(body).length > 0) {
-              const { error } = await sb.from('players').update(body).eq('id', item.id);
+              let { error } = await sb.from('players').update(body).eq('id', item.id);
+              if (error && isMissingFormatStatsColumn(error.message) && !hasExtraFormatsInUpdate) {
+                const fallbackBody = { ...body };
+                delete fallbackBody.format_stats;
+                if (Object.keys(fallbackBody).length > 0) {
+                  const retry = await sb.from('players').update(fallbackBody).eq('id', item.id);
+                  error = retry.error;
+                } else {
+                  error = null;
+                }
+              }
               if (error) {
                 if (isMissingOverallRatingColumn(error.message)) {
                   throw new Error(
@@ -1250,6 +1423,11 @@ export function useBulkUpsertPlayersMutation() {
                 if (isMissingBestBowlingColumn(error.message)) {
                   throw new Error(
                     'Run supabase/migrations/006_player_best_bowling.sql in your Supabase SQL Editor to update best bowling figures.'
+                  );
+                }
+                if (isMissingFormatStatsColumn(error.message)) {
+                  throw new Error(
+                    'Run supabase/migrations/010_player_format_stats.sql in your Supabase SQL Editor to update ODI, T20I, TEST, and T10 stats.'
                   );
                 }
                 throw new Error(error.message);
