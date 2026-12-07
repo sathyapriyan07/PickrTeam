@@ -93,6 +93,15 @@ function PlayerCardComponent(props: PlayerCardProps) {
   const wedge = getFranchiseWedgeAppearance(player.team);
   const ratingTier = getRatingTier(player.overall_rating);
   const ratingBadgeClasses = getRatingBadgeClasses(ratingTier, isCaptain, isViceCaptain);
+  const assignedTeams =
+    player.teams && player.teams.length > 0
+      ? player.teams
+      : player.team
+      ? [player.team]
+      : [];
+  const extraTeamsCount = Math.max(0, assignedTeams.length - 1);
+  const teamsTooltip =
+    assignedTeams.length > 0 ? assignedTeams.map((t) => t.name).join(' · ') : undefined;
 
   const stopAction = (e: MouseEvent) => {
     e.stopPropagation();
@@ -375,6 +384,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
             {/* Team Crest / Code Badge (top-right on franchise wedge) */}
             <div
+              title={teamsTooltip}
               className={`absolute ${
                 compact ? 'right-1.5 top-1.5' : 'right-2 sm:right-2.5 top-2.5 sm:top-3'
               } z-20 flex flex-col items-center gap-0.5 text-white text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]`}
@@ -395,6 +405,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
                   } font-bold tracking-wide text-white`}
                 >
                   {player.team?.short_code ?? (player.is_overseas ? 'OS' : 'T20')}
+                  {!compact && extraTeamsCount > 0 ? ` +${extraTeamsCount}` : ''}
                 </span>
               )}
               {player.team?.short_code && teamLogo && (
@@ -404,6 +415,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
                   } font-bold tracking-wider text-white/95`}
                 >
                   {player.team.short_code}
+                  {!compact && extraTeamsCount > 0 ? ` +${extraTeamsCount}` : ''}
                 </span>
               )}
             </div>

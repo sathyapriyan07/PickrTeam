@@ -11,6 +11,7 @@ import type {
   NationalityFlag,
   Player,
   PlayerRole,
+  PlayerTeamSummary,
   SharedSquadPayload,
   Squad,
   Team,
@@ -44,20 +45,37 @@ export function useLeagues(activeOnly = false) {
         leagueQuery = leagueQuery.eq('is_active', true);
       }
 
-      const [leaguesRes, teamsRes, playersRes] = await Promise.all([
+      const [leaguesRes, teamsRes, playersRes, playerTeamsRes] = await Promise.all([
         leagueQuery,
         sb.from('teams').select('id, league_id, is_active'),
         sb.from('players').select('id, league_id, is_active'),
+        sb.from('player_teams').select('player_id, team_id'),
       ]);
 
       if (leaguesRes.error) throw new Error(leaguesRes.error.message);
       if (teamsRes.error) throw new Error(teamsRes.error.message);
       if (playersRes.error) throw new Error(playersRes.error.message);
+      if (playerTeamsRes.error && !isMissingPlayerTeamsTable(playerTeamsRes.error.message)) {
+        throw new Error(playerTeamsRes.error.message);
+      }
 
+      const teamLeagueMap = new Map<string, string>();
       const teamCounts = new Map<string, number>();
       for (const t of teamsRes.data ?? []) {
+        teamLeagueMap.set(t.id, t.league_id);
         if (!activeOnly || t.is_active) {
           teamCounts.set(t.league_id, (teamCounts.get(t.league_id) ?? 0) + 1);
+        }
+      }
+
+      const playerLeaguesMap = new Map<string, Set<string>>();
+      if (!playerTeamsRes.error) {
+        for (const pt of playerTeamsRes.data ?? []) {
+          const lId = teamLeagueMap.get(pt.team_id);
+          if (!lId) continue;
+          const set = playerLeaguesMap.get(pt.player_id) ?? new Set<string>();
+          set.add(lId);
+          playerLeaguesMap.set(pt.player_id, set);
         }
       }
 
@@ -67,8 +85,12 @@ export function useLeagues(activeOnly = false) {
         if (p.is_active) {
           totalActivePlayers += 1;
         }
-        if ((!activeOnly || p.is_active) && p.league_id) {
-          playerCounts.set(p.league_id, (playerCounts.get(p.league_id) ?? 0) + 1);
+        if (!activeOnly || p.is_active) {
+          const leagueSet = new Set<string>(playerLeaguesMap.get(p.id) ?? []);
+          if (p.league_id) leagueSet.add(p.league_id);
+          for (const lId of leagueSet) {
+            playerCounts.set(lId, (playerCounts.get(lId) ?? 0) + 1);
+          }
         }
       }
 
@@ -151,17 +173,104 @@ function isMissingSquadTeamColumn(message?: string): boolean {
   return Boolean(message && message.toLowerCase().includes('team_id'));
 }
 
-function normalizePlayerRow(row: Record<string, unknown>): Player {
+function isMissingPlayerTeamsTable(message?: string): boolean {
+  const lower = (message ?? '').toLowerCase();
+  return (
+    lower.includes('player_teams') &&
+    (lower.includes('does not exist') ||
+      lower.includes('schema cache') ||
+      lower.includes('could not find'))
+  );
+}
+
+async function syncPlayerTeams(
+  sb: ReturnType<typeof getSupabase>,
+  playerId: string,
+  teamIds: string[]
+): Promise<void> {
+  const uniqueIds = Array.from(new Set(teamIds.filter(Boolean)));
+  const { error: delError } = await sb
+    .from('player_teams')
+    .delete()
+    .eq('player_id', playerId);
+
+  if (delError) {
+    if (isMissingPlayerTeamsTable(delError.message)) {
+      if (uniqueIds.length > 1) {
+        throw new Error(
+          'Run supabase/migrations/008_player_teams.sql in your Supabase SQL Editor to assign multiple teams to a player.'
+        );
+      }
+      return;
+    }
+    throw new Error(delError.message);
+  }
+
+  if (uniqueIds.length > 0) {
+    const { error: insError } = await sb
+      .from('player_teams')
+      .insert(uniqueIds.map((teamId) => ({ player_id: playerId, team_id: teamId })));
+    if (insError) throw new Error(insError.message);
+  }
+}
+
+function extractTeamSummary(rawTeam: unknown): PlayerTeamSummary | null {
+  const obj = Array.isArray(rawTeam) ? rawTeam[0] : rawTeam;
+  if (!obj || typeof obj !== 'object') return null;
+  const t = obj as Record<string, unknown>;
+  if (!t.id) return null;
+  const rawLeague = Array.isArray(t.league) ? t.league[0] : t.league;
+  return {
+    id: String(t.id),
+    league_id: (t.league_id as string | null | undefined) ?? null,
+    name: String(t.name ?? ''),
+    short_code: String(t.short_code ?? ''),
+    color_hex: String(t.color_hex ?? '#052E5C'),
+    logo_url: (t.logo_url as string | null | undefined) ?? null,
+    league: (rawLeague as PlayerTeamSummary['league']) ?? null,
+  };
+}
+
+function normalizePlayerRow(
+  row: Record<string, unknown>,
+  extraTeams?: PlayerTeamSummary[],
+  contextualLeagueId?: string
+): Player {
   const rawRating = row.overall_rating;
   const overallRating =
     rawRating === null || rawRating === undefined || rawRating === ''
       ? null
       : Number(rawRating);
 
+  const rowTeam = extractTeamSummary(row.team);
+  const mergedTeams: PlayerTeamSummary[] = [];
+  const seen = new Set<string>();
+
+  if (rowTeam) {
+    mergedTeams.push(rowTeam);
+    seen.add(rowTeam.id);
+  }
+  for (const t of extraTeams ?? []) {
+    if (!seen.has(t.id)) {
+      mergedTeams.push(t);
+      seen.add(t.id);
+    }
+  }
+
+  const contextualTeam =
+    (contextualLeagueId
+      ? mergedTeams.find((t) => t.league_id === contextualLeagueId)
+      : undefined) ??
+    rowTeam ??
+    mergedTeams[0] ??
+    null;
+
   return {
     ...(row as unknown as Player),
-    team_id: (row.team_id as string | null) ?? null,
+    team_id: (row.team_id as string | null) ?? contextualTeam?.id ?? null,
     league_id: (row.league_id as string | null) ?? null,
+    team_ids: mergedTeams.map((t) => t.id),
+    teams: mergedTeams,
     credits: Number(row.credits ?? 0),
     overall_rating: Number.isFinite(overallRating) ? overallRating : null,
     batting_style: (row.batting_style as string | null) ?? null,
@@ -181,9 +290,15 @@ function normalizePlayerRow(row: Record<string, unknown>): Player {
     t20_economy: Number(row.t20_economy ?? 0),
     t20_bowling_avg: Number(row.t20_bowling_avg ?? 0),
     t20_best_bowling: String(row.t20_best_bowling ?? '0/0'),
-    team: Array.isArray(row.team)
-      ? ((row.team[0] as Player['team']) ?? null)
-      : ((row.team as Player['team']) ?? null),
+    team: contextualTeam
+      ? {
+          id: contextualTeam.id,
+          name: contextualTeam.name,
+          short_code: contextualTeam.short_code,
+          color_hex: contextualTeam.color_hex,
+          logo_url: contextualTeam.logo_url,
+        }
+      : null,
     league: Array.isArray(row.league)
       ? ((row.league[0] as Player['league']) ?? null)
       : ((row.league as Player['league']) ?? null),
@@ -200,18 +315,27 @@ export function usePlayers(leagueId?: string, activeOnly = false) {
         let query = sb
           .from('players')
           .select<string, Record<string, unknown>>(
-            `${cols}, team:teams(id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)`
+            `${cols}, team:teams(id, league_id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)`
           )
           .order('name', { ascending: true });
 
-        if (leagueId) query = query.eq('league_id', leagueId);
         if (activeOnly) query = query.eq('is_active', true);
         return query;
       };
 
+      const playerTeamsPromise = sb
+        .from('player_teams')
+        .select(
+          'player_id, team:teams(id, league_id, name, short_code, color_hex, logo_url, league:leagues(id, code, name))'
+        );
+
       let includeRating = true;
       let includeBest = true;
-      let res = await buildQuery(getPlayerCols(includeRating, includeBest));
+      let [res, ptRes] = await Promise.all([
+        buildQuery(getPlayerCols(includeRating, includeBest)),
+        playerTeamsPromise,
+      ]);
+
       for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
         const missingRating = includeRating && isMissingOverallRatingColumn(res.error.message);
         const missingBest = includeBest && isMissingBestBowlingColumn(res.error.message);
@@ -222,8 +346,34 @@ export function usePlayers(leagueId?: string, activeOnly = false) {
       }
       if (res.error) throw new Error(res.error.message);
 
-      return (res.data ?? []).map((row) =>
-        normalizePlayerRow(row as unknown as Record<string, unknown>)
+      if (ptRes.error && !isMissingPlayerTeamsTable(ptRes.error.message)) {
+        throw new Error(ptRes.error.message);
+      }
+
+      const teamsByPlayer = new Map<string, PlayerTeamSummary[]>();
+      if (!ptRes.error) {
+        for (const item of ptRes.data ?? []) {
+          const pid = (item as { player_id?: string }).player_id;
+          const summary = extractTeamSummary((item as { team?: unknown }).team);
+          if (!pid || !summary) continue;
+          const list = teamsByPlayer.get(pid) ?? [];
+          list.push(summary);
+          teamsByPlayer.set(pid, list);
+        }
+      }
+
+      const normalized = (res.data ?? []).map((row) => {
+        const rawObj = row as unknown as Record<string, unknown>;
+        const pid = String(rawObj.id ?? '');
+        return normalizePlayerRow(rawObj, teamsByPlayer.get(pid), leagueId);
+      });
+
+      if (!leagueId) return normalized;
+
+      return normalized.filter(
+        (p) =>
+          p.league_id === leagueId ||
+          (p.teams ?? []).some((t) => t.league_id === leagueId)
       );
     },
   });
@@ -239,14 +389,25 @@ export function usePlayerById(playerId?: string) {
         sb
           .from('players')
           .select<string, Record<string, unknown>>(
-            `${cols}, team:teams(id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)`
+            `${cols}, team:teams(id, league_id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)`
           )
           .eq('id', playerId as string)
           .maybeSingle();
 
+      const ptPromise = sb
+        .from('player_teams')
+        .select(
+          'player_id, team:teams(id, league_id, name, short_code, color_hex, logo_url, league:leagues(id, code, name))'
+        )
+        .eq('player_id', playerId as string);
+
       let includeRating = true;
       let includeBest = true;
-      let res = await runQuery(getPlayerCols(includeRating, includeBest));
+      let [res, ptRes] = await Promise.all([
+        runQuery(getPlayerCols(includeRating, includeBest)),
+        ptPromise,
+      ]);
+
       for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
         const missingRating = includeRating && isMissingOverallRatingColumn(res.error.message);
         const missingBest = includeBest && isMissingBestBowlingColumn(res.error.message);
@@ -258,7 +419,20 @@ export function usePlayerById(playerId?: string) {
 
       if (res.error) throw new Error(res.error.message);
       if (!res.data) return null;
-      return normalizePlayerRow(res.data as unknown as Record<string, unknown>);
+
+      if (ptRes.error && !isMissingPlayerTeamsTable(ptRes.error.message)) {
+        throw new Error(ptRes.error.message);
+      }
+
+      const extraTeams: PlayerTeamSummary[] = [];
+      if (!ptRes.error) {
+        for (const item of ptRes.data ?? []) {
+          const summary = extractTeamSummary((item as { team?: unknown }).team);
+          if (summary) extraTeams.push(summary);
+        }
+      }
+
+      return normalizePlayerRow(res.data as unknown as Record<string, unknown>, extraTeams);
     },
   });
 }
@@ -752,6 +926,7 @@ export function useUpsertPlayerMutation() {
       id?: string;
       league_id?: string | null;
       team_id?: string | null;
+      team_ids?: string[];
       name: string;
       role: PlayerRole;
       nationality: string;
@@ -779,9 +954,21 @@ export function useUpsertPlayerMutation() {
       is_active: boolean;
     }) => {
       const sb = getSupabase();
+      const resolvedTeamIds = Array.from(
+        new Set(
+          (input.team_ids && input.team_ids.length > 0
+            ? input.team_ids
+            : input.team_id
+            ? [input.team_id]
+            : []
+          ).filter(Boolean)
+        )
+      );
+      const primaryTeamId = resolvedTeamIds[0] ?? null;
+
       const basePayload = {
         league_id: input.league_id || null,
-        team_id: input.team_id || null,
+        team_id: primaryTeamId,
         name: input.name.trim(),
         role: input.role,
         nationality: input.nationality.trim(),
@@ -820,22 +1007,22 @@ export function useUpsertPlayerMutation() {
 
       const writePayload = async (body: Record<string, unknown>) =>
         input.id
-          ? sb.from('players').update(body).eq('id', input.id)
-          : sb.from('players').insert(body);
+          ? sb.from('players').update(body).eq('id', input.id).select('id').single()
+          : sb.from('players').insert(body).select('id').single();
 
       let withRating = true;
       let withBest = true;
-      let { error } = await writePayload(buildPayload(withRating, withBest));
+      let res = await writePayload(buildPayload(withRating, withBest));
 
-      for (let attempt = 0; attempt < 2 && error; attempt += 1) {
-        if (withRating && isMissingOverallRatingColumn(error.message)) {
+      for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
+        if (withRating && isMissingOverallRatingColumn(res.error.message)) {
           if (overallRatingVal !== null) {
             throw new Error(
               'Run supabase/migrations/004_player_overall_rating.sql in your Supabase SQL Editor to save overall ratings.'
             );
           }
           withRating = false;
-        } else if (withBest && isMissingBestBowlingColumn(error.message)) {
+        } else if (withBest && isMissingBestBowlingColumn(res.error.message)) {
           if (bestBowlingVal !== '0/0' && bestBowlingVal !== '-') {
             throw new Error(
               'Run supabase/migrations/006_player_best_bowling.sql in your Supabase SQL Editor to save best bowling figures.'
@@ -845,10 +1032,14 @@ export function useUpsertPlayerMutation() {
         } else {
           break;
         }
-        const retry = await writePayload(buildPayload(withRating, withBest));
-        error = retry.error;
+        res = await writePayload(buildPayload(withRating, withBest));
       }
-      if (error) throw new Error(error.message);
+      if (res.error) throw new Error(res.error.message);
+
+      const savedId = (res.data as { id?: string } | null)?.id ?? input.id;
+      if (savedId) {
+        await syncPlayerTeams(sb, savedId, resolvedTeamIds);
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['players'] });
@@ -960,15 +1151,18 @@ export function useBulkUpsertPlayersMutation() {
       const sb = getSupabase();
 
       if (input.inserts.length > 0) {
-        const normalizedRows = input.inserts.map((r) => ({
-          ...r,
-          credits: 8.5,
-          overall_rating:
-            r.overall_rating === null || r.overall_rating === undefined
-              ? null
-              : Number(r.overall_rating),
-          t20_best_bowling: (r.t20_best_bowling ?? '').trim() || '0/0',
-        }));
+        const normalizedRows = input.inserts.map((r) => {
+          const { team_ids: _teamIds, ...dbFields } = r;
+          return {
+            ...dbFields,
+            credits: 8.5,
+            overall_rating:
+              r.overall_rating === null || r.overall_rating === undefined
+                ? null
+                : Number(r.overall_rating),
+            t20_best_bowling: (r.t20_best_bowling ?? '').trim() || '0/0',
+          };
+        });
 
         let includeRating = true;
         let includeBest = true;
@@ -981,16 +1175,19 @@ export function useBulkUpsertPlayersMutation() {
             return copy;
           });
 
-        let { error } = await sb.from('players').insert(buildRows(includeRating, includeBest));
-        for (let attempt = 0; attempt < 2 && error; attempt += 1) {
-          if (includeRating && isMissingOverallRatingColumn(error.message)) {
+        let res = await sb
+          .from('players')
+          .insert(buildRows(includeRating, includeBest))
+          .select('id');
+        for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
+          if (includeRating && isMissingOverallRatingColumn(res.error.message)) {
             if (normalizedRows.some((r) => r.overall_rating !== null)) {
               throw new Error(
                 'Run supabase/migrations/004_player_overall_rating.sql in your Supabase SQL Editor to import overall ratings.'
               );
             }
             includeRating = false;
-          } else if (includeBest && isMissingBestBowlingColumn(error.message)) {
+          } else if (includeBest && isMissingBestBowlingColumn(res.error.message)) {
             if (
               normalizedRows.some(
                 (r) => r.t20_best_bowling !== '0/0' && r.t20_best_bowling !== '-'
@@ -1004,10 +1201,22 @@ export function useBulkUpsertPlayersMutation() {
           } else {
             break;
           }
-          const retry = await sb.from('players').insert(buildRows(includeRating, includeBest));
-          error = retry.error;
+          res = await sb
+            .from('players')
+            .insert(buildRows(includeRating, includeBest))
+            .select('id');
         }
-        if (error) throw new Error(error.message);
+        if (res.error) throw new Error(res.error.message);
+
+        const insertedRows = (res.data ?? []) as Array<{ id: string }>;
+        for (let idx = 0; idx < insertedRows.length; idx += 1) {
+          const teamIds =
+            input.inserts[idx]?.team_ids ??
+            (input.inserts[idx]?.team_id ? [input.inserts[idx].team_id as string] : []);
+          if (teamIds.length > 0) {
+            await syncPlayerTeams(sb, insertedRows[idx].id, teamIds);
+          }
+        }
       }
 
       let updatedCount = 0;
@@ -1018,20 +1227,25 @@ export function useBulkUpsertPlayersMutation() {
         const chunk = nonEmptyUpdates.slice(i, i + CHUNK_SIZE);
         await Promise.all(
           chunk.map(async (item) => {
-            const body: Record<string, unknown> = { ...item.patch };
-            const { error } = await sb.from('players').update(body).eq('id', item.id);
-            if (error) {
-              if (isMissingOverallRatingColumn(error.message)) {
-                throw new Error(
-                  'Run supabase/migrations/004_player_overall_rating.sql in your Supabase SQL Editor to update overall ratings.'
-                );
+            const { team_ids: patchTeamIds, ...dbPatch } = item.patch;
+            if (Object.keys(dbPatch).length > 0) {
+              const { error } = await sb.from('players').update(dbPatch).eq('id', item.id);
+              if (error) {
+                if (isMissingOverallRatingColumn(error.message)) {
+                  throw new Error(
+                    'Run supabase/migrations/004_player_overall_rating.sql in your Supabase SQL Editor to update overall ratings.'
+                  );
+                }
+                if (isMissingBestBowlingColumn(error.message)) {
+                  throw new Error(
+                    'Run supabase/migrations/006_player_best_bowling.sql in your Supabase SQL Editor to update best bowling figures.'
+                  );
+                }
+                throw new Error(error.message);
               }
-              if (isMissingBestBowlingColumn(error.message)) {
-                throw new Error(
-                  'Run supabase/migrations/006_player_best_bowling.sql in your Supabase SQL Editor to update best bowling figures.'
-                );
-              }
-              throw new Error(error.message);
+            }
+            if (patchTeamIds !== undefined) {
+              await syncPlayerTeams(sb, item.id, patchTeamIds);
             }
           })
         );

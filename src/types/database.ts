@@ -31,10 +31,22 @@ export interface Team {
   league?: Pick<League, 'id' | 'code' | 'name'>;
 }
 
+export interface PlayerTeamSummary {
+  id: string;
+  league_id?: string | null;
+  name: string;
+  short_code: string;
+  color_hex: string;
+  logo_url: string | null;
+  league?: Pick<League, 'id' | 'code' | 'name'> | null;
+}
+
 export interface Player {
   id: string;
   team_id: string | null;
   league_id: string | null;
+  team_ids?: string[];
+  teams?: PlayerTeamSummary[];
   name: string;
   role: PlayerRole;
   nationality: string;

@@ -7,6 +7,7 @@ import { SetupBanner } from '../components/SetupBanner';
 import { usePlayerById } from '../hooks/useQueries';
 import { ROLE_META, sanitizeUrl } from '../lib/constants';
 import { isSupabaseConfigured } from '../lib/supabase';
+import type { PlayerTeamSummary } from '../types/database';
 
 export function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -48,10 +49,22 @@ export function PlayerDetailPage() {
     );
   }
 
-  const teamLogo = sanitizeUrl(player.team?.logo_url);
   const photoUrl = sanitizeUrl(player.image_url);
   const roleMeta = ROLE_META[player.role];
-  const builderLeagueCode = player.league?.code ?? 'IPL';
+  const assignedTeams: PlayerTeamSummary[] =
+    player.teams && player.teams.length > 0
+      ? player.teams
+      : player.team
+      ? [player.team]
+      : [];
+  const leagueCodes = Array.from(
+    new Set(
+      [player.league?.code, ...assignedTeams.map((t) => t.league?.code)].filter(
+        (code): code is string => Boolean(code)
+      )
+    )
+  );
+  const builderLeagueCode = player.league?.code ?? leagueCodes[0] ?? 'IPL';
   const isBowler = player.role === 'BOWL';
 
   const battingStats = [
@@ -176,28 +189,47 @@ export function PlayerDetailPage() {
 
       {/* Player Hero Card */}
       <section className="apple-card rounded-3xl bg-white overflow-hidden">
-        <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 sm:px-6 py-3 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2 sm:gap-2.5 text-[11px] sm:text-xs text-[#6E6E73] min-w-0">
+        <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 sm:px-6 py-3 sm:py-3.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 text-[11px] sm:text-xs text-[#6E6E73] min-w-0">
             <RoleBadge role={player.role} />
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#1D1D1F] truncate">
-              {teamLogo ? (
-                <img
-                  src={teamLogo}
-                  alt={player.team?.name ?? 'Club'}
-                  referrerPolicy="no-referrer"
-                  className="w-4 h-4 rounded object-cover border border-black/10 shrink-0"
-                />
-              ) : (
+            {assignedTeams.length === 0 ? (
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#1D1D1F]">
                 <Shield className="w-3.5 h-3.5 text-[#86868B] shrink-0" />
-              )}
-              <span className="truncate">
-                {player.team ? `${player.team.short_code} — ${player.team.name}` : 'Free Agent'}
+                <span>Free Agent</span>
               </span>
-            </span>
+            ) : (
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                {assignedTeams.map((team) => {
+                  const logo = sanitizeUrl(team.logo_url);
+                  return (
+                    <span
+                      key={team.id}
+                      className="inline-flex items-center gap-1.5 font-medium text-[#1D1D1F]"
+                    >
+                      {logo ? (
+                        <img
+                          src={logo}
+                          alt={team.name}
+                          referrerPolicy="no-referrer"
+                          className="w-4 h-4 rounded object-cover border border-black/10 shrink-0"
+                        />
+                      ) : (
+                        <Shield className="w-3.5 h-3.5 text-[#86868B] shrink-0" />
+                      )}
+                      <span>
+                        {assignedTeams.length === 1
+                          ? `${team.short_code} — ${team.name}`
+                          : team.short_code}
+                      </span>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-medium text-[#6E6E73] shrink-0">
-            <span>{player.league ? player.league.code : 'All Leagues'}</span>
+            <span>{leagueCodes.length > 0 ? leagueCodes.join(' · ') : 'All Leagues'}</span>
             <span aria-hidden="true">·</span>
             <span className={player.is_overseas ? 'text-[#007AFF] font-semibold' : 'text-[#157347] font-semibold'}>
               {player.is_overseas ? 'Overseas' : 'Domestic'}

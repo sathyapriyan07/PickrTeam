@@ -33,6 +33,7 @@ import {
   buildSpreadsheetPreview,
   downloadSamplePlayersExcel,
   exportPlayersToExcel,
+  extractSinglePlayerStatsFromFile,
   parseCsvTextRows,
   parseSpreadsheetFile,
   type ParsedWorkbook,
@@ -73,7 +74,7 @@ export function PlayersManager() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Player | null>(null);
   const [formLeagueId, setFormLeagueId] = useState('');
-  const [formTeamId, setFormTeamId] = useState('');
+  const [formTeamIds, setFormTeamIds] = useState<string[]>([]);
   const [formName, setFormName] = useState('');
   const [formRole, setFormRole] = useState<PlayerRole>('BAT');
   const [formNationality, setFormNationality] = useState('');
@@ -100,6 +101,8 @@ export function PlayersManager() {
   const [formBestBowling, setFormBestBowling] = useState('0/0');
   const [formActive, setFormActive] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
+  const [statsUploadNotice, setStatsUploadNotice] = useState<string | null>(null);
+  const [importingSingleStats, setImportingSingleStats] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingFlag, setUploadingFlag] = useState(false);
 
@@ -136,21 +139,51 @@ export function PlayersManager() {
     return teams.filter((t) => t.league_id === leagueFilter);
   }, [teams, leagueFilter]);
 
-  const teamsInFormLeague = useMemo(() => {
-    if (!formLeagueId) return teams;
-    return teams.filter((t) => t.league_id === formLeagueId);
-  }, [teams, formLeagueId]);
+  const availableTeamsForPicker = useMemo(() => {
+    const selectedSet = new Set(formTeamIds);
+    const remaining = teams.filter((t) => !selectedSet.has(t.id));
+    if (!formLeagueId) return remaining;
+    return [...remaining].sort((a, b) => {
+      const aMatch = a.league_id === formLeagueId ? 0 : 1;
+      const bMatch = b.league_id === formLeagueId ? 0 : 1;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      return a.short_code.localeCompare(b.short_code);
+    });
+  }, [teams, formTeamIds, formLeagueId]);
+
+  const selectedFormTeams = useMemo(() => {
+    const teamMap = new Map(teams.map((t) => [t.id, t]));
+    return formTeamIds
+      .map((id) => teamMap.get(id))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t));
+  }, [teams, formTeamIds]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return players
       .filter((p) => {
-        if (leagueFilter === 'NONE' && p.league_id !== null) return false;
-        if (leagueFilter !== 'ALL' && leagueFilter !== 'NONE' && p.league_id !== leagueFilter) {
+        const assignedTeams = p.teams ?? [];
+        const assignedTeamIds = p.team_ids ?? (p.team_id ? [p.team_id] : []);
+        if (leagueFilter === 'NONE' && (p.league_id !== null || assignedTeams.length > 0)) {
           return false;
         }
-        if (teamFilter === 'NONE' && p.team_id !== null) return false;
-        if (teamFilter !== 'ALL' && teamFilter !== 'NONE' && p.team_id !== teamFilter) {
+        if (
+          leagueFilter !== 'ALL' &&
+          leagueFilter !== 'NONE' &&
+          p.league_id !== leagueFilter &&
+          !assignedTeams.some((t) => t.league_id === leagueFilter)
+        ) {
+          return false;
+        }
+        if (teamFilter === 'NONE' && (p.team_id !== null || assignedTeamIds.length > 0)) {
+          return false;
+        }
+        if (
+          teamFilter !== 'ALL' &&
+          teamFilter !== 'NONE' &&
+          p.team_id !== teamFilter &&
+          !assignedTeamIds.includes(teamFilter)
+        ) {
           return false;
         }
         if (roleFilter !== 'ALL' && p.role !== roleFilter) return false;
@@ -160,7 +193,10 @@ export function PlayersManager() {
           q &&
           !p.name.toLowerCase().includes(q) &&
           !p.nationality.toLowerCase().includes(q) &&
-          !(p.team?.short_code ?? '').toLowerCase().includes(q)
+          !(p.team?.short_code ?? '').toLowerCase().includes(q) &&
+          !assignedTeams.some(
+            (t) => t.short_code.toLowerCase().includes(q) || t.name.toLowerCase().includes(q)
+          )
         ) {
           return false;
         }
@@ -185,7 +221,7 @@ export function PlayersManager() {
   const openCreate = () => {
     setEditing(null);
     setFormLeagueId('');
-    setFormTeamId('');
+    setFormTeamIds([]);
     setFormName('');
     setFormRole('BAT');
     setFormNationality('');
@@ -212,13 +248,20 @@ export function PlayersManager() {
     setFormBestBowling('0/0');
     setFormActive(true);
     setFormError(null);
+    setStatsUploadNotice(null);
     setModalOpen(true);
   };
 
   const openEdit = (player: Player) => {
     setEditing(player);
     setFormLeagueId(player.league_id ?? '');
-    setFormTeamId(player.team_id ?? '');
+    setFormTeamIds(
+      player.team_ids && player.team_ids.length > 0
+        ? player.team_ids
+        : player.team_id
+        ? [player.team_id]
+        : []
+    );
     setFormName(player.name);
     setFormRole(player.role);
     setFormNationality(player.nationality);
@@ -249,17 +292,21 @@ export function PlayersManager() {
     setFormBestBowling(player.t20_best_bowling || '0/0');
     setFormActive(player.is_active);
     setFormError(null);
+    setStatsUploadNotice(null);
     setModalOpen(true);
   };
 
   const handleLeagueChangeInModal = (nextLeagueId: string) => {
     setFormLeagueId(nextLeagueId);
-    if (nextLeagueId && formTeamId) {
-      const selectedTeam = teams.find((t) => t.id === formTeamId);
-      if (selectedTeam && selectedTeam.league_id !== nextLeagueId) {
-        setFormTeamId('');
-      }
-    }
+  };
+
+  const handleAddTeam = (teamId: string) => {
+    if (!teamId) return;
+    setFormTeamIds((prev) => (prev.includes(teamId) ? prev : [...prev, teamId]));
+  };
+
+  const handleRemoveTeam = (teamId: string) => {
+    setFormTeamIds((prev) => prev.filter((id) => id !== teamId));
   };
 
   const handleImageFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -304,13 +351,68 @@ export function PlayersManager() {
     }
   };
 
+  const handleSinglePlayerStatsExcel = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setFormError(null);
+    setStatsUploadNotice(null);
+    setImportingSingleStats(true);
+
+    try {
+      const { stats, fieldCount, matchedName } = await extractSinglePlayerStatsFromFile(
+        file,
+        formName || editing?.name
+      );
+
+      if (stats.overall_rating !== undefined && stats.overall_rating !== null) {
+        setFormOverallRating(String(stats.overall_rating));
+      }
+      if (stats.batting_style !== undefined) {
+        setFormBattingStyle(stats.batting_style ?? '');
+      }
+      if (stats.bowling_style !== undefined) {
+        setFormBowlingStyle(stats.bowling_style ?? '');
+      }
+      if (stats.t20_matches !== undefined) setFormMatches(String(stats.t20_matches));
+      if (stats.t20_innings !== undefined) setFormInnings(String(stats.t20_innings));
+      if (stats.t20_runs !== undefined) setFormRuns(String(stats.t20_runs));
+      if (stats.t20_not_outs !== undefined) setFormNotOuts(String(stats.t20_not_outs));
+      if (stats.t20_highest !== undefined) setFormHighest(stats.t20_highest);
+      if (stats.t20_avg !== undefined) setFormAvg(String(stats.t20_avg));
+      if (stats.t20_50s !== undefined) setForm50s(String(stats.t20_50s));
+      if (stats.t20_100s !== undefined) setForm100s(String(stats.t20_100s));
+      if (stats.t20_strike_rate !== undefined) setFormStrikeRate(String(stats.t20_strike_rate));
+      if (stats.t20_4s !== undefined) setForm4s(String(stats.t20_4s));
+      if (stats.t20_6s !== undefined) setForm6s(String(stats.t20_6s));
+      if (stats.t20_wickets !== undefined) setFormWickets(String(stats.t20_wickets));
+      if (stats.t20_economy !== undefined) setFormEconomy(String(stats.t20_economy));
+      if (stats.t20_bowling_avg !== undefined) setFormBowlingAvg(String(stats.t20_bowling_avg));
+      if (stats.t20_best_bowling !== undefined) setFormBestBowling(stats.t20_best_bowling);
+
+      setStatsUploadNotice(
+        `Loaded ${fieldCount} stat field(s) from ${file.name}${
+          matchedName ? ` (${matchedName})` : ''
+        }. Click Save Player to apply.`
+      );
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Failed to import stats from Excel file'
+      );
+    } finally {
+      setImportingSingleStats(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
     const parsed = playerFormSchema.safeParse({
       league_id: formLeagueId,
-      team_id: formTeamId,
+      team_id: formTeamIds[0] ?? '',
+      team_ids: formTeamIds,
       name: formName,
       role: formRole,
       nationality: formNationality,
@@ -629,7 +731,19 @@ export function PlayersManager() {
                         </div>
                       </td>
                       <td className="px-4 py-2.5 font-medium text-[#6E6E73]">
-                        {player.league?.code ?? 'All'} · {player.team?.short_code ?? 'Free Agent'}
+                        {(() => {
+                          const assignedTeams =
+                            player.teams && player.teams.length > 0
+                              ? player.teams
+                              : player.team
+                              ? [player.team]
+                              : [];
+                          const teamCodes =
+                            assignedTeams.length > 0
+                              ? assignedTeams.map((t) => t.short_code).join(', ')
+                              : 'Free Agent';
+                          return `${player.league?.code ?? 'All'} · ${teamCodes}`;
+                        })()}
                       </td>
                       <td className="px-4 py-2.5">
                         <RoleBadge role={player.role} size="sm" />
@@ -766,22 +880,65 @@ export function PlayersManager() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#6E6E73] mb-1">
-                    Team (Optional)
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="text-xs font-medium text-[#6E6E73]">
+                      Teams (Assign 1 or More)
+                    </label>
+                    {selectedFormTeams.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setFormTeamIds([])}
+                        className="text-[11px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
+                      >
+                        Clear ({selectedFormTeams.length})
+                      </button>
+                    )}
+                  </div>
                   <select
-                    value={formTeamId}
-                    onChange={(e) => setFormTeamId(e.target.value)}
+                    value=""
+                    onChange={(e) => handleAddTeam(e.target.value)}
                     className="apple-input w-full px-3 py-2 text-xs font-semibold"
                   >
-                    <option value="">No Team (Optional)</option>
-                    {teamsInFormLeague.map((t) => (
+                    <option value="">
+                      {selectedFormTeams.length === 0
+                        ? 'Select team(s) (Optional)...'
+                        : 'Add another team...'}
+                    </option>
+                    {availableTeamsForPicker.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.short_code} — {t.name}
-                        {!formLeagueId && t.league?.code ? ` (${t.league.code})` : ''}
+                        {t.league?.code ? ` (${t.league.code})` : ''}
                       </option>
                     ))}
                   </select>
+                  {selectedFormTeams.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {selectedFormTeams.map((t) => (
+                        <span
+                          key={t.id}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-black/[0.08] bg-[#F5F5F7] px-2 py-1 text-[11px] font-semibold text-[#1D1D1F]"
+                        >
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: t.color_hex }}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {t.short_code}
+                            {t.league?.code ? ` · ${t.league.code}` : ''}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveTeam(t.id)}
+                            aria-label={`Remove ${t.name}`}
+                            className="text-[#6E6E73] hover:text-[#FF3B30] transition-colors cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -938,9 +1095,27 @@ export function PlayersManager() {
 
               {/* T20 Career Stats */}
               <div className="apple-surface p-4 space-y-3">
-                <div className="text-xs font-semibold text-[#1D1D1F] border-b border-black/[0.06] pb-2">
-                  T20 Career Stats
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-2">
+                  <span className="text-xs font-semibold text-[#1D1D1F]">
+                    T20 Career Stats
+                  </span>
+                  <label className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-[#157347]" />
+                    <span>{importingSingleStats ? 'Reading...' : 'Import Stats (Excel / CSV)'}</span>
+                    <input
+                      type="file"
+                      accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+                      onChange={handleSinglePlayerStatsExcel}
+                      disabled={importingSingleStats}
+                      className="hidden"
+                    />
+                  </label>
                 </div>
+                {statsUploadNotice && (
+                  <div className="rounded-xl bg-[#E8F8EE] border border-[#28A745]/20 px-3 py-2 text-[11px] font-medium text-[#136B36]">
+                    {statsUploadNotice}
+                  </div>
+                )}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   <div>
                     <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">

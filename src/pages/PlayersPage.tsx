@@ -53,12 +53,28 @@ export function PlayersPage() {
   const filteredPlayers = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = players.filter((p) => {
-      if (leagueFilter === 'NONE' && p.league_id !== null) return false;
-      if (leagueFilter !== 'ALL' && leagueFilter !== 'NONE' && p.league_id !== leagueFilter) {
+      const assignedTeams = p.teams ?? [];
+      const assignedTeamIds = p.team_ids ?? (p.team_id ? [p.team_id] : []);
+      if (leagueFilter === 'NONE' && (p.league_id !== null || assignedTeams.length > 0)) {
         return false;
       }
-      if (teamFilter === 'UNASSIGNED' && p.team_id !== null) return false;
-      if (teamFilter !== 'ALL' && teamFilter !== 'UNASSIGNED' && p.team_id !== teamFilter) {
+      if (
+        leagueFilter !== 'ALL' &&
+        leagueFilter !== 'NONE' &&
+        p.league_id !== leagueFilter &&
+        !assignedTeams.some((t) => t.league_id === leagueFilter)
+      ) {
+        return false;
+      }
+      if (teamFilter === 'UNASSIGNED' && (p.team_id !== null || assignedTeamIds.length > 0)) {
+        return false;
+      }
+      if (
+        teamFilter !== 'ALL' &&
+        teamFilter !== 'UNASSIGNED' &&
+        p.team_id !== teamFilter &&
+        !assignedTeamIds.includes(teamFilter)
+      ) {
         return false;
       }
       if (roleFilter !== 'ALL' && p.role !== roleFilter) return false;
@@ -70,6 +86,9 @@ export function PlayersPage() {
         !p.nationality.toLowerCase().includes(q) &&
         !(p.team?.short_code ?? '').toLowerCase().includes(q) &&
         !(p.team?.name ?? '').toLowerCase().includes(q) &&
+        !assignedTeams.some(
+          (t) => t.short_code.toLowerCase().includes(q) || t.name.toLowerCase().includes(q)
+        ) &&
         !(p.batting_style ?? '').toLowerCase().includes(q) &&
         !(p.bowling_style ?? '').toLowerCase().includes(q)
       ) {

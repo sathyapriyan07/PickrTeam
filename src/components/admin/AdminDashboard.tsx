@@ -73,13 +73,19 @@ export function AdminDashboard() {
             Counts Per League
           </h2>
           <span className="text-xs font-medium text-[#6E6E73] tabular-nums">
-            Global / Unassigned: {players.filter((p) => !p.league_id).length} · Available in all leagues
+            Global / Unassigned:{' '}
+            {players.filter((p) => !p.league_id && (p.teams?.length ?? 0) === 0).length} · Available
+            in all leagues
           </span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {leagues.map((league) => {
             const theme = getLeagueTheme(league.code, isDark);
-            const leaguePlayers = players.filter((p) => p.league_id === league.id);
+            const leaguePlayers = players.filter(
+              (p) =>
+                p.league_id === league.id ||
+                (p.teams ?? []).some((t) => t.league_id === league.id)
+            );
             const overseasCount = leaguePlayers.filter((p) => p.is_overseas).length;
             return (
               <div

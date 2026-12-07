@@ -104,6 +104,7 @@ export const playerFormSchema = z.object({
   team_id: z
     .union([z.string().uuid('Select a valid team'), z.literal(''), z.null(), z.undefined()])
     .transform((v) => (v ? v : null)),
+  team_ids: z.array(z.string().uuid('Select valid teams')).optional().default([]),
   name: z.string().trim().min(2, 'Player name is required').max(80),
   role: z.enum(['WK', 'BAT', 'AR', 'BOWL']),
   nationality: z.string().trim().min(2, 'Nationality is required').max(60),

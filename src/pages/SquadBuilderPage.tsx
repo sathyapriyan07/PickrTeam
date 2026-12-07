@@ -198,8 +198,17 @@ export function SquadBuilderPage() {
   const filteredPlayers = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = players.filter((p) => {
-      if (teamFilter === 'UNASSIGNED' && p.team_id !== null) return false;
-      if (teamFilter !== 'ALL' && teamFilter !== 'UNASSIGNED' && p.team_id !== teamFilter) {
+      const assignedTeams = p.teams ?? [];
+      const assignedTeamIds = p.team_ids ?? (p.team_id ? [p.team_id] : []);
+      if (teamFilter === 'UNASSIGNED' && (p.team_id !== null || assignedTeamIds.length > 0)) {
+        return false;
+      }
+      if (
+        teamFilter !== 'ALL' &&
+        teamFilter !== 'UNASSIGNED' &&
+        p.team_id !== teamFilter &&
+        !assignedTeamIds.includes(teamFilter)
+      ) {
         return false;
       }
       if (roleFilter !== 'ALL' && p.role !== roleFilter) return false;
@@ -209,7 +218,10 @@ export function SquadBuilderPage() {
         q &&
         !p.name.toLowerCase().includes(q) &&
         !p.nationality.toLowerCase().includes(q) &&
-        !(p.team?.short_code ?? '').toLowerCase().includes(q)
+        !(p.team?.short_code ?? '').toLowerCase().includes(q) &&
+        !assignedTeams.some(
+          (t) => t.short_code.toLowerCase().includes(q) || t.name.toLowerCase().includes(q)
+        )
       ) {
         return false;
       }

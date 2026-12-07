@@ -69,7 +69,9 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
                   </span>
                 )}
                 <span className="font-medium text-[#1D1D1F]">
-                  {player.team?.short_code ?? 'Free Agent'}
+                  {player.teams && player.teams.length > 0
+                    ? player.teams.map((t) => t.short_code).join(' / ')
+                    : player.team?.short_code ?? 'Free Agent'}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1.5">
