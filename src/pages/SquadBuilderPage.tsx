@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowDownUp,
-  BarChart3,
   Check,
   CheckCircle2,
   Crown,
@@ -233,19 +232,25 @@ export function SquadBuilderPage() {
   }, [players, search, teamFilter, roleFilter, overseasFilter, sortBy]);
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const isSquadFull = validation.totalPlayers >= MAX_SQUAD_PLAYERS;
+  const isOverseasCapReached = validation.overseasCount >= MAX_OVERSEAS;
 
-  const togglePlayer = (player: Player) => {
+  const selectionRef = useRef({ selectedIds, captainId, viceCaptainId });
+  selectionRef.current = { selectedIds, captainId, viceCaptainId };
+
+  const togglePlayer = useCallback((player: Player) => {
     setActionAlert(null);
     setSaveSuccessId(null);
 
-    if (selectedSet.has(player.id)) {
+    const current = selectionRef.current;
+    if (current.selectedIds.includes(player.id)) {
       setSelectedIds((prev) => prev.filter((id) => id !== player.id));
-      if (captainId === player.id) setCaptainId(null);
-      if (viceCaptainId === player.id) setViceCaptainId(null);
+      if (current.captainId === player.id) setCaptainId(null);
+      if (current.viceCaptainId === player.id) setViceCaptainId(null);
       return;
     }
 
-    if (selectedIds.length >= MAX_SQUAD_PLAYERS) {
+    if (current.selectedIds.length >= MAX_SQUAD_PLAYERS) {
       setActionAlert(
         `Squad is full (${MAX_SQUAD_PLAYERS}/${MAX_SQUAD_PLAYERS}). Remove a player before adding ${player.name}.`
       );
@@ -253,23 +258,33 @@ export function SquadBuilderPage() {
     }
 
     setSelectedIds((prev) => [...prev, player.id]);
-  };
+  }, []);
 
-  const assignCaptain = (id: string) => {
+  const assignCaptain = useCallback((id: string) => {
     setActionAlert(null);
-    if (viceCaptainId === id) {
-      setViceCaptainId(captainId);
+    const current = selectionRef.current;
+    if (current.viceCaptainId === id) {
+      setViceCaptainId(current.captainId);
     }
-    setCaptainId(id === captainId ? null : id);
-  };
+    setCaptainId(id === current.captainId ? null : id);
+  }, []);
 
-  const assignViceCaptain = (id: string) => {
+  const assignViceCaptain = useCallback((id: string) => {
     setActionAlert(null);
-    if (captainId === id) {
-      setCaptainId(viceCaptainId);
+    const current = selectionRef.current;
+    if (current.captainId === id) {
+      setCaptainId(current.viceCaptainId);
     }
-    setViceCaptainId(id === viceCaptainId ? null : id);
-  };
+    setViceCaptainId(id === current.viceCaptainId ? null : id);
+  }, []);
+
+  const handleViewStats = useCallback((player: Player) => {
+    setStatsPlayer(player);
+  }, []);
+
+  const handleCloseStats = useCallback(() => {
+    setStatsPlayer(null);
+  }, []);
 
   const handleReset = () => {
     setSelectedIds([]);
@@ -553,55 +568,22 @@ export function SquadBuilderPage() {
             Tap players from the pool to build your squad (max {MAX_SQUAD_PLAYERS} players).
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-1.5 sm:gap-2 max-h-[440px] overflow-y-auto pr-1">
-            {selectedPlayers.map((p) => {
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[440px] overflow-y-auto pr-1">
+            {selectedPlayers.map((p, index) => {
               const isC = captainId === p.id;
               const isVC = viceCaptainId === p.id;
               return (
                 <PlayerCard
                   key={p.id}
                   player={p}
-                  compact
-                  showStats={false}
+                  variant="selected"
                   isCaptain={isC}
                   isViceCaptain={isVC}
-                  footer={
-                    <div className="flex items-center gap-0.5 sm:gap-1">
-                      <button
-                        type="button"
-                        onClick={() => assignCaptain(p.id)}
-                        title="Set Captain (2x points)"
-                        className={`flex-1 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer ${
-                          isC
-                            ? 'bg-[#FF9500] text-white'
-                            : 'bg-white border border-black/[0.08] text-[#6E6E73] hover:text-[#1D1D1F]'
-                        }`}
-                      >
-                        C
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => assignViceCaptain(p.id)}
-                        title="Set Vice-Captain (1.5x points)"
-                        className={`flex-1 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer ${
-                          isVC
-                            ? 'bg-[#5856D6] text-white'
-                            : 'bg-white border border-black/[0.08] text-[#6E6E73] hover:text-[#1D1D1F]'
-                        }`}
-                      >
-                        VC
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => togglePlayer(p)}
-                        aria-label={`Remove ${p.name}`}
-                        title={`Remove ${p.name}`}
-                        className="px-1 sm:px-1.5 py-0.5 sm:py-1 rounded-md bg-white border border-black/[0.08] text-[#86868B] hover:text-[#FF3B30] hover:border-[#FF3B30]/30 hover:bg-[#FEECEE] transition-colors cursor-pointer"
-                      >
-                        <X className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                      </button>
-                    </div>
-                  }
+                  battingOrder={index + 1}
+                  showHandTag
+                  onSetCaptain={assignCaptain}
+                  onSetViceCaptain={assignViceCaptain}
+                  onRemove={togglePlayer}
                 />
               );
             })}
@@ -929,35 +911,16 @@ export function SquadBuilderPage() {
                   <PlayerCard
                     key={player.id}
                     player={player}
+                    variant="pool"
                     isSelected={isSelected}
                     isCaptain={isC}
                     isViceCaptain={isVC}
-                    footer={
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setStatsPlayer(player)}
-                          aria-label={`View T20 stats for ${player.name}`}
-                          className="apple-btn-white px-2 sm:px-2.5 py-1.5 text-[10px] sm:text-xs inline-flex items-center gap-1 whitespace-nowrap"
-                        >
-                          <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#6E6E73]" />
-                          <span>Stats</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => togglePlayer(player)}
-                          className={`flex-1 px-2 sm:px-2.5 py-1.5 text-[10px] sm:text-xs text-center whitespace-nowrap rounded-lg font-semibold transition-all ${
-                            isSelected ? 'apple-btn-dark' : 'apple-btn-primary'
-                          }`}
-                        >
-                          <span className="xl:hidden">{isSelected ? 'Remove' : '+ Add'}</span>
-                          <span className="hidden xl:inline">
-                            {isSelected ? 'Remove' : '+ Add to Squad'}
-                          </span>
-                        </button>
-                      </div>
-                    }
+                    isSquadFull={isSquadFull}
+                    isOverseasCapReached={isOverseasCapReached}
+                    onToggle={togglePlayer}
+                    onViewStats={handleViewStats}
+                    onSetCaptain={assignCaptain}
+                    onSetViceCaptain={assignViceCaptain}
                   />
                 );
               })}
@@ -1040,7 +1003,7 @@ export function SquadBuilderPage() {
 
       <PlayerStatsModal
         player={statsPlayer}
-        onClose={() => setStatsPlayer(null)}
+        onClose={handleCloseStats}
       />
     </main>
   );

@@ -101,3 +101,11 @@ export interface SharedSquadPayload {
   team?: Pick<Team, 'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url'> | null;
   players: Player[];
 }
+
+export interface NationalityFlag {
+  id: string;
+  nationality: string;
+  flag_url: string;
+  created_at?: string;
+  updated_at?: string;
+}

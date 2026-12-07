@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, BarChart3, Check, Copy } from 'lucide-react';
+import { ArrowRight, Check, Copy } from 'lucide-react';
 import { PlayerCard } from '../components/PlayerCard';
 import { PlayerStatsModal } from '../components/PlayerStatsModal';
 import { SetupBanner } from '../components/SetupBanner';
@@ -16,6 +16,14 @@ export function SharedSquadPage() {
   const { data: squad, isLoading, isError } = useSharedSquad(id);
   const [copied, setCopied] = useState(false);
   const [statsPlayer, setStatsPlayer] = useState<Player | null>(null);
+
+  const handleViewStats = useCallback((player: Player) => {
+    setStatsPlayer(player);
+  }, []);
+
+  const handleCloseStats = useCallback(() => {
+    setStatsPlayer(null);
+  }, []);
 
   if (!isSupabaseConfigured) {
     return (
@@ -147,27 +155,10 @@ export function SharedSquadPage() {
                     <PlayerCard
                       key={player.id}
                       player={player}
+                      variant="shared"
                       isCaptain={isC}
                       isViceCaptain={isVC}
-                      footer={
-                        <div className="flex items-center justify-between gap-2">
-                          <Link
-                            to={`/players/${player.id}`}
-                            className="text-[11px] sm:text-xs font-semibold text-[#007AFF] hover:text-[#0066D6]"
-                          >
-                            Profile
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => setStatsPlayer(player)}
-                            aria-label={`View T20 stats for ${player.name}`}
-                            className="apple-btn-white px-2.5 py-1 text-[10px] sm:text-xs inline-flex items-center gap-1"
-                          >
-                            <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#6E6E73]" />
-                            <span>Stats</span>
-                          </button>
-                        </div>
-                      }
+                      onViewStats={handleViewStats}
                     />
                   );
                 })}
@@ -179,7 +170,7 @@ export function SharedSquadPage() {
 
       <PlayerStatsModal
         player={statsPlayer}
-        onClose={() => setStatsPlayer(null)}
+        onClose={handleCloseStats}
       />
     </main>
   );

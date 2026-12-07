@@ -12,13 +12,16 @@ import {
   X,
 } from 'lucide-react';
 import {
+  uploadAssetImage,
   uploadPlayerImage,
   useBulkInsertPlayersMutation,
   useDeletePlayerMutation,
   useLeagues,
+  useNationalityFlags,
   usePlayers,
   useTeams,
   useTogglePlayerActiveMutation,
+  useUpsertNationalityFlagMutation,
   useUpsertPlayerMutation,
 } from '../../hooks/useQueries';
 import {
@@ -30,6 +33,7 @@ import {
 import { csvPlayerRowSchema, playerFormSchema } from '../../lib/validation';
 import type { Player, PlayerRole, Team } from '../../types/database';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { NationalityFlag } from '../NationalityFlag';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { PlayerStatsModal } from '../PlayerStatsModal';
 import { RoleBadge } from '../RoleBadge';
@@ -73,8 +77,10 @@ export function PlayersManager() {
   const { data: leagues = [] } = useLeagues(false);
   const { data: teams = [] } = useTeams(undefined, false);
   const { data: players = [], isLoading, isError, error } = usePlayers(undefined, false);
+  const { data: nationalityFlags = [] } = useNationalityFlags();
 
   const upsertMutation = useUpsertPlayerMutation();
+  const upsertFlagMutation = useUpsertNationalityFlagMutation();
   const bulkInsertMutation = useBulkInsertPlayersMutation();
   const toggleActiveMutation = useTogglePlayerActiveMutation();
   const deleteMutation = useDeletePlayerMutation();
@@ -121,6 +127,7 @@ export function PlayersManager() {
   const [formActive, setFormActive] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingFlag, setUploadingFlag] = useState(false);
 
   // CSV Import modal state
   const [csvOpen, setCsvOpen] = useState(false);
@@ -137,11 +144,15 @@ export function PlayersManager() {
       const n = p.nationality?.trim();
       if (n) set.add(n);
     }
+    for (const f of nationalityFlags) {
+      const n = f.nationality?.trim();
+      if (n) set.add(n);
+    }
     if (formNationality.trim() && !customNationalityMode) {
       set.add(formNationality.trim());
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [players, formNationality, customNationalityMode]);
+  }, [players, nationalityFlags, formNationality, customNationalityMode]);
 
   const teamsInFilterLeague = useMemo(() => {
     if (leagueFilter === 'ALL' || leagueFilter === 'NONE') return teams;
@@ -288,6 +299,31 @@ export function PlayersManager() {
       );
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleInlineFlagUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const targetNat = formNationality.trim();
+    if (!targetNat) {
+      setFormError('Select or enter a nationality before uploading its flag.');
+      return;
+    }
+    setFormError(null);
+    setUploadingFlag(true);
+    try {
+      const flagUrl = await uploadAssetImage(file, 'flags');
+      await upsertFlagMutation.mutateAsync({
+        nationality: targetNat,
+        flag_url: flagUrl,
+      });
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Failed to upload nationality flag'
+      );
+    } finally {
+      setUploadingFlag(false);
     }
   };
 
@@ -696,7 +732,10 @@ export function PlayersManager() {
                         <RoleBadge role={player.role} size="sm" />
                       </td>
                       <td className="px-4 py-2.5">
-                        <span>{player.nationality}</span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <NationalityFlag nationality={player.nationality} size="sm" />
+                          <span>{player.nationality}</span>
+                        </span>
                         {player.is_overseas && (
                           <span className="ml-1.5 text-[11px] font-semibold text-[#007AFF]">
                             · OS
@@ -889,7 +928,25 @@ export function PlayersManager() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#6E6E73] mb-1">Nationality</label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="text-xs font-medium text-[#6E6E73] inline-flex items-center gap-1.5">
+                      <span>Nationality</span>
+                      <NationalityFlag nationality={formNationality} size="sm" />
+                    </label>
+                    {formNationality.trim() && (
+                      <label className="text-[11px] font-semibold text-[#007AFF] hover:text-[#0066D6] inline-flex items-center gap-1 cursor-pointer">
+                        <Upload className="w-3 h-3" />
+                        <span>{uploadingFlag ? 'Uploading...' : 'Upload Flag'}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          onChange={handleInlineFlagUpload}
+                          disabled={uploadingFlag}
+                          className="hidden"
+                        />
+                      </label>
+                    )}
+                  </div>
                   {customNationalityMode ? (
                     <div className="flex items-center gap-2">
                       <input

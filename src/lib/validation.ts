@@ -57,6 +57,26 @@ export const teamFormSchema = z.object({
   is_active: z.boolean(),
 });
 
+export const nationalityFlagFormSchema = z.object({
+  nationality: z.string().trim().min(2, 'Nationality is required').max(60),
+  flag_url: z
+    .string()
+    .trim()
+    .min(1, 'Upload a flag image or enter a valid flag URL')
+    .refine(
+      (val) => {
+        if (val.startsWith('/')) return true;
+        try {
+          const u = new URL(val);
+          return u.protocol === 'http:' || u.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      },
+      { message: 'Flag URL must be a valid http(s) URL or relative path' }
+    ),
+});
+
 const nonNegInt = z.coerce.number().int().min(0, 'Must be 0 or greater');
 const nonNegNum = z.coerce.number().min(0, 'Must be 0 or greater');
 

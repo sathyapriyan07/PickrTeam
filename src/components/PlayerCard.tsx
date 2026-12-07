@@ -1,51 +1,317 @@
-import { useState, type ReactNode } from 'react';
+import { memo, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { BarChart3, Lock, Plane, X } from 'lucide-react';
 import { ROLE_META, sanitizeUrl } from '../lib/constants';
+import {
+  getBattingHandTag,
+  getFranchiseWedgeAppearance,
+  getInitials,
+  getRatingBadgeClasses,
+  getRatingTier,
+  splitPlayerName,
+} from '../lib/playerCardUtils';
 import type { Player } from '../types/database';
+import { NationalityFlag } from './NationalityFlag';
 import { formatPlayerStyle, PlayerRoleStats } from './PlayerRoleStats';
 
-interface PlayerCardProps {
+export interface PlayerCardBaseProps {
   player: Player;
-  isSelected?: boolean;
+  className?: string;
+}
+
+export type PlayerCardDirectoryProps = PlayerCardBaseProps & {
+  variant: 'directory';
+  onViewStats?: (player: Player) => void;
+};
+
+export type PlayerCardSharedProps = PlayerCardBaseProps & {
+  variant: 'shared';
   isCaptain?: boolean;
   isViceCaptain?: boolean;
-  compact?: boolean;
-  showStats?: boolean;
-  footer: ReactNode;
-}
+  onViewStats: (player: Player) => void;
+};
 
-function splitPlayerName(fullName: string): { first: string; last: string } {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length <= 1) {
-    return { first: '', last: parts[0] ?? 'Player' };
-  }
-  return {
-    first: parts.slice(0, -1).join(' '),
-    last: parts[parts.length - 1],
-  };
-}
+export type PlayerCardPoolProps = PlayerCardBaseProps & {
+  variant: 'pool';
+  isSelected: boolean;
+  isCaptain?: boolean;
+  isViceCaptain?: boolean;
+  isSquadFull?: boolean;
+  isOverseasCapReached?: boolean;
+  onToggle: (player: Player) => void;
+  onViewStats: (player: Player) => void;
+  onSetCaptain?: (playerId: string) => void;
+  onSetViceCaptain?: (playerId: string) => void;
+};
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'XI';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
+export type PlayerCardSelectedProps = PlayerCardBaseProps & {
+  variant: 'selected';
+  isCaptain?: boolean;
+  isViceCaptain?: boolean;
+  battingOrder?: number;
+  showHandTag?: boolean;
+  onSetCaptain: (playerId: string) => void;
+  onSetViceCaptain: (playerId: string) => void;
+  onRemove: (player: Player) => void;
+};
 
-export function PlayerCard({
-  player,
-  isSelected = false,
-  isCaptain = false,
-  isViceCaptain = false,
-  compact = false,
-  showStats = true,
-  footer,
-}: PlayerCardProps) {
-  const [imgFailed, setImgFailed] = useState(false);
+export type PlayerCardProps =
+  | PlayerCardDirectoryProps
+  | PlayerCardSharedProps
+  | PlayerCardPoolProps
+  | PlayerCardSelectedProps;
+
+const PORTRAIT_MASK_STYLE = {
+  maskImage: 'linear-gradient(to top, transparent 0%, black 14%)',
+  WebkitMaskImage: 'linear-gradient(to top, transparent 0%, black 14%)',
+} as const;
+
+function PlayerCardComponent(props: PlayerCardProps) {
+  const { player, variant, className = '' } = props;
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
+
+  const compact = variant === 'selected';
+  const isSelected = variant === 'pool' ? props.isSelected : false;
+  const isCaptain = variant !== 'directory' ? Boolean(props.isCaptain) : false;
+  const isViceCaptain = variant !== 'directory' ? Boolean(props.isViceCaptain) : false;
+
+  const isOverseasBlocked =
+    variant === 'pool' &&
+    !props.isSelected &&
+    player.is_overseas &&
+    Boolean(props.isOverseasCapReached);
+  const isSquadBlocked =
+    variant === 'pool' && !props.isSelected && Boolean(props.isSquadFull);
+  const isAddBlocked = isOverseasBlocked || isSquadBlocked;
+
   const photoUrl = sanitizeUrl(player.image_url);
+  const imgFailed = Boolean(photoUrl && failedPhotoUrl === photoUrl);
   const teamLogo = sanitizeUrl(player.team?.logo_url);
   const roleMeta = ROLE_META[player.role];
   const { first, last } = splitPlayerName(player.name);
+  const handTag = getBattingHandTag(player.batting_style);
+  const wedge = getFranchiseWedgeAppearance(player.team);
+  const ratingTier = getRatingTier(player.overall_rating);
+  const ratingBadgeClasses = getRatingBadgeClasses(ratingTier, isCaptain, isViceCaptain);
+
+  const stopAction = (e: MouseEvent) => {
+    e.stopPropagation();
+  };
+
+  const renderFooter = () => {
+    if (variant === 'directory') {
+      return (
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            to={`/players/${player.id}`}
+            className="text-[11px] sm:text-xs font-semibold text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap"
+          >
+            Profile
+          </Link>
+          {props.onViewStats && (
+            <button
+              type="button"
+              onClick={(e) => {
+                stopAction(e);
+                props.onViewStats?.(player);
+              }}
+              aria-label={`View T20 stats for ${player.name}`}
+              className="apple-btn-white px-2.5 py-1 text-[10px] sm:text-xs inline-flex items-center gap-1 whitespace-nowrap"
+            >
+              <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#6E6E73] dark:text-[#A1A1AA]" />
+              <span>Stats</span>
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    if (variant === 'shared') {
+      return (
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            to={`/players/${player.id}`}
+            className="text-[11px] sm:text-xs font-semibold text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap"
+          >
+            Profile
+          </Link>
+          <button
+            type="button"
+            onClick={(e) => {
+              stopAction(e);
+              props.onViewStats(player);
+            }}
+            aria-label={`View T20 stats for ${player.name}`}
+            className="apple-btn-white px-2.5 py-1 text-[10px] sm:text-xs inline-flex items-center gap-1 whitespace-nowrap"
+          >
+            <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#6E6E73] dark:text-[#A1A1AA]" />
+            <span>Stats</span>
+          </button>
+        </div>
+      );
+    }
+
+    if (variant === 'pool') {
+      const hasQuickCaptainControls =
+        props.isSelected && Boolean(props.onSetCaptain) && Boolean(props.onSetViceCaptain);
+      const blockedLabel = isOverseasBlocked ? 'OS Cap' : 'Squad Full';
+
+      return (
+        <div className="flex items-center gap-1 sm:gap-1.5">
+          <button
+            type="button"
+            onClick={(e) => {
+              stopAction(e);
+              props.onViewStats(player);
+            }}
+            aria-label={`View T20 stats for ${player.name}`}
+            title={`View T20 stats for ${player.name}`}
+            className={`apple-btn-white py-1.5 text-[10px] sm:text-xs inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 ${
+              hasQuickCaptainControls ? 'px-2 sm:px-2.5' : 'px-2 sm:px-2.5'
+            }`}
+          >
+            <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#6E6E73] dark:text-[#A1A1AA]" />
+            <span className={hasQuickCaptainControls ? 'hidden sm:inline' : ''}>Stats</span>
+          </button>
+
+          {hasQuickCaptainControls && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  stopAction(e);
+                  props.onSetCaptain?.(player.id);
+                }}
+                aria-label={`Set ${player.name} as Captain`}
+                aria-pressed={isCaptain}
+                title="Set Captain (2x points)"
+                className={`min-w-7 px-1.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
+                  isCaptain
+                    ? 'bg-[#FF9500] text-white'
+                    : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                }`}
+              >
+                C
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  stopAction(e);
+                  props.onSetViceCaptain?.(player.id);
+                }}
+                aria-label={`Set ${player.name} as Vice-Captain`}
+                aria-pressed={isViceCaptain}
+                title="Set Vice-Captain (1.5x points)"
+                className={`min-w-7 px-1.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
+                  isViceCaptain
+                    ? 'bg-[#5856D6] text-white'
+                    : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                }`}
+              >
+                VC
+              </button>
+            </>
+          )}
+
+          <button
+            type="button"
+            disabled={isAddBlocked}
+            onClick={(e) => {
+              stopAction(e);
+              props.onToggle(player);
+            }}
+            aria-label={
+              isAddBlocked
+                ? `${player.name} unavailable (${blockedLabel})`
+                : props.isSelected
+                ? `Remove ${player.name} from squad`
+                : `Add ${player.name} to squad`
+            }
+            className={`flex-1 min-w-0 px-2 sm:px-2.5 py-1.5 text-[10px] sm:text-xs text-center whitespace-nowrap rounded-lg font-semibold transition-all inline-flex items-center justify-center gap-1 ${
+              isAddBlocked
+                ? 'bg-[#E8E8ED] dark:bg-[#1C1C22] text-[#86868B] dark:text-[#71717A] border border-black/[0.06] dark:border-white/[0.08] cursor-not-allowed'
+                : props.isSelected
+                ? 'apple-btn-dark'
+                : 'apple-btn-primary'
+            }`}
+          >
+            {isAddBlocked ? (
+              <>
+                <Lock className="w-3 h-3 shrink-0" />
+                <span className="truncate">{blockedLabel}</span>
+              </>
+            ) : (
+              <>
+                <span className={hasQuickCaptainControls ? 'hidden md:inline' : 'xl:hidden'}>
+                  {props.isSelected ? 'Remove' : '+ Add'}
+                </span>
+                {hasQuickCaptainControls && (
+                  <span className="md:hidden">{props.isSelected ? '−' : '+'}</span>
+                )}
+                {!hasQuickCaptainControls && (
+                  <span className="hidden xl:inline">
+                    {props.isSelected ? 'Remove' : '+ Add to Squad'}
+                  </span>
+                )}
+              </>
+            )}
+          </button>
+        </div>
+      );
+    }
+
+    // variant === 'selected' (compact)
+    return (
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={(e) => {
+            stopAction(e);
+            props.onSetCaptain(player.id);
+          }}
+          aria-label={`Set ${player.name} as Captain`}
+          aria-pressed={isCaptain}
+          title="Set Captain (2x points)"
+          className={`flex-1 min-w-8 min-h-8 rounded-md text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center justify-center ${
+            isCaptain
+              ? 'bg-[#FF9500] text-white'
+              : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+          }`}
+        >
+          C
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            stopAction(e);
+            props.onSetViceCaptain(player.id);
+          }}
+          aria-label={`Set ${player.name} as Vice-Captain`}
+          aria-pressed={isViceCaptain}
+          title="Set Vice-Captain (1.5x points)"
+          className={`flex-1 min-w-8 min-h-8 rounded-md text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center justify-center ${
+            isViceCaptain
+              ? 'bg-[#5856D6] text-white'
+              : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+          }`}
+        >
+          VC
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            stopAction(e);
+            props.onRemove(player);
+          }}
+          aria-label={`Remove ${player.name}`}
+          title={`Remove ${player.name}`}
+          className="min-w-8 min-h-8 rounded-md bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#86868B] dark:text-[#A1A1AA] hover:text-[#FF3B30] hover:border-[#FF3B30]/30 hover:bg-[#FEECEE] dark:hover:bg-[#3A161C] transition-colors cursor-pointer inline-flex items-center justify-center shrink-0"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    );
+  };
 
   return (
     <article
@@ -53,7 +319,7 @@ export function PlayerCard({
         isSelected
           ? 'bg-[#F4F9FF] dark:bg-[#0D1E36] ring-2 ring-[#007AFF] border-transparent'
           : 'bg-white dark:bg-[#111114] hover:shadow-[0_10px_24px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_10px_28px_rgba(0,0,0,0.75)]'
-      }`}
+      } ${isAddBlocked ? 'opacity-75' : ''} ${className}`}
     >
       <div
         className={`${
@@ -68,15 +334,25 @@ export function PlayerCard({
           {/* Rounded Stage Backdrop */}
           <div
             className={`absolute inset-x-0 bottom-0 ${
-              compact ? 'top-1.5 rounded-lg sm:rounded-xl' : 'top-2.5 sm:top-3 rounded-xl sm:rounded-2xl'
+              compact
+                ? 'top-1.5 rounded-lg sm:rounded-xl'
+                : 'top-2.5 sm:top-3 rounded-xl sm:rounded-2xl'
             } overflow-hidden bg-[#F2F1E8] dark:bg-[#1A1D24]`}
           >
-            {/* Diagonal Navy Accent Wedge */}
+            {/* Dynamic Franchise Accent Diagonal Wedge with Dark Contrast Scrim */}
             <div
-              className="absolute inset-0 bg-[#052E5C]"
-              style={{ clipPath: 'polygon(74% 0%, 100% 0%, 100% 100%, 54% 100%)' }}
+              className="absolute inset-0"
+              style={{
+                clipPath: 'polygon(74% 0%, 100% 0%, 100% 100%, 54% 100%)',
+                backgroundColor: wedge.backgroundColor,
+              }}
               aria-hidden="true"
-            />
+            >
+              <div
+                className="absolute inset-0"
+                style={{ backgroundImage: wedge.overlayGradient }}
+              />
+            </div>
 
             {/* Vertical Role Label (top-left) */}
             <span
@@ -90,11 +366,18 @@ export function PlayerCard({
               {compact ? player.role : roleMeta.fullName}
             </span>
 
-            {/* Team Crest / Code Badge (top-right on navy wedge) */}
+            {/* Optional Compact Batting Order Micro-Tag */}
+            {variant === 'selected' && props.battingOrder !== undefined && (
+              <span className="absolute left-1.5 bottom-1.5 z-20 rounded bg-black/10 dark:bg-white/15 px-1 py-0.5 font-display text-[8px] sm:text-[9px] font-bold tabular-nums text-[#052E5C] dark:text-white leading-none">
+                #{props.battingOrder}
+              </span>
+            )}
+
+            {/* Team Crest / Code Badge (top-right on franchise wedge) */}
             <div
               className={`absolute ${
                 compact ? 'right-1.5 top-1.5' : 'right-2 sm:right-2.5 top-2.5 sm:top-3'
-              } z-20 flex flex-col items-center gap-0.5 text-white text-center`}
+              } z-20 flex flex-col items-center gap-0.5 text-white text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]`}
             >
               {teamLogo ? (
                 <img
@@ -109,7 +392,7 @@ export function PlayerCard({
                 <span
                   className={`font-display ${
                     compact ? 'text-[8px] sm:text-[9px]' : 'text-[10px] sm:text-xs'
-                  } font-bold tracking-wide text-white/95`}
+                  } font-bold tracking-wide text-white`}
                 >
                   {player.team?.short_code ?? (player.is_overseas ? 'OS' : 'T20')}
                 </span>
@@ -118,7 +401,7 @@ export function PlayerCard({
                 <span
                   className={`font-display ${
                     compact ? 'text-[7px] sm:text-[8px]' : 'text-[9px] sm:text-[10px]'
-                  } font-bold tracking-wider text-white/90`}
+                  } font-bold tracking-wider text-white/95`}
                 >
                   {player.team.short_code}
                 </span>
@@ -126,24 +409,30 @@ export function PlayerCard({
             </div>
           </div>
 
-          {/* Cutout Portrait (head extends above stage top, bottom clipped to stage bottom corners) */}
+          {/* Cutout Portrait with Soft Bottom Fade Mask */}
           <div className="relative z-10 h-full w-full flex items-end justify-center overflow-hidden rounded-b-xl sm:rounded-b-2xl">
             {photoUrl && !imgFailed ? (
               <img
                 src={photoUrl}
                 alt={player.name}
                 referrerPolicy="no-referrer"
-                onError={() => setImgFailed(true)}
+                onError={() => setFailedPhotoUrl(photoUrl)}
+                style={PORTRAIT_MASK_STYLE}
                 className="h-full w-auto max-w-[88%] object-contain object-bottom transition-transform duration-200 group-hover:scale-[1.02] select-none"
               />
             ) : (
-              <div className="w-16 h-16 sm:w-20 sm:h-20 mb-5 rounded-2xl bg-[#052E5C] text-white font-display text-xl sm:text-2xl flex items-center justify-center shadow-sm select-none">
+              <div
+                className={`${
+                  compact ? 'w-11 h-11 mb-3 text-sm rounded-xl' : 'w-16 h-16 sm:w-20 sm:h-20 mb-5 text-xl sm:text-2xl rounded-2xl'
+                } text-white font-display flex items-center justify-center shadow-sm select-none`}
+                style={{ backgroundColor: wedge.backgroundColor }}
+              >
                 {getInitials(player.name)}
               </div>
             )}
           </div>
 
-          {/* Bottom-Right Overlapping Circle Badge */}
+          {/* Bottom-Right Overlapping Circle Badge (C / VC / Tiered OVR) */}
           <div
             title={
               isCaptain
@@ -158,13 +447,7 @@ export function PlayerCard({
               compact
                 ? '-bottom-2 right-1.5 w-6 h-6 sm:w-7 sm:h-7 text-[10px] sm:text-xs'
                 : '-bottom-3 right-2 sm:right-2.5 w-8 h-8 sm:w-10 sm:h-10 text-xs sm:text-sm'
-            } z-30 rounded-full flex items-center justify-center font-display font-bold tabular-nums shadow-[0_2px_8px_rgba(0,0,0,0.12)] ${
-              isCaptain
-                ? 'bg-[#FF9500] text-white'
-                : isViceCaptain
-                ? 'bg-[#5856D6] text-white'
-                : 'bg-white dark:bg-[#1C1C22] text-[#052E5C] dark:text-white border border-black/[0.06] dark:border-white/15'
-            }`}
+            } z-30 rounded-full flex items-center justify-center font-display font-bold tabular-nums shadow-[0_2px_8px_rgba(0,0,0,0.14)] ${ratingBadgeClasses}`}
           >
             {isCaptain
               ? 'C'
@@ -176,7 +459,7 @@ export function PlayerCard({
           </div>
         </Link>
 
-        {/* Name, Nationality/Style & Role Stats */}
+        {/* Name, Nationality / OS Pill & Role Stats */}
         <div className={`${compact ? 'pt-0.5 space-y-1' : 'pt-1.5 space-y-2'}`}>
           <Link to={`/players/${player.id}`} className="block group">
             {first && (
@@ -198,33 +481,66 @@ export function PlayerCard({
           </Link>
 
           <div
-            className={`${
+            className={`flex items-center gap-1.5 min-w-0 ${
               compact ? 'text-[9px] sm:text-[10px]' : 'text-[10px] sm:text-[11px]'
-            } text-[#6E6E73] dark:text-[#A1A1AA] truncate`}
+            } text-[#6E6E73] dark:text-[#A1A1AA]`}
           >
-            {player.nationality}
-            {player.is_overseas ? ' · OS' : ''}
-            {!compact && ` · ${formatPlayerStyle(player)}`}
+            <span className="inline-flex items-center gap-1 min-w-0">
+              <NationalityFlag
+                nationality={player.nationality}
+                size={compact ? 'xs' : 'sm'}
+              />
+              <span className="truncate">
+                {player.nationality}
+                {!compact && ` · ${formatPlayerStyle(player)}`}
+              </span>
+            </span>
+
+            {variant === 'selected' && props.showHandTag && handTag && (
+              <span className="shrink-0 rounded bg-black/[0.05] dark:bg-white/[0.09] px-1 py-0.5 font-display text-[8px] font-bold tracking-wide text-[#1D1D1F] dark:text-[#E4E4E7] leading-none">
+                {handTag}
+              </span>
+            )}
+
+            {player.is_overseas && (
+              <span
+                title="Overseas Player"
+                className={`inline-flex items-center gap-0.5 shrink-0 rounded-full border border-[#007AFF]/20 dark:border-[#60A5FA]/25 bg-[#EEF5FF] dark:bg-[#0D2038] text-[#0056B3] dark:text-[#60A5FA] font-bold uppercase tracking-wide leading-none ${
+                  compact ? 'px-1 py-0.5 text-[7.5px]' : 'px-1.5 py-0.5 text-[9px]'
+                }`}
+              >
+                <Plane className={compact ? 'w-2 h-2' : 'w-2.5 h-2.5'} aria-hidden="true" />
+                <span>OS</span>
+              </span>
+            )}
           </div>
 
-          {showStats && (
+          {!compact && (
             <PlayerRoleStats
               player={player}
-              compact={compact}
-              bgClass={isSelected ? 'bg-white dark:bg-[#091527]' : 'bg-[#F5F5F7] dark:bg-[#18181D]'}
+              bgClass={
+                isSelected ? 'bg-white dark:bg-[#091527]' : 'bg-[#F5F5F7] dark:bg-[#18181D]'
+              }
             />
           )}
         </div>
       </div>
 
-      {/* Card Footer */}
+      {/* Variant Action Footer */}
       <div
         className={`border-t border-black/[0.06] dark:border-white/[0.08] rounded-b-2xl ${
-          compact ? 'px-1.5 py-1' : 'px-2.5 sm:px-3 py-2'
-        } ${isSelected ? 'bg-[#EAF3FF]/60 dark:bg-[#0B192E]' : 'bg-[#FAFAFC] dark:bg-[#15151A]'}`}
+          compact ? 'px-1.5 py-1.5' : 'px-2.5 sm:px-3 py-2'
+        } ${
+          isSelected
+            ? 'bg-[#EAF3FF]/60 dark:bg-[#0B192E]'
+            : 'bg-[#FAFAFC] dark:bg-[#15151A]'
+        }`}
       >
-        {footer}
+        {renderFooter()}
       </div>
     </article>
   );
 }
+
+export const PlayerCard = memo(PlayerCardComponent);
+PlayerCard.displayName = 'PlayerCard';

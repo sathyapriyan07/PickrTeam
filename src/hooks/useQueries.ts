@@ -1,8 +1,10 @@
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 import type {
   League,
   LeagueWithCounts,
+  NationalityFlag,
   Player,
   PlayerRole,
   SharedSquadPayload,
@@ -17,6 +19,7 @@ export const queryKeys = {
   players: (leagueId?: string, activeOnly?: boolean) =>
     ['players', { leagueId, activeOnly }] as const,
   playerById: (playerId?: string) => ['player', playerId] as const,
+  nationalityFlags: ['nationality-flags'] as const,
   mySquads: (userId?: string) => ['my-squads', userId] as const,
   squadById: (squadId?: string) => ['squad', squadId] as const,
   sharedSquad: (squadId?: string) => ['shared-squad', squadId] as const,
@@ -978,13 +981,143 @@ export function useDeletePlayerMutation() {
   });
 }
 
+function isMissingNationalityFlagsTable(message?: string): boolean {
+  if (!message) return false;
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('nationality_flags') &&
+    (lower.includes('does not exist') ||
+      lower.includes('could not find the table') ||
+      lower.includes('schema cache'))
+  );
+}
+
+export function useNationalityFlags() {
+  return useQuery<NationalityFlag[]>({
+    queryKey: queryKeys.nationalityFlags,
+    enabled: isSupabaseConfigured,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const sb = getSupabase();
+      const { data, error } = await sb
+        .from('nationality_flags')
+        .select('id, nationality, flag_url, created_at, updated_at')
+        .order('nationality', { ascending: true });
+      if (error) {
+        if (isMissingNationalityFlagsTable(error.message)) {
+          return [];
+        }
+        throw new Error(error.message);
+      }
+      return (data ?? []) as NationalityFlag[];
+    },
+  });
+}
+
+export function useNationalityFlagMap(): Map<string, string> {
+  const { data: flags = [] } = useNationalityFlags();
+  return useMemo(() => {
+    const map = new Map<string, string>();
+    for (const entry of flags) {
+      const key = entry.nationality.trim().toLowerCase();
+      if (key && entry.flag_url) {
+        map.set(key, entry.flag_url);
+      }
+    }
+    return map;
+  }, [flags]);
+}
+
+export function useUpsertNationalityFlagMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id?: string; nationality: string; flag_url: string }) => {
+      const sb = getSupabase();
+      const normalizedName = input.nationality.trim();
+      const payload = {
+        nationality: normalizedName,
+        flag_url: input.flag_url.trim(),
+      };
+
+      if (input.id) {
+        const { error } = await sb
+          .from('nationality_flags')
+          .update(payload)
+          .eq('id', input.id);
+        if (error) {
+          if (isMissingNationalityFlagsTable(error.message)) {
+            throw new Error(
+              'Run supabase/migrations/007_nationality_flags.sql in your Supabase SQL Editor to store nationality flags.'
+            );
+          }
+          throw new Error(error.message);
+        }
+        return;
+      }
+
+      // Match existing record case-insensitively so re-uploading updates instead of conflicting
+      const { data: existing, error: fetchError } = await sb
+        .from('nationality_flags')
+        .select('id, nationality');
+
+      if (fetchError) {
+        if (isMissingNationalityFlagsTable(fetchError.message)) {
+          throw new Error(
+            'Run supabase/migrations/007_nationality_flags.sql in your Supabase SQL Editor to store nationality flags.'
+          );
+        }
+        throw new Error(fetchError.message);
+      }
+
+      const matched = (existing ?? []).find(
+        (row) => row.nationality.trim().toLowerCase() === normalizedName.toLowerCase()
+      );
+
+      if (matched) {
+        const { error } = await sb
+          .from('nationality_flags')
+          .update(payload)
+          .eq('id', matched.id);
+        if (error) throw new Error(error.message);
+      } else {
+        const { error } = await sb.from('nationality_flags').insert(payload);
+        if (error) throw new Error(error.message);
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.nationalityFlags });
+    },
+  });
+}
+
+export function useDeleteNationalityFlagMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const sb = getSupabase();
+      const { error } = await sb.from('nationality_flags').delete().eq('id', id);
+      if (error) {
+        if (isMissingNationalityFlagsTable(error.message)) {
+          throw new Error(
+            'Run supabase/migrations/007_nationality_flags.sql in your Supabase SQL Editor first.'
+          );
+        }
+        throw new Error(error.message);
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.nationalityFlags });
+    },
+  });
+}
+
 export async function uploadAssetImage(
   file: File,
-  folder: 'players' | 'leagues' | 'teams'
+  folder: 'players' | 'leagues' | 'teams' | 'flags'
 ): Promise<string> {
-  const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+  const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
   if (!allowedTypes.includes(file.type)) {
-    throw new Error('Only PNG, JPEG, or WebP images are allowed.');
+    throw new Error('Only PNG, JPEG, WebP, or SVG images are allowed.');
   }
   if (file.size > 2 * 1024 * 1024) {
     throw new Error('Image size must be 2 MB or smaller.');
@@ -992,7 +1125,7 @@ export async function uploadAssetImage(
 
   const sb = getSupabase();
   const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
-  const safeExt = ['png', 'jpg', 'jpeg', 'webp'].includes(ext) ? ext : 'png';
+  const safeExt = ['png', 'jpg', 'jpeg', 'webp', 'svg'].includes(ext) ? ext : 'png';
   const filePath = `${folder}/${Date.now()}-${crypto.randomUUID()}.${safeExt}`;
 
   const { error: uploadError } = await sb.storage

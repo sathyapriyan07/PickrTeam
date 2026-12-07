@@ -11,6 +11,7 @@ import { getLeagueTheme } from '../../lib/constants';
 import { leagueFormSchema } from '../../lib/validation';
 import type { LeagueWithCounts } from '../../types/database';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { NationalityFlag } from '../NationalityFlag';
 import { PlayerAvatar } from '../PlayerAvatar';
 
 const PAGE_SIZE = 8;
@@ -257,7 +258,12 @@ export function LeaguesManager() {
                         </div>
                       </td>
                       <td className="px-4 py-2.5 font-semibold">{league.name}</td>
-                      <td className="px-4 py-2.5 text-[#6E6E73]">{league.country}</td>
+                      <td className="px-4 py-2.5 text-[#6E6E73]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <NationalityFlag nationality={league.country} size="sm" />
+                          <span>{league.country}</span>
+                        </span>
+                      </td>
                       <td className="px-4 py-2.5 font-display tabular-nums">{league.season}</td>
                       <td className="px-4 py-2.5 text-right font-display font-bold tabular-nums">
                         {league.team_count}

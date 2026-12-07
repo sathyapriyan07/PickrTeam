@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Shield } from 'lucide-react';
+import { NationalityFlag } from '../components/NationalityFlag';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { RoleBadge } from '../components/RoleBadge';
 import { SetupBanner } from '../components/SetupBanner';
@@ -433,8 +434,11 @@ export function PlayerDetailPage() {
           <div className="flex-1 min-w-0 space-y-2.5 sm:space-y-4 pb-4 sm:pb-8">
             <div className="flex items-start justify-between gap-2 sm:gap-3">
               <div className="min-w-0">
-                <div className="text-[11px] sm:text-xs font-semibold text-[#6E6E73] truncate">
-                  {roleMeta.fullName} · {player.nationality}
+                <div className="inline-flex items-center gap-1.5 max-w-full text-[11px] sm:text-xs font-semibold text-[#6E6E73]">
+                  <span className="shrink-0">{roleMeta.fullName}</span>
+                  <span aria-hidden="true">·</span>
+                  <NationalityFlag nationality={player.nationality} size="sm" />
+                  <span className="truncate">{player.nationality}</span>
                 </div>
                 <h1 className="font-display text-2xl sm:text-4xl tracking-tight text-[#1D1D1F] mt-0.5 sm:mt-1 truncate">
                   {player.name}

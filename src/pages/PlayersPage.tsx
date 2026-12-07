@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDownUp, ArrowRight, RefreshCw, Search } from 'lucide-react';
 import { PlayerCard } from '../components/PlayerCard';
+import { PlayerStatsModal } from '../components/PlayerStatsModal';
 import { SetupBanner } from '../components/SetupBanner';
 import { useLeagues, usePlayers, useTeams } from '../hooks/useQueries';
 import { ROLES_ORDER } from '../lib/constants';
 import { isSupabaseConfigured } from '../lib/supabase';
-import type { PlayerRole } from '../types/database';
+import type { Player, PlayerRole } from '../types/database';
 
 type SortOption =
   | 'NAME_ASC'
@@ -34,6 +35,15 @@ export function PlayersPage() {
   const [roleFilter, setRoleFilter] = useState<PlayerRole | 'ALL'>('ALL');
   const [overseasFilter, setOverseasFilter] = useState<OverseasFilter>('ALL');
   const [sortBy, setSortBy] = useState<SortOption>('NAME_ASC');
+  const [statsPlayer, setStatsPlayer] = useState<Player | null>(null);
+
+  const handleViewStats = useCallback((p: Player) => {
+    setStatsPlayer(p);
+  }, []);
+
+  const handleCloseStats = useCallback(() => {
+    setStatsPlayer(null);
+  }, []);
 
   const teamsInLeague = useMemo(() => {
     if (leagueFilter === 'ALL' || leagueFilter === 'NONE') return teams;
@@ -299,20 +309,14 @@ export function PlayersPage() {
             <PlayerCard
               key={player.id}
               player={player}
-              footer={
-                <Link
-                  to={`/players/${player.id}`}
-                  className="apple-btn-secondary bg-white hover:bg-[#F5F5F7] w-full px-2 sm:px-4 py-1.5 text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 text-[#007AFF]"
-                >
-                  <span className="sm:hidden">View Details</span>
-                  <span className="hidden sm:inline">View Player Details</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              }
+              variant="directory"
+              onViewStats={handleViewStats}
             />
           ))}
         </div>
       )}
+
+      <PlayerStatsModal player={statsPlayer} onClose={handleCloseStats} />
     </main>
   );
 }

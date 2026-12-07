@@ -1,6 +1,7 @@
 import { ArrowUpRight, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Player } from '../types/database';
+import { NationalityFlag } from './NationalityFlag';
 import { PlayerAvatar } from './PlayerAvatar';
 import { RoleBadge } from './RoleBadge';
 
@@ -71,7 +72,10 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
                   {player.team?.short_code ?? 'Free Agent'}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>{player.nationality}</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <NationalityFlag nationality={player.nationality} size="sm" />
+                  <span>{player.nationality}</span>
+                </span>
                 {player.is_overseas && (
                   <>
                     <span aria-hidden="true">·</span>

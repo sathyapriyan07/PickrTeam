@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart3, Lock, RefreshCw, Shield, Trophy, Users } from 'lucide-react';
+import { BarChart3, Flag, Lock, RefreshCw, Shield, Trophy, Users } from 'lucide-react';
 import { AdminDashboard } from '../components/admin/AdminDashboard';
 import { LeaguesManager } from '../components/admin/LeaguesManager';
+import { NationalitiesManager } from '../components/admin/NationalitiesManager';
 import { PlayersManager } from '../components/admin/PlayersManager';
 import { TeamsManager } from '../components/admin/TeamsManager';
 import { SetupBanner } from '../components/SetupBanner';
 import { useAuth } from '../context/AuthContext';
 import { isSupabaseConfigured } from '../lib/supabase';
 
-type AdminTab = 'dashboard' | 'leagues' | 'teams' | 'players';
+type AdminTab = 'dashboard' | 'leagues' | 'teams' | 'players' | 'flags';
 
 export function AdminPage() {
   const { user, profile, profileError, isAdmin, loading, refreshProfile } = useAuth();
@@ -136,6 +137,7 @@ where id = '${user.id}';`}
     { id: 'leagues', label: 'Leagues', icon: Trophy },
     { id: 'teams', label: 'Teams', icon: Shield },
     { id: 'players', label: 'Players', icon: Users },
+    { id: 'flags', label: 'Flags', icon: Flag },
   ];
 
   return (
@@ -179,6 +181,7 @@ where id = '${user.id}';`}
           {activeTab === 'leagues' && <LeaguesManager />}
           {activeTab === 'teams' && <TeamsManager />}
           {activeTab === 'players' && <PlayersManager />}
+          {activeTab === 'flags' && <NationalitiesManager />}
         </section>
       </div>
     </main>

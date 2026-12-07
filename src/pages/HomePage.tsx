@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, RefreshCw, ShieldCheck, Trophy, Users } from 'lucide-react';
+import { ArrowRight, RefreshCw, Trophy } from 'lucide-react';
+import { NationalityFlag } from '../components/NationalityFlag';
 import { SetupBanner } from '../components/SetupBanner';
 import { useTheme } from '../context/ThemeContext';
 import { useLeagues } from '../hooks/useQueries';
@@ -161,7 +162,7 @@ export function HomePage() {
                           src={logoUrl}
                           alt={league.name}
                           referrerPolicy="no-referrer"
-                          className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl object-cover border border-black/[0.08] bg-white shrink-0 shadow-xs"
+                          className="w-9 h-9 sm:w-12 sm:h-12 object-contain shrink-0"
                         />
                       ) : (
                         <div
@@ -171,8 +172,11 @@ export function HomePage() {
                           {league.code}
                         </div>
                       )}
-                      <div className="text-[11px] sm:text-xs font-medium text-[#6E6E73] truncate">
-                        {league.country} · {league.season}
+                      <div className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-xs font-medium text-[#6E6E73]">
+                        <NationalityFlag nationality={league.country} size="sm" />
+                        <span className="truncate">
+                          {league.country} · {league.season}
+                        </span>
                       </div>
                     </div>
 
@@ -180,28 +184,6 @@ export function HomePage() {
                       <h3 className="font-display text-base sm:text-2xl lg:text-3xl tracking-tight leading-tight text-[#1D1D1F]">
                         {league.name}
                       </h3>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                      <div className="bg-white/90 rounded-xl border border-black/[0.06] p-2.5 sm:p-3.5">
-                        <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-[#6E6E73] truncate">
-                          <ShieldCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                          <span className="truncate">Clubs</span>
-                        </div>
-                        <div className="font-display text-lg sm:text-2xl font-bold text-[#1D1D1F] tabular-nums mt-0.5">
-                          {league.team_count}
-                        </div>
-                      </div>
-
-                      <div className="bg-white/90 rounded-xl border border-black/[0.06] p-2.5 sm:p-3.5">
-                        <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-[#6E6E73] truncate">
-                          <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                          <span className="truncate">Players</span>
-                        </div>
-                        <div className="font-display text-lg sm:text-2xl font-bold text-[#1D1D1F] tabular-nums mt-0.5">
-                          {league.player_count}
-                        </div>
-                      </div>
                     </div>
                   </div>
 

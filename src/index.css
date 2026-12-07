@@ -2,9 +2,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Rajdhani", sans-serif;
-  --font-sans: "Rajdhani", sans-serif;
-  --font-mono: "Rajdhani", sans-serif;
+  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 
 @layer base {
