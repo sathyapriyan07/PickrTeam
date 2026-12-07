@@ -49,7 +49,7 @@ export function useLeagues(activeOnly = false) {
         leagueQuery,
         sb.from('teams').select('id, league_id, is_active'),
         sb.from('players').select('id, league_id, is_active'),
-        sb.from('player_teams').select('player_id, team_id'),
+        sb.from('player_teams').select('player_id, team:teams(league_id)'),
       ]);
 
       if (leaguesRes.error) throw new Error(leaguesRes.error.message);
@@ -59,38 +59,44 @@ export function useLeagues(activeOnly = false) {
         throw new Error(playerTeamsRes.error.message);
       }
 
-      const teamLeagueMap = new Map<string, string>();
       const teamCounts = new Map<string, number>();
       for (const t of teamsRes.data ?? []) {
-        teamLeagueMap.set(t.id, t.league_id);
         if (!activeOnly || t.is_active) {
           teamCounts.set(t.league_id, (teamCounts.get(t.league_id) ?? 0) + 1);
         }
       }
 
-      const playerLeaguesMap = new Map<string, Set<string>>();
-      if (!playerTeamsRes.error) {
-        for (const pt of playerTeamsRes.data ?? []) {
-          const lId = teamLeagueMap.get(pt.team_id);
-          if (!lId) continue;
-          const set = playerLeaguesMap.get(pt.player_id) ?? new Set<string>();
-          set.add(lId);
-          playerLeaguesMap.set(pt.player_id, set);
-        }
-      }
-
-      const playerCounts = new Map<string, number>();
+      const activePlayerSet = new Set<string>();
+      const leaguePlayerIds = new Map<string, Set<string>>();
       let totalActivePlayers = 0;
+
+      const addLeaguePlayer = (lId: string, pId: string) => {
+        let set = leaguePlayerIds.get(lId);
+        if (!set) {
+          set = new Set<string>();
+          leaguePlayerIds.set(lId, set);
+        }
+        set.add(pId);
+      };
+
       for (const p of playersRes.data ?? []) {
         if (p.is_active) {
           totalActivePlayers += 1;
+          activePlayerSet.add(p.id);
         }
-        if (!activeOnly || p.is_active) {
-          const leagueSet = new Set<string>(playerLeaguesMap.get(p.id) ?? []);
-          if (p.league_id) leagueSet.add(p.league_id);
-          for (const lId of leagueSet) {
-            playerCounts.set(lId, (playerCounts.get(lId) ?? 0) + 1);
-          }
+        if ((!activeOnly || p.is_active) && p.league_id) {
+          addLeaguePlayer(p.league_id, p.id);
+        }
+      }
+
+      for (const pt of (playerTeamsRes.data ?? []) as Array<{
+        player_id: string;
+        team: { league_id?: string | null } | Array<{ league_id?: string | null }> | null;
+      }>) {
+        if (activeOnly && !activePlayerSet.has(pt.player_id)) continue;
+        const teamObj = Array.isArray(pt.team) ? pt.team[0] : pt.team;
+        if (teamObj?.league_id) {
+          addLeaguePlayer(teamObj.league_id, pt.player_id);
         }
       }
 
@@ -99,7 +105,7 @@ export function useLeagues(activeOnly = false) {
         team_count: teamCounts.get(league.id) ?? 0,
         player_count: activeOnly
           ? totalActivePlayers
-          : (playerCounts.get(league.id) ?? 0),
+          : (leaguePlayerIds.get(league.id)?.size ?? 0),
       }));
     },
   });
@@ -174,13 +180,61 @@ function isMissingSquadTeamColumn(message?: string): boolean {
 }
 
 function isMissingPlayerTeamsTable(message?: string): boolean {
-  const lower = (message ?? '').toLowerCase();
+  if (!message) return false;
+  const lower = message.toLowerCase();
   return (
     lower.includes('player_teams') &&
     (lower.includes('does not exist') ||
-      lower.includes('schema cache') ||
-      lower.includes('could not find'))
+      lower.includes('could not find the table') ||
+      lower.includes('schema cache'))
   );
+}
+
+function parseTeamSummary(raw: unknown): PlayerTeamSummary | null {
+  const obj = (Array.isArray(raw) ? raw[0] : raw) as Record<string, unknown> | null | undefined;
+  if (!obj || typeof obj.id !== 'string') return null;
+  const rawLeague = Array.isArray(obj.league) ? obj.league[0] : obj.league;
+  return {
+    id: obj.id,
+    league_id: (obj.league_id as string | null | undefined) ?? null,
+    name: String(obj.name ?? ''),
+    short_code: String(obj.short_code ?? ''),
+    color_hex: String(obj.color_hex ?? '#007AFF'),
+    logo_url: (obj.logo_url as string | null | undefined) ?? null,
+    league: (rawLeague as PlayerTeamSummary['league']) ?? null,
+  };
+}
+
+async function fetchPlayerTeamsMap(
+  sb: ReturnType<typeof getSupabase>,
+  playerId?: string
+): Promise<Map<string, PlayerTeamSummary[]>> {
+  let query = sb
+    .from('player_teams')
+    .select(
+      'player_id, team:teams(id, league_id, name, short_code, color_hex, logo_url, league:leagues(id, code, name))'
+    );
+  if (playerId) {
+    query = query.eq('player_id', playerId);
+  }
+  const { data, error } = await query;
+  const map = new Map<string, PlayerTeamSummary[]>();
+  if (error) {
+    if (isMissingPlayerTeamsTable(error.message)) {
+      return map;
+    }
+    throw new Error(error.message);
+  }
+  for (const row of (data ?? []) as Array<{ player_id: string; team: unknown }>) {
+    const summary = parseTeamSummary(row.team);
+    if (!summary) continue;
+    const list = map.get(row.player_id) ?? [];
+    if (!list.some((t) => t.id === summary.id)) {
+      list.push(summary);
+    }
+    map.set(row.player_id, list);
+  }
+  return map;
 }
 
 async function syncPlayerTeams(
@@ -189,13 +243,12 @@ async function syncPlayerTeams(
   teamIds: string[]
 ): Promise<void> {
   const uniqueIds = Array.from(new Set(teamIds.filter(Boolean)));
-  const { error: delError } = await sb
+  const { error: delErr } = await sb
     .from('player_teams')
     .delete()
     .eq('player_id', playerId);
-
-  if (delError) {
-    if (isMissingPlayerTeamsTable(delError.message)) {
+  if (delErr) {
+    if (isMissingPlayerTeamsTable(delErr.message)) {
       if (uniqueIds.length > 1) {
         throw new Error(
           'Run supabase/migrations/008_player_teams.sql in your Supabase SQL Editor to assign multiple teams to a player.'
@@ -203,32 +256,13 @@ async function syncPlayerTeams(
       }
       return;
     }
-    throw new Error(delError.message);
+    throw new Error(delErr.message);
   }
-
-  if (uniqueIds.length > 0) {
-    const { error: insError } = await sb
-      .from('player_teams')
-      .insert(uniqueIds.map((teamId) => ({ player_id: playerId, team_id: teamId })));
-    if (insError) throw new Error(insError.message);
-  }
-}
-
-function extractTeamSummary(rawTeam: unknown): PlayerTeamSummary | null {
-  const obj = Array.isArray(rawTeam) ? rawTeam[0] : rawTeam;
-  if (!obj || typeof obj !== 'object') return null;
-  const t = obj as Record<string, unknown>;
-  if (!t.id) return null;
-  const rawLeague = Array.isArray(t.league) ? t.league[0] : t.league;
-  return {
-    id: String(t.id),
-    league_id: (t.league_id as string | null | undefined) ?? null,
-    name: String(t.name ?? ''),
-    short_code: String(t.short_code ?? ''),
-    color_hex: String(t.color_hex ?? '#052E5C'),
-    logo_url: (t.logo_url as string | null | undefined) ?? null,
-    league: (rawLeague as PlayerTeamSummary['league']) ?? null,
-  };
+  if (uniqueIds.length === 0) return;
+  const { error: insErr } = await sb
+    .from('player_teams')
+    .insert(uniqueIds.map((teamId) => ({ player_id: playerId, team_id: teamId })));
+  if (insErr) throw new Error(insErr.message);
 }
 
 function normalizePlayerRow(
@@ -242,34 +276,30 @@ function normalizePlayerRow(
       ? null
       : Number(rawRating);
 
-  const rowTeam = extractTeamSummary(row.team);
+  const baseTeam = parseTeamSummary(row.team);
   const mergedTeams: PlayerTeamSummary[] = [];
-  const seen = new Set<string>();
-
-  if (rowTeam) {
-    mergedTeams.push(rowTeam);
-    seen.add(rowTeam.id);
-  }
-  for (const t of extraTeams ?? []) {
-    if (!seen.has(t.id)) {
-      mergedTeams.push(t);
-      seen.add(t.id);
+  if (extraTeams && extraTeams.length > 0) {
+    for (const t of extraTeams) {
+      if (!mergedTeams.some((m) => m.id === t.id)) {
+        mergedTeams.push(t);
+      }
     }
   }
+  if (baseTeam && !mergedTeams.some((m) => m.id === baseTeam.id)) {
+    mergedTeams.unshift(baseTeam);
+  }
 
-  const contextualTeam =
-    (contextualLeagueId
-      ? mergedTeams.find((t) => t.league_id === contextualLeagueId)
-      : undefined) ??
-    rowTeam ??
-    mergedTeams[0] ??
-    null;
+  const contextualTeam = contextualLeagueId
+    ? mergedTeams.find((t) => t.league_id === contextualLeagueId) ?? baseTeam ?? mergedTeams[0] ?? null
+    : baseTeam ?? mergedTeams[0] ?? null;
+
+  const teamIds = mergedTeams.map((t) => t.id);
 
   return {
     ...(row as unknown as Player),
     team_id: (row.team_id as string | null) ?? contextualTeam?.id ?? null,
     league_id: (row.league_id as string | null) ?? null,
-    team_ids: mergedTeams.map((t) => t.id),
+    team_ids: teamIds,
     teams: mergedTeams,
     credits: Number(row.credits ?? 0),
     overall_rating: Number.isFinite(overallRating) ? overallRating : null,
@@ -315,7 +345,7 @@ export function usePlayers(leagueId?: string, activeOnly = false) {
         let query = sb
           .from('players')
           .select<string, Record<string, unknown>>(
-            `${cols}, team:teams(id, league_id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)`
+            `${cols}, team:teams!players_team_id_fkey(id, league_id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)`
           )
           .order('name', { ascending: true });
 
@@ -323,53 +353,34 @@ export function usePlayers(leagueId?: string, activeOnly = false) {
         return query;
       };
 
-      const playerTeamsPromise = sb
-        .from('player_teams')
-        .select(
-          'player_id, team:teams(id, league_id, name, short_code, color_hex, logo_url, league:leagues(id, code, name))'
-        );
+      const runPlayers = async () => {
+        let includeRating = true;
+        let includeBest = true;
+        let res = await buildQuery(getPlayerCols(includeRating, includeBest));
+        for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
+          const missingRating = includeRating && isMissingOverallRatingColumn(res.error.message);
+          const missingBest = includeBest && isMissingBestBowlingColumn(res.error.message);
+          if (!missingRating && !missingBest) break;
+          if (missingRating) includeRating = false;
+          if (missingBest) includeBest = false;
+          res = await buildQuery(getPlayerCols(includeRating, includeBest));
+        }
+        return res;
+      };
 
-      let includeRating = true;
-      let includeBest = true;
-      let [res, ptRes] = await Promise.all([
-        buildQuery(getPlayerCols(includeRating, includeBest)),
-        playerTeamsPromise,
+      const [res, playerTeamsMap] = await Promise.all([
+        runPlayers(),
+        fetchPlayerTeamsMap(sb),
       ]);
-
-      for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
-        const missingRating = includeRating && isMissingOverallRatingColumn(res.error.message);
-        const missingBest = includeBest && isMissingBestBowlingColumn(res.error.message);
-        if (!missingRating && !missingBest) break;
-        if (missingRating) includeRating = false;
-        if (missingBest) includeBest = false;
-        res = await buildQuery(getPlayerCols(includeRating, includeBest));
-      }
       if (res.error) throw new Error(res.error.message);
 
-      if (ptRes.error && !isMissingPlayerTeamsTable(ptRes.error.message)) {
-        throw new Error(ptRes.error.message);
-      }
-
-      const teamsByPlayer = new Map<string, PlayerTeamSummary[]>();
-      if (!ptRes.error) {
-        for (const item of ptRes.data ?? []) {
-          const pid = (item as { player_id?: string }).player_id;
-          const summary = extractTeamSummary((item as { team?: unknown }).team);
-          if (!pid || !summary) continue;
-          const list = teamsByPlayer.get(pid) ?? [];
-          list.push(summary);
-          teamsByPlayer.set(pid, list);
-        }
-      }
-
       const normalized = (res.data ?? []).map((row) => {
-        const rawObj = row as unknown as Record<string, unknown>;
-        const pid = String(rawObj.id ?? '');
-        return normalizePlayerRow(rawObj, teamsByPlayer.get(pid), leagueId);
+        const record = row as unknown as Record<string, unknown>;
+        const id = String(record.id ?? '');
+        return normalizePlayerRow(record, playerTeamsMap.get(id), leagueId);
       });
 
       if (!leagueId) return normalized;
-
       return normalized.filter(
         (p) =>
           p.league_id === leagueId ||
@@ -389,50 +400,35 @@ export function usePlayerById(playerId?: string) {
         sb
           .from('players')
           .select<string, Record<string, unknown>>(
-            `${cols}, team:teams(id, league_id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)`
+            `${cols}, team:teams!players_team_id_fkey(id, league_id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)`
           )
           .eq('id', playerId as string)
           .maybeSingle();
 
-      const ptPromise = sb
-        .from('player_teams')
-        .select(
-          'player_id, team:teams(id, league_id, name, short_code, color_hex, logo_url, league:leagues(id, code, name))'
-        )
-        .eq('player_id', playerId as string);
+      const runPlayer = async () => {
+        let includeRating = true;
+        let includeBest = true;
+        let res = await runQuery(getPlayerCols(includeRating, includeBest));
+        for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
+          const missingRating = includeRating && isMissingOverallRatingColumn(res.error.message);
+          const missingBest = includeBest && isMissingBestBowlingColumn(res.error.message);
+          if (!missingRating && !missingBest) break;
+          if (missingRating) includeRating = false;
+          if (missingBest) includeBest = false;
+          res = await runQuery(getPlayerCols(includeRating, includeBest));
+        }
+        return res;
+      };
 
-      let includeRating = true;
-      let includeBest = true;
-      let [res, ptRes] = await Promise.all([
-        runQuery(getPlayerCols(includeRating, includeBest)),
-        ptPromise,
+      const [res, playerTeamsMap] = await Promise.all([
+        runPlayer(),
+        fetchPlayerTeamsMap(sb, playerId),
       ]);
-
-      for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
-        const missingRating = includeRating && isMissingOverallRatingColumn(res.error.message);
-        const missingBest = includeBest && isMissingBestBowlingColumn(res.error.message);
-        if (!missingRating && !missingBest) break;
-        if (missingRating) includeRating = false;
-        if (missingBest) includeBest = false;
-        res = await runQuery(getPlayerCols(includeRating, includeBest));
-      }
 
       if (res.error) throw new Error(res.error.message);
       if (!res.data) return null;
-
-      if (ptRes.error && !isMissingPlayerTeamsTable(ptRes.error.message)) {
-        throw new Error(ptRes.error.message);
-      }
-
-      const extraTeams: PlayerTeamSummary[] = [];
-      if (!ptRes.error) {
-        for (const item of ptRes.data ?? []) {
-          const summary = extractTeamSummary((item as { team?: unknown }).team);
-          if (summary) extraTeams.push(summary);
-        }
-      }
-
-      return normalizePlayerRow(res.data as unknown as Record<string, unknown>, extraTeams);
+      const record = res.data as unknown as Record<string, unknown>;
+      return normalizePlayerRow(record, playerTeamsMap.get(String(record.id ?? '')));
     },
   });
 }
@@ -454,7 +450,7 @@ export function useMySquads(userId?: string) {
           squad_players(
             player:players(
               ${cols},
-              team:teams(id, name, short_code, color_hex, logo_url)
+              team:teams!players_team_id_fkey(id, name, short_code, color_hex, logo_url)
             )
           )
         `
@@ -527,7 +523,7 @@ export function useSquadById(squadId?: string, enabled = true) {
           squad_players(
             player:players(
               ${cols},
-              team:teams(id, name, short_code, color_hex, logo_url)
+              team:teams!players_team_id_fkey(id, name, short_code, color_hex, logo_url)
             )
           )
         `
@@ -956,7 +952,7 @@ export function useUpsertPlayerMutation() {
       const sb = getSupabase();
       const resolvedTeamIds = Array.from(
         new Set(
-          (input.team_ids && input.team_ids.length > 0
+          (input.team_ids !== undefined
             ? input.team_ids
             : input.team_id
             ? [input.team_id]
@@ -964,7 +960,7 @@ export function useUpsertPlayerMutation() {
           ).filter(Boolean)
         )
       );
-      const primaryTeamId = resolvedTeamIds[0] ?? null;
+      const primaryTeamId = resolvedTeamIds[0] ?? input.team_id ?? null;
 
       const basePayload = {
         league_id: input.league_id || null,
@@ -1036,9 +1032,9 @@ export function useUpsertPlayerMutation() {
       }
       if (res.error) throw new Error(res.error.message);
 
-      const savedId = (res.data as { id?: string } | null)?.id ?? input.id;
-      if (savedId) {
-        await syncPlayerTeams(sb, savedId, resolvedTeamIds);
+      const savedPlayerId = res.data?.id ?? input.id;
+      if (savedPlayerId) {
+        await syncPlayerTeams(sb, savedPlayerId, resolvedTeamIds);
       }
     },
     onSuccess: () => {
@@ -1151,10 +1147,23 @@ export function useBulkUpsertPlayersMutation() {
       const sb = getSupabase();
 
       if (input.inserts.length > 0) {
-        const normalizedRows = input.inserts.map((r) => {
-          const { team_ids: _teamIds, ...dbFields } = r;
+        const insertTeamLists = input.inserts.map((r) =>
+          Array.from(
+            new Set(
+              (r.team_ids !== undefined
+                ? r.team_ids
+                : r.team_id
+                ? [r.team_id]
+                : []
+              ).filter(Boolean)
+            )
+          )
+        );
+        const normalizedRows = input.inserts.map((r, idx) => {
+          const { team_ids: _ignoredTeamIds, ...rest } = r;
           return {
-            ...dbFields,
+            ...rest,
+            team_id: insertTeamLists[idx][0] ?? r.team_id ?? null,
             credits: 8.5,
             overall_rating:
               r.overall_rating === null || r.overall_rating === undefined
@@ -1208,13 +1217,11 @@ export function useBulkUpsertPlayersMutation() {
         }
         if (res.error) throw new Error(res.error.message);
 
-        const insertedRows = (res.data ?? []) as Array<{ id: string }>;
-        for (let idx = 0; idx < insertedRows.length; idx += 1) {
-          const teamIds =
-            input.inserts[idx]?.team_ids ??
-            (input.inserts[idx]?.team_id ? [input.inserts[idx].team_id as string] : []);
-          if (teamIds.length > 0) {
-            await syncPlayerTeams(sb, insertedRows[idx].id, teamIds);
+        const insertedRows = res.data ?? [];
+        for (let i = 0; i < insertedRows.length; i += 1) {
+          const teamsForRow = insertTeamLists[i] ?? [];
+          if (teamsForRow.length > 0 && insertedRows[i]?.id) {
+            await syncPlayerTeams(sb, insertedRows[i].id, teamsForRow);
           }
         }
       }
@@ -1227,9 +1234,13 @@ export function useBulkUpsertPlayersMutation() {
         const chunk = nonEmptyUpdates.slice(i, i + CHUNK_SIZE);
         await Promise.all(
           chunk.map(async (item) => {
-            const { team_ids: patchTeamIds, ...dbPatch } = item.patch;
-            if (Object.keys(dbPatch).length > 0) {
-              const { error } = await sb.from('players').update(dbPatch).eq('id', item.id);
+            const { team_ids: patchTeamIds, ...restPatch } = item.patch;
+            const body: Record<string, unknown> = { ...restPatch };
+            if (patchTeamIds !== undefined) {
+              body.team_id = patchTeamIds[0] ?? null;
+            }
+            if (Object.keys(body).length > 0) {
+              const { error } = await sb.from('players').update(body).eq('id', item.id);
               if (error) {
                 if (isMissingOverallRatingColumn(error.message)) {
                   throw new Error(
