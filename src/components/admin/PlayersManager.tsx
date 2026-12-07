@@ -352,19 +352,36 @@ export function PlayersManager() {
   };
 
   const handleSinglePlayerStatsExcel = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (!file) return;
+    if (files.length === 0) return;
 
     setFormError(null);
     setStatsUploadNotice(null);
     setImportingSingleStats(true);
 
     try {
-      const { stats, fieldCount, matchedName } = await extractSinglePlayerStatsFromFile(
-        file,
-        formName || editing?.name
-      );
+      const mergedStats: Record<string, unknown> = {};
+      const notes: string[] = [];
+      let matchedName: string | undefined;
+
+      for (const file of files) {
+        const result = await extractSinglePlayerStatsFromFile(
+          file,
+          formName || editing?.name
+        );
+        Object.assign(mergedStats, result.stats);
+        if (result.matchedName) matchedName = result.matchedName;
+        if (result.summaryNote) {
+          notes.push(result.summaryNote);
+        } else {
+          notes.push(file.name);
+        }
+      }
+
+      const stats = mergedStats as Awaited<
+        ReturnType<typeof extractSinglePlayerStatsFromFile>
+      >['stats'];
 
       if (stats.overall_rating !== undefined && stats.overall_rating !== null) {
         setFormOverallRating(String(stats.overall_rating));
@@ -391,14 +408,15 @@ export function PlayersManager() {
       if (stats.t20_bowling_avg !== undefined) setFormBowlingAvg(String(stats.t20_bowling_avg));
       if (stats.t20_best_bowling !== undefined) setFormBestBowling(stats.t20_best_bowling);
 
+      const fieldCount = Object.keys(stats).length;
       setStatsUploadNotice(
-        `Loaded ${fieldCount} stat field(s) from ${file.name}${
+        `Loaded ${fieldCount} stat field(s) from ${notes.join(' + ')}${
           matchedName ? ` (${matchedName})` : ''
         }. Click Save Player to apply.`
       );
     } catch (err) {
       setFormError(
-        err instanceof Error ? err.message : 'Failed to import stats from Excel file'
+        err instanceof Error ? err.message : 'Failed to import stats from Excel/CSV file'
       );
     } finally {
       setImportingSingleStats(false);
@@ -1104,6 +1122,7 @@ export function PlayersManager() {
                     <span>{importingSingleStats ? 'Reading...' : 'Import Stats (Excel / CSV)'}</span>
                     <input
                       type="file"
+                      multiple
                       accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
                       onChange={handleSinglePlayerStatsExcel}
                       disabled={importingSingleStats}

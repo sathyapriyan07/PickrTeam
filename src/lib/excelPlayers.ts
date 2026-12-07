@@ -137,12 +137,16 @@ const COLUMN_ALIASES: Record<string, string> = {
   active: 'is_active',
 };
 
-function normalizeHeader(rawHeader: string): string {
-  const key = rawHeader
+function normalizeRawHeaderKey(rawHeader: string): string {
+  return rawHeader
     .trim()
     .toLowerCase()
     .replace(/[\s-]+/g, '_')
     .replace(/[^a-z0-9_]/g, '');
+}
+
+function normalizeHeader(rawHeader: string): string {
+  const key = normalizeRawHeaderKey(rawHeader);
   return COLUMN_ALIASES[key] ?? key;
 }
 
@@ -172,15 +176,48 @@ export function parseCsvTextRows(csvText: string): Record<string, string>[] {
   return parsed.data.map(normalizeRowKeys).filter((r) => !isRowEmpty(r));
 }
 
-export async function parseSpreadsheetFile(file: File): Promise<ParsedWorkbook> {
+function toRawKeyRows(rawRows: Record<string, unknown>[]): Record<string, string>[] {
+  return rawRows
+    .map((row) => {
+      const normalized: Record<string, string> = {};
+      for (const [rawKey, rawVal] of Object.entries(row)) {
+        const key = normalizeRawHeaderKey(rawKey);
+        if (!key) continue;
+        const strVal = rawVal === null || rawVal === undefined ? '' : String(rawVal).trim();
+        if (!(key in normalized) || strVal !== '') {
+          normalized[key] = strVal;
+        }
+      }
+      return normalized;
+    })
+    .filter((r) => !isRowEmpty(r));
+}
+
+interface ParsedRawWorkbook {
+  fileName: string;
+  sheetNames: string[];
+  sheets: Record<string, Record<string, string>[]>;
+  rawSheets: Record<string, Record<string, string>[]>;
+}
+
+async function parseSpreadsheetWithRaw(file: File): Promise<ParsedRawWorkbook> {
   const lowerName = file.name.toLowerCase();
   if (lowerName.endsWith('.csv') || file.type === 'text/csv') {
     const text = await file.text();
-    const rows = parseCsvTextRows(text);
+    const trimmed = text.trim();
+    const parsed = trimmed
+      ? Papa.parse<Record<string, unknown>>(trimmed, {
+          header: true,
+          skipEmptyLines: true,
+        }).data
+      : [];
+    const rows = parsed.map(normalizeRowKeys).filter((r) => !isRowEmpty(r));
+    const rawRows = toRawKeyRows(parsed);
     return {
       fileName: file.name,
       sheetNames: ['CSV'],
       sheets: { CSV: rows },
+      rawSheets: { CSV: rawRows },
     };
   }
 
@@ -188,6 +225,7 @@ export async function parseSpreadsheetFile(file: File): Promise<ParsedWorkbook> 
   const workbook = XLSX.read(buffer, { type: 'array' });
   const sheetNames = workbook.SheetNames;
   const sheets: Record<string, Record<string, string>[]> = {};
+  const rawSheets: Record<string, Record<string, string>[]> = {};
 
   for (const sheetName of sheetNames) {
     const sheet = workbook.Sheets[sheetName];
@@ -197,13 +235,20 @@ export async function parseSpreadsheetFile(file: File): Promise<ParsedWorkbook> 
       raw: false,
     });
     sheets[sheetName] = jsonRows.map(normalizeRowKeys).filter((r) => !isRowEmpty(r));
+    rawSheets[sheetName] = toRawKeyRows(jsonRows);
   }
 
   return {
     fileName: file.name,
     sheetNames,
     sheets,
+    rawSheets,
   };
+}
+
+export async function parseSpreadsheetFile(file: File): Promise<ParsedWorkbook> {
+  const { fileName, sheetNames, sheets } = await parseSpreadsheetWithRaw(file);
+  return { fileName, sheetNames, sheets };
 }
 
 function parseNonNegInt(val: string, fieldLabel: string): number {
@@ -677,13 +722,333 @@ export interface SinglePlayerStatsExtract {
   stats: Partial<PlayerInsertPayload>;
   fieldCount: number;
   matchedName?: string;
+  summaryNote?: string;
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function toNumberOrZero(val: string | undefined): number {
+  if (!val) return 0;
+  const n = Number(val.replace(/,/g, '').trim());
+  return Number.isFinite(n) ? n : 0;
+}
+
+function filterYearlyDataRows(rawRows: Record<string, string>[]): Record<string, string>[] {
+  const nonSummary = rawRows.filter((r) => {
+    const yearVal = (r.year ?? r.season ?? '').trim();
+    return !/^(total|career|overall|summary)$/i.test(yearVal);
+  });
+  return nonSummary.length > 0 ? nonSummary : rawRows;
+}
+
+function pickBestHighestScore(values: string[]): string | undefined {
+  let best: { num: number; notOut: boolean; raw: string } | null = null;
+  for (const v of values) {
+    const trimmed = v.trim();
+    const m = trimmed.match(/^(\d+)(\*?)$/);
+    if (!m) continue;
+    const num = Number(m[1]);
+    const notOut = m[2] === '*';
+    if (
+      !best ||
+      num > best.num ||
+      (num === best.num && notOut && !best.notOut)
+    ) {
+      best = { num, notOut, raw: trimmed };
+    }
+  }
+  return best?.raw;
+}
+
+function pickBestBowlingFigure(values: string[]): string | undefined {
+  let best: { w: number; r: number; raw: string } | null = null;
+  for (const v of values) {
+    const trimmed = v.trim();
+    const m = trimmed.match(/^(\d{1,2})\/(\d{1,3})$/);
+    if (!m) continue;
+    const w = Number(m[1]);
+    const r = Number(m[2]);
+    if (w === 0 && r === 0) continue;
+    if (!best || w > best.w || (w === best.w && r < best.r)) {
+      best = { w, r, raw: `${w}/${r}` };
+    }
+  }
+  return best?.raw;
+}
+
+function collectRawKeys(rawRows: Record<string, string>[]): Set<string> {
+  const keys = new Set<string>();
+  for (const r of rawRows) {
+    for (const k of Object.keys(r)) {
+      keys.add(k);
+    }
+  }
+  return keys;
+}
+
+function isBowlingBreakdownSheet(rawRows: Record<string, string>[]): boolean {
+  if (rawRows.length === 0) return false;
+  const keys = collectRawKeys(rawRows);
+  const hasBowlingCols =
+    keys.has('wickets') ||
+    keys.has('wkts') ||
+    keys.has('t20_wickets') ||
+    keys.has('bbi') ||
+    keys.has('econ') ||
+    keys.has('economy') ||
+    keys.has('t20_economy') ||
+    keys.has('5w');
+
+  if (!hasBowlingCols) return false;
+
+  const hasBattingExclusiveCols =
+    keys.has('hs') ||
+    keys.has('highest') ||
+    keys.has('highest_score') ||
+    keys.has('t20_highest') ||
+    keys.has('outs') ||
+    keys.has('not_outs') ||
+    keys.has('t20_not_outs') ||
+    keys.has('50') ||
+    keys.has('50s') ||
+    keys.has('t20_50s') ||
+    keys.has('100') ||
+    keys.has('100s') ||
+    keys.has('t20_100s') ||
+    keys.has('batting_avg') ||
+    keys.has('t20_runs');
+
+  if (hasBattingExclusiveCols) return false;
+
+  const isBreakdownFormat =
+    keys.has('year') ||
+    keys.has('season') ||
+    keys.has('balls') ||
+    keys.has('bbi') ||
+    keys.has('5w') ||
+    (rawRows.length > 1 && !keys.has('name') && !keys.has('player') && !keys.has('player_name'));
+
+  return isBreakdownFormat;
+}
+
+function isBattingBreakdownSheet(rawRows: Record<string, string>[]): boolean {
+  if (rawRows.length === 0) return false;
+  const keys = collectRawKeys(rawRows);
+  const hasBowlingCols =
+    keys.has('wickets') ||
+    keys.has('wkts') ||
+    keys.has('t20_wickets') ||
+    keys.has('bbi') ||
+    keys.has('econ') ||
+    keys.has('economy') ||
+    keys.has('t20_economy') ||
+    keys.has('5w');
+  if (hasBowlingCols) return false;
+
+  const hasBattingCols =
+    (keys.has('runs') || keys.has('t20_runs')) &&
+    (keys.has('innings') ||
+      keys.has('inns') ||
+      keys.has('t20_innings') ||
+      keys.has('hs') ||
+      keys.has('outs') ||
+      keys.has('50') ||
+      keys.has('100'));
+
+  if (!hasBattingCols) return false;
+
+  return (
+    keys.has('year') ||
+    keys.has('season') ||
+    keys.has('outs') ||
+    keys.has('balls') ||
+    (rawRows.length > 1 && !keys.has('name') && !keys.has('player') && !keys.has('player_name'))
+  );
+}
+
+function aggregateBowlingBreakdown(rawRows: Record<string, string>[]): {
+  stats: Partial<PlayerInsertPayload>;
+  seasonsCount: number;
+} {
+  const rows = filterYearlyDataRows(rawRows);
+  const keys = collectRawKeys(rows);
+
+  let totalRunsConceded = 0;
+  let totalBalls = 0;
+  let totalWickets = 0;
+  const bbiValues: string[] = [];
+
+  for (const r of rows) {
+    totalRunsConceded += toNumberOrZero(r.runs ?? r.t20_runs);
+    totalBalls += toNumberOrZero(r.balls);
+    totalWickets += Math.round(toNumberOrZero(r.wickets ?? r.wkts ?? r.t20_wickets));
+    const bbi = r.bbi ?? r.bbm ?? r.best_bowling ?? r.t20_best_bowling;
+    if (bbi) bbiValues.push(bbi);
+  }
+
+  const stats: Partial<PlayerInsertPayload> = {};
+  if (keys.has('wickets') || keys.has('wkts') || keys.has('t20_wickets')) {
+    stats.t20_wickets = Math.max(0, totalWickets);
+  }
+  if (totalBalls > 0) {
+    stats.t20_economy = round2((totalRunsConceded / totalBalls) * 6);
+  } else if (keys.has('econ') || keys.has('economy') || keys.has('t20_economy')) {
+    const econRows = rows.filter((r) => (r.econ ?? r.economy ?? r.t20_economy ?? '') !== '');
+    if (econRows.length > 0) {
+      const avgEcon =
+        econRows.reduce(
+          (acc, r) => acc + toNumberOrZero(r.econ ?? r.economy ?? r.t20_economy),
+          0
+        ) / econRows.length;
+      stats.t20_economy = round2(avgEcon);
+    }
+  }
+
+  if (totalWickets > 0 && (keys.has('runs') || keys.has('t20_runs'))) {
+    stats.t20_bowling_avg = round2(totalRunsConceded / totalWickets);
+  } else if (keys.has('avg') || keys.has('bowling_avg') || keys.has('t20_bowling_avg')) {
+    stats.t20_bowling_avg = 0;
+  }
+
+  const bestBbi = pickBestBowlingFigure(bbiValues);
+  if (bestBbi) {
+    stats.t20_best_bowling = bestBbi;
+  } else if (bbiValues.length > 0) {
+    stats.t20_best_bowling = '0/0';
+  }
+
+  return { stats, seasonsCount: rows.length };
+}
+
+function aggregateBattingBreakdown(rawRows: Record<string, string>[]): {
+  stats: Partial<PlayerInsertPayload>;
+  seasonsCount: number;
+} {
+  const rows = filterYearlyDataRows(rawRows);
+  const keys = collectRawKeys(rows);
+
+  let totalMatches = 0;
+  let totalInnings = 0;
+  let totalRuns = 0;
+  let totalBalls = 0;
+  let totalOuts = 0;
+  let totalNotOuts = 0;
+  let total50s = 0;
+  let total100s = 0;
+  let total4s = 0;
+  let total6s = 0;
+  const hsValues: string[] = [];
+
+  for (const r of rows) {
+    totalMatches += Math.round(toNumberOrZero(r.matches ?? r.mat ?? r.t20_matches));
+    totalInnings += Math.round(toNumberOrZero(r.innings ?? r.inns ?? r.t20_innings));
+    totalRuns += Math.round(toNumberOrZero(r.runs ?? r.t20_runs));
+    totalBalls += Math.round(toNumberOrZero(r.balls));
+    totalOuts += Math.round(toNumberOrZero(r.outs ?? r.dismissals));
+    totalNotOuts += Math.round(toNumberOrZero(r.not_outs ?? r.not_out ?? r.no ?? r.t20_not_outs));
+    total50s += Math.round(toNumberOrZero(r['50'] ?? r['50s'] ?? r.fifties ?? r.t20_50s));
+    total100s += Math.round(toNumberOrZero(r['100'] ?? r['100s'] ?? r.hundreds ?? r.t20_100s));
+    total4s += Math.round(toNumberOrZero(r['4s'] ?? r.fours ?? r.t20_4s));
+    total6s += Math.round(toNumberOrZero(r['6s'] ?? r.sixes ?? r.t20_6s));
+    const hs = r.hs ?? r.highest ?? r.highest_score ?? r.t20_highest;
+    if (hs) hsValues.push(hs);
+  }
+
+  const stats: Partial<PlayerInsertPayload> = {};
+  if (keys.has('matches') || keys.has('mat') || keys.has('t20_matches')) {
+    stats.t20_matches = Math.max(0, totalMatches);
+  }
+  if (keys.has('innings') || keys.has('inns') || keys.has('t20_innings')) {
+    stats.t20_innings = Math.max(0, totalInnings);
+  }
+  if (keys.has('runs') || keys.has('t20_runs')) {
+    stats.t20_runs = Math.max(0, totalRuns);
+  }
+  if (keys.has('outs') || keys.has('dismissals')) {
+    stats.t20_not_outs = Math.max(0, totalInnings - totalOuts);
+  } else if (keys.has('not_outs') || keys.has('not_out') || keys.has('no') || keys.has('t20_not_outs')) {
+    stats.t20_not_outs = Math.max(0, totalNotOuts);
+  }
+
+  const bestHs = pickBestHighestScore(hsValues);
+  if (bestHs) {
+    stats.t20_highest = bestHs;
+  }
+
+  if (keys.has('outs') || keys.has('dismissals')) {
+    stats.t20_avg = totalOuts > 0 ? round2(totalRuns / totalOuts) : 0;
+  } else if (keys.has('not_outs') || keys.has('not_out') || keys.has('no') || keys.has('t20_not_outs')) {
+    const dismissals = Math.max(0, totalInnings - totalNotOuts);
+    stats.t20_avg = dismissals > 0 ? round2(totalRuns / dismissals) : 0;
+  } else if (keys.has('avg') || keys.has('batting_avg') || keys.has('t20_avg')) {
+    stats.t20_avg = totalInnings > 0 ? round2(totalRuns / totalInnings) : 0;
+  }
+
+  if (totalBalls > 0) {
+    stats.t20_strike_rate = round2((totalRuns / totalBalls) * 100);
+  } else if (keys.has('sr') || keys.has('strike_rate') || keys.has('t20_strike_rate')) {
+    const srRows = rows.filter((r) => (r.sr ?? r.strike_rate ?? r.t20_strike_rate ?? '') !== '');
+    if (srRows.length > 0) {
+      const avgSr =
+        srRows.reduce(
+          (acc, r) => acc + toNumberOrZero(r.sr ?? r.strike_rate ?? r.t20_strike_rate),
+          0
+        ) / srRows.length;
+      stats.t20_strike_rate = round2(avgSr);
+    }
+  }
+
+  if (keys.has('50') || keys.has('50s') || keys.has('fifties') || keys.has('t20_50s')) {
+    stats.t20_50s = Math.max(0, total50s);
+  }
+  if (keys.has('100') || keys.has('100s') || keys.has('hundreds') || keys.has('t20_100s')) {
+    stats.t20_100s = Math.max(0, total100s);
+  }
+  if (keys.has('4s') || keys.has('fours') || keys.has('t20_4s')) {
+    stats.t20_4s = Math.max(0, total4s);
+  }
+  if (keys.has('6s') || keys.has('sixes') || keys.has('t20_6s')) {
+    stats.t20_6s = Math.max(0, total6s);
+  }
+
+  return { stats, seasonsCount: rows.length };
 }
 
 export async function extractSinglePlayerStatsFromFile(
   file: File,
   targetPlayerName?: string
 ): Promise<SinglePlayerStatsExtract> {
-  const wb = await parseSpreadsheetFile(file);
+  const wb = await parseSpreadsheetWithRaw(file);
+
+  // Check if any worksheet is a year-by-year batting or bowling breakdown CSV/Excel
+  const breakdownStats: Partial<PlayerInsertPayload> = {};
+  const breakdownNotes: string[] = [];
+
+  for (const sheetName of wb.sheetNames) {
+    const rawRows = wb.rawSheets[sheetName] ?? [];
+    if (rawRows.length === 0) continue;
+
+    if (isBowlingBreakdownSheet(rawRows)) {
+      const { stats, seasonsCount } = aggregateBowlingBreakdown(rawRows);
+      Object.assign(breakdownStats, stats);
+      breakdownNotes.push(`bowling (${seasonsCount} row${seasonsCount === 1 ? '' : 's'})`);
+    } else if (isBattingBreakdownSheet(rawRows)) {
+      const { stats, seasonsCount } = aggregateBattingBreakdown(rawRows);
+      Object.assign(breakdownStats, stats);
+      breakdownNotes.push(`batting (${seasonsCount} row${seasonsCount === 1 ? '' : 's'})`);
+    }
+  }
+
+  if (Object.keys(breakdownStats).length > 0) {
+    return {
+      stats: breakdownStats,
+      fieldCount: Object.keys(breakdownStats).length,
+      summaryNote: breakdownNotes.join(' + '),
+    };
+  }
+
   const firstSheetRows = wb.sheetNames.length > 0 ? wb.sheets[wb.sheetNames[0]] ?? [] : [];
   const allRows = wb.sheetNames.flatMap((name) => wb.sheets[name] ?? []);
 
@@ -710,8 +1075,8 @@ export async function extractSinglePlayerStatsFromFile(
     } else {
       throw new Error(
         targetPlayerName
-          ? `Multiple rows found, but none matched "${targetPlayerName}". Upload a 1-row stats file or include a "name" column matching "${targetPlayerName}".`
-          : 'Multiple rows found. Upload a 1-row stats file or use "Upload Excel / CSV" for bulk updates.'
+          ? `Multiple rows found, but none matched "${targetPlayerName}". Upload a 1-row stats file, a year-by-year batting/bowling CSV, or include a "name" column matching "${targetPlayerName}".`
+          : 'Multiple rows found. Upload a 1-row stats file, a year-by-year batting/bowling CSV, or use "Upload Excel / CSV" for bulk updates.'
       );
     }
   }
