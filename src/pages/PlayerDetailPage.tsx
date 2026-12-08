@@ -15,6 +15,7 @@ export function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: player, isLoading, isError, error } = usePlayerById(id);
   const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('T20');
+  const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
 
   useEffect(() => {
     if (player) {
@@ -128,22 +129,22 @@ export function PlayerDetailPage() {
       key="batting-career"
       className="lg:col-span-7 apple-card bg-white overflow-hidden"
     >
-      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-2.5 flex items-center justify-between gap-2">
-        <h2 className="font-display text-sm sm:text-base font-medium text-[#1D1D1F]">
+      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex items-center justify-between gap-2">
+        <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
           {activeFormat} Batting Career
         </h2>
         {!isBowler && (
-          <span className="text-xs font-medium text-[#6E6E73]">Primary Craft</span>
+          <span className="text-[10px] font-medium text-[#6E6E73]">Primary Craft</span>
         )}
       </div>
       <dl className="divide-y divide-black/[0.06]">
         {battingStats.map((stat) => (
           <div
             key={stat.label}
-            className="px-4 py-2 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+            className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
           >
-            <dt className="text-xs sm:text-sm font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-sm sm:text-base font-medium tabular-nums text-[#1D1D1F]">
+            <dt className="text-[11px] font-normal text-[#6E6E73]">{stat.label}</dt>
+            <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
               {stat.value}
             </dd>
           </div>
@@ -157,22 +158,22 @@ export function PlayerDetailPage() {
       key="bowling-career"
       className="lg:col-span-5 apple-card bg-white overflow-hidden"
     >
-      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-2.5 flex items-center justify-between gap-2">
-        <h2 className="font-display text-sm sm:text-base font-medium text-[#1D1D1F]">
+      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex items-center justify-between gap-2">
+        <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
           {activeFormat} Bowling Career
         </h2>
         {isBowler && (
-          <span className="text-xs font-medium text-[#6E6E73]">Primary Craft</span>
+          <span className="text-[10px] font-medium text-[#6E6E73]">Primary Craft</span>
         )}
       </div>
       <dl className="divide-y divide-black/[0.06]">
         {bowlingStats.map((stat) => (
           <div
             key={stat.label}
-            className="px-4 py-2 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+            className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
           >
-            <dt className="text-xs sm:text-sm font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-sm sm:text-base font-medium tabular-nums text-[#1D1D1F]">
+            <dt className="text-[11px] font-normal text-[#6E6E73]">{stat.label}</dt>
+            <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
               {stat.value}
             </dd>
           </div>
@@ -253,13 +254,13 @@ export function PlayerDetailPage() {
           </div>
         </div>
 
-        <div className="px-4 pt-4 sm:px-8 sm:pt-8 pb-0 flex flex-row items-end gap-3.5 sm:gap-6">
+        <div className="px-4 pt-3 sm:px-8 sm:pt-5 pb-0 flex flex-row items-end gap-3.5 sm:gap-6">
           {photoUrl ? (
             <img
               src={photoUrl}
               alt={player.name}
               referrerPolicy="no-referrer"
-              className="w-24 h-28 sm:w-44 sm:h-48 shrink-0 self-end object-contain object-bottom block select-none"
+              className="w-32 h-40 sm:w-56 sm:h-64 md:w-64 md:h-72 shrink-0 self-end object-contain object-bottom block select-none"
             />
           ) : (
             <div className="shrink-0 self-end pb-4 sm:pb-8">
@@ -325,18 +326,18 @@ export function PlayerDetailPage() {
 
       {/* Headline Format Summary */}
       <section className="apple-card bg-white overflow-hidden">
-        <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-sm sm:text-base font-medium text-[#1D1D1F]">
+        <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
             {activeFormat} Overview
           </h2>
           {availableFormats.length > 1 && (
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-black/[0.05] p-0.5">
+            <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-black/[0.05] p-0.5">
               {availableFormats.map((fmt) => (
                 <button
                   key={fmt}
                   type="button"
                   onClick={() => setSelectedFormat(fmt)}
-                  className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                  className={`px-2.5 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer ${
                     activeFormat === fmt
                       ? 'bg-white text-[#1D1D1F] shadow-xs'
                       : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -352,10 +353,10 @@ export function PlayerDetailPage() {
           {overviewRows.map((item) => (
             <div
               key={item.label}
-              className="px-4 py-2 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+              className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
             >
-              <dt className="text-xs sm:text-sm font-normal text-[#6E6E73]">{item.label}</dt>
-              <dd className="text-sm sm:text-base font-medium tabular-nums text-[#1D1D1F]">
+              <dt className="text-[11px] font-normal text-[#6E6E73]">{item.label}</dt>
+              <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
                 {item.value}
               </dd>
             </div>
@@ -381,100 +382,146 @@ export function PlayerDetailPage() {
 
       {/* Recent Tournaments for Active Format */}
       {recentTournamentsForFormat.length > 0 && (
-        <section className="space-y-3">
+        <section className="space-y-2.5">
           <div className="flex items-center justify-between gap-2 px-1">
-            <h2 className="font-display text-sm sm:text-base font-medium text-[#1D1D1F]">
+            <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
               {activeFormat} Recent Tournaments
             </h2>
-            <span className="text-xs font-normal text-[#6E6E73] tabular-nums">
+            <span className="text-[10px] font-normal text-[#6E6E73] tabular-nums">
               {recentTournamentsForFormat.length}{' '}
               {recentTournamentsForFormat.length === 1 ? 'Tournament' : 'Tournaments'}
             </span>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             {recentTournamentsForFormat.map((tEntry) => {
+              const entryKey = tEntry.id ?? tEntry.tournament_id;
+              const activeCraftTab: 'batting' | 'bowling' =
+                tournamentTabs[entryKey] ?? (isBowler ? 'bowling' : 'batting');
               const tName = tEntry.tournament?.name ?? 'Tournament';
               const tShortCode = tEntry.tournament?.short_code;
               const tSeason = tEntry.tournament?.season;
-              const tStatsGrid = [
+
+              const tBattingList = [
                 { label: 'Innings', value: tEntry.innings },
                 { label: 'Runs', value: tEntry.runs },
+                { label: 'Not Outs', value: tEntry.not_outs },
+                { label: 'Highest Score', value: tEntry.highest || '0' },
+                { label: 'Batting Avg', value: tEntry.avg.toFixed(2) },
                 { label: 'Strike Rate', value: tEntry.strike_rate.toFixed(2) },
-                { label: 'Avg', value: tEntry.avg.toFixed(2) },
+                { label: '50s / 100s', value: `${tEntry.fifties} / ${tEntry.hundreds}` },
                 { label: '4s', value: tEntry.fours },
                 { label: '6s', value: tEntry.sixes },
-                { label: '50s / 100s', value: `${tEntry.fifties} / ${tEntry.hundreds}` },
-                { label: 'Not Outs', value: tEntry.not_outs },
-                { label: 'Highest', value: tEntry.highest || '0' },
-                { label: 'Wickets', value: tEntry.wickets },
-                { label: 'Bowl Avg', value: tEntry.bowling_avg.toFixed(2) },
-                { label: 'Best Bowling', value: tEntry.best_bowling || '0/0' },
-                { label: 'Economy', value: tEntry.economy.toFixed(2) },
-                { label: 'Bowl SR', value: tEntry.bowling_strike_rate.toFixed(2) },
               ];
+
+              const tBowlingList = [
+                { label: 'Wickets', value: tEntry.wickets },
+                { label: 'Best Bowling', value: tEntry.best_bowling || '0/0' },
+                { label: 'Bowling Avg', value: tEntry.bowling_avg.toFixed(2) },
+                { label: 'Economy', value: tEntry.economy.toFixed(2) },
+                { label: 'Strike Rate', value: tEntry.bowling_strike_rate.toFixed(2) },
+              ];
+
+              const activeStatList =
+                activeCraftTab === 'batting' ? tBattingList : tBowlingList;
+
+              const filteredPerformances = (tEntry.performances ?? []).filter((perf) =>
+                activeCraftTab === 'batting'
+                  ? Boolean(perf.batting_figure.trim())
+                  : Boolean(perf.bowling_figure.trim())
+              );
 
               return (
                 <div
-                  key={tEntry.id ?? tEntry.tournament_id}
+                  key={entryKey}
                   className="apple-card bg-white overflow-hidden"
                 >
-                  <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <h3 className="font-display text-sm font-medium text-[#1D1D1F] truncate">
+                  <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h3 className="font-display text-xs font-medium text-[#1D1D1F] truncate">
                         {tName}
                       </h3>
-                      {tSeason && (
-                        <span className="text-xs font-normal text-[#6E6E73] tabular-nums">
-                          {tSeason}
+                      {(tShortCode || tSeason) && (
+                        <span className="text-[10px] font-normal text-[#6E6E73] tabular-nums shrink-0">
+                          {[tShortCode, tSeason].filter(Boolean).join(' · ')}
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-[#6E6E73]">
-                      {tShortCode && <span>{tShortCode}</span>}
-                      {tShortCode && <span aria-hidden="true">·</span>}
-                      <span>{tEntry.format}</span>
+
+                    <div className="inline-flex items-center gap-0.5 rounded-lg bg-black/[0.05] dark:bg-white/[0.08] p-0.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTournamentTabs((prev) => ({
+                            ...prev,
+                            [entryKey]: 'batting',
+                          }))
+                        }
+                        className={`px-2.5 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer ${
+                          activeCraftTab === 'batting'
+                            ? 'bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white shadow-xs'
+                            : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:hover:text-white'
+                        }`}
+                      >
+                        Batting
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTournamentTabs((prev) => ({
+                            ...prev,
+                            [entryKey]: 'bowling',
+                          }))
+                        }
+                        className={`px-2.5 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer ${
+                          activeCraftTab === 'bowling'
+                            ? 'bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white shadow-xs'
+                            : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:hover:text-white'
+                        }`}
+                      >
+                        Bowling
+                      </button>
                     </div>
                   </div>
 
-                  <dl className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 divide-y divide-black/[0.05]">
-                    {tStatsGrid.map((stat) => (
+                  <dl className="divide-y divide-black/[0.06]">
+                    {activeStatList.map((stat) => (
                       <div
                         key={stat.label}
-                        className="px-3.5 py-2.5 flex flex-col justify-between gap-0.5 border-r border-black/[0.05] last:border-r-0"
+                        className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
                       >
-                        <dt className="text-[11px] font-normal text-[#6E6E73] truncate">
+                        <dt className="text-[11px] font-normal text-[#6E6E73]">
                           {stat.label}
                         </dt>
-                        <dd className="text-sm font-medium tabular-nums text-[#1D1D1F]">
+                        <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
                           {stat.value}
                         </dd>
                       </div>
                     ))}
                   </dl>
 
-                  {tEntry.performances && tEntry.performances.length > 0 && (
+                  {filteredPerformances.length > 0 && (
                     <div className="border-t border-black/[0.06] bg-white dark:bg-[#111114]">
-                      <div className="border-b border-black/[0.06] bg-[#FAFAFC] dark:bg-[#18181D] px-4 py-2 text-xs font-medium text-[#6E6E73]">
-                        Figures vs Teams
+                      <div className="border-b border-black/[0.06] bg-[#FAFAFC] dark:bg-[#18181D] px-3.5 py-1.5 text-[10px] font-medium text-[#6E6E73]">
+                        {activeCraftTab === 'batting' ? 'Batting' : 'Bowling'} Figures vs Teams
                       </div>
                       <div className="flex overflow-x-auto divide-x divide-black/[0.08] dark:divide-white/[0.08]">
-                        {tEntry.performances.map((perf, idx) => {
+                        {filteredPerformances.map((perf, idx) => {
                           const teamLabel = perf.team?.short_code || perf.team?.name || 'Team';
-                          const figures = [perf.batting_figure, perf.bowling_figure]
-                            .map((s) => s.trim())
-                            .filter(Boolean)
-                            .join(' / ');
+                          const figure =
+                            activeCraftTab === 'batting'
+                              ? perf.batting_figure.trim()
+                              : perf.bowling_figure.trim();
 
                           return (
                             <div
                               key={perf.id ?? `${perf.tournament_team_id}-${idx}`}
-                              className="flex-1 min-w-[140px] px-5 py-4 flex flex-col items-center justify-center text-center gap-1"
+                              className="flex-1 min-w-[88px] px-3 py-2 flex flex-col items-center justify-center text-center gap-0.5"
                             >
-                              <div className="text-base sm:text-lg font-medium tabular-nums text-[#0066CC] dark:text-[#3B9EFF] whitespace-nowrap">
-                                {figures || '—'}
+                              <div className="text-[12px] font-medium tabular-nums text-[#1D1D1F] whitespace-nowrap">
+                                {figure}
                               </div>
-                              <div className="text-xs font-normal text-[#6E6E73] dark:text-[#A1A1AA] whitespace-nowrap">
+                              <div className="text-[10px] font-normal text-[#6E6E73] whitespace-nowrap">
                                 vs {teamLabel}, {tEntry.format}
                               </div>
                             </div>
