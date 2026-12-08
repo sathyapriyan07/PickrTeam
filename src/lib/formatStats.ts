@@ -154,9 +154,12 @@ export function getPlayerFormatStats(
 
 export function getAvailablePlayerFormats(player: Player): CricketFormat[] {
   const available: CricketFormat[] = [];
+  const tournamentFormats = new Set(
+    (player.recent_tournaments ?? []).map((t) => t.format)
+  );
   for (const fmt of CRICKET_FORMATS) {
     const stats = getPlayerFormatStats(player, fmt);
-    if (hasFormatStats(stats)) {
+    if (hasFormatStats(stats) || tournamentFormats.has(fmt)) {
       available.push(fmt);
     }
   }

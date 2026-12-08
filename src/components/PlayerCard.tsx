@@ -113,7 +113,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
         <div className="flex items-center justify-between gap-2">
           <Link
             to={`/players/${player.id}`}
-            className="text-[10px] sm:text-[11px] font-medium text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap"
+            className="text-[11px] sm:text-xs font-medium text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap"
           >
             Profile
           </Link>
@@ -125,7 +125,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
                 props.onViewStats?.(player);
               }}
               aria-label={`View T20 stats for ${player.name}`}
-              className="apple-btn-white px-2.5 py-1 text-[10px] sm:text-[11px] inline-flex items-center gap-1 whitespace-nowrap"
+              className="apple-btn-white px-2.5 py-1 text-[11px] sm:text-xs inline-flex items-center gap-1 whitespace-nowrap"
             >
               <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#6E6E73] dark:text-[#A1A1AA]" />
               <span>Stats</span>
@@ -140,7 +140,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
         <div className="flex items-center justify-between gap-2">
           <Link
             to={`/players/${player.id}`}
-            className="text-[10px] sm:text-[11px] font-medium text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap"
+            className="text-[11px] sm:text-xs font-medium text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap"
           >
             Profile
           </Link>
@@ -151,10 +151,10 @@ function PlayerCardComponent(props: PlayerCardProps) {
               props.onViewStats(player);
             }}
             aria-label={`View T20 stats for ${player.name}`}
-            className="apple-btn-white px-2.5 py-1 text-[10px] sm:text-[11px] inline-flex items-center gap-1 whitespace-nowrap"
+            className="apple-btn-white px-2.5 py-1 text-[11px] sm:text-xs inline-flex items-center gap-1 whitespace-nowrap"
           >
             <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#6E6E73] dark:text-[#A1A1AA]" />
-            <span>Stats</span>
+              <span>Stats</span>
           </button>
         </div>
       );
@@ -477,7 +477,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
             {first && (
               <div
                 className={`${
-                  compact ? 'text-[9px]' : 'text-[10px] sm:text-[11px]'
+                  compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'
                 } font-normal text-[#052E5C]/85 dark:text-[#A1A1AA] leading-tight truncate`}
               >
                 {first}
@@ -485,7 +485,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
             )}
             <div
               className={`font-display ${
-                compact ? 'text-[11px] sm:text-xs' : 'text-sm sm:text-base'
+                compact ? 'text-xs sm:text-sm' : 'text-base sm:text-lg'
               } font-semibold text-[#052E5C] dark:text-[#F5F5F7] group-hover:text-[#007AFF] transition-colors leading-[1.1] tracking-tight truncate`}
             >
               {last}
@@ -494,7 +494,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
           <div
             className={`flex items-center gap-1.5 min-w-0 ${
-              compact ? 'text-[8.5px] sm:text-[9px]' : 'text-[9px] sm:text-[10px]'
+              compact ? 'text-[9.5px] sm:text-[10.5px]' : 'text-[11px] sm:text-xs'
             } text-[#6E6E73] dark:text-[#A1A1AA]`}
           >
             <span className="inline-flex items-center gap-1 min-w-0">

@@ -12,6 +12,7 @@ import type {
   PlayerUpdatePayload,
 } from '../lib/excelPlayers';
 import type {
+  CricketFormat,
   League,
   LeagueWithCounts,
   NationalityFlag,
@@ -19,9 +20,13 @@ import type {
   PlayerFormatStatsMap,
   PlayerRole,
   PlayerTeamSummary,
+  PlayerTournamentPerformance,
+  PlayerTournamentStats,
   SharedSquadPayload,
   Squad,
   Team,
+  Tournament,
+  TournamentTeam,
 } from '../types/database';
 
 export const queryKeys = {
@@ -31,6 +36,8 @@ export const queryKeys = {
   players: (leagueId?: string, activeOnly?: boolean) =>
     ['players', { leagueId, activeOnly }] as const,
   playerById: (playerId?: string) => ['player', playerId] as const,
+  tournaments: (activeOnly?: boolean) => ['tournaments', { activeOnly }] as const,
+  playerTournaments: (playerId?: string) => ['player-tournaments', playerId] as const,
   nationalityFlags: ['nationality-flags'] as const,
   mySquads: (userId?: string) => ['my-squads', userId] as const,
   squadById: (squadId?: string) => ['squad', squadId] as const,
@@ -281,6 +288,190 @@ async function syncPlayerTeams(
   if (insErr) throw new Error(insErr.message);
 }
 
+function isMissingTournamentsTables(message?: string): boolean {
+  if (!message) return false;
+  const lower = message.toLowerCase();
+  return (
+    (lower.includes('tournaments') ||
+      lower.includes('tournament_teams') ||
+      lower.includes('player_tournaments') ||
+      lower.includes('player_tournament_performances')) &&
+    (lower.includes('does not exist') ||
+      lower.includes('could not find the table') ||
+      lower.includes('schema cache'))
+  );
+}
+
+async function fetchPlayerTournamentsForPlayer(
+  sb: ReturnType<typeof getSupabase>,
+  playerId: string
+): Promise<PlayerTournamentStats[]> {
+  const { data, error } = await sb
+    .from('player_tournaments')
+    .select(
+      `
+      id, player_id, tournament_id, format, innings, runs, strike_rate, avg,
+      fours, sixes, fifties, hundreds, not_outs, highest,
+      wickets, bowling_avg, best_bowling, economy, bowling_strike_rate, display_order,
+      tournament:tournaments(id, name, short_code, format, season),
+      performances:player_tournament_performances(
+        id, player_tournament_id, tournament_team_id, batting_figure, bowling_figure, display_order,
+        team:tournament_teams(id, tournament_id, name, short_code, color_hex, logo_url)
+      )
+    `
+    )
+    .eq('player_id', playerId)
+    .order('display_order', { ascending: true })
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    if (isMissingTournamentsTables(error.message)) {
+      return [];
+    }
+    throw new Error(error.message);
+  }
+
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => {
+    const rawTournament = Array.isArray(row.tournament) ? row.tournament[0] : row.tournament;
+    const rawPerfs = Array.isArray(row.performances)
+      ? (row.performances as Array<Record<string, unknown>>)
+      : [];
+    const performances: PlayerTournamentPerformance[] = rawPerfs
+      .map((perf) => {
+        const rawTeam = Array.isArray(perf.team) ? perf.team[0] : perf.team;
+        return {
+          id: typeof perf.id === 'string' ? perf.id : undefined,
+          player_tournament_id:
+            typeof perf.player_tournament_id === 'string' ? perf.player_tournament_id : undefined,
+          tournament_team_id: String(perf.tournament_team_id ?? ''),
+          batting_figure: String(perf.batting_figure ?? ''),
+          bowling_figure: String(perf.bowling_figure ?? ''),
+          display_order: Number(perf.display_order ?? 0),
+          team: (rawTeam as TournamentTeam | null | undefined) ?? null,
+        };
+      })
+      .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
+
+    return {
+      id: typeof row.id === 'string' ? row.id : undefined,
+      player_id: typeof row.player_id === 'string' ? row.player_id : undefined,
+      tournament_id: String(row.tournament_id ?? ''),
+      format: String(row.format ?? 'T20') as CricketFormat,
+      innings: Number(row.innings ?? 0),
+      runs: Number(row.runs ?? 0),
+      strike_rate: Number(row.strike_rate ?? 0),
+      avg: Number(row.avg ?? 0),
+      fours: Number(row.fours ?? 0),
+      sixes: Number(row.sixes ?? 0),
+      fifties: Number(row.fifties ?? 0),
+      hundreds: Number(row.hundreds ?? 0),
+      not_outs: Number(row.not_outs ?? 0),
+      highest: String(row.highest ?? '0'),
+      wickets: Number(row.wickets ?? 0),
+      bowling_avg: Number(row.bowling_avg ?? 0),
+      best_bowling: String(row.best_bowling ?? '0/0'),
+      economy: Number(row.economy ?? 0),
+      bowling_strike_rate: Number(row.bowling_strike_rate ?? 0),
+      display_order: Number(row.display_order ?? 0),
+      tournament:
+        (rawTournament as Pick<
+          Tournament,
+          'id' | 'name' | 'short_code' | 'format' | 'season'
+        > | null) ?? null,
+      performances,
+    };
+  });
+}
+
+async function syncPlayerTournaments(
+  sb: ReturnType<typeof getSupabase>,
+  playerId: string,
+  entries: PlayerTournamentStats[]
+): Promise<void> {
+  const { error: delErr } = await sb
+    .from('player_tournaments')
+    .delete()
+    .eq('player_id', playerId);
+
+  if (delErr) {
+    if (isMissingTournamentsTables(delErr.message)) {
+      if (entries.length > 0) {
+        throw new Error(
+          'Run supabase/migrations/011_tournaments.sql in your Supabase SQL Editor to save player recent tournament stats.'
+        );
+      }
+      return;
+    }
+    throw new Error(delErr.message);
+  }
+
+  if (entries.length === 0) return;
+
+  const parentPayload = entries.map((entry, idx) => ({
+    player_id: playerId,
+    tournament_id: entry.tournament_id,
+    format: entry.format,
+    innings: Number(entry.innings ?? 0),
+    runs: Number(entry.runs ?? 0),
+    strike_rate: Number(entry.strike_rate ?? 0),
+    avg: Number(entry.avg ?? 0),
+    fours: Number(entry.fours ?? 0),
+    sixes: Number(entry.sixes ?? 0),
+    fifties: Number(entry.fifties ?? 0),
+    hundreds: Number(entry.hundreds ?? 0),
+    not_outs: Number(entry.not_outs ?? 0),
+    highest: (entry.highest ?? '0').trim() || '0',
+    wickets: Number(entry.wickets ?? 0),
+    bowling_avg: Number(entry.bowling_avg ?? 0),
+    best_bowling: (entry.best_bowling ?? '0/0').trim() || '0/0',
+    economy: Number(entry.economy ?? 0),
+    bowling_strike_rate: Number(entry.bowling_strike_rate ?? 0),
+    display_order: idx,
+  }));
+
+  const { data: insertedRows, error: insErr } = await sb
+    .from('player_tournaments')
+    .insert(parentPayload)
+    .select('id, tournament_id');
+
+  if (insErr) throw new Error(insErr.message);
+
+  const idByTournamentId = new Map<string, string>();
+  for (const row of insertedRows ?? []) {
+    idByTournamentId.set(String(row.tournament_id), String(row.id));
+  }
+
+  const perfRows: Array<{
+    player_tournament_id: string;
+    tournament_team_id: string;
+    batting_figure: string;
+    bowling_figure: string;
+    display_order: number;
+  }> = [];
+
+  for (const entry of entries) {
+    const ptId = idByTournamentId.get(entry.tournament_id);
+    if (!ptId) continue;
+    (entry.performances ?? []).forEach((perf, pIdx) => {
+      if (!perf.tournament_team_id) return;
+      perfRows.push({
+        player_tournament_id: ptId,
+        tournament_team_id: perf.tournament_team_id,
+        batting_figure: perf.batting_figure.trim(),
+        bowling_figure: perf.bowling_figure.trim(),
+        display_order: pIdx,
+      });
+    });
+  }
+
+  if (perfRows.length > 0) {
+    const { error: perfErr } = await sb
+      .from('player_tournament_performances')
+      .insert(perfRows);
+    if (perfErr) throw new Error(perfErr.message);
+  }
+}
+
 function normalizePlayerRow(
   row: Record<string, unknown>,
   extraTeams?: PlayerTeamSummary[],
@@ -496,15 +687,31 @@ export function usePlayerById(playerId?: string) {
         return res;
       };
 
-      const [res, playerTeamsMap] = await Promise.all([
+      const [res, playerTeamsMap, recentTournaments] = await Promise.all([
         runPlayer(),
         fetchPlayerTeamsMap(sb, playerId),
+        fetchPlayerTournamentsForPlayer(sb, playerId as string),
       ]);
 
       if (res.error) throw new Error(res.error.message);
       if (!res.data) return null;
       const record = res.data as unknown as Record<string, unknown>;
-      return normalizePlayerRow(record, playerTeamsMap.get(String(record.id ?? '')));
+      const normalized = normalizePlayerRow(record, playerTeamsMap.get(String(record.id ?? '')));
+      return {
+        ...normalized,
+        recent_tournaments: recentTournaments,
+      };
+    },
+  });
+}
+
+export function usePlayerTournaments(playerId?: string) {
+  return useQuery<PlayerTournamentStats[]>({
+    queryKey: queryKeys.playerTournaments(playerId),
+    enabled: isSupabaseConfigured && Boolean(playerId),
+    queryFn: async () => {
+      const sb = getSupabase();
+      return fetchPlayerTournamentsForPlayer(sb, playerId as string);
     },
   });
 }
@@ -1042,6 +1249,7 @@ export function useUpsertPlayerMutation() {
       t20_bowling_avg: number;
       t20_best_bowling?: string;
       format_stats?: PlayerFormatStatsMap;
+      recent_tournaments?: PlayerTournamentStats[];
       is_active: boolean;
     }) => {
       const sb = getSupabase();
@@ -1181,12 +1389,19 @@ export function useUpsertPlayerMutation() {
       const savedPlayerId = res.data?.id ?? input.id;
       if (savedPlayerId) {
         await syncPlayerTeams(sb, savedPlayerId, resolvedTeamIds);
+        if (input.recent_tournaments !== undefined) {
+          await syncPlayerTournaments(sb, savedPlayerId, input.recent_tournaments);
+        }
       }
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: ['players'] });
       qc.invalidateQueries({ queryKey: ['player'] });
       qc.invalidateQueries({ queryKey: ['leagues'] });
+      qc.invalidateQueries({ queryKey: ['player-tournaments'] });
+      if (variables.id) {
+        qc.invalidateQueries({ queryKey: queryKeys.playerTournaments(variables.id) });
+      }
     },
   });
 }
@@ -1619,9 +1834,244 @@ export function useDeleteNationalityFlagMutation() {
   });
 }
 
+export function useTournaments(activeOnly = false) {
+  return useQuery<Tournament[]>({
+    queryKey: queryKeys.tournaments(activeOnly),
+    enabled: isSupabaseConfigured,
+    queryFn: async () => {
+      const sb = getSupabase();
+      let query = sb
+        .from('tournaments')
+        .select(
+          `
+          id, name, short_code, format, season, is_active, created_at, updated_at,
+          teams:tournament_teams(id, tournament_id, name, short_code, color_hex, logo_url, created_at, updated_at)
+        `
+        )
+        .order('created_at', { ascending: false });
+      if (activeOnly) {
+        query = query.eq('is_active', true);
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        if (isMissingTournamentsTables(error.message)) {
+          return [];
+        }
+        throw new Error(error.message);
+      }
+
+      return ((data ?? []) as Array<Record<string, unknown>>).map((row) => {
+        const rawTeams = Array.isArray(row.teams)
+          ? (row.teams as TournamentTeam[])
+          : [];
+        return {
+          id: String(row.id),
+          name: String(row.name ?? ''),
+          short_code: String(row.short_code ?? ''),
+          format: String(row.format ?? 'T20') as CricketFormat,
+          season: String(row.season ?? ''),
+          is_active: Boolean(row.is_active),
+          created_at: row.created_at as string | undefined,
+          updated_at: row.updated_at as string | undefined,
+          teams: [...rawTeams].sort((a, b) => a.short_code.localeCompare(b.short_code)),
+        };
+      });
+    },
+  });
+}
+
+export function useUpsertTournamentMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      id?: string;
+      name: string;
+      short_code: string;
+      format: CricketFormat;
+      season: string;
+      is_active: boolean;
+    }) => {
+      const sb = getSupabase();
+      const payload = {
+        name: input.name.trim(),
+        short_code: input.short_code.trim().toUpperCase(),
+        format: input.format,
+        season: input.season.trim(),
+        is_active: input.is_active,
+      };
+      const { error } = input.id
+        ? await sb.from('tournaments').update(payload).eq('id', input.id)
+        : await sb.from('tournaments').insert(payload);
+      if (error) {
+        if (isMissingTournamentsTables(error.message)) {
+          throw new Error(
+            'Run supabase/migrations/011_tournaments.sql in your Supabase SQL Editor first.'
+          );
+        }
+        throw new Error(error.message);
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tournaments'] });
+      qc.invalidateQueries({ queryKey: ['player-tournaments'] });
+      qc.invalidateQueries({ queryKey: ['player'] });
+    },
+  });
+}
+
+export function useToggleTournamentActiveMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string; is_active: boolean }) => {
+      const sb = getSupabase();
+      const { error } = await sb
+        .from('tournaments')
+        .update({ is_active: input.is_active })
+        .eq('id', input.id);
+      if (error) {
+        if (isMissingTournamentsTables(error.message)) {
+          throw new Error(
+            'Run supabase/migrations/011_tournaments.sql in your Supabase SQL Editor first.'
+          );
+        }
+        throw new Error(error.message);
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tournaments'] });
+    },
+  });
+}
+
+export function useDeleteTournamentMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const sb = getSupabase();
+      const { error } = await sb.from('tournaments').delete().eq('id', id);
+      if (error) {
+        if (isMissingTournamentsTables(error.message)) {
+          throw new Error(
+            'Run supabase/migrations/011_tournaments.sql in your Supabase SQL Editor first.'
+          );
+        }
+        throw new Error(error.message);
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tournaments'] });
+      qc.invalidateQueries({ queryKey: ['player-tournaments'] });
+      qc.invalidateQueries({ queryKey: ['player'] });
+    },
+  });
+}
+
+export function useUpsertTournamentTeamMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      id?: string;
+      tournament_id: string;
+      name: string;
+      short_code: string;
+      color_hex: string;
+      logo_url?: string | null;
+    }) => {
+      const sb = getSupabase();
+      const payload = {
+        tournament_id: input.tournament_id,
+        name: input.name.trim(),
+        short_code: input.short_code.trim().toUpperCase(),
+        color_hex: input.color_hex.trim(),
+        logo_url: input.logo_url?.trim() || null,
+      };
+      const { error } = input.id
+        ? await sb.from('tournament_teams').update(payload).eq('id', input.id)
+        : await sb.from('tournament_teams').insert(payload);
+      if (error) {
+        if (isMissingTournamentsTables(error.message)) {
+          throw new Error(
+            'Run supabase/migrations/011_tournaments.sql in your Supabase SQL Editor first.'
+          );
+        }
+        throw new Error(error.message);
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tournaments'] });
+      qc.invalidateQueries({ queryKey: ['player-tournaments'] });
+      qc.invalidateQueries({ queryKey: ['player'] });
+    },
+  });
+}
+
+export function useBulkInsertTournamentTeamsMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      rows: Array<{
+        tournament_id: string;
+        name: string;
+        short_code: string;
+        color_hex: string;
+        logo_url?: string | null;
+      }>
+    ) => {
+      if (rows.length === 0) return;
+      const sb = getSupabase();
+      const payload = rows.map((r) => ({
+        tournament_id: r.tournament_id,
+        name: r.name.trim(),
+        short_code: r.short_code.trim().toUpperCase(),
+        color_hex: r.color_hex.trim(),
+        logo_url: r.logo_url?.trim() || null,
+      }));
+      const { error } = await sb
+        .from('tournament_teams')
+        .upsert(payload, { onConflict: 'tournament_id,short_code', ignoreDuplicates: true });
+      if (error) {
+        if (isMissingTournamentsTables(error.message)) {
+          throw new Error(
+            'Run supabase/migrations/011_tournaments.sql in your Supabase SQL Editor first.'
+          );
+        }
+        throw new Error(error.message);
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tournaments'] });
+      qc.invalidateQueries({ queryKey: ['player-tournaments'] });
+    },
+  });
+}
+
+export function useDeleteTournamentTeamMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const sb = getSupabase();
+      const { error } = await sb.from('tournament_teams').delete().eq('id', id);
+      if (error) {
+        if (isMissingTournamentsTables(error.message)) {
+          throw new Error(
+            'Run supabase/migrations/011_tournaments.sql in your Supabase SQL Editor first.'
+          );
+        }
+        throw new Error(error.message);
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tournaments'] });
+      qc.invalidateQueries({ queryKey: ['player-tournaments'] });
+      qc.invalidateQueries({ queryKey: ['player'] });
+    },
+  });
+}
+
 export async function uploadAssetImage(
   file: File,
-  folder: 'players' | 'leagues' | 'teams' | 'flags'
+  folder: 'players' | 'leagues' | 'teams' | 'flags' | 'tournament-teams'
 ): Promise<string> {
   const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
   if (!allowedTypes.includes(file.type)) {

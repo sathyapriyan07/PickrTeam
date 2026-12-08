@@ -116,6 +116,84 @@ export const formatCareerStatsSchema = z.object({
   best_bowling: bestBowlingSchema,
 });
 
+export const cricketFormatSchema = z.enum(['T20', 'T20I', 'ODI', 'TEST', 'T10']);
+
+export const tournamentFormSchema = z.object({
+  name: z.string().trim().min(2, 'Tournament name is required').max(100),
+  short_code: z
+    .string()
+    .trim()
+    .min(2, 'Short code must be 2–20 chars')
+    .max(20, 'Short code must be 2–20 chars')
+    .transform((v) => v.toUpperCase()),
+  format: cricketFormatSchema,
+  season: z.string().trim().max(24).default(''),
+  is_active: z.boolean(),
+});
+
+export const tournamentTeamFormSchema = z.object({
+  tournament_id: z.string().uuid('Select a valid tournament'),
+  name: z.string().trim().min(2, 'Team name is required').max(80),
+  short_code: z
+    .string()
+    .trim()
+    .min(1, 'Short code is required')
+    .max(10, 'Short code max 10 chars')
+    .transform((v) => v.toUpperCase()),
+  color_hex: z
+    .string()
+    .trim()
+    .regex(/^#[0-9A-Fa-f]{6}$/, 'Color must be a 6-digit hex code like #007AFF'),
+  logo_url: optionalUrlSchema,
+});
+
+const tournamentHighestSchema = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .transform((v) => {
+    const trimmed = String(v ?? '').trim();
+    return trimmed === '' ? '0' : trimmed;
+  })
+  .pipe(
+    z
+      .string()
+      .regex(
+        /^\d+\*?(\s*\(\d+\))?$/,
+        'Highest must be like 143(56), 82*(41), or 113*'
+      )
+  );
+
+export const playerTournamentPerformanceSchema = z
+  .object({
+    tournament_team_id: z.string().uuid('Select a team under this tournament'),
+    batting_figure: z.string().trim().max(30).default(''),
+    bowling_figure: z.string().trim().max(30).default(''),
+  })
+  .refine(
+    (val) => val.batting_figure.length > 0 || val.bowling_figure.length > 0,
+    { message: 'Enter at least a batting figure (e.g. 42(30)) or bowling figure (e.g. 4/17)' }
+  );
+
+export const playerTournamentEntrySchema = z.object({
+  tournament_id: z.string().uuid('Select a tournament'),
+  format: cricketFormatSchema,
+  innings: nonNegInt,
+  runs: nonNegInt,
+  strike_rate: nonNegNum,
+  avg: nonNegNum,
+  fours: nonNegInt,
+  sixes: nonNegInt,
+  fifties: nonNegInt,
+  hundreds: nonNegInt,
+  not_outs: nonNegInt,
+  highest: tournamentHighestSchema,
+  wickets: nonNegInt,
+  bowling_avg: nonNegNum,
+  best_bowling: bestBowlingSchema,
+  economy: nonNegNum,
+  bowling_strike_rate: nonNegNum,
+  performances: z.array(playerTournamentPerformanceSchema).default([]),
+});
+
 const optionalRating = z
   .union([z.string(), z.number(), z.null(), z.undefined()])
   .transform((v) => {

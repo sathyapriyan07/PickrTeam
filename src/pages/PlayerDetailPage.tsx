@@ -82,6 +82,9 @@ export function PlayerDetailPage() {
     ? selectedFormat
     : availableFormats[0] ?? 'T20';
   const formatStats = getPlayerFormatStats(player, activeFormat);
+  const recentTournamentsForFormat = (player.recent_tournaments ?? []).filter(
+    (t) => t.format === activeFormat
+  );
 
   const battingStats = [
     { label: 'Innings', value: formatStats.innings },
@@ -125,22 +128,22 @@ export function PlayerDetailPage() {
       key="batting-career"
       className="lg:col-span-7 apple-card bg-white overflow-hidden"
     >
-      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-2 flex items-center justify-between gap-2">
-        <h2 className="font-display text-xs sm:text-[13px] font-medium text-[#1D1D1F]">
+      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-2.5 flex items-center justify-between gap-2">
+        <h2 className="font-display text-sm sm:text-base font-medium text-[#1D1D1F]">
           {activeFormat} Batting Career
         </h2>
         {!isBowler && (
-          <span className="text-[10px] font-medium text-[#6E6E73]">Primary Craft</span>
+          <span className="text-xs font-medium text-[#6E6E73]">Primary Craft</span>
         )}
       </div>
       <dl className="divide-y divide-black/[0.06]">
         {battingStats.map((stat) => (
           <div
             key={stat.label}
-            className="px-4 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+            className="px-4 py-2 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
           >
-            <dt className="text-[11px] font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-xs font-medium tabular-nums text-[#1D1D1F]">
+            <dt className="text-xs sm:text-sm font-normal text-[#6E6E73]">{stat.label}</dt>
+            <dd className="text-sm sm:text-base font-medium tabular-nums text-[#1D1D1F]">
               {stat.value}
             </dd>
           </div>
@@ -154,22 +157,22 @@ export function PlayerDetailPage() {
       key="bowling-career"
       className="lg:col-span-5 apple-card bg-white overflow-hidden"
     >
-      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-2 flex items-center justify-between gap-2">
-        <h2 className="font-display text-xs sm:text-[13px] font-medium text-[#1D1D1F]">
+      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-2.5 flex items-center justify-between gap-2">
+        <h2 className="font-display text-sm sm:text-base font-medium text-[#1D1D1F]">
           {activeFormat} Bowling Career
         </h2>
         {isBowler && (
-          <span className="text-[10px] font-medium text-[#6E6E73]">Primary Craft</span>
+          <span className="text-xs font-medium text-[#6E6E73]">Primary Craft</span>
         )}
       </div>
       <dl className="divide-y divide-black/[0.06]">
         {bowlingStats.map((stat) => (
           <div
             key={stat.label}
-            className="px-4 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+            className="px-4 py-2 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
           >
-            <dt className="text-[11px] font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-xs font-medium tabular-nums text-[#1D1D1F]">
+            <dt className="text-xs sm:text-sm font-normal text-[#6E6E73]">{stat.label}</dt>
+            <dd className="text-sm sm:text-base font-medium tabular-nums text-[#1D1D1F]">
               {stat.value}
             </dd>
           </div>
@@ -272,23 +275,23 @@ export function PlayerDetailPage() {
           <div className="flex-1 min-w-0 space-y-2 sm:space-y-2.5 pb-4 sm:pb-6">
             <div className="flex items-start justify-between gap-2 sm:gap-3">
               <div className="min-w-0">
-                <div className="inline-flex items-center gap-1.5 max-w-full text-[10px] sm:text-[11px] font-medium text-[#6E6E73]">
+                <div className="inline-flex items-center gap-1.5 max-w-full text-xs font-medium text-[#6E6E73]">
                   <span className="shrink-0">{roleMeta.fullName}</span>
                   <span aria-hidden="true">·</span>
                   <NationalityFlag nationality={player.nationality} size="sm" />
                   <span className="truncate">{player.nationality}</span>
                 </div>
-                <h1 className="font-display text-lg sm:text-xl font-semibold tracking-tight text-[#1D1D1F] mt-0.5 truncate">
+                <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#1D1D1F] mt-0.5 truncate">
                   {player.name}
                 </h1>
               </div>
 
               {player.overall_rating !== null && player.overall_rating !== undefined && (
-                <div className="shrink-0 rounded-xl bg-[#052E5C] dark:border dark:border-white/15 text-white px-2.5 py-1 sm:px-3 sm:py-1.5 text-center shadow-xs">
-                  <div className="text-[8px] font-medium uppercase tracking-wider text-white/75">
+                <div className="shrink-0 rounded-xl bg-[#052E5C] dark:border dark:border-white/15 text-white px-3 py-1.5 text-center shadow-xs">
+                  <div className="text-[10px] font-medium uppercase tracking-wider text-white/75">
                     OVR Rating
                   </div>
-                  <div className="font-display text-sm sm:text-base font-semibold leading-tight tabular-nums">
+                  <div className="font-display text-base sm:text-lg font-semibold leading-tight tabular-nums">
                     {player.overall_rating}
                   </div>
                 </div>
@@ -300,17 +303,17 @@ export function PlayerDetailPage() {
                 player.role === 'WK' || player.role === 'BAT' ? 'grid-cols-1' : 'grid-cols-2'
               } gap-2`}
             >
-              <div className="apple-surface p-2 sm:p-2.5">
-                <div className="text-[9px] sm:text-[10px] font-normal text-[#6E6E73]">Batting Style</div>
-                <div className="text-[11px] sm:text-xs font-medium text-[#1D1D1F] mt-0.5 truncate">
+              <div className="apple-surface p-2.5 sm:p-3">
+                <div className="text-[11px] sm:text-xs font-normal text-[#6E6E73]">Batting Style</div>
+                <div className="text-xs sm:text-sm font-medium text-[#1D1D1F] mt-0.5 truncate">
                   {player.batting_style || 'Not specified'}
                 </div>
               </div>
 
               {player.role !== 'WK' && player.role !== 'BAT' && (
-                <div className="apple-surface p-2 sm:p-2.5">
-                  <div className="text-[9px] sm:text-[10px] font-normal text-[#6E6E73]">Bowling Style</div>
-                  <div className="text-[11px] sm:text-xs font-medium text-[#1D1D1F] mt-0.5 truncate">
+                <div className="apple-surface p-2.5 sm:p-3">
+                  <div className="text-[11px] sm:text-xs font-normal text-[#6E6E73]">Bowling Style</div>
+                  <div className="text-xs sm:text-sm font-medium text-[#1D1D1F] mt-0.5 truncate">
                     {player.bowling_style || 'Not specified'}
                   </div>
                 </div>
@@ -322,8 +325,8 @@ export function PlayerDetailPage() {
 
       {/* Headline Format Summary */}
       <section className="apple-card bg-white overflow-hidden">
-        <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xs sm:text-[13px] font-medium text-[#1D1D1F]">
+        <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-sm sm:text-base font-medium text-[#1D1D1F]">
             {activeFormat} Overview
           </h2>
           {availableFormats.length > 1 && (
@@ -333,7 +336,7 @@ export function PlayerDetailPage() {
                   key={fmt}
                   type="button"
                   onClick={() => setSelectedFormat(fmt)}
-                  className={`px-2.5 py-0.5 rounded-lg text-[10px] font-medium transition-colors cursor-pointer ${
+                  className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     activeFormat === fmt
                       ? 'bg-white text-[#1D1D1F] shadow-xs'
                       : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -349,10 +352,10 @@ export function PlayerDetailPage() {
           {overviewRows.map((item) => (
             <div
               key={item.label}
-              className="px-4 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+              className="px-4 py-2 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
             >
-              <dt className="text-[11px] font-normal text-[#6E6E73]">{item.label}</dt>
-              <dd className="text-xs font-medium tabular-nums text-[#1D1D1F]">
+              <dt className="text-xs sm:text-sm font-normal text-[#6E6E73]">{item.label}</dt>
+              <dd className="text-sm sm:text-base font-medium tabular-nums text-[#1D1D1F]">
                 {item.value}
               </dd>
             </div>
@@ -361,7 +364,7 @@ export function PlayerDetailPage() {
       </section>
 
 
-      {/* Full T20 Career Breakdown Lists (role-prioritized order) */}
+      {/* Full Career Breakdown Lists (role-prioritized order) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {isBowler ? (
           <>
@@ -375,6 +378,136 @@ export function PlayerDetailPage() {
           </>
         )}
       </div>
+
+      {/* Recent Tournaments for Active Format */}
+      {recentTournamentsForFormat.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h2 className="font-display text-sm sm:text-base font-medium text-[#1D1D1F]">
+              {activeFormat} Recent Tournaments
+            </h2>
+            <span className="text-xs font-normal text-[#6E6E73] tabular-nums">
+              {recentTournamentsForFormat.length}{' '}
+              {recentTournamentsForFormat.length === 1 ? 'Tournament' : 'Tournaments'}
+            </span>
+          </div>
+
+          <div className="space-y-4">
+            {recentTournamentsForFormat.map((tEntry) => {
+              const tName = tEntry.tournament?.name ?? 'Tournament';
+              const tShortCode = tEntry.tournament?.short_code;
+              const tSeason = tEntry.tournament?.season;
+              const tStatsGrid = [
+                { label: 'Innings', value: tEntry.innings },
+                { label: 'Runs', value: tEntry.runs },
+                { label: 'Strike Rate', value: tEntry.strike_rate.toFixed(2) },
+                { label: 'Avg', value: tEntry.avg.toFixed(2) },
+                { label: '4s', value: tEntry.fours },
+                { label: '6s', value: tEntry.sixes },
+                { label: '50s / 100s', value: `${tEntry.fifties} / ${tEntry.hundreds}` },
+                { label: 'Not Outs', value: tEntry.not_outs },
+                { label: 'Highest', value: tEntry.highest || '0' },
+                { label: 'Wickets', value: tEntry.wickets },
+                { label: 'Bowl Avg', value: tEntry.bowling_avg.toFixed(2) },
+                { label: 'Best Bowling', value: tEntry.best_bowling || '0/0' },
+                { label: 'Economy', value: tEntry.economy.toFixed(2) },
+                { label: 'Bowl SR', value: tEntry.bowling_strike_rate.toFixed(2) },
+              ];
+
+              return (
+                <div
+                  key={tEntry.id ?? tEntry.tournament_id}
+                  className="apple-card bg-white overflow-hidden"
+                >
+                  <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <h3 className="font-display text-sm font-medium text-[#1D1D1F] truncate">
+                        {tName}
+                      </h3>
+                      {tSeason && (
+                        <span className="text-xs font-normal text-[#6E6E73] tabular-nums">
+                          {tSeason}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-[#6E6E73]">
+                      {tShortCode && <span>{tShortCode}</span>}
+                      {tShortCode && <span aria-hidden="true">·</span>}
+                      <span>{tEntry.format}</span>
+                    </div>
+                  </div>
+
+                  <dl className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 divide-y divide-black/[0.05]">
+                    {tStatsGrid.map((stat) => (
+                      <div
+                        key={stat.label}
+                        className="px-3.5 py-2.5 flex flex-col justify-between gap-0.5 border-r border-black/[0.05] last:border-r-0"
+                      >
+                        <dt className="text-[11px] font-normal text-[#6E6E73] truncate">
+                          {stat.label}
+                        </dt>
+                        <dd className="text-sm font-medium tabular-nums text-[#1D1D1F]">
+                          {stat.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+
+                  {tEntry.performances && tEntry.performances.length > 0 && (
+                    <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-4 py-3 space-y-2">
+                      <div className="text-xs font-normal text-[#6E6E73]">
+                        Figures vs Teams
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {tEntry.performances.map((perf, idx) => {
+                          const teamLogo = sanitizeUrl(perf.team?.logo_url);
+                          const teamLabel = perf.team?.short_code || perf.team?.name || 'Team';
+                          const figures = [perf.batting_figure, perf.bowling_figure]
+                            .map((s) => s.trim())
+                            .filter(Boolean)
+                            .join(' / ');
+
+                          return (
+                            <div
+                              key={perf.id ?? `${perf.tournament_team_id}-${idx}`}
+                              className="inline-flex items-center gap-2 rounded-xl border border-black/[0.07] bg-white px-3 py-1.5 text-xs"
+                            >
+                              {teamLogo ? (
+                                <img
+                                  src={teamLogo}
+                                  alt={perf.team?.name ?? teamLabel}
+                                  referrerPolicy="no-referrer"
+                                  className="w-3.5 h-3.5 rounded object-cover border border-black/10 shrink-0"
+                                />
+                              ) : (
+                                <span
+                                  className="w-2 h-2 rounded-full shrink-0"
+                                  style={{
+                                    backgroundColor: perf.team?.color_hex ?? '#007AFF',
+                                  }}
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span className="font-normal text-[#6E6E73]">
+                                vs <span className="font-medium text-[#1D1D1F]">{teamLabel}</span>
+                              </span>
+                              {figures && (
+                                <span className="font-medium tabular-nums text-[#1D1D1F]">
+                                  {figures}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

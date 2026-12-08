@@ -202,7 +202,7 @@ export function LeaguesManager() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[11px] font-medium text-[#6E6E73]">
+                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-xs font-medium text-[#6E6E73]">
                   <th className="px-3 py-2">
                     <button
                       type="button"
@@ -236,7 +236,7 @@ export function LeaguesManager() {
                   <th className="px-3 py-2 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/[0.05] text-[11px] text-[#1D1D1F]">
+              <tbody className="divide-y divide-black/[0.05] text-xs text-[#1D1D1F]">
                 {rows.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="p-6 text-center text-[#6E6E73]">
@@ -277,7 +277,7 @@ export function LeaguesManager() {
                               is_active: !league.is_active,
                             })
                           }
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors cursor-pointer ${
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
                             league.is_active
                               ? 'bg-[#E8F8EE] text-[#136B36] hover:bg-[#D4F3DF]'
                               : 'bg-[#FEECEE] text-[#B42318] hover:bg-[#FDD8DD]'
@@ -312,7 +312,7 @@ export function LeaguesManager() {
           </div>
 
           {/* Pagination */}
-          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-[11px] font-normal text-[#6E6E73]">
+          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-xs font-normal text-[#6E6E73]">
             <span className="tabular-nums">
               Page {safePage} of {totalPages} ({filtered.length} total)
             </span>
@@ -321,7 +321,7 @@ export function LeaguesManager() {
                 type="button"
                 disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="apple-btn-white px-2.5 py-0.5 text-[11px]"
+                className="apple-btn-white px-3 py-1 text-xs"
               >
                 Prev
               </button>
@@ -329,7 +329,7 @@ export function LeaguesManager() {
                 type="button"
                 disabled={safePage >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="apple-btn-white px-2.5 py-0.5 text-[11px]"
+                className="apple-btn-white px-3 py-1 text-xs"
               >
                 Next
               </button>

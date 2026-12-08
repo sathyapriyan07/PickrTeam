@@ -140,7 +140,7 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
         {/* Format Career Stats */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-[10px] font-medium text-[#6E6E73] tracking-wide uppercase">
+            <div className="text-xs font-medium text-[#6E6E73] tracking-wide uppercase">
               {activeFormat} Career Stats
             </div>
             {availableFormats.length > 1 && (
@@ -150,7 +150,7 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
                     key={fmt}
                     type="button"
                     onClick={() => setSelectedFormat(fmt)}
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-medium transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                       activeFormat === fmt
                         ? 'bg-white text-[#1D1D1F] shadow-xs'
                         : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -162,16 +162,16 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
               </div>
             )}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-1.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
             {statBoxes.map((stat) => (
               <div
                 key={stat.label}
-                className={`rounded-xl border p-2 ${highlightStyle(stat.highlight)}`}
+                className={`rounded-xl border p-2.5 ${highlightStyle(stat.highlight)}`}
               >
-                <div className="text-[9px] font-normal text-[#6E6E73] truncate">
+                <div className="text-[11px] font-normal text-[#6E6E73] truncate">
                   {stat.label}
                 </div>
-                <div className="text-xs font-medium text-[#1D1D1F] tabular-nums mt-0.5">
+                <div className="text-sm font-medium text-[#1D1D1F] tabular-nums mt-0.5">
                   {stat.value}
                 </div>
               </div>

@@ -1,6 +1,7 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   ArrowUpDown,
+  Award,
   Download,
   Edit3,
   FileSpreadsheet,
@@ -17,9 +18,11 @@ import {
   useDeletePlayerMutation,
   useLeagues,
   useNationalityFlags,
+  usePlayerTournaments,
   usePlayers,
   useTeams,
   useTogglePlayerActiveMutation,
+  useTournaments,
   useUpsertNationalityFlagMutation,
   useUpsertPlayerMutation,
 } from '../../hooks/useQueries';
@@ -45,13 +48,14 @@ import {
   getPlayerFormatStats,
   hasFormatStats,
 } from '../../lib/formatStats';
-import { playerFormSchema } from '../../lib/validation';
+import { playerFormSchema, playerTournamentEntrySchema } from '../../lib/validation';
 import type {
   CricketFormat,
   FormatCareerStats,
   Player,
   PlayerFormatStatsMap,
   PlayerRole,
+  PlayerTournamentStats,
 } from '../../types/database';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { NationalityFlag } from '../NationalityFlag';
@@ -130,10 +134,93 @@ function formatFormStateHasData(state: FormatStatsFormState): boolean {
   });
 }
 
+interface TournamentPerfFormState {
+  localKey: string;
+  tournament_team_id: string;
+  batting_figure: string;
+  bowling_figure: string;
+}
+
+interface PlayerTournamentFormState {
+  tournament_id: string;
+  format: CricketFormat;
+  innings: string;
+  runs: string;
+  strike_rate: string;
+  avg: string;
+  fours: string;
+  sixes: string;
+  fifties: string;
+  hundreds: string;
+  not_outs: string;
+  highest: string;
+  wickets: string;
+  bowling_avg: string;
+  best_bowling: string;
+  economy: string;
+  bowling_strike_rate: string;
+  performances: TournamentPerfFormState[];
+}
+
+function createEmptyTournamentFormState(
+  tournamentId: string,
+  format: CricketFormat
+): PlayerTournamentFormState {
+  return {
+    tournament_id: tournamentId,
+    format,
+    innings: '0',
+    runs: '0',
+    strike_rate: '0',
+    avg: '0',
+    fours: '0',
+    sixes: '0',
+    fifties: '0',
+    hundreds: '0',
+    not_outs: '0',
+    highest: '0',
+    wickets: '0',
+    bowling_avg: '0',
+    best_bowling: '0/0',
+    economy: '0',
+    bowling_strike_rate: '0',
+    performances: [],
+  };
+}
+
+function toTournamentFormState(entry: PlayerTournamentStats): PlayerTournamentFormState {
+  return {
+    tournament_id: entry.tournament_id,
+    format: entry.format,
+    innings: String(entry.innings ?? 0),
+    runs: String(entry.runs ?? 0),
+    strike_rate: String(entry.strike_rate ?? 0),
+    avg: String(entry.avg ?? 0),
+    fours: String(entry.fours ?? 0),
+    sixes: String(entry.sixes ?? 0),
+    fifties: String(entry.fifties ?? 0),
+    hundreds: String(entry.hundreds ?? 0),
+    not_outs: String(entry.not_outs ?? 0),
+    highest: entry.highest || '0',
+    wickets: String(entry.wickets ?? 0),
+    bowling_avg: String(entry.bowling_avg ?? 0),
+    best_bowling: entry.best_bowling || '0/0',
+    economy: String(entry.economy ?? 0),
+    bowling_strike_rate: String(entry.bowling_strike_rate ?? 0),
+    performances: (entry.performances ?? []).map((p, idx) => ({
+      localKey: p.id ?? `${entry.tournament_id}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+      tournament_team_id: p.tournament_team_id,
+      batting_figure: p.batting_figure ?? '',
+      bowling_figure: p.bowling_figure ?? '',
+    })),
+  };
+}
+
 export function PlayersManager() {
   const { data: leagues = [] } = useLeagues(false);
   const { data: teams = [] } = useTeams(undefined, false);
   const { data: players = [], isLoading, isError, error } = usePlayers(undefined, false);
+  const { data: tournaments = [] } = useTournaments(false);
   const { data: nationalityFlags = [] } = useNationalityFlags();
 
   const upsertMutation = useUpsertPlayerMutation();
@@ -170,12 +257,39 @@ export function PlayersManager() {
   const [formFormatStats, setFormFormatStats] = useState<
     Record<CricketFormat, FormatStatsFormState>
   >(() => createEmptyAllFormatFormState());
+  const [formRecentTournaments, setFormRecentTournaments] = useState<PlayerTournamentFormState[]>([]);
+  const [hydratedTournamentPlayerId, setHydratedTournamentPlayerId] = useState<string | null>(null);
+  const [selectedTournamentToAdd, setSelectedTournamentToAdd] = useState('');
   const [formActive, setFormActive] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
   const [statsUploadNotice, setStatsUploadNotice] = useState<string | null>(null);
   const [importingSingleStats, setImportingSingleStats] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingFlag, setUploadingFlag] = useState(false);
+
+  const {
+    data: editingPlayerTournaments,
+    isLoading: loadingEditingPlayerTournaments,
+  } = usePlayerTournaments(modalOpen && editing ? editing.id : undefined);
+
+  useEffect(() => {
+    if (
+      modalOpen &&
+      editing &&
+      hydratedTournamentPlayerId !== editing.id &&
+      !loadingEditingPlayerTournaments &&
+      editingPlayerTournaments !== undefined
+    ) {
+      setFormRecentTournaments(editingPlayerTournaments.map(toTournamentFormState));
+      setHydratedTournamentPlayerId(editing.id);
+    }
+  }, [
+    modalOpen,
+    editing,
+    hydratedTournamentPlayerId,
+    loadingEditingPlayerTournaments,
+    editingPlayerTournaments,
+  ]);
 
   // Excel / CSV Import modal state
   const [importOpen, setImportOpen] = useState(false);
@@ -304,6 +418,9 @@ export function PlayersManager() {
     setFormBowlingStyle('');
     setActiveStatFormat('T20');
     setFormFormatStats(createEmptyAllFormatFormState());
+    setFormRecentTournaments([]);
+    setHydratedTournamentPlayerId(null);
+    setSelectedTournamentToAdd('');
     setFormActive(true);
     setFormError(null);
     setStatsUploadNotice(null);
@@ -342,10 +459,117 @@ export function PlayersManager() {
       TEST: toFormatStatsFormState(getPlayerFormatStats(player, 'TEST')),
       T10: toFormatStatsFormState(getPlayerFormatStats(player, 'T10')),
     });
+    setFormRecentTournaments([]);
+    setHydratedTournamentPlayerId(null);
+    setSelectedTournamentToAdd('');
     setFormActive(player.is_active);
     setFormError(null);
     setStatsUploadNotice(null);
     setModalOpen(true);
+  };
+
+  const tournamentsById = useMemo(
+    () => new Map(tournaments.map((t) => [t.id, t])),
+    [tournaments]
+  );
+
+  const availableTournamentsForActiveFormat = useMemo(() => {
+    const addedIds = new Set(formRecentTournaments.map((t) => t.tournament_id));
+    return tournaments.filter(
+      (t) => t.format === activeStatFormat && t.is_active && !addedIds.has(t.id)
+    );
+  }, [tournaments, activeStatFormat, formRecentTournaments]);
+
+  const activeFormatTournaments = useMemo(
+    () => formRecentTournaments.filter((t) => t.format === activeStatFormat),
+    [formRecentTournaments, activeStatFormat]
+  );
+
+  const handleAddRecentTournament = (tournamentId: string) => {
+    if (!tournamentId) return;
+    const t = tournamentsById.get(tournamentId);
+    if (!t) return;
+    setFormRecentTournaments((prev) => {
+      if (prev.some((entry) => entry.tournament_id === tournamentId)) return prev;
+      return [...prev, createEmptyTournamentFormState(tournamentId, t.format)];
+    });
+    setSelectedTournamentToAdd('');
+  };
+
+  const handleRemoveRecentTournament = (tournamentId: string) => {
+    setFormRecentTournaments((prev) =>
+      prev.filter((entry) => entry.tournament_id !== tournamentId)
+    );
+  };
+
+  const updateRecentTournamentField = (
+    tournamentId: string,
+    field: Exclude<keyof PlayerTournamentFormState, 'tournament_id' | 'format' | 'performances'>,
+    value: string
+  ) => {
+    setFormRecentTournaments((prev) =>
+      prev.map((entry) =>
+        entry.tournament_id === tournamentId ? { ...entry, [field]: value } : entry
+      )
+    );
+  };
+
+  const handleAddTournamentPerformance = (tournamentId: string) => {
+    const tournament = tournamentsById.get(tournamentId);
+    const defaultTeamId = tournament?.teams?.[0]?.id ?? '';
+    setFormRecentTournaments((prev) =>
+      prev.map((entry) =>
+        entry.tournament_id === tournamentId
+          ? {
+              ...entry,
+              performances: [
+                ...entry.performances,
+                {
+                  localKey: `${tournamentId}-${Date.now()}-${Math.random()
+                    .toString(36)
+                    .slice(2, 6)}`,
+                  tournament_team_id: defaultTeamId,
+                  batting_figure: '',
+                  bowling_figure: '',
+                },
+              ],
+            }
+          : entry
+      )
+    );
+  };
+
+  const updateTournamentPerformance = (
+    tournamentId: string,
+    localKey: string,
+    field: 'tournament_team_id' | 'batting_figure' | 'bowling_figure',
+    value: string
+  ) => {
+    setFormRecentTournaments((prev) =>
+      prev.map((entry) =>
+        entry.tournament_id === tournamentId
+          ? {
+              ...entry,
+              performances: entry.performances.map((perf) =>
+                perf.localKey === localKey ? { ...perf, [field]: value } : perf
+              ),
+            }
+          : entry
+      )
+    );
+  };
+
+  const handleRemoveTournamentPerformance = (tournamentId: string, localKey: string) => {
+    setFormRecentTournaments((prev) =>
+      prev.map((entry) =>
+        entry.tournament_id === tournamentId
+          ? {
+              ...entry,
+              performances: entry.performances.filter((perf) => perf.localKey !== localKey),
+            }
+          : entry
+      )
+    );
   };
 
   const updateActiveFormatField = (field: keyof FormatStatsFormState, value: string) => {
@@ -602,11 +826,57 @@ export function PlayersManager() {
       return;
     }
 
+    const validatedTournaments: PlayerTournamentStats[] = [];
+    for (const entry of formRecentTournaments) {
+      const tInfo = tournamentsById.get(entry.tournament_id);
+      const tLabel = tInfo?.name ?? 'Recent Tournament';
+      const parsedEntry = playerTournamentEntrySchema.safeParse({
+        tournament_id: entry.tournament_id,
+        format: entry.format,
+        innings: entry.innings,
+        runs: entry.runs,
+        strike_rate: entry.strike_rate,
+        avg: entry.avg,
+        fours: entry.fours,
+        sixes: entry.sixes,
+        fifties: entry.fifties,
+        hundreds: entry.hundreds,
+        not_outs: entry.not_outs,
+        highest: entry.highest || '0',
+        wickets: entry.wickets,
+        bowling_avg: entry.bowling_avg,
+        best_bowling: entry.best_bowling || '0/0',
+        economy: entry.economy,
+        bowling_strike_rate: entry.bowling_strike_rate,
+        performances: entry.performances.map((p) => ({
+          tournament_team_id: p.tournament_team_id,
+          batting_figure: p.batting_figure,
+          bowling_figure: p.bowling_figure,
+        })),
+      });
+      if (!parsedEntry.success) {
+        setFormError(
+          `${tLabel} (${entry.format}): ${
+            parsedEntry.error.issues[0]?.message ?? 'Invalid tournament stats'
+          }`
+        );
+        return;
+      }
+      validatedTournaments.push({
+        ...parsedEntry.data,
+        performances: parsedEntry.data.performances,
+      });
+    }
+
+    const shouldSyncTournaments =
+      !editing || hydratedTournamentPlayerId === editing.id;
+
     try {
       await upsertMutation.mutateAsync({
         id: editing?.id,
         ...parsed.data,
         format_stats: parsed.data.format_stats as PlayerFormatStatsMap | undefined,
+        recent_tournaments: shouldSyncTournaments ? validatedTournaments : undefined,
       });
       setModalOpen(false);
     } catch (err) {
@@ -825,7 +1095,7 @@ export function PlayersManager() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[11px] font-medium text-[#6E6E73]">
+                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-xs font-medium text-[#6E6E73]">
                   <th className="px-3 py-2">
                     <button
                       type="button"
@@ -859,7 +1129,7 @@ export function PlayersManager() {
                   <th className="px-3 py-2 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/[0.05] text-[11px] text-[#1D1D1F]">
+              <tbody className="divide-y divide-black/[0.05] text-xs text-[#1D1D1F]">
                 {rows.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="p-6 text-center text-[#6E6E73]">
@@ -880,7 +1150,7 @@ export function PlayersManager() {
                           <div>
                             <div className="font-medium">{player.name}</div>
                             {(player.batting_style || player.bowling_style) && (
-                              <div className="text-[10px] text-[#86868B]">
+                              <div className="text-[11px] text-[#86868B]">
                                 {[player.batting_style, player.bowling_style]
                                   .filter(Boolean)
                                   .join(' · ')}
@@ -913,13 +1183,13 @@ export function PlayersManager() {
                           <span>{player.nationality}</span>
                         </span>
                         {player.is_overseas && (
-                          <span className="ml-1.5 text-[10px] font-medium text-[#007AFF]">
+                          <span className="ml-1.5 text-[11px] font-medium text-[#007AFF]">
                             · OS
                           </span>
                         )}
                       </td>
                       <td className="px-3 py-2">
-                        <span className="inline-flex items-center justify-center min-w-[28px] px-1.5 py-0.5 rounded-full bg-[#F5F5F7] text-[#052E5C] text-[11px] font-medium tabular-nums">
+                        <span className="inline-flex items-center justify-center min-w-[28px] px-1.5 py-0.5 rounded-full bg-[#F5F5F7] text-[#052E5C] text-xs font-medium tabular-nums">
                           {player.overall_rating !== null && player.overall_rating !== undefined
                             ? player.overall_rating
                             : '—'}
@@ -934,7 +1204,7 @@ export function PlayersManager() {
                               is_active: !player.is_active,
                             })
                           }
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors cursor-pointer ${
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
                             player.is_active
                               ? 'bg-[#E8F8EE] text-[#136B36] hover:bg-[#D4F3DF]'
                               : 'bg-[#FEECEE] text-[#B42318] hover:bg-[#FDD8DD]'
@@ -947,7 +1217,7 @@ export function PlayersManager() {
                         <button
                           type="button"
                           onClick={() => setStatsPlayer(player)}
-                          className="apple-btn-white px-2 py-0.5 text-[10px] inline-flex"
+                          className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex"
                         >
                           Stats
                         </button>
@@ -975,7 +1245,7 @@ export function PlayersManager() {
             </table>
           </div>
 
-          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-[11px] font-normal text-[#6E6E73]">
+          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-xs font-normal text-[#6E6E73]">
             <span className="tabular-nums">
               Page {safePage} of {totalPages} ({filtered.length} total)
             </span>
@@ -984,7 +1254,7 @@ export function PlayersManager() {
                 type="button"
                 disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="apple-btn-white px-2.5 py-0.5 text-[11px]"
+                className="apple-btn-white px-3 py-1 text-xs"
               >
                 Prev
               </button>
@@ -1258,13 +1528,16 @@ export function PlayersManager() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     {CRICKET_FORMATS.map((fmt) => {
                       const isActive = activeStatFormat === fmt;
-                      const hasData = formatFormStateHasData(formFormatStats[fmt]);
+                      const hasData =
+                        formatFormStateHasData(formFormatStats[fmt]) ||
+                        formRecentTournaments.some((t) => t.format === fmt);
                       return (
                         <button
                           key={fmt}
                           type="button"
                           onClick={() => {
                             setActiveStatFormat(fmt);
+                            setSelectedTournamentToAdd('');
                             setStatsUploadNotice(null);
                           }}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
@@ -1499,6 +1772,491 @@ export function PlayersManager() {
                     </div>
                   );
                 })()}
+              </div>
+
+              {/* Recent Tournaments by Format */}
+              <div className="apple-surface p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-2.5">
+                  <div className="flex items-center gap-2">
+                    <Award className="w-3.5 h-3.5 text-[#007AFF]" />
+                    <span className="text-xs font-medium text-[#1D1D1F]">
+                      Recent Tournaments ({activeStatFormat})
+                    </span>
+                    <span className="text-[10px] text-[#6E6E73] tabular-nums">
+                      ({activeFormatTournaments.length})
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      value={selectedTournamentToAdd}
+                      onChange={(e) => setSelectedTournamentToAdd(e.target.value)}
+                      className="apple-input bg-white px-2.5 py-1 text-[11px] font-medium max-w-[220px]"
+                    >
+                      <option value="">
+                        {availableTournamentsForActiveFormat.length === 0
+                          ? `No ${activeStatFormat} tournaments left`
+                          : `Select ${activeStatFormat} tournament...`}
+                      </option>
+                      {availableTournamentsForActiveFormat.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                          {t.season ? ` (${t.season})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!selectedTournamentToAdd}
+                      onClick={() => handleAddRecentTournament(selectedTournamentToAdd)}
+                      className="apple-btn-primary px-2.5 py-1 text-[11px] inline-flex items-center gap-1 shrink-0"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Add</span>
+                    </button>
+                  </div>
+                </div>
+
+                {modalOpen && editing && loadingEditingPlayerTournaments && hydratedTournamentPlayerId !== editing.id ? (
+                  <div className="text-[11px] text-[#6E6E73] py-2">
+                    Loading saved tournaments...
+                  </div>
+                ) : activeFormatTournaments.length === 0 ? (
+                  <div className="text-[11px] text-[#6E6E73]">
+                    {tournaments.some((t) => t.format === activeStatFormat && t.is_active)
+                      ? `Select a ${activeStatFormat} tournament above and click Add to log stats & vs-team figures.`
+                      : `No ${activeStatFormat} tournaments created yet. Create them under Admin → Tournaments.`}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {activeFormatTournaments.map((entry) => {
+                      const tMeta = tournamentsById.get(entry.tournament_id);
+                      const tournamentTeams = tMeta?.teams ?? [];
+                      return (
+                        <div
+                          key={entry.tournament_id}
+                          className="rounded-xl border border-black/[0.08] bg-white p-3 space-y-3"
+                        >
+                          <div className="flex items-center justify-between gap-2 border-b border-black/[0.06] pb-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-xs font-medium text-[#1D1D1F] truncate">
+                                {tMeta?.name ?? 'Tournament'}
+                              </span>
+                              {tMeta?.season && (
+                                <span className="text-[10px] text-[#6E6E73] tabular-nums">
+                                  {tMeta.season}
+                                </span>
+                              )}
+                              <span className="px-1.5 py-0.5 rounded bg-[#EEF5FF] text-[#0056B3] text-[10px] font-medium">
+                                {entry.format}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveRecentTournament(entry.tournament_id)}
+                              className="text-[11px] font-medium text-[#6E6E73] hover:text-[#FF3B30] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Remove</span>
+                            </button>
+                          </div>
+
+                          {/* Tournament Totals Grid */}
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                Innings
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={entry.innings}
+                                onChange={(e) =>
+                                  updateRecentTournamentField(
+                                    entry.tournament_id,
+                                    'innings',
+                                    e.target.value
+                                  )
+                                }
+                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                Runs
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={entry.runs}
+                                onChange={(e) =>
+                                  updateRecentTournamentField(
+                                    entry.tournament_id,
+                                    'runs',
+                                    e.target.value
+                                  )
+                                }
+                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                Strike Rate
+                              </label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={entry.strike_rate}
+                                onChange={(e) =>
+                                  updateRecentTournamentField(
+                                    entry.tournament_id,
+                                    'strike_rate',
+                                    e.target.value
+                                  )
+                                }
+                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                Avg
+                              </label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={entry.avg}
+                                onChange={(e) =>
+                                  updateRecentTournamentField(
+                                    entry.tournament_id,
+                                    'avg',
+                                    e.target.value
+                                  )
+                                }
+                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                4s
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={entry.fours}
+                                onChange={(e) =>
+                                  updateRecentTournamentField(
+                                    entry.tournament_id,
+                                    'fours',
+                                    e.target.value
+                                  )
+                                }
+                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                6s
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={entry.sixes}
+                                onChange={(e) =>
+                                  updateRecentTournamentField(
+                                    entry.tournament_id,
+                                    'sixes',
+                                    e.target.value
+                                  )
+                                }
+                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                50s / 100s
+                              </label>
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={entry.fifties}
+                                  onChange={(e) =>
+                                    updateRecentTournamentField(
+                                      entry.tournament_id,
+                                      'fifties',
+                                      e.target.value
+                                    )
+                                  }
+                                  placeholder="50s"
+                                  aria-label="50s"
+                                  className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                />
+                                <span className="text-[10px] text-[#86868B]">/</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={entry.hundreds}
+                                  onChange={(e) =>
+                                    updateRecentTournamentField(
+                                      entry.tournament_id,
+                                      'hundreds',
+                                      e.target.value
+                                    )
+                                  }
+                                  placeholder="100s"
+                                  aria-label="100s"
+                                  className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                Not Outs
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={entry.not_outs}
+                                onChange={(e) =>
+                                  updateRecentTournamentField(
+                                    entry.tournament_id,
+                                    'not_outs',
+                                    e.target.value
+                                  )
+                                }
+                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                Highest (with balls)
+                              </label>
+                              <input
+                                type="text"
+                                value={entry.highest}
+                                onChange={(e) =>
+                                  updateRecentTournamentField(
+                                    entry.tournament_id,
+                                    'highest',
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="143(56)"
+                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                Wickets
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={entry.wickets}
+                                onChange={(e) =>
+                                  updateRecentTournamentField(
+                                    entry.tournament_id,
+                                    'wickets',
+                                    e.target.value
+                                  )
+                                }
+                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                Bowl Avg
+                              </label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={entry.bowling_avg}
+                                onChange={(e) =>
+                                  updateRecentTournamentField(
+                                    entry.tournament_id,
+                                    'bowling_avg',
+                                    e.target.value
+                                  )
+                                }
+                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                Best Bowling
+                              </label>
+                              <input
+                                type="text"
+                                value={entry.best_bowling}
+                                onChange={(e) =>
+                                  updateRecentTournamentField(
+                                    entry.tournament_id,
+                                    'best_bowling',
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="4/17"
+                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                Economy
+                              </label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={entry.economy}
+                                onChange={(e) =>
+                                  updateRecentTournamentField(
+                                    entry.tournament_id,
+                                    'economy',
+                                    e.target.value
+                                  )
+                                }
+                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#6E6E73] mb-0.5">
+                                Bowl Strike Rate
+                              </label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={entry.bowling_strike_rate}
+                                onChange={(e) =>
+                                  updateRecentTournamentField(
+                                    entry.tournament_id,
+                                    'bowling_strike_rate',
+                                    e.target.value
+                                  )
+                                }
+                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Match Figures vs Tournament Teams */}
+                          <div className="border-t border-black/[0.06] pt-2.5 space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <div className="text-[11px] font-medium text-[#1D1D1F]">
+                                  Runs / Bowling Figures vs Teams
+                                </div>
+                                <div className="text-[10px] text-[#86868B]">
+                                  e.g. Batting: 42(30), 143(56), 0(5) · Bowling: 4/17, 0/26, 0/39
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={tournamentTeams.length === 0}
+                                onClick={() => handleAddTournamentPerformance(entry.tournament_id)}
+                                className="apple-btn-white px-2.5 py-1 text-[10px] inline-flex items-center gap-1"
+                              >
+                                <Plus className="w-3 h-3 text-[#007AFF]" />
+                                <span>Add Team Figure</span>
+                              </button>
+                            </div>
+
+                            {tournamentTeams.length === 0 ? (
+                              <div className="text-[10px] text-[#B42318]">
+                                No teams created under {tMeta?.short_code ?? 'this tournament'} yet. Add teams in Admin → Tournaments first.
+                              </div>
+                            ) : entry.performances.length === 0 ? (
+                              <div className="text-[10px] text-[#86868B]">
+                                No team figures added yet.
+                              </div>
+                            ) : (
+                              <div className="space-y-1.5">
+                                {entry.performances.map((perf) => (
+                                  <div
+                                    key={perf.localKey}
+                                    className="grid grid-cols-12 gap-1.5 items-center"
+                                  >
+                                    <div className="col-span-5">
+                                      <select
+                                        value={perf.tournament_team_id}
+                                        onChange={(e) =>
+                                          updateTournamentPerformance(
+                                            entry.tournament_id,
+                                            perf.localKey,
+                                            'tournament_team_id',
+                                            e.target.value
+                                          )
+                                        }
+                                        className="apple-input w-full px-2 py-1 text-[11px] font-medium"
+                                      >
+                                        <option value="">Select Team...</option>
+                                        {tournamentTeams.map((tm) => (
+                                          <option key={tm.id} value={tm.id}>
+                                            {tm.short_code} — {tm.name}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                    <div className="col-span-3">
+                                      <input
+                                        type="text"
+                                        value={perf.batting_figure}
+                                        onChange={(e) =>
+                                          updateTournamentPerformance(
+                                            entry.tournament_id,
+                                            perf.localKey,
+                                            'batting_figure',
+                                            e.target.value
+                                          )
+                                        }
+                                        placeholder="42(30)"
+                                        className="apple-input w-full px-2 py-1 text-[11px] tabular-nums"
+                                      />
+                                    </div>
+                                    <div className="col-span-3">
+                                      <input
+                                        type="text"
+                                        value={perf.bowling_figure}
+                                        onChange={(e) =>
+                                          updateTournamentPerformance(
+                                            entry.tournament_id,
+                                            perf.localKey,
+                                            'bowling_figure',
+                                            e.target.value
+                                          )
+                                        }
+                                        placeholder="4/17"
+                                        className="apple-input w-full px-2 py-1 text-[11px] tabular-nums"
+                                      />
+                                    </div>
+                                    <div className="col-span-1 flex justify-end">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleRemoveTournamentPerformance(
+                                            entry.tournament_id,
+                                            perf.localKey
+                                          )
+                                        }
+                                        aria-label="Remove team figure"
+                                        className="p-1 text-[#6E6E73] hover:text-[#FF3B30] cursor-pointer"
+                                      >
+                                        <X className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {/* Supabase Storage Image Upload */}

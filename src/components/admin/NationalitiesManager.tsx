@@ -219,7 +219,7 @@ export function NationalitiesManager() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[11px] font-medium text-[#6E6E73]">
+                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-xs font-medium text-[#6E6E73]">
                   <th className="px-3 py-2">Flag</th>
                   <th className="px-3 py-2">Nationality / Country</th>
                   <th className="px-3 py-2 text-right">Players</th>
@@ -227,7 +227,7 @@ export function NationalitiesManager() {
                   <th className="px-3 py-2 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/[0.05] text-[11px] text-[#1D1D1F]">
+              <tbody className="divide-y divide-black/[0.05] text-xs text-[#1D1D1F]">
                 {pageRows.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="p-6 text-center text-[#6E6E73]">
@@ -257,11 +257,11 @@ export function NationalitiesManager() {
                         </td>
                         <td className="px-3 py-2">
                           {row.flagRecord ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#E8F8EE] text-[#136B36]">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E8F8EE] text-[#136B36]">
                               Uploaded
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F5F5F7] text-[#6E6E73]">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F5F5F7] text-[#6E6E73]">
                               Not Set
                             </span>
                           )}
@@ -292,7 +292,7 @@ export function NationalitiesManager() {
                             <button
                               type="button"
                               onClick={() => openCreate(row.nationality)}
-                              className="apple-btn-white px-2 py-0.5 text-[10px] inline-flex items-center gap-1"
+                              className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1"
                             >
                               <Upload className="w-3 h-3" />
                               <span>Upload</span>
@@ -307,7 +307,7 @@ export function NationalitiesManager() {
             </table>
           </div>
 
-          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-[11px] font-normal text-[#6E6E73]">
+          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-xs font-normal text-[#6E6E73]">
             <span className="tabular-nums">
               Page {safePage} of {totalPages} ({rows.length} total)
             </span>
@@ -316,7 +316,7 @@ export function NationalitiesManager() {
                 type="button"
                 disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="apple-btn-white px-2.5 py-0.5 text-[11px]"
+                className="apple-btn-white px-3 py-1 text-xs"
               >
                 Prev
               </button>
@@ -324,7 +324,7 @@ export function NationalitiesManager() {
                 type="button"
                 disabled={safePage >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="apple-btn-white px-2.5 py-0.5 text-[11px]"
+                className="apple-btn-white px-3 py-1 text-xs"
               >
                 Next
               </button>

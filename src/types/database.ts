@@ -62,6 +62,64 @@ export interface PlayerTeamSummary {
   league?: Pick<League, 'id' | 'code' | 'name'> | null;
 }
 
+export interface TournamentTeam {
+  id: string;
+  tournament_id: string;
+  name: string;
+  short_code: string;
+  color_hex: string;
+  logo_url: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface Tournament {
+  id: string;
+  name: string;
+  short_code: string;
+  format: CricketFormat;
+  season: string;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+  teams?: TournamentTeam[];
+}
+
+export interface PlayerTournamentPerformance {
+  id?: string;
+  player_tournament_id?: string;
+  tournament_team_id: string;
+  batting_figure: string;
+  bowling_figure: string;
+  display_order?: number;
+  team?: TournamentTeam | null;
+}
+
+export interface PlayerTournamentStats {
+  id?: string;
+  player_id?: string;
+  tournament_id: string;
+  format: CricketFormat;
+  innings: number;
+  runs: number;
+  strike_rate: number;
+  avg: number;
+  fours: number;
+  sixes: number;
+  fifties: number;
+  hundreds: number;
+  not_outs: number;
+  highest: string;
+  wickets: number;
+  bowling_avg: number;
+  best_bowling: string;
+  economy: number;
+  bowling_strike_rate: number;
+  display_order?: number;
+  tournament?: Pick<Tournament, 'id' | 'name' | 'short_code' | 'format' | 'season'> | null;
+  performances: PlayerTournamentPerformance[];
+}
+
 export interface Player {
   id: string;
   team_id: string | null;
@@ -93,6 +151,7 @@ export interface Player {
   t20_bowling_avg: number;
   t20_best_bowling: string;
   format_stats?: PlayerFormatStatsMap;
+  recent_tournaments?: PlayerTournamentStats[];
   is_active: boolean;
   created_at?: string;
   updated_at?: string;
