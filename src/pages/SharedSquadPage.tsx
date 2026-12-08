@@ -147,7 +147,7 @@ export function SharedSquadPage() {
                 <span className="text-xs font-semibold text-[#6E6E73]">{role}</span>
               </div>
 
-              <div className="p-3 sm:p-5 grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
+              <div className="p-3 sm:p-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-4">
                 {group.map((player) => {
                   const isC = player.id === squad.captain_id;
                   const isVC = player.id === squad.vice_captain_id;

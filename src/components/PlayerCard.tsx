@@ -332,20 +332,20 @@ function PlayerCardComponent(props: PlayerCardProps) {
     >
       <div
         className={`${
-          compact ? 'p-1.5 sm:p-2 gap-1.5' : 'p-2.5 sm:p-3 gap-2.5'
-        } flex-1 flex flex-col justify-between`}
+          compact ? 'p-2 gap-2.5' : 'p-2.5 sm:p-3 gap-3 sm:gap-3.5'
+        } flex-1 flex flex-row items-stretch`}
       >
-        {/* Top Visual Portrait Stage */}
+        {/* Left: Portrait Stage */}
         <Link
           to={`/players/${player.id}`}
-          className={`block relative ${compact ? 'h-20 sm:h-24' : 'h-36 sm:h-48'} group`}
+          className={`block relative shrink-0 ${
+            compact ? 'w-16 sm:w-20 min-h-[76px]' : 'w-28 sm:w-36 min-h-[148px] sm:min-h-[164px]'
+          } group`}
         >
           {/* Rounded Stage Backdrop */}
           <div
-            className={`absolute inset-x-0 bottom-0 ${
-              compact
-                ? 'top-1.5 rounded-lg sm:rounded-xl'
-                : 'top-2.5 sm:top-3 rounded-xl sm:rounded-2xl'
+            className={`absolute inset-0 ${
+              compact ? 'rounded-lg sm:rounded-xl' : 'rounded-xl sm:rounded-2xl'
             } overflow-hidden bg-[#F2F1E8] dark:bg-[#1A1D24]`}
           >
             {/* Dynamic Franchise Accent Diagonal Wedge with Dark Contrast Scrim */}
@@ -367,8 +367,8 @@ function PlayerCardComponent(props: PlayerCardProps) {
             <span
               className={`absolute ${
                 compact
-                  ? 'left-1.5 top-2 text-[7px] sm:text-[8px]'
-                  : 'left-2 sm:left-2.5 top-2.5 sm:top-3.5 text-[9px] sm:text-[11px]'
+                  ? 'left-1 top-1.5 text-[7px]'
+                  : 'left-1.5 sm:left-2 top-2.5 text-[9px] sm:text-[10px]'
               } font-bold uppercase tracking-[0.08em] text-[#052E5C] dark:text-white/90 leading-none z-20`}
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
             >
@@ -377,7 +377,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
             {/* Optional Compact Batting Order Micro-Tag */}
             {variant === 'selected' && props.battingOrder !== undefined && (
-              <span className="absolute left-1.5 bottom-1.5 z-20 rounded bg-black/10 dark:bg-white/15 px-1 py-0.5 font-display text-[8px] sm:text-[9px] font-bold tabular-nums text-[#052E5C] dark:text-white leading-none">
+              <span className="absolute left-1 bottom-1 z-20 rounded bg-black/10 dark:bg-white/15 px-1 py-0.5 font-display text-[8px] sm:text-[9px] font-bold tabular-nums text-[#052E5C] dark:text-white leading-none">
                 #{props.battingOrder}
               </span>
             )}
@@ -386,7 +386,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
             <div
               title={teamsTooltip}
               className={`absolute ${
-                compact ? 'right-1.5 top-1.5' : 'right-2 sm:right-2.5 top-2.5 sm:top-3'
+                compact ? 'right-1 top-1' : 'right-1.5 sm:right-2 top-2'
               } z-20 flex flex-col items-center gap-0.5 text-white text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]`}
             >
               {teamLogo ? (
@@ -395,13 +395,13 @@ function PlayerCardComponent(props: PlayerCardProps) {
                   alt={player.team?.short_code ?? 'Club'}
                   referrerPolicy="no-referrer"
                   className={`${
-                    compact ? 'w-3.5 h-3.5 sm:w-4 sm:h-4' : 'w-5 h-5 sm:w-6 sm:h-6'
+                    compact ? 'w-3.5 h-3.5' : 'w-5 h-5'
                   } rounded-full object-cover bg-white/95 p-0.5 shadow-xs`}
                 />
               ) : (
                 <span
                   className={`font-display ${
-                    compact ? 'text-[8px] sm:text-[9px]' : 'text-[10px] sm:text-xs'
+                    compact ? 'text-[8px]' : 'text-[10px]'
                   } font-bold tracking-wide text-white`}
                 >
                   {player.team?.short_code ?? (player.is_overseas ? 'OS' : 'T20')}
@@ -411,7 +411,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
               {player.team?.short_code && teamLogo && (
                 <span
                   className={`font-display ${
-                    compact ? 'text-[7px] sm:text-[8px]' : 'text-[9px] sm:text-[10px]'
+                    compact ? 'text-[7px]' : 'text-[9px]'
                   } font-bold tracking-wider text-white/95`}
                 >
                   {player.team.short_code}
@@ -422,7 +422,11 @@ function PlayerCardComponent(props: PlayerCardProps) {
           </div>
 
           {/* Cutout Portrait with Soft Bottom Fade Mask */}
-          <div className="relative z-10 h-full w-full flex items-end justify-center overflow-hidden rounded-b-xl sm:rounded-b-2xl">
+          <div
+            className={`relative z-10 h-full w-full flex items-end justify-center overflow-hidden ${
+              compact ? 'rounded-b-lg sm:rounded-b-xl' : 'rounded-b-xl sm:rounded-b-2xl'
+            }`}
+          >
             {photoUrl && !imgFailed ? (
               <img
                 src={photoUrl}
@@ -430,12 +434,12 @@ function PlayerCardComponent(props: PlayerCardProps) {
                 referrerPolicy="no-referrer"
                 onError={() => setFailedPhotoUrl(photoUrl)}
                 style={PORTRAIT_MASK_STYLE}
-                className="h-full w-auto max-w-[88%] object-contain object-bottom transition-transform duration-200 group-hover:scale-[1.02] select-none"
+                className="h-full w-auto max-w-[92%] object-contain object-bottom transition-transform duration-200 group-hover:scale-[1.02] select-none"
               />
             ) : (
               <div
                 className={`${
-                  compact ? 'w-11 h-11 mb-3 text-sm rounded-xl' : 'w-16 h-16 sm:w-20 sm:h-20 mb-5 text-xl sm:text-2xl rounded-2xl'
+                  compact ? 'w-10 h-10 mb-2 text-xs rounded-xl' : 'w-14 h-14 sm:w-16 sm:h-16 mb-4 text-lg sm:text-xl rounded-2xl'
                 } text-white font-display flex items-center justify-center shadow-sm select-none`}
                 style={{ backgroundColor: wedge.backgroundColor }}
               >
@@ -444,7 +448,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
             )}
           </div>
 
-          {/* Bottom-Right Overlapping Circle Badge (C / VC / Tiered OVR) */}
+          {/* Bottom-Right Circle Badge (C / VC / Tiered OVR) */}
           <div
             title={
               isCaptain
@@ -457,8 +461,8 @@ function PlayerCardComponent(props: PlayerCardProps) {
             }
             className={`absolute ${
               compact
-                ? '-bottom-2 right-1.5 w-6 h-6 sm:w-7 sm:h-7 text-[10px] sm:text-[11px]'
-                : '-bottom-3 right-2 sm:right-2.5 w-8 h-8 sm:w-9 sm:h-9 text-xs'
+                ? 'bottom-1 right-1 w-5 h-5 text-[9px]'
+                : 'bottom-1.5 right-1.5 w-7 h-7 sm:w-8 sm:h-8 text-[11px] sm:text-xs'
             } z-30 rounded-full flex items-center justify-center font-medium tabular-nums shadow-[0_2px_8px_rgba(0,0,0,0.14)] ${ratingBadgeClasses}`}
           >
             {isCaptain
@@ -471,60 +475,62 @@ function PlayerCardComponent(props: PlayerCardProps) {
           </div>
         </Link>
 
-        {/* Name, Nationality / OS Pill & Role Stats */}
-        <div className={`${compact ? 'pt-0.5 space-y-1' : 'pt-1.5 space-y-2'}`}>
-          <Link to={`/players/${player.id}`} className="block group">
-            {first && (
+        {/* Right: Name, Nationality / Style / OS Pill & Role Stats */}
+        <div className={`flex-1 min-w-0 flex flex-col justify-between ${compact ? 'gap-1' : 'gap-2'}`}>
+          <div className={compact ? 'space-y-0.5' : 'space-y-1'}>
+            <Link to={`/players/${player.id}`} className="block group">
+              {first && (
+                <div
+                  className={`${
+                    compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'
+                  } font-normal text-[#052E5C]/85 dark:text-[#A1A1AA] leading-tight truncate`}
+                >
+                  {first}
+                </div>
+              )}
               <div
-                className={`${
-                  compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'
-                } font-normal text-[#052E5C]/85 dark:text-[#A1A1AA] leading-tight truncate`}
+                className={`font-display ${
+                  compact ? 'text-xs sm:text-sm' : 'text-base sm:text-lg'
+                } font-semibold text-[#052E5C] dark:text-[#F5F5F7] group-hover:text-[#007AFF] transition-colors leading-[1.1] tracking-tight truncate`}
               >
-                {first}
+                {last}
               </div>
-            )}
+            </Link>
+
             <div
-              className={`font-display ${
-                compact ? 'text-xs sm:text-sm' : 'text-base sm:text-lg'
-              } font-semibold text-[#052E5C] dark:text-[#F5F5F7] group-hover:text-[#007AFF] transition-colors leading-[1.1] tracking-tight truncate`}
+              className={`flex flex-wrap items-center gap-1.5 min-w-0 ${
+                compact ? 'text-[9.5px] sm:text-[10.5px]' : 'text-[11px] sm:text-xs'
+              } text-[#6E6E73] dark:text-[#A1A1AA]`}
             >
-              {last}
+              <span className="inline-flex items-center gap-1 min-w-0">
+                <NationalityFlag
+                  nationality={player.nationality}
+                  size={compact ? 'xs' : 'sm'}
+                />
+                <span className="truncate">
+                  {player.nationality}
+                  {!compact && ` · ${formatPlayerStyle(player)}`}
+                </span>
+              </span>
+
+              {variant === 'selected' && props.showHandTag && handTag && (
+                <span className="shrink-0 rounded bg-black/[0.05] dark:bg-white/[0.09] px-1 py-0.5 font-display text-[8px] font-bold tracking-wide text-[#1D1D1F] dark:text-[#E4E4E7] leading-none">
+                  {handTag}
+                </span>
+              )}
+
+              {player.is_overseas && (
+                <span
+                  title="Overseas Player"
+                  className={`inline-flex items-center gap-0.5 shrink-0 rounded-full border border-[#007AFF]/20 dark:border-[#60A5FA]/25 bg-[#EEF5FF] dark:bg-[#0D2038] text-[#0056B3] dark:text-[#60A5FA] font-bold uppercase tracking-wide leading-none ${
+                    compact ? 'px-1 py-0.5 text-[7.5px]' : 'px-1.5 py-0.5 text-[9px]'
+                  }`}
+                >
+                  <Plane className={compact ? 'w-2 h-2' : 'w-2.5 h-2.5'} aria-hidden="true" />
+                  <span>OS</span>
+                </span>
+              )}
             </div>
-          </Link>
-
-          <div
-            className={`flex items-center gap-1.5 min-w-0 ${
-              compact ? 'text-[9.5px] sm:text-[10.5px]' : 'text-[11px] sm:text-xs'
-            } text-[#6E6E73] dark:text-[#A1A1AA]`}
-          >
-            <span className="inline-flex items-center gap-1 min-w-0">
-              <NationalityFlag
-                nationality={player.nationality}
-                size={compact ? 'xs' : 'sm'}
-              />
-              <span className="truncate">
-                {player.nationality}
-                {!compact && ` · ${formatPlayerStyle(player)}`}
-              </span>
-            </span>
-
-            {variant === 'selected' && props.showHandTag && handTag && (
-              <span className="shrink-0 rounded bg-black/[0.05] dark:bg-white/[0.09] px-1 py-0.5 font-display text-[8px] font-bold tracking-wide text-[#1D1D1F] dark:text-[#E4E4E7] leading-none">
-                {handTag}
-              </span>
-            )}
-
-            {player.is_overseas && (
-              <span
-                title="Overseas Player"
-                className={`inline-flex items-center gap-0.5 shrink-0 rounded-full border border-[#007AFF]/20 dark:border-[#60A5FA]/25 bg-[#EEF5FF] dark:bg-[#0D2038] text-[#0056B3] dark:text-[#60A5FA] font-bold uppercase tracking-wide leading-none ${
-                  compact ? 'px-1 py-0.5 text-[7.5px]' : 'px-1.5 py-0.5 text-[9px]'
-                }`}
-              >
-                <Plane className={compact ? 'w-2 h-2' : 'w-2.5 h-2.5'} aria-hidden="true" />
-                <span>OS</span>
-              </span>
-            )}
           </div>
 
           {!compact && (
@@ -541,7 +547,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
       {/* Variant Action Footer */}
       <div
         className={`border-t border-black/[0.06] dark:border-white/[0.08] rounded-b-2xl ${
-          compact ? 'px-1.5 py-1.5' : 'px-2.5 sm:px-3 py-2'
+          compact ? 'px-2 py-1.5' : 'px-2.5 sm:px-3 py-2'
         } ${
           isSelected
             ? 'bg-[#EAF3FF]/60 dark:bg-[#0B192E]'

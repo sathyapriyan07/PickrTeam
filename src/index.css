@@ -1,46 +1,10 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@font-face {
-  font-family: "SF Pro Display";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: local("SF Pro Display"),
-    url("https://cdn.jsdelivr.net/npm/sf-pro@1.0.4/font/woff2/sf-pro-display_regular.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "SF Pro Display";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: local("SF Pro Display Medium"), local("SF Pro Display"),
-    url("https://cdn.jsdelivr.net/npm/sf-pro@1.0.4/font/woff2/sf-pro-display_medium.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "SF Pro Display";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: local("SF Pro Display Semibold"), local("SF Pro Display"),
-    url("https://cdn.jsdelivr.net/npm/sf-pro@1.0.4/font/woff2/sf-pro-display_semibold.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "SF Pro Display";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: local("SF Pro Display Bold"), local("SF Pro Display"),
-    url("https://cdn.jsdelivr.net/npm/sf-pro@1.0.4/font/woff2/sf-pro-display_bold.woff2") format("woff2");
-}
-
 @theme {
-  --font-display: "SF Pro Display", sans-serif;
-  --font-sans: "SF Pro Display", sans-serif;
-  --font-mono: "SF Pro Display", sans-serif;
+  --font-display: "Anek Latin", sans-serif;
+  --font-sans: "Anek Latin", sans-serif;
+  --font-mono: "Anek Latin", sans-serif;
   --font-weight-normal: 500;
   --font-weight-medium: 600;
   --font-weight-semibold: 700;
@@ -65,6 +29,8 @@
     color: #1d1d1f;
     font-family: var(--font-sans);
     font-weight: 500;
+    font-variant-numeric: proportional-nums;
+    font-feature-settings: "tnum" 0, "pnum" 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -528,8 +494,9 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
 
 @layer utilities {
   .tabular-nums {
-    font-family: var(--font-display);
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-sans);
+    font-variant-numeric: proportional-nums;
+    font-feature-settings: "tnum" 0, "pnum" 1;
   }
 }
 

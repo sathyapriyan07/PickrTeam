@@ -577,7 +577,7 @@ export function SquadBuilderPage() {
             Tap players from the pool to build your squad (max {MAX_SQUAD_PLAYERS} players).
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[440px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[440px] overflow-y-auto pr-1">
             {selectedPlayers.map((p, index) => {
               const isC = captainId === p.id;
               const isVC = viceCaptainId === p.id;
@@ -910,7 +910,7 @@ export function SquadBuilderPage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
               {filteredPlayers.map((player) => {
                 const isSelected = selectedSet.has(player.id);
                 const isC = captainId === player.id;

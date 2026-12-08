@@ -96,10 +96,8 @@ export function PlayerRoleStats({
   }
 
   return (
-    <div
-      className={`grid grid-cols-4 ${
-        compact ? 'gap-0.5 px-1 py-1.5' : 'gap-0.5 sm:gap-1.5 px-1 sm:px-2 py-2'
-      } rounded-xl border border-black/[0.05] dark:border-white/[0.08] text-center ${bgClass}`}
+    <dl
+      className={`rounded-xl border border-black/[0.05] dark:border-white/[0.08] divide-y divide-black/[0.05] dark:divide-white/[0.06] ${bgClass}`}
     >
       {items.map((item) => {
         const valueColor =
@@ -110,20 +108,26 @@ export function PlayerRoleStats({
             : 'text-[#1D1D1F] dark:text-[#F5F5F7]';
 
         return (
-          <div key={item.label} className="min-w-0 px-0.5" title={item.title}>
-            <div className="text-[10px] sm:text-[11px] font-medium uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1AA] truncate">
+          <div
+            key={item.label}
+            title={item.title}
+            className={`${
+              compact ? 'px-2 py-0.5' : 'px-2.5 py-1'
+            } flex items-center justify-between gap-2`}
+          >
+            <dt className="text-[10px] sm:text-[11px] font-medium uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1AA] truncate">
               {item.label}
-            </div>
-            <div
+            </dt>
+            <dd
               className={`${
-                compact ? 'text-[11px] sm:text-xs' : 'text-[11.5px] sm:text-[13px]'
-              } font-medium tabular-nums tracking-tight whitespace-nowrap truncate mt-0.5 ${valueColor}`}
+                compact ? 'text-[11px]' : 'text-[11px] sm:text-xs'
+              } font-medium tabular-nums whitespace-nowrap ${valueColor}`}
             >
               {item.value}
-            </div>
+            </dd>
           </div>
         );
       })}
-    </div>
+    </dl>
   );
 }

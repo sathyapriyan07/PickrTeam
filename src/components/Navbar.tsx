@@ -31,7 +31,7 @@ export function Navbar() {
           to="/"
           className="font-display text-sm sm:text-base font-medium tracking-tight text-[#1D1D1F] dark:text-white whitespace-nowrap shrink-0"
         >
-          T20 Squad XI
+          Team11Squad
         </Link>
 
         {/* Zone 2: Concise single-line nav links */}
