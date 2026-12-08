@@ -219,18 +219,18 @@ export function NationalitiesManager() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-xs font-semibold text-[#6E6E73]">
-                  <th className="px-4 py-3">Flag</th>
-                  <th className="px-4 py-3">Nationality / Country</th>
-                  <th className="px-4 py-3 text-right">Players</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[11px] font-medium text-[#6E6E73]">
+                  <th className="px-3 py-2">Flag</th>
+                  <th className="px-3 py-2">Nationality / Country</th>
+                  <th className="px-3 py-2 text-right">Players</th>
+                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/[0.05] text-xs text-[#1D1D1F]">
+              <tbody className="divide-y divide-black/[0.05] text-[11px] text-[#1D1D1F]">
                 {pageRows.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-[#6E6E73]">
+                    <td colSpan={5} className="p-6 text-center text-[#6E6E73]">
                       No nationalities match your filter.
                     </td>
                   </tr>
@@ -239,40 +239,40 @@ export function NationalitiesManager() {
                     const url = sanitizeUrl(row.flagRecord?.flag_url);
                     return (
                       <tr key={row.nationality} className="hover:bg-[#F5F5F7]/70 transition-colors">
-                        <td className="px-4 py-2.5">
+                        <td className="px-3 py-2">
                           {url ? (
                             <img
                               src={url}
                               alt={`${row.nationality} flag`}
                               referrerPolicy="no-referrer"
-                              className="h-5 w-auto object-contain"
+                              className="h-4 w-auto object-contain"
                             />
                           ) : (
                             <Flag className="w-3.5 h-3.5 text-[#86868B]" />
                           )}
                         </td>
-                        <td className="px-4 py-2.5 font-semibold">{row.nationality}</td>
-                        <td className="px-4 py-2.5 text-right font-display font-bold tabular-nums">
+                        <td className="px-3 py-2 font-medium">{row.nationality}</td>
+                        <td className="px-3 py-2 text-right font-medium tabular-nums">
                           {row.playerCount}
                         </td>
-                        <td className="px-4 py-2.5">
+                        <td className="px-3 py-2">
                           {row.flagRecord ? (
-                            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#E8F8EE] text-[#136B36]">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#E8F8EE] text-[#136B36]">
                               Uploaded
                             </span>
                           ) : (
-                            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F5F5F7] text-[#6E6E73]">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F5F5F7] text-[#6E6E73]">
                               Not Set
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-right space-x-1.5 whitespace-nowrap">
+                        <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
                           {row.flagRecord ? (
                             <>
                               <button
                                 type="button"
                                 onClick={() => openEdit(row.flagRecord as NationalityFlagRecord)}
-                                className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#007AFF] hover:bg-[#EEF5FF] inline-flex transition-colors"
+                                className="p-1 rounded-lg text-[#6E6E73] hover:text-[#007AFF] hover:bg-[#EEF5FF] inline-flex transition-colors"
                                 aria-label={`Edit flag for ${row.nationality}`}
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -282,7 +282,7 @@ export function NationalitiesManager() {
                                 onClick={() =>
                                   setDeleteTarget(row.flagRecord as NationalityFlagRecord)
                                 }
-                                className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#FF3B30] hover:bg-[#FEECEE] inline-flex transition-colors"
+                                className="p-1 rounded-lg text-[#6E6E73] hover:text-[#FF3B30] hover:bg-[#FEECEE] inline-flex transition-colors"
                                 aria-label={`Delete flag for ${row.nationality}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -292,7 +292,7 @@ export function NationalitiesManager() {
                             <button
                               type="button"
                               onClick={() => openCreate(row.nationality)}
-                              className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1"
+                              className="apple-btn-white px-2 py-0.5 text-[10px] inline-flex items-center gap-1"
                             >
                               <Upload className="w-3 h-3" />
                               <span>Upload</span>
@@ -307,16 +307,16 @@ export function NationalitiesManager() {
             </table>
           </div>
 
-          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-4 py-2.5 flex items-center justify-between text-xs font-medium text-[#6E6E73]">
+          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-[11px] font-normal text-[#6E6E73]">
             <span className="tabular-nums">
               Page {safePage} of {totalPages} ({rows.length} total)
             </span>
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               <button
                 type="button"
                 disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="apple-btn-white px-3 py-1 text-xs"
+                className="apple-btn-white px-2.5 py-0.5 text-[11px]"
               >
                 Prev
               </button>
@@ -324,7 +324,7 @@ export function NationalitiesManager() {
                 type="button"
                 disabled={safePage >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="apple-btn-white px-3 py-1 text-xs"
+                className="apple-btn-white px-2.5 py-0.5 text-[11px]"
               >
                 Next
               </button>

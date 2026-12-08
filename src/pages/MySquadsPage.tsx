@@ -83,11 +83,11 @@ export function MySquadsPage() {
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-black/[0.08] pb-5">
         <div>
-          <h1 className="font-display text-3xl tracking-tight text-[#1D1D1F]">
+          <h1 className="font-display text-lg sm:text-xl font-medium tracking-tight text-[#1D1D1F]">
             My Saved Squads
           </h1>
-          <p className="text-sm text-[#6E6E73] mt-1">
-            Signed in as <span className="font-semibold text-[#1D1D1F]">{user.email}</span>
+          <p className="text-xs text-[#6E6E73] mt-1">
+            Signed in as <span className="font-medium text-[#1D1D1F]">{user.email}</span>
           </p>
         </div>
         <Link
@@ -174,7 +174,7 @@ export function MySquadsPage() {
                           </span>
                         ))}
                       <div className="min-w-0">
-                        <h2 className="font-display text-xl tracking-tight text-[#1D1D1F] truncate">
+                        <h2 className="font-display text-base font-medium tracking-tight text-[#1D1D1F] truncate">
                           {squad.name}
                         </h2>
                         <p className="text-xs text-[#86868B] mt-0.5">

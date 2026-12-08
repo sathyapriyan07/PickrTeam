@@ -1,21 +1,77 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@font-face {
+  font-family: "SF Pro Display";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local("SF Pro Display"),
+    url("https://cdn.jsdelivr.net/npm/sf-pro@1.0.4/font/woff2/sf-pro-display_regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "SF Pro Display";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: local("SF Pro Display Medium"), local("SF Pro Display"),
+    url("https://cdn.jsdelivr.net/npm/sf-pro@1.0.4/font/woff2/sf-pro-display_medium.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "SF Pro Display";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local("SF Pro Display Semibold"), local("SF Pro Display"),
+    url("https://cdn.jsdelivr.net/npm/sf-pro@1.0.4/font/woff2/sf-pro-display_semibold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "SF Pro Display";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local("SF Pro Display Bold"), local("SF Pro Display"),
+    url("https://cdn.jsdelivr.net/npm/sf-pro@1.0.4/font/woff2/sf-pro-display_bold.woff2") format("woff2");
+}
+
 @theme {
-  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-mono: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: "SF Pro Display", sans-serif;
+  --font-sans: "SF Pro Display", sans-serif;
+  --font-mono: "SF Pro Display", sans-serif;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
 }
 
 @layer base {
+  html {
+    font-size: 13.5px;
+  }
+
   html,
   body {
     background-color: #f5f5f7;
     color: #1d1d1f;
     font-family: var(--font-sans);
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input,
+  select,
+  textarea,
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-sans);
   }
 
   html.dark,
@@ -43,7 +99,7 @@
 @layer components {
   .font-display {
     font-family: var(--font-display);
-    font-weight: 700;
+    font-weight: 500;
     letter-spacing: -0.01em;
   }
 
@@ -103,7 +159,7 @@
     color: #ffffff;
     border-radius: 0.75rem;
     font-family: var(--font-sans);
-    font-weight: 600;
+    font-weight: 500;
     transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
       transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
       box-shadow 160ms ease;
@@ -128,7 +184,7 @@
     color: #ffffff;
     border-radius: 0.75rem;
     font-family: var(--font-sans);
-    font-weight: 600;
+    font-weight: 500;
     transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
       transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
       border-color 160ms ease;
@@ -164,7 +220,7 @@
     border: 1px solid rgba(0, 0, 0, 0.08);
     border-radius: 0.75rem;
     font-family: var(--font-sans);
-    font-weight: 600;
+    font-weight: 500;
     transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
       transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
       border-color 160ms ease;
@@ -200,7 +256,7 @@
     border: 1px solid rgba(0, 0, 0, 0.1);
     border-radius: 0.75rem;
     font-family: var(--font-sans);
-    font-weight: 600;
+    font-weight: 500;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
       transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -236,7 +292,7 @@
     color: #ffffff;
     border-radius: 0.75rem;
     font-family: var(--font-sans);
-    font-weight: 600;
+    font-weight: 500;
     transition: background-color 160ms ease, transform 140ms ease;
     cursor: pointer;
   }

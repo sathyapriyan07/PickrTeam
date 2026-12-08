@@ -111,13 +111,13 @@ export function PlayerRoleStats({
 
         return (
           <div key={item.label} className="min-w-0 px-0.5" title={item.title}>
-            <div className="text-[8px] sm:text-[10px] font-semibold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1AA] truncate">
+            <div className="text-[8px] sm:text-[9px] font-medium uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1AA] truncate">
               {item.label}
             </div>
             <div
-              className={`font-display ${
-                compact ? 'text-[10px] sm:text-xs' : 'text-[10.5px] sm:text-[13px]'
-              } font-bold tabular-nums tracking-tight whitespace-nowrap truncate mt-0.5 ${valueColor}`}
+              className={`${
+                compact ? 'text-[9.5px] sm:text-[11px]' : 'text-[10px] sm:text-[11.5px]'
+              } font-medium tabular-nums tracking-tight whitespace-nowrap truncate mt-0.5 ${valueColor}`}
             >
               {item.value}
             </div>

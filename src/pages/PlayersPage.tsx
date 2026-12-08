@@ -14,7 +14,6 @@ type SortOption =
   | 'OVR_DESC'
   | 'RUNS_DESC'
   | 'WICKETS_DESC'
-  | 'MATCHES_DESC'
   | 'SR_DESC';
 type OverseasFilter = 'ALL' | 'DOMESTIC' | 'OVERSEAS';
 
@@ -105,9 +104,6 @@ export function PlayersPage() {
       if (sortBy === 'WICKETS_DESC') {
         return b.t20_wickets - a.t20_wickets || a.name.localeCompare(b.name);
       }
-      if (sortBy === 'MATCHES_DESC') {
-        return b.t20_matches - a.t20_matches || a.name.localeCompare(b.name);
-      }
       if (sortBy === 'SR_DESC') {
         return b.t20_strike_rate - a.t20_strike_rate || a.name.localeCompare(b.name);
       }
@@ -135,15 +131,15 @@ export function PlayersPage() {
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       {/* Page Header */}
-      <section className="apple-card rounded-3xl bg-white p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#007AFF]">
+      <section className="apple-card rounded-3xl bg-white p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="text-[11px] font-medium text-[#007AFF]">
             T20 Player Database
           </div>
-          <h1 className="font-display text-2xl sm:text-4xl tracking-tight text-[#1D1D1F]">
+          <h1 className="font-display text-lg sm:text-xl font-medium tracking-tight text-[#1D1D1F]">
             All Players
           </h1>
-          <p className="text-sm sm:text-base text-[#6E6E73] max-w-2xl">
+          <p className="text-xs text-[#6E6E73] max-w-2xl">
             Scout batting and bowling styles, compare T20 career numbers, and open full player profiles.
           </p>
         </div>
@@ -227,7 +223,6 @@ export function PlayersPage() {
                 <option value="OVR_DESC">Overall Rating: High–Low</option>
                 <option value="RUNS_DESC">T20 Runs: High–Low</option>
                 <option value="WICKETS_DESC">T20 Wickets: High–Low</option>
-                <option value="MATCHES_DESC">T20 Matches: High–Low</option>
                 <option value="SR_DESC">Strike Rate: High–Low</option>
               </select>
             </div>

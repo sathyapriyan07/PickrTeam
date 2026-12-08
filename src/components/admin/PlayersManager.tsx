@@ -825,52 +825,52 @@ export function PlayersManager() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-xs font-semibold text-[#6E6E73]">
-                  <th className="px-4 py-3">
+                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[11px] font-medium text-[#6E6E73]">
+                  <th className="px-3 py-2">
                     <button
                       type="button"
                       onClick={() => handleSort('name')}
-                      className="inline-flex items-center gap-1 font-semibold hover:text-[#1D1D1F]"
+                      className="inline-flex items-center gap-1 font-medium hover:text-[#1D1D1F]"
                     >
                       Player <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="px-4 py-3">League / Club</th>
-                  <th className="px-4 py-3">
+                  <th className="px-3 py-2">League / Club</th>
+                  <th className="px-3 py-2">
                     <button
                       type="button"
                       onClick={() => handleSort('role')}
-                      className="inline-flex items-center gap-1 font-semibold hover:text-[#1D1D1F]"
+                      className="inline-flex items-center gap-1 font-medium hover:text-[#1D1D1F]"
                     >
                       Role <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="px-4 py-3">Nationality</th>
-                  <th className="px-4 py-3">
+                  <th className="px-3 py-2">Nationality</th>
+                  <th className="px-3 py-2">
                     <button
                       type="button"
                       onClick={() => handleSort('overall_rating')}
-                      className="inline-flex items-center gap-1 font-semibold hover:text-[#1D1D1F]"
+                      className="inline-flex items-center gap-1 font-medium hover:text-[#1D1D1F]"
                     >
                       OVR <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/[0.05] text-xs text-[#1D1D1F]">
+              <tbody className="divide-y divide-black/[0.05] text-[11px] text-[#1D1D1F]">
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-[#6E6E73]">
+                    <td colSpan={7} className="p-6 text-center text-[#6E6E73]">
                       No players match your filters.
                     </td>
                   </tr>
                 ) : (
                   rows.map((player) => (
                     <tr key={player.id} className="hover:bg-[#F5F5F7]/70 transition-colors">
-                      <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-2.5">
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2">
                           <PlayerAvatar
                             name={player.name}
                             imageUrl={player.image_url}
@@ -878,9 +878,9 @@ export function PlayersManager() {
                             size="sm"
                           />
                           <div>
-                            <div className="font-semibold">{player.name}</div>
+                            <div className="font-medium">{player.name}</div>
                             {(player.batting_style || player.bowling_style) && (
-                              <div className="text-[11px] text-[#86868B]">
+                              <div className="text-[10px] text-[#86868B]">
                                 {[player.batting_style, player.bowling_style]
                                   .filter(Boolean)
                                   .join(' · ')}
@@ -889,7 +889,7 @@ export function PlayersManager() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-2.5 font-medium text-[#6E6E73]">
+                      <td className="px-3 py-2 font-normal text-[#6E6E73]">
                         {(() => {
                           const assignedTeams =
                             player.teams && player.teams.length > 0
@@ -904,28 +904,28 @@ export function PlayersManager() {
                           return `${player.league?.code ?? 'All'} · ${teamCodes}`;
                         })()}
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-3 py-2">
                         <RoleBadge role={player.role} size="sm" />
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-3 py-2">
                         <span className="inline-flex items-center gap-1.5">
                           <NationalityFlag nationality={player.nationality} size="sm" />
                           <span>{player.nationality}</span>
                         </span>
                         {player.is_overseas && (
-                          <span className="ml-1.5 text-[11px] font-semibold text-[#007AFF]">
+                          <span className="ml-1.5 text-[10px] font-medium text-[#007AFF]">
                             · OS
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-2.5">
-                        <span className="inline-flex items-center justify-center min-w-[30px] px-2 py-0.5 rounded-full bg-[#F5F5F7] text-[#052E5C] font-display text-xs font-bold tabular-nums">
+                      <td className="px-3 py-2">
+                        <span className="inline-flex items-center justify-center min-w-[28px] px-1.5 py-0.5 rounded-full bg-[#F5F5F7] text-[#052E5C] text-[11px] font-medium tabular-nums">
                           {player.overall_rating !== null && player.overall_rating !== undefined
                             ? player.overall_rating
                             : '—'}
                         </span>
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-3 py-2">
                         <button
                           type="button"
                           onClick={() =>
@@ -934,7 +934,7 @@ export function PlayersManager() {
                               is_active: !player.is_active,
                             })
                           }
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors cursor-pointer ${
                             player.is_active
                               ? 'bg-[#E8F8EE] text-[#136B36] hover:bg-[#D4F3DF]'
                               : 'bg-[#FEECEE] text-[#B42318] hover:bg-[#FDD8DD]'
@@ -943,18 +943,18 @@ export function PlayersManager() {
                           {player.is_active ? 'Active' : 'Inactive'}
                         </button>
                       </td>
-                      <td className="px-4 py-2.5 text-right space-x-1.5 whitespace-nowrap">
+                      <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setStatsPlayer(player)}
-                          className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex"
+                          className="apple-btn-white px-2 py-0.5 text-[10px] inline-flex"
                         >
                           Stats
                         </button>
                         <button
                           type="button"
                           onClick={() => openEdit(player)}
-                          className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#007AFF] hover:bg-[#EEF5FF] inline-flex transition-colors"
+                          className="p-1 rounded-lg text-[#6E6E73] hover:text-[#007AFF] hover:bg-[#EEF5FF] inline-flex transition-colors"
                           aria-label={`Edit ${player.name}`}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -962,7 +962,7 @@ export function PlayersManager() {
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(player)}
-                          className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#FF3B30] hover:bg-[#FEECEE] inline-flex transition-colors"
+                          className="p-1 rounded-lg text-[#6E6E73] hover:text-[#FF3B30] hover:bg-[#FEECEE] inline-flex transition-colors"
                           aria-label={`Delete ${player.name}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -975,16 +975,16 @@ export function PlayersManager() {
             </table>
           </div>
 
-          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-4 py-2.5 flex items-center justify-between text-xs font-medium text-[#6E6E73]">
+          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-[11px] font-normal text-[#6E6E73]">
             <span className="tabular-nums">
               Page {safePage} of {totalPages} ({filtered.length} total)
             </span>
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               <button
                 type="button"
                 disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="apple-btn-white px-3 py-1 text-xs"
+                className="apple-btn-white px-2.5 py-0.5 text-[11px]"
               >
                 Prev
               </button>
@@ -1324,18 +1324,6 @@ export function PlayersManager() {
                   const activeStats = formFormatStats[activeStatFormat];
                   return (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                      <div>
-                        <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
-                          Matches
-                        </label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={activeStats.matches}
-                          onChange={(e) => updateActiveFormatField('matches', e.target.value)}
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
-                        />
-                      </div>
                       <div>
                         <label className="block text-[10px] font-medium text-[#6E6E73] mb-1">
                           Innings
@@ -1704,7 +1692,7 @@ export function PlayersManager() {
                     setImportError(null);
                     setImportSuccessMsg(null);
                   }}
-                  placeholder="name,format,matches,runs,strike_rate,wickets,economy,best_bowling&#10;Jasprit Bumrah,ODI,89,91,68.40,149,4.59,6/19"
+                  placeholder="name,format,innings,runs,strike_rate,wickets,economy,best_bowling&#10;Jasprit Bumrah,ODI,88,91,68.40,149,4.59,6/19"
                   className="apple-input w-full p-3 text-xs"
                 />
               </div>

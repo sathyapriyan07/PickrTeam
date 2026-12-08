@@ -202,73 +202,73 @@ export function LeaguesManager() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-xs font-semibold text-[#6E6E73]">
-                  <th className="px-4 py-3">
+                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[11px] font-medium text-[#6E6E73]">
+                  <th className="px-3 py-2">
                     <button
                       type="button"
                       onClick={() => handleSort('code')}
-                      className="inline-flex items-center gap-1 font-semibold hover:text-[#1D1D1F]"
+                      className="inline-flex items-center gap-1 font-medium hover:text-[#1D1D1F]"
                     >
                       Code <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="px-4 py-3">
+                  <th className="px-3 py-2">
                     <button
                       type="button"
                       onClick={() => handleSort('name')}
-                      className="inline-flex items-center gap-1 font-semibold hover:text-[#1D1D1F]"
+                      className="inline-flex items-center gap-1 font-medium hover:text-[#1D1D1F]"
                     >
                       Name <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="px-4 py-3">Country</th>
-                  <th className="px-4 py-3">Season</th>
-                  <th className="px-4 py-3 text-right">
+                  <th className="px-3 py-2">Country</th>
+                  <th className="px-3 py-2">Season</th>
+                  <th className="px-3 py-2 text-right">
                     <button
                       type="button"
                       onClick={() => handleSort('team_count')}
-                      className="inline-flex items-center gap-1 font-semibold hover:text-[#1D1D1F]"
+                      className="inline-flex items-center gap-1 font-medium hover:text-[#1D1D1F]"
                     >
                       Teams <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/[0.05] text-xs text-[#1D1D1F]">
+              <tbody className="divide-y divide-black/[0.05] text-[11px] text-[#1D1D1F]">
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-[#6E6E73]">
+                    <td colSpan={7} className="p-6 text-center text-[#6E6E73]">
                       No leagues match your filter.
                     </td>
                   </tr>
                 ) : (
                   rows.map((league) => (
                     <tr key={league.id} className="hover:bg-[#F5F5F7]/70 transition-colors">
-                      <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-2.5">
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2">
                           <PlayerAvatar
                             name={league.code}
                             imageUrl={league.logo_url}
                             accentHex={getLeagueTheme(league.code).accent}
                             size="sm"
                           />
-                          <span className="font-semibold">{league.code}</span>
+                          <span className="font-medium">{league.code}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-2.5 font-semibold">{league.name}</td>
-                      <td className="px-4 py-2.5 text-[#6E6E73]">
+                      <td className="px-3 py-2 font-medium">{league.name}</td>
+                      <td className="px-3 py-2 text-[#6E6E73]">
                         <span className="inline-flex items-center gap-1.5">
                           <NationalityFlag nationality={league.country} size="sm" />
                           <span>{league.country}</span>
                         </span>
                       </td>
-                      <td className="px-4 py-2.5 font-display tabular-nums">{league.season}</td>
-                      <td className="px-4 py-2.5 text-right font-display font-bold tabular-nums">
+                      <td className="px-3 py-2 tabular-nums">{league.season}</td>
+                      <td className="px-3 py-2 text-right font-medium tabular-nums">
                         {league.team_count}
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-3 py-2">
                         <button
                           type="button"
                           onClick={() =>
@@ -277,7 +277,7 @@ export function LeaguesManager() {
                               is_active: !league.is_active,
                             })
                           }
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors cursor-pointer ${
                             league.is_active
                               ? 'bg-[#E8F8EE] text-[#136B36] hover:bg-[#D4F3DF]'
                               : 'bg-[#FEECEE] text-[#B42318] hover:bg-[#FDD8DD]'
@@ -286,11 +286,11 @@ export function LeaguesManager() {
                           {league.is_active ? 'Active' : 'Inactive'}
                         </button>
                       </td>
-                      <td className="px-4 py-2.5 text-right space-x-1.5 whitespace-nowrap">
+                      <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => openEdit(league)}
-                          className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#007AFF] hover:bg-[#EEF5FF] inline-flex transition-colors"
+                          className="p-1 rounded-lg text-[#6E6E73] hover:text-[#007AFF] hover:bg-[#EEF5FF] inline-flex transition-colors"
                           aria-label={`Edit ${league.code}`}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -298,7 +298,7 @@ export function LeaguesManager() {
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(league)}
-                          className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#FF3B30] hover:bg-[#FEECEE] inline-flex transition-colors"
+                          className="p-1 rounded-lg text-[#6E6E73] hover:text-[#FF3B30] hover:bg-[#FEECEE] inline-flex transition-colors"
                           aria-label={`Delete ${league.code}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -312,16 +312,16 @@ export function LeaguesManager() {
           </div>
 
           {/* Pagination */}
-          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-4 py-2.5 flex items-center justify-between text-xs font-medium text-[#6E6E73]">
+          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-[11px] font-normal text-[#6E6E73]">
             <span className="tabular-nums">
               Page {safePage} of {totalPages} ({filtered.length} total)
             </span>
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               <button
                 type="button"
                 disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="apple-btn-white px-3 py-1 text-xs"
+                className="apple-btn-white px-2.5 py-0.5 text-[11px]"
               >
                 Prev
               </button>
@@ -329,7 +329,7 @@ export function LeaguesManager() {
                 type="button"
                 disabled={safePage >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="apple-btn-white px-3 py-1 text-xs"
+                className="apple-btn-white px-2.5 py-0.5 text-[11px]"
               >
                 Next
               </button>

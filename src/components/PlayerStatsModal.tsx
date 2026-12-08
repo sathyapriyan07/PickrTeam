@@ -31,7 +31,6 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
   const stats = getPlayerFormatStats(player, activeFormat);
 
   const statBoxes: Array<{ label: string; value: string | number; highlight?: 'blue' | 'green' | 'purple' }> = [
-    { label: 'Matches', value: stats.matches },
     { label: 'Innings', value: stats.innings },
     { label: 'Runs', value: stats.runs, highlight: 'blue' },
     { label: 'Not Outs', value: stats.not_outs },
@@ -74,18 +73,18 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
             <div className="min-w-0 space-y-1">
               <h2
                 id="player-stats-title"
-                className="font-display text-xl tracking-tight text-[#1D1D1F] truncate"
+                className="font-display text-base font-medium tracking-tight text-[#1D1D1F] truncate"
               >
                 {player.name}
               </h2>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E6E73]">
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] text-[#6E6E73]">
                 <RoleBadge role={player.role} size="sm" />
                 {player.overall_rating !== null && player.overall_rating !== undefined && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#052E5C] text-white px-2.5 py-0.5 text-[11px] font-display font-bold tabular-nums">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#052E5C] text-white px-2 py-0.5 text-[10px] font-medium tabular-nums">
                     OVR {player.overall_rating}
                   </span>
                 )}
-                <span className="font-medium text-[#1D1D1F]">
+                <span className="font-normal text-[#1D1D1F]">
                   {player.teams && player.teams.length > 0
                     ? player.teams.map((t) => t.short_code).join(' / ')
                     : player.team?.short_code ?? 'Free Agent'}
@@ -98,7 +97,7 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
                 {player.is_overseas && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-medium text-[#1D1D1F]">Overseas</span>
+                    <span className="font-normal text-[#1D1D1F]">Overseas</span>
                   </>
                 )}
               </div>
@@ -119,19 +118,19 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
         <div
           className={`grid grid-cols-1 ${
             player.role === 'WK' || player.role === 'BAT' ? '' : 'sm:grid-cols-2'
-          } gap-3`}
+          } gap-2.5`}
         >
-          <div className="apple-surface p-3.5">
-            <div className="text-[11px] font-medium text-[#6E6E73]">Batting Style</div>
-            <div className="text-sm font-semibold text-[#1D1D1F] mt-0.5">
+          <div className="apple-surface p-2.5">
+            <div className="text-[10px] font-normal text-[#6E6E73]">Batting Style</div>
+            <div className="text-xs font-medium text-[#1D1D1F] mt-0.5">
               {player.batting_style || 'Not specified'}
             </div>
           </div>
 
           {player.role !== 'WK' && player.role !== 'BAT' && (
-            <div className="apple-surface p-3.5">
-              <div className="text-[11px] font-medium text-[#6E6E73]">Bowling Style</div>
-              <div className="text-sm font-semibold text-[#1D1D1F] mt-0.5">
+            <div className="apple-surface p-2.5">
+              <div className="text-[10px] font-normal text-[#6E6E73]">Bowling Style</div>
+              <div className="text-xs font-medium text-[#1D1D1F] mt-0.5">
                 {player.bowling_style || 'Not specified'}
               </div>
             </div>
@@ -139,19 +138,19 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
         </div>
 
         {/* Format Career Stats */}
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-[#6E6E73] tracking-wide uppercase">
+            <div className="text-[10px] font-medium text-[#6E6E73] tracking-wide uppercase">
               {activeFormat} Career Stats
             </div>
             {availableFormats.length > 1 && (
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#F5F5F7] p-1">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#F5F5F7] p-0.5">
                 {availableFormats.map((fmt) => (
                   <button
                     key={fmt}
                     type="button"
                     onClick={() => setSelectedFormat(fmt)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-medium transition-colors cursor-pointer ${
                       activeFormat === fmt
                         ? 'bg-white text-[#1D1D1F] shadow-xs'
                         : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -163,16 +162,16 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
               </div>
             )}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-1.5">
             {statBoxes.map((stat) => (
               <div
                 key={stat.label}
-                className={`rounded-xl border p-2.5 ${highlightStyle(stat.highlight)}`}
+                className={`rounded-xl border p-2 ${highlightStyle(stat.highlight)}`}
               >
-                <div className="text-[10px] font-medium text-[#6E6E73] truncate">
+                <div className="text-[9px] font-normal text-[#6E6E73] truncate">
                   {stat.label}
                 </div>
-                <div className="font-display text-base font-bold text-[#1D1D1F] tabular-nums mt-0.5">
+                <div className="text-xs font-medium text-[#1D1D1F] tabular-nums mt-0.5">
                   {stat.value}
                 </div>
               </div>

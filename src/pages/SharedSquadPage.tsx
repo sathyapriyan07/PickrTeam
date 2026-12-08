@@ -91,15 +91,15 @@ export function SharedSquadPage() {
                 {squad.team.short_code}
               </span>
             ))}
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-[#6E6E73]">
+          <div className="space-y-1">
+            <div className="text-[11px] font-medium text-[#6E6E73]">
               Read-Only Squad · {squad.league.code} ({squad.league.season})
               {squad.team ? ` · ${squad.team.short_code}` : ''}
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl tracking-tight text-[#1D1D1F]">
+            <h1 className="font-display text-lg sm:text-xl font-medium tracking-tight text-[#1D1D1F]">
               {squad.name}
             </h1>
-            <div className="text-xs font-semibold text-[#6E6E73] tabular-nums">
+            <div className="text-[11px] font-medium text-[#6E6E73] tabular-nums">
               {squad.players.length} Players · {overseasCount} Overseas
             </div>
           </div>

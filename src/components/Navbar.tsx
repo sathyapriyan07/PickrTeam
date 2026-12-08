@@ -11,9 +11,9 @@ export function Navbar() {
   const navigate = useNavigate();
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
+    `whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-xs font-normal transition-colors ${
       isActive
-        ? 'bg-black/[0.06] dark:bg-white/[0.12] text-[#1D1D1F] dark:text-white font-semibold'
+        ? 'bg-black/[0.06] dark:bg-white/[0.12] text-[#1D1D1F] dark:text-white font-medium'
         : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.06]'
     }`;
 
@@ -29,7 +29,7 @@ export function Navbar() {
         {/* Zone 1: Brand wordmark */}
         <Link
           to="/"
-          className="font-display text-base sm:text-lg tracking-tight text-[#1D1D1F] dark:text-white whitespace-nowrap shrink-0"
+          className="font-display text-sm sm:text-base font-medium tracking-tight text-[#1D1D1F] dark:text-white whitespace-nowrap shrink-0"
         >
           T20 Squad XI
         </Link>

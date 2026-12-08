@@ -39,7 +39,7 @@ import { isSupabaseConfigured } from '../lib/supabase';
 import { squadSaveSchema, validateSquad } from '../lib/validation';
 import type { Player, PlayerRole } from '../types/database';
 
-type SortOption = 'NAME_ASC' | 'OVR_DESC' | 'RUNS_DESC' | 'WICKETS_DESC' | 'MATCHES_DESC';
+type SortOption = 'NAME_ASC' | 'OVR_DESC' | 'RUNS_DESC' | 'WICKETS_DESC';
 type OverseasFilter = 'ALL' | 'DOMESTIC' | 'OVERSEAS';
 
 export function SquadBuilderPage() {
@@ -235,9 +235,6 @@ export function SquadBuilderPage() {
       if (sortBy === 'RUNS_DESC') return b.t20_runs - a.t20_runs || a.name.localeCompare(b.name);
       if (sortBy === 'WICKETS_DESC') {
         return b.t20_wickets - a.t20_wickets || a.name.localeCompare(b.name);
-      }
-      if (sortBy === 'MATCHES_DESC') {
-        return b.t20_matches - a.t20_matches || a.name.localeCompare(b.name);
       }
       return a.name.localeCompare(b.name);
     });
@@ -478,25 +475,25 @@ export function SquadBuilderPage() {
 
       {/* Live Metrics */}
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-2xl bg-[#EEF5FF] border border-[#007AFF]/15 p-3.5">
-          <div className="text-[11px] font-medium text-[#0056B3]">Players</div>
-          <div className="font-display text-2xl font-bold text-[#1D1D1F] tabular-nums mt-0.5">
+        <div className="rounded-2xl bg-[#EEF5FF] border border-[#007AFF]/15 p-3">
+          <div className="text-[10px] font-medium text-[#0056B3]">Players</div>
+          <div className="text-lg font-medium text-[#1D1D1F] tabular-nums mt-0.5">
             {validation.totalPlayers}
-            <span className="text-sm font-semibold text-[#6E6E73]">/{MAX_SQUAD_PLAYERS}</span>
+            <span className="text-xs font-normal text-[#6E6E73]">/{MAX_SQUAD_PLAYERS}</span>
           </div>
         </div>
 
         <div
-          className={`rounded-2xl border p-3.5 ${
+          className={`rounded-2xl border p-3 ${
             validation.overseasCount > MAX_OVERSEAS
               ? 'bg-[#FEECEE] border-[#FF3B30]/25'
               : 'bg-[#F5F5F7] border-black/[0.04]'
           }`}
         >
-          <div className="text-[11px] font-medium text-[#6E6E73]">Overseas</div>
-          <div className="font-display text-2xl font-bold text-[#1D1D1F] tabular-nums mt-0.5">
+          <div className="text-[10px] font-medium text-[#6E6E73]">Overseas</div>
+          <div className="text-lg font-medium text-[#1D1D1F] tabular-nums mt-0.5">
             {validation.overseasCount}
-            <span className="text-sm font-semibold text-[#6E6E73]">/{MAX_OVERSEAS}</span>
+            <span className="text-xs font-normal text-[#6E6E73]">/{MAX_OVERSEAS}</span>
           </div>
         </div>
       </div>
@@ -516,8 +513,8 @@ export function SquadBuilderPage() {
                   : 'bg-[#F5F5F7] border-black/[0.04]'
               }`}
             >
-              <div className="text-[11px] font-semibold text-[#6E6E73]">{meta.label}</div>
-              <div className="font-display text-lg font-bold text-[#1D1D1F] tabular-nums">
+              <div className="text-[10px] font-medium text-[#6E6E73]">{meta.label}</div>
+              <div className="text-sm font-medium text-[#1D1D1F] tabular-nums">
                 {count}
               </div>
               <div className="font-display text-[10px] font-semibold tabular-nums text-[#86868B]">
@@ -675,11 +672,11 @@ export function SquadBuilderPage() {
             />
           )}
           <div className="space-y-0.5">
-            <div className="text-xs font-semibold text-[#6E6E73]">
+            <div className="text-[11px] font-medium text-[#6E6E73]">
               {isEditMode ? 'Editing Saved Squad' : 'Squad Builder'} · {league.country} · {league.season}
               {selectedTeam ? ` · Building ${selectedTeam.short_code}` : ''}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl tracking-tight text-[#1D1D1F]">
+            <h1 className="font-display text-lg sm:text-xl font-medium tracking-tight text-[#1D1D1F]">
               {league.code} — {league.name}
             </h1>
           </div>
@@ -835,7 +832,6 @@ export function SquadBuilderPage() {
                     <option value="OVR_DESC">Overall Rating</option>
                     <option value="RUNS_DESC">T20 Runs</option>
                     <option value="WICKETS_DESC">T20 Wickets</option>
-                    <option value="MATCHES_DESC">T20 Matches</option>
                   </select>
                 </div>
               </div>
