@@ -205,12 +205,12 @@ export function PlayerDetailPage() {
 
       {/* Player Hero Card */}
       <section className="apple-card rounded-3xl bg-white overflow-hidden">
-        <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-[10px] sm:text-[11px] text-[#6E6E73] min-w-0">
+        <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-[9px] sm:text-[10px] text-[#6E6E73] min-w-0">
             <RoleBadge role={player.role} size="sm" />
             {assignedTeams.length === 0 ? (
               <span className="inline-flex items-center gap-1.5 font-normal text-[#1D1D1F]">
-                <Shield className="w-3.5 h-3.5 text-[#86868B] shrink-0" />
+                <Shield className="w-3 h-3 text-[#86868B] shrink-0" />
                 <span>Free Agent</span>
               </span>
             ) : (
@@ -227,10 +227,10 @@ export function PlayerDetailPage() {
                           src={logo}
                           alt={team.name}
                           referrerPolicy="no-referrer"
-                          className="w-4 h-4 rounded object-cover border border-black/10 shrink-0"
+                          className="w-3.5 h-3.5 rounded object-cover border border-black/10 shrink-0"
                         />
                       ) : (
-                        <Shield className="w-3.5 h-3.5 text-[#86868B] shrink-0" />
+                        <Shield className="w-3 h-3 text-[#86868B] shrink-0" />
                       )}
                       <span>
                         {assignedTeams.length === 1
@@ -244,7 +244,7 @@ export function PlayerDetailPage() {
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-normal text-[#6E6E73] shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 text-[9px] sm:text-[10px] font-normal text-[#6E6E73] shrink-0">
             <span>{leagueCodes.length > 0 ? leagueCodes.join(' · ') : 'All Leagues'}</span>
             <span aria-hidden="true">·</span>
             <span className={player.is_overseas ? 'text-[#007AFF] font-medium' : 'text-[#157347] font-medium'}>
@@ -272,26 +272,26 @@ export function PlayerDetailPage() {
             </div>
           )}
 
-          <div className="flex-1 min-w-0 space-y-2 sm:space-y-2.5 pb-4 sm:pb-6">
+          <div className="flex-1 min-w-0 space-y-2 pb-4 sm:pb-6">
             <div className="flex items-start justify-between gap-2 sm:gap-3">
               <div className="min-w-0">
-                <div className="inline-flex items-center gap-1.5 max-w-full text-xs font-medium text-[#6E6E73]">
+                <div className="inline-flex items-center gap-1.5 max-w-full text-[10px] sm:text-[11px] font-medium text-[#6E6E73]">
                   <span className="shrink-0">{roleMeta.fullName}</span>
                   <span aria-hidden="true">·</span>
-                  <NationalityFlag nationality={player.nationality} size="sm" />
+                  <NationalityFlag nationality={player.nationality} size="xs" />
                   <span className="truncate">{player.nationality}</span>
                 </div>
-                <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#1D1D1F] mt-0.5 truncate">
+                <h1 className="font-display text-[15px] sm:text-[18px] font-semibold tracking-tight text-[#1D1D1F] mt-0.5 truncate">
                   {player.name}
                 </h1>
               </div>
 
               {player.overall_rating !== null && player.overall_rating !== undefined && (
-                <div className="shrink-0 rounded-xl bg-[#052E5C] dark:border dark:border-white/15 text-white px-3 py-1.5 text-center shadow-xs">
-                  <div className="text-[10px] font-medium uppercase tracking-wider text-white/75">
+                <div className="shrink-0 rounded-xl bg-[#052E5C] dark:border dark:border-white/15 text-white px-2.5 py-1 text-center shadow-xs">
+                  <div className="text-[8px] sm:text-[9px] font-medium uppercase tracking-wider text-white/75">
                     OVR Rating
                   </div>
-                  <div className="font-display text-base sm:text-lg font-semibold leading-tight tabular-nums">
+                  <div className="font-display text-[13px] sm:text-[15px] font-semibold leading-tight tabular-nums">
                     {player.overall_rating}
                   </div>
                 </div>
@@ -303,17 +303,17 @@ export function PlayerDetailPage() {
                 player.role === 'WK' || player.role === 'BAT' ? 'grid-cols-1' : 'grid-cols-2'
               } gap-2`}
             >
-              <div className="apple-surface p-2.5 sm:p-3">
-                <div className="text-[11px] sm:text-xs font-normal text-[#6E6E73]">Batting Style</div>
-                <div className="text-xs sm:text-sm font-medium text-[#1D1D1F] mt-0.5 truncate">
+              <div className="apple-surface p-2 sm:p-2.5">
+                <div className="text-[9px] sm:text-[10px] font-normal text-[#6E6E73]">Batting Style</div>
+                <div className="text-[11px] sm:text-xs font-medium text-[#1D1D1F] mt-0.5 truncate">
                   {player.batting_style || 'Not specified'}
                 </div>
               </div>
 
               {player.role !== 'WK' && player.role !== 'BAT' && (
-                <div className="apple-surface p-2.5 sm:p-3">
-                  <div className="text-[11px] sm:text-xs font-normal text-[#6E6E73]">Bowling Style</div>
-                  <div className="text-xs sm:text-sm font-medium text-[#1D1D1F] mt-0.5 truncate">
+                <div className="apple-surface p-2 sm:p-2.5">
+                  <div className="text-[9px] sm:text-[10px] font-normal text-[#6E6E73]">Bowling Style</div>
+                  <div className="text-[11px] sm:text-xs font-medium text-[#1D1D1F] mt-0.5 truncate">
                     {player.bowling_style || 'Not specified'}
                   </div>
                 </div>
@@ -454,13 +454,12 @@ export function PlayerDetailPage() {
                   </dl>
 
                   {tEntry.performances && tEntry.performances.length > 0 && (
-                    <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-4 py-3 space-y-2">
-                      <div className="text-xs font-normal text-[#6E6E73]">
+                    <div className="border-t border-black/[0.06] bg-white dark:bg-[#111114]">
+                      <div className="border-b border-black/[0.06] bg-[#FAFAFC] dark:bg-[#18181D] px-4 py-2 text-xs font-medium text-[#6E6E73]">
                         Figures vs Teams
                       </div>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex overflow-x-auto divide-x divide-black/[0.08] dark:divide-white/[0.08]">
                         {tEntry.performances.map((perf, idx) => {
-                          const teamLogo = sanitizeUrl(perf.team?.logo_url);
                           const teamLabel = perf.team?.short_code || perf.team?.name || 'Team';
                           const figures = [perf.batting_figure, perf.bowling_figure]
                             .map((s) => s.trim())
@@ -470,32 +469,14 @@ export function PlayerDetailPage() {
                           return (
                             <div
                               key={perf.id ?? `${perf.tournament_team_id}-${idx}`}
-                              className="inline-flex items-center gap-2 rounded-xl border border-black/[0.07] bg-white px-3 py-1.5 text-xs"
+                              className="flex-1 min-w-[140px] px-5 py-4 flex flex-col items-center justify-center text-center gap-1"
                             >
-                              {teamLogo ? (
-                                <img
-                                  src={teamLogo}
-                                  alt={perf.team?.name ?? teamLabel}
-                                  referrerPolicy="no-referrer"
-                                  className="w-3.5 h-3.5 rounded object-cover border border-black/10 shrink-0"
-                                />
-                              ) : (
-                                <span
-                                  className="w-2 h-2 rounded-full shrink-0"
-                                  style={{
-                                    backgroundColor: perf.team?.color_hex ?? '#007AFF',
-                                  }}
-                                  aria-hidden="true"
-                                />
-                              )}
-                              <span className="font-normal text-[#6E6E73]">
-                                vs <span className="font-medium text-[#1D1D1F]">{teamLabel}</span>
-                              </span>
-                              {figures && (
-                                <span className="font-medium tabular-nums text-[#1D1D1F]">
-                                  {figures}
-                                </span>
-                              )}
+                              <div className="text-base sm:text-lg font-medium tabular-nums text-[#0066CC] dark:text-[#3B9EFF] whitespace-nowrap">
+                                {figures || '—'}
+                              </div>
+                              <div className="text-xs font-normal text-[#6E6E73] dark:text-[#A1A1AA] whitespace-nowrap">
+                                vs {teamLabel}, {tEntry.format}
+                              </div>
                             </div>
                           );
                         })}
