@@ -30,29 +30,22 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
     : availableFormats[0] ?? 'T20';
   const stats = getPlayerFormatStats(player, activeFormat);
 
-  const statBoxes: Array<{ label: string; value: string | number; highlight?: 'blue' | 'green' | 'purple' }> = [
+  const statBoxes: Array<{ label: string; value: string | number }> = [
     { label: 'Innings', value: stats.innings },
-    { label: 'Runs', value: stats.runs, highlight: 'blue' },
+    { label: 'Runs', value: stats.runs },
     { label: 'Not Outs', value: stats.not_outs },
     { label: 'Highest', value: stats.highest || '0' },
     { label: 'Avg', value: stats.avg.toFixed(2) },
     { label: '50s', value: stats.fifties },
     { label: '100s', value: stats.hundreds },
-    { label: 'Strike Rate', value: stats.strike_rate.toFixed(2), highlight: 'green' },
+    { label: 'Strike Rate', value: stats.strike_rate.toFixed(2) },
     { label: '4s', value: stats.fours },
     { label: '6s', value: stats.sixes },
-    { label: 'Wickets', value: stats.wickets, highlight: 'purple' },
+    { label: 'Wickets', value: stats.wickets },
     { label: 'Economy', value: stats.economy.toFixed(2) },
     { label: 'Bowling Avg', value: stats.bowling_avg.toFixed(2) },
     { label: 'Best Bowling', value: stats.best_bowling || '0/0' },
   ];
-
-  const highlightStyle = (highlight?: 'blue' | 'green' | 'purple') => {
-    if (highlight === 'blue') return 'bg-[#EEF5FF] border-[#007AFF]/20';
-    if (highlight === 'green') return 'bg-[#E8F8EE] border-[#28A745]/20';
-    if (highlight === 'purple') return 'bg-[#F2EFFE] border-[#5856D6]/20';
-    return 'bg-[#F5F5F7] border-black/[0.04]';
-  };
 
   return (
     <div
@@ -80,7 +73,7 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
               <div className="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] text-[#6E6E73]">
                 <RoleBadge role={player.role} size="sm" />
                 {player.overall_rating !== null && player.overall_rating !== undefined && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#052E5C] text-white px-2 py-0.5 text-[10px] font-medium tabular-nums">
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-black/[0.06] dark:border-white/[0.1] bg-[#F5F5F7] dark:bg-[#18181D] text-[#1D1D1F] dark:text-[#F5F5F7] px-2 py-0.5 text-[10px] font-semibold tabular-nums">
                     OVR {player.overall_rating}
                   </span>
                 )}
@@ -166,7 +159,7 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
             {statBoxes.map((stat) => (
               <div
                 key={stat.label}
-                className={`rounded-xl border p-2.5 ${highlightStyle(stat.highlight)}`}
+                className="rounded-xl border border-black/[0.05] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#18181D] p-2.5"
               >
                 <div className="text-[11px] font-normal text-[#6E6E73] truncate">
                   {stat.label}

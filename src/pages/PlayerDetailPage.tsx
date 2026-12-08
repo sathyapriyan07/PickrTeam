@@ -248,7 +248,7 @@ export function PlayerDetailPage() {
           <div className="flex items-center gap-1.5 sm:gap-2 text-[9px] sm:text-[10px] font-normal text-[#6E6E73] shrink-0">
             <span>{leagueCodes.length > 0 ? leagueCodes.join(' · ') : 'All Leagues'}</span>
             <span aria-hidden="true">·</span>
-            <span className={player.is_overseas ? 'text-[#007AFF] font-medium' : 'text-[#157347] font-medium'}>
+            <span className="text-[#1D1D1F] dark:text-[#F5F5F7] font-medium">
               {player.is_overseas ? 'Overseas' : 'Domestic'}
             </span>
           </div>
@@ -288,8 +288,8 @@ export function PlayerDetailPage() {
               </div>
 
               {player.overall_rating !== null && player.overall_rating !== undefined && (
-                <div className="shrink-0 rounded-xl bg-[#052E5C] dark:border dark:border-white/15 text-white px-2.5 py-1 text-center shadow-xs">
-                  <div className="text-[8px] sm:text-[9px] font-medium uppercase tracking-wider text-white/75">
+                <div className="shrink-0 rounded-xl border border-black/[0.06] dark:border-white/[0.1] bg-[#F5F5F7] dark:bg-[#18181D] text-[#1D1D1F] dark:text-[#F5F5F7] px-2.5 py-1 text-center">
+                  <div className="text-[8px] sm:text-[9px] font-medium uppercase tracking-wider text-[#6E6E73] dark:text-[#A1A1AA]">
                     OVR Rating
                   </div>
                   <div className="font-display text-[13px] sm:text-[15px] font-semibold leading-tight tabular-nums">

@@ -251,6 +251,7 @@ export function PlayersManager() {
   const [formOverseas, setFormOverseas] = useState(false);
   const [formOverallRating, setFormOverallRating] = useState('');
   const [formImageUrl, setFormImageUrl] = useState('');
+  const [formCardImageUrl, setFormCardImageUrl] = useState('');
   const [formBattingStyle, setFormBattingStyle] = useState<string>('');
   const [formBowlingStyle, setFormBowlingStyle] = useState<string>('');
   const [activeStatFormat, setActiveStatFormat] = useState<CricketFormat>('T20');
@@ -265,6 +266,7 @@ export function PlayersManager() {
   const [statsUploadNotice, setStatsUploadNotice] = useState<string | null>(null);
   const [importingSingleStats, setImportingSingleStats] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingCardImage, setUploadingCardImage] = useState(false);
   const [uploadingFlag, setUploadingFlag] = useState(false);
 
   const {
@@ -414,6 +416,7 @@ export function PlayersManager() {
     setFormOverseas(false);
     setFormOverallRating('');
     setFormImageUrl('');
+    setFormCardImageUrl('');
     setFormBattingStyle('');
     setFormBowlingStyle('');
     setActiveStatFormat('T20');
@@ -448,6 +451,7 @@ export function PlayersManager() {
         : ''
     );
     setFormImageUrl(player.image_url ?? '');
+    setFormCardImageUrl(player.card_image_url ?? '');
     setFormBattingStyle(player.batting_style ?? '');
     setFormBowlingStyle(player.bowling_style ?? '');
     const availableFormats = getAvailablePlayerFormats(player);
@@ -617,6 +621,23 @@ export function PlayersManager() {
       );
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleCardImageFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFormError(null);
+    setUploadingCardImage(true);
+    try {
+      const publicUrl = await uploadPlayerImage(file);
+      setFormCardImageUrl(publicUrl);
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Failed to upload card image to Supabase Storage'
+      );
+    } finally {
+      setUploadingCardImage(false);
     }
   };
 
@@ -800,6 +821,7 @@ export function PlayersManager() {
       is_overseas: formOverseas,
       overall_rating: formOverallRating,
       image_url: formImageUrl || null,
+      card_image_url: formCardImageUrl || null,
       batting_style: formBattingStyle || null,
       bowling_style: formBowlingStyle || null,
       t20_matches: t20State.matches,
@@ -2259,36 +2281,103 @@ export function PlayersManager() {
                 )}
               </div>
 
-              {/* Supabase Storage Image Upload */}
-              <div className="apple-surface p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#1D1D1F]">
-                    Player Photo (Supabase Storage)
-                  </span>
-                  <PlayerAvatar
-                    name={formName || 'XI'}
-                    imageUrl={formImageUrl}
-                    size="sm"
+              {/* Supabase Storage Image Uploads (Profile Photo + Card Image) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="apple-surface p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-semibold text-[#1D1D1F] block">
+                        Player Photo
+                      </span>
+                      <span className="text-[10px] text-[#6E6E73]">
+                        Used on profile &amp; detail page
+                      </span>
+                    </div>
+                    <PlayerAvatar
+                      name={formName || 'XI'}
+                      imageUrl={formImageUrl}
+                      size="sm"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label className="apple-btn-white px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingImage ? 'Uploading...' : 'Upload PNG/JPG/WebP'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleImageFile}
+                        disabled={uploadingImage}
+                        className="hidden"
+                      />
+                    </label>
+                    {formImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setFormImageUrl('')}
+                        className="text-[11px] font-medium text-[#6E6E73] hover:text-[#FF3B30] px-1.5 py-1"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="url"
+                    value={formImageUrl}
+                    onChange={(e) => setFormImageUrl(e.target.value)}
+                    placeholder="Or paste https:// image URL"
+                    className="apple-input bg-white w-full px-3 py-1.5 text-xs"
                   />
                 </div>
-                <label className="apple-btn-white px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>{uploadingImage ? 'Uploading...' : 'Upload PNG/JPG/WebP'}</span>
+
+                <div className="apple-surface p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-semibold text-[#1D1D1F] block">
+                        Card Image (Optional)
+                      </span>
+                      <span className="text-[10px] text-[#6E6E73]">
+                        Used on player cards (falls back to Player Photo)
+                      </span>
+                    </div>
+                    <PlayerAvatar
+                      name={formName || 'XI'}
+                      imageUrl={formCardImageUrl || formImageUrl}
+                      size="sm"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label className="apple-btn-white px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>
+                        {uploadingCardImage ? 'Uploading...' : 'Upload Card Image'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleCardImageFile}
+                        disabled={uploadingCardImage}
+                        className="hidden"
+                      />
+                    </label>
+                    {formCardImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setFormCardImageUrl('')}
+                        className="text-[11px] font-medium text-[#6E6E73] hover:text-[#FF3B30] px-1.5 py-1"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
                   <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={handleImageFile}
-                    disabled={uploadingImage}
-                    className="hidden"
+                    type="url"
+                    value={formCardImageUrl}
+                    onChange={(e) => setFormCardImageUrl(e.target.value)}
+                    placeholder="Or paste https:// card image URL"
+                    className="apple-input bg-white w-full px-3 py-1.5 text-xs"
                   />
-                </label>
-                <input
-                  type="url"
-                  value={formImageUrl}
-                  onChange={(e) => setFormImageUrl(e.target.value)}
-                  placeholder="Or paste https:// image URL"
-                  className="apple-input bg-white w-full px-3 py-1.5 text-xs"
-                />
+                </div>
               </div>
 
               <div className="flex items-center gap-6 pt-1">
@@ -2329,7 +2418,7 @@ export function PlayersManager() {
                 </button>
                 <button
                   type="submit"
-                  disabled={upsertMutation.isPending || uploadingImage}
+                  disabled={upsertMutation.isPending || uploadingImage || uploadingCardImage}
                   className="apple-btn-primary px-5 py-2 text-xs"
                 >
                   {upsertMutation.isPending ? 'Saving...' : 'Save Player'}

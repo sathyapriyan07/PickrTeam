@@ -35,6 +35,7 @@ export interface PlayerInsertPayload {
   is_overseas: boolean;
   overall_rating: number | null;
   image_url: string | null;
+  card_image_url?: string | null;
   batting_style: string | null;
   bowling_style: string | null;
   t20_matches: number;
@@ -94,6 +95,10 @@ const COLUMN_ALIASES: Record<string, string> = {
   image_url: 'image_url',
   photo: 'image_url',
   photo_url: 'image_url',
+  card_image_url: 'card_image_url',
+  card_image: 'card_image_url',
+  card_photo: 'card_image_url',
+  card_photo_url: 'card_image_url',
   batting_style: 'batting_style',
   bat_style: 'batting_style',
   bowling_style: 'bowling_style',
@@ -584,6 +589,9 @@ export function buildSpreadsheetPreview(
         if (rawRow.image_url !== undefined && rawRow.image_url !== '') {
           profilePatch.image_url = rawRow.image_url.trim();
         }
+        if (rawRow.card_image_url !== undefined && rawRow.card_image_url !== '') {
+          profilePatch.card_image_url = rawRow.card_image_url.trim();
+        }
         if (rawRow.batting_style !== undefined && rawRow.batting_style !== '') {
           profilePatch.batting_style = rawRow.batting_style.trim();
         }
@@ -709,6 +717,7 @@ export function buildSpreadsheetPreview(
       is_overseas: res.data.is_overseas,
       overall_rating: res.data.overall_rating,
       image_url: res.data.image_url ?? null,
+      card_image_url: res.data.card_image_url ?? null,
       batting_style: res.data.batting_style || null,
       bowling_style: res.data.bowling_style || null,
       t20_matches: t20Source.matches,

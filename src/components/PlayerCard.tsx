@@ -61,11 +61,6 @@ export type PlayerCardProps =
   | PlayerCardPoolProps
   | PlayerCardSelectedProps;
 
-const PORTRAIT_MASK_STYLE = {
-  maskImage: 'linear-gradient(to top, transparent 0%, black 14%)',
-  WebkitMaskImage: 'linear-gradient(to top, transparent 0%, black 14%)',
-} as const;
-
 function PlayerCardComponent(props: PlayerCardProps) {
   const { player, variant, className = '' } = props;
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
@@ -84,7 +79,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
     variant === 'pool' && !props.isSelected && Boolean(props.isSquadFull);
   const isAddBlocked = isOverseasBlocked || isSquadBlocked;
 
-  const photoUrl = sanitizeUrl(player.image_url);
+  const photoUrl = sanitizeUrl(player.card_image_url) || sanitizeUrl(player.image_url);
   const imgFailed = Boolean(photoUrl && failedPhotoUrl === photoUrl);
   const teamLogo = sanitizeUrl(player.team?.logo_url);
   const roleMeta = ROLE_META[player.role];
@@ -113,7 +108,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
         <div className="flex items-center justify-between gap-2">
           <Link
             to={`/players/${player.id}`}
-            className="text-[11px] sm:text-xs font-medium text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap"
+            className="text-[11px] sm:text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:opacity-75 whitespace-nowrap"
           >
             Profile
           </Link>
@@ -140,7 +135,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
         <div className="flex items-center justify-between gap-2">
           <Link
             to={`/players/${player.id}`}
-            className="text-[11px] sm:text-xs font-medium text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap"
+            className="text-[11px] sm:text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:opacity-75 whitespace-nowrap"
           >
             Profile
           </Link>
@@ -330,102 +325,19 @@ function PlayerCardComponent(props: PlayerCardProps) {
           : 'bg-white dark:bg-[#111114] hover:shadow-[0_10px_24px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_10px_28px_rgba(0,0,0,0.75)]'
       } ${isAddBlocked ? 'opacity-75' : ''} ${className}`}
     >
-      <div
-        className={`${
-          compact ? 'p-2 gap-2.5' : 'p-2.5 sm:p-3 gap-3 sm:gap-3.5'
-        } flex-1 flex flex-row items-stretch`}
-      >
-        {/* Left: Portrait Stage */}
-        <Link
-          to={`/players/${player.id}`}
-          className={`block relative shrink-0 ${
-            compact ? 'w-16 sm:w-20 min-h-[76px]' : 'w-28 sm:w-36 min-h-[148px] sm:min-h-[164px]'
-          } group`}
+      <div className="flex-1 flex flex-col justify-between">
+        {/* Top Row (Above Line): Left Bare Portrait Touching Line + Right Name & Metadata */}
+        <div
+          className={`flex flex-row items-end ${
+            compact ? 'px-2 pt-2 pb-0 gap-2.5' : 'px-2.5 pt-2.5 sm:px-3 sm:pt-3 pb-0 gap-3'
+          }`}
         >
-          {/* Rounded Stage Backdrop */}
-          <div
-            className={`absolute inset-0 ${
-              compact ? 'rounded-lg sm:rounded-xl' : 'rounded-xl sm:rounded-2xl'
-            } overflow-hidden bg-[#F2F1E8] dark:bg-[#1A1D24]`}
-          >
-            {/* Dynamic Franchise Accent Diagonal Wedge with Dark Contrast Scrim */}
-            <div
-              className="absolute inset-0"
-              style={{
-                clipPath: 'polygon(74% 0%, 100% 0%, 100% 100%, 54% 100%)',
-                backgroundColor: wedge.backgroundColor,
-              }}
-              aria-hidden="true"
-            >
-              <div
-                className="absolute inset-0"
-                style={{ backgroundImage: wedge.overlayGradient }}
-              />
-            </div>
-
-            {/* Vertical Role Label (top-left) */}
-            <span
-              className={`absolute ${
-                compact
-                  ? 'left-1 top-1.5 text-[7px]'
-                  : 'left-1.5 sm:left-2 top-2.5 text-[9px] sm:text-[10px]'
-              } font-bold uppercase tracking-[0.08em] text-[#052E5C] dark:text-white/90 leading-none z-20`}
-              style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
-            >
-              {compact ? player.role : roleMeta.fullName}
-            </span>
-
-            {/* Optional Compact Batting Order Micro-Tag */}
-            {variant === 'selected' && props.battingOrder !== undefined && (
-              <span className="absolute left-1 bottom-1 z-20 rounded bg-black/10 dark:bg-white/15 px-1 py-0.5 font-display text-[8px] sm:text-[9px] font-bold tabular-nums text-[#052E5C] dark:text-white leading-none">
-                #{props.battingOrder}
-              </span>
-            )}
-
-            {/* Team Crest / Code Badge (top-right on franchise wedge) */}
-            <div
-              title={teamsTooltip}
-              className={`absolute ${
-                compact ? 'right-1 top-1' : 'right-1.5 sm:right-2 top-2'
-              } z-20 flex flex-col items-center gap-0.5 text-white text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]`}
-            >
-              {teamLogo ? (
-                <img
-                  src={teamLogo}
-                  alt={player.team?.short_code ?? 'Club'}
-                  referrerPolicy="no-referrer"
-                  className={`${
-                    compact ? 'w-3.5 h-3.5' : 'w-5 h-5'
-                  } rounded-full object-cover bg-white/95 p-0.5 shadow-xs`}
-                />
-              ) : (
-                <span
-                  className={`font-display ${
-                    compact ? 'text-[8px]' : 'text-[10px]'
-                  } font-bold tracking-wide text-white`}
-                >
-                  {player.team?.short_code ?? (player.is_overseas ? 'OS' : 'T20')}
-                  {!compact && extraTeamsCount > 0 ? ` +${extraTeamsCount}` : ''}
-                </span>
-              )}
-              {player.team?.short_code && teamLogo && (
-                <span
-                  className={`font-display ${
-                    compact ? 'text-[7px]' : 'text-[9px]'
-                  } font-bold tracking-wider text-white/95`}
-                >
-                  {player.team.short_code}
-                  {!compact && extraTeamsCount > 0 ? ` +${extraTeamsCount}` : ''}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Cutout Portrait with Soft Bottom Fade Mask */}
-          <div
-            className={`relative z-10 h-full w-full flex items-end justify-center overflow-hidden ${
-              compact ? 'rounded-b-lg sm:rounded-b-xl' : 'rounded-b-xl sm:rounded-b-2xl'
-            }`}
+          {/* Left: Portrait (No Container/Background, Flush to Bottom Line) */}
+          <Link
+            to={`/players/${player.id}`}
+            className={`flex items-end justify-center relative shrink-0 self-end ${
+              compact ? 'w-14 h-16 sm:w-16 sm:h-20' : 'w-24 h-28 sm:w-28 sm:h-32'
+            } group`}
           >
             {photoUrl && !imgFailed ? (
               <img
@@ -433,69 +345,122 @@ function PlayerCardComponent(props: PlayerCardProps) {
                 alt={player.name}
                 referrerPolicy="no-referrer"
                 onError={() => setFailedPhotoUrl(photoUrl)}
-                style={PORTRAIT_MASK_STYLE}
-                className="h-full w-auto max-w-[92%] object-contain object-bottom transition-transform duration-200 group-hover:scale-[1.02] select-none"
+                className="h-full w-full object-contain object-bottom block transition-transform duration-200 group-hover:scale-[1.02] select-none"
               />
             ) : (
               <div
                 className={`${
-                  compact ? 'w-10 h-10 mb-2 text-xs rounded-xl' : 'w-14 h-14 sm:w-16 sm:h-16 mb-4 text-lg sm:text-xl rounded-2xl'
+                  compact
+                    ? 'w-11 h-11 text-xs rounded-t-xl'
+                    : 'w-16 h-16 sm:w-20 sm:h-20 text-lg sm:text-xl rounded-t-2xl'
                 } text-white font-display flex items-center justify-center shadow-sm select-none`}
                 style={{ backgroundColor: wedge.backgroundColor }}
               >
                 {getInitials(player.name)}
               </div>
             )}
-          </div>
+          </Link>
 
-          {/* Bottom-Right Circle Badge (C / VC / Tiered OVR) */}
+          {/* Right: Role/Team, OVR Badge, Name, Nationality / Style / OS Pill */}
           <div
-            title={
-              isCaptain
-                ? 'Captain (2x)'
-                : isViceCaptain
-                ? 'Vice-Captain (1.5x)'
-                : player.overall_rating !== null && player.overall_rating !== undefined
-                ? `Overall Rating: ${player.overall_rating}`
-                : 'Overall Rating not set'
-            }
-            className={`absolute ${
-              compact
-                ? 'bottom-1 right-1 w-5 h-5 text-[9px]'
-                : 'bottom-1.5 right-1.5 w-7 h-7 sm:w-8 sm:h-8 text-[11px] sm:text-xs'
-            } z-30 rounded-full flex items-center justify-center font-medium tabular-nums shadow-[0_2px_8px_rgba(0,0,0,0.14)] ${ratingBadgeClasses}`}
+            className={`flex-1 min-w-0 ${
+              compact ? 'pb-2 space-y-0.5' : 'pb-2.5 sm:pb-3 space-y-1.5'
+            }`}
           >
-            {isCaptain
-              ? 'C'
-              : isViceCaptain
-              ? 'VC'
-              : player.overall_rating !== null && player.overall_rating !== undefined
-              ? player.overall_rating
-              : '—'}
-          </div>
-        </Link>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div
+                  title={teamsTooltip}
+                  className={`flex items-center gap-1.5 min-w-0 ${
+                    compact ? 'text-[9px]' : 'text-[10px] sm:text-[11px]'
+                  } font-semibold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1AA]`}
+                >
+                  {variant === 'selected' && props.battingOrder !== undefined && (
+                    <span className="font-display font-bold text-[#1D1D1F] dark:text-white shrink-0">
+                      #{props.battingOrder}
+                    </span>
+                  )}
+                  <span className="truncate">{compact ? player.role : roleMeta.fullName}</span>
+                  {(player.team?.short_code || teamLogo) && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1 shrink-0 text-[#1D1D1F] dark:text-[#E4E4E7]">
+                        {teamLogo && (
+                          <img
+                            src={teamLogo}
+                            alt={player.team?.short_code ?? 'Club'}
+                            referrerPolicy="no-referrer"
+                            className="w-3.5 h-3.5 rounded-full object-cover"
+                          />
+                        )}
+                        {player.team?.short_code && (
+                          <span>
+                            {player.team.short_code}
+                            {!compact && extraTeamsCount > 0 ? ` +${extraTeamsCount}` : ''}
+                          </span>
+                        )}
+                      </span>
+                    </>
+                  )}
+                </div>
 
-        {/* Right: Name, Nationality / Style / OS Pill & Role Stats */}
-        <div className={`flex-1 min-w-0 flex flex-col justify-between ${compact ? 'gap-1' : 'gap-2'}`}>
-          <div className={compact ? 'space-y-0.5' : 'space-y-1'}>
-            <Link to={`/players/${player.id}`} className="block group">
-              {first && (
+                <Link to={`/players/${player.id}`} className="block group mt-0.5">
+                  {first && (
+                    <div
+                      className={`${
+                        compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'
+                      } font-normal text-[#6E6E73] dark:text-[#A1A1AA] leading-tight truncate`}
+                    >
+                      {first}
+                    </div>
+                  )}
+                  <div
+                    className={`font-display ${
+                      compact ? 'text-xs sm:text-sm' : 'text-base sm:text-lg'
+                    } font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] group-hover:opacity-75 transition-opacity leading-[1.1] tracking-tight truncate`}
+                  >
+                    {last}
+                  </div>
+                </Link>
+              </div>
+
+              {/* Rating Card (OVR / C / VC) */}
+              <div
+                title={
+                  isCaptain
+                    ? 'Captain (2x)'
+                    : isViceCaptain
+                    ? 'Vice-Captain (1.5x)'
+                    : player.overall_rating !== null && player.overall_rating !== undefined
+                    ? `Overall Rating: ${player.overall_rating}`
+                    : 'Overall Rating not set'
+                }
+                className={`shrink-0 rounded-lg text-center ${
+                  compact ? 'px-1.5 py-0.5 min-w-8' : 'px-2 py-1 min-w-10'
+                } ${ratingBadgeClasses}`}
+              >
                 <div
                   className={`${
-                    compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'
-                  } font-normal text-[#052E5C]/85 dark:text-[#A1A1AA] leading-tight truncate`}
+                    compact ? 'text-[7.5px]' : 'text-[8.5px] sm:text-[9px]'
+                  } font-semibold uppercase tracking-wider text-[#6E6E73] dark:text-[#A1A1AA] leading-none`}
                 >
-                  {first}
+                  {isCaptain ? '2X' : isViceCaptain ? '1.5X' : 'OVR'}
                 </div>
-              )}
-              <div
-                className={`font-display ${
-                  compact ? 'text-xs sm:text-sm' : 'text-base sm:text-lg'
-                } font-semibold text-[#052E5C] dark:text-[#F5F5F7] group-hover:text-[#007AFF] transition-colors leading-[1.1] tracking-tight truncate`}
-              >
-                {last}
+                <div
+                  className={`font-display ${
+                    compact ? 'text-[11px]' : 'text-[13px] sm:text-[15px]'
+                  } font-bold leading-tight tabular-nums mt-0.5`}
+                >
+                  {isCaptain
+                    ? 'C'
+                    : isViceCaptain
+                    ? 'VC'
+                    : player.overall_rating !== null && player.overall_rating !== undefined
+                    ? player.overall_rating
+                    : '—'}
+                </div>
               </div>
-            </Link>
+            </div>
 
             <div
               className={`flex flex-wrap items-center gap-1.5 min-w-0 ${
@@ -522,7 +487,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
               {player.is_overseas && (
                 <span
                   title="Overseas Player"
-                  className={`inline-flex items-center gap-0.5 shrink-0 rounded-full border border-[#007AFF]/20 dark:border-[#60A5FA]/25 bg-[#EEF5FF] dark:bg-[#0D2038] text-[#0056B3] dark:text-[#60A5FA] font-bold uppercase tracking-wide leading-none ${
+                  className={`inline-flex items-center gap-0.5 shrink-0 rounded-md border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#18181D] text-[#1D1D1F] dark:text-[#F5F5F7] font-semibold uppercase tracking-wide leading-none ${
                     compact ? 'px-1 py-0.5 text-[7.5px]' : 'px-1.5 py-0.5 text-[9px]'
                   }`}
                 >
@@ -532,16 +497,14 @@ function PlayerCardComponent(props: PlayerCardProps) {
               )}
             </div>
           </div>
-
-          {!compact && (
-            <PlayerRoleStats
-              player={player}
-              bgClass={
-                isSelected ? 'bg-white dark:bg-[#091527]' : 'bg-[#F5F5F7] dark:bg-[#18181D]'
-              }
-            />
-          )}
         </div>
+
+        {/* Bottom Section (Below Divider Line): Full-Width Role Stats Grid */}
+        {!compact && (
+          <div className="border-t border-black/[0.06] dark:border-white/[0.08] px-2.5 py-2 sm:px-3 sm:py-2.5">
+            <PlayerRoleStats player={player} />
+          </div>
+        )}
       </div>
 
       {/* Variant Action Footer */}

@@ -78,23 +78,11 @@ export function getRatingTier(rating?: number | null): RatingTier {
 }
 
 export function getRatingBadgeClasses(
-  tier: RatingTier,
-  isCaptain: boolean,
-  isViceCaptain: boolean
+  _tier: RatingTier,
+  _isCaptain: boolean,
+  _isViceCaptain: boolean
 ): string {
-  if (isCaptain) {
-    return 'bg-[#FF9500] text-white border border-white/25';
-  }
-  if (isViceCaptain) {
-    return 'bg-[#5856D6] text-white border border-white/25';
-  }
-  if (tier === 'elite') {
-    return 'bg-[#FFF8E1] dark:bg-[#2A200A] text-[#8A5300] dark:text-[#FCD34D] border border-[#F59E0B] dark:border-[#FBBF24] ring-2 ring-[#F59E0B]/30 dark:ring-[#FBBF24]/30';
-  }
-  if (tier === 'pro') {
-    return 'bg-[#F1F5FA] dark:bg-[#192231] text-[#1E3A5F] dark:text-[#CBD5E1] border border-[#64748B]/60 dark:border-[#94A3B8]/60 ring-2 ring-[#64748B]/20 dark:ring-[#94A3B8]/25';
-  }
-  return 'bg-white dark:bg-[#1C1C22] text-[#052E5C] dark:text-white border border-black/[0.08] dark:border-white/15';
+  return 'bg-[#F5F5F7] dark:bg-[#18181D] text-[#1D1D1F] dark:text-[#F5F5F7] border border-black/[0.06] dark:border-white/[0.09]';
 }
 
 export function isStandoutStrikeRate(player: Player): boolean {
