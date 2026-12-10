@@ -35,7 +35,7 @@ export function MySquadsPage() {
   if (authLoading) {
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-        <div className="apple-card bg-white h-40 animate-pulse" />
+        <div className="apple-card bg-white h-40" />
       </main>
     );
   }
@@ -53,7 +53,7 @@ export function MySquadsPage() {
           </p>
           <Link
             to="/auth?redirect=/my-squads"
-            className="inline-block apple-btn-primary rounded-full px-6 py-3 text-xs"
+            className="inline-block apple-btn-primary px-6 py-3 text-xs"
           >
             Sign In / Create Account
           </Link>
@@ -92,7 +92,7 @@ export function MySquadsPage() {
         </div>
         <Link
           to="/build/IPL"
-          className="apple-btn-primary rounded-full px-5 py-2.5 text-xs inline-flex items-center gap-1.5 self-start"
+          className="apple-btn-primary px-5 py-2.5 text-xs inline-flex items-center gap-1.5 self-start"
         >
           <Plus className="w-4 h-4" />
           <span>New Squad</span>
@@ -102,7 +102,7 @@ export function MySquadsPage() {
       {isLoading && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {[0, 1].map((idx) => (
-            <div key={idx} className="apple-card bg-white h-56 animate-pulse" />
+            <div key={idx} className="apple-card bg-white h-56" />
           ))}
         </div>
       )}
@@ -121,7 +121,7 @@ export function MySquadsPage() {
           </p>
           <Link
             to="/"
-            className="inline-block apple-btn-primary rounded-full px-6 py-2.5 text-xs"
+            className="inline-block apple-btn-primary px-6 py-2.5 text-xs"
           >
             Browse Leagues
           </Link>
@@ -147,7 +147,7 @@ export function MySquadsPage() {
                     className="border-b border-black/[0.06] px-5 py-3.5 flex items-center justify-between gap-3"
                     style={{ backgroundColor: theme.tintBg }}
                   >
-                    <span className="font-display text-sm tracking-wide text-[#1D1D1F]">
+                    <span className="font-display text-sm text-[#1D1D1F]">
                       {leagueCode} {squad.league?.season ? `· ${squad.league.season}` : ''}
                     </span>
                     <span className="text-xs font-semibold text-[#6E6E73] tabular-nums">

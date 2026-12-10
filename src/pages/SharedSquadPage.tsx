@@ -36,8 +36,8 @@ export function SharedSquadPage() {
   if (isLoading) {
     return (
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <div className="apple-card bg-white h-36 animate-pulse" />
-        <div className="apple-card bg-white h-96 animate-pulse" />
+        <div className="apple-card bg-white h-36" />
+        <div className="apple-card bg-white h-96" />
       </main>
     );
   }
@@ -109,14 +109,14 @@ export function SharedSquadPage() {
           <button
             type="button"
             onClick={handleCopy}
-            className="apple-btn-white rounded-full px-4 py-2.5 text-xs inline-flex items-center gap-1.5"
+            className="apple-btn-white px-4 py-2.5 text-xs inline-flex items-center gap-1.5"
           >
             {copied ? <Check className="w-4 h-4 text-[#157347]" /> : <Copy className="w-4 h-4" />}
             <span>{copied ? 'Link Copied' : 'Copy Share Link'}</span>
           </button>
           <Link
             to={`/build/${squad.league.code}`}
-            className="apple-btn-primary rounded-full px-5 py-2.5 text-xs inline-flex items-center gap-1.5"
+            className="apple-btn-primary px-5 py-2.5 text-xs inline-flex items-center gap-1.5"
           >
             <span>Build Your Own</span>
             <ArrowRight className="w-4 h-4" />

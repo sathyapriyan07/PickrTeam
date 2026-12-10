@@ -71,7 +71,7 @@ export function ConfirmDialog({
             disabled={busy}
             className="apple-btn-danger px-5 py-2.5 text-xs"
           >
-            {busy ? 'Processing...' : confirmLabel}
+            {busy ? 'Processing' : confirmLabel}
           </button>
         </div>
       </div>

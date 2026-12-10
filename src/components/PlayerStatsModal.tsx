@@ -133,20 +133,20 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
         {/* Format Career Stats */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-medium text-[#6E6E73] tracking-wide uppercase">
+            <div className="text-xs font-semibold text-[#6E6E73]">
               {activeFormat} Career Stats
             </div>
             {availableFormats.length > 1 && (
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#F5F5F7] p-0.5">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-[10px] bg-[#F5F5F7] dark:bg-[#18181D] p-1">
                 {availableFormats.map((fmt) => (
                   <button
                     key={fmt}
                     type="button"
                     onClick={() => setSelectedFormat(fmt)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                       activeFormat === fmt
-                        ? 'bg-white text-[#1D1D1F] shadow-xs'
-                        : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                        ? 'bg-white dark:bg-[#2C2C34] text-[#1D1D1F] dark:text-white'
+                        : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:hover:text-white'
                     }`}
                   >
                     {fmt}

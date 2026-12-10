@@ -500,3 +500,189 @@ export function validateSquad(
     errors,
   };
 }
+
+// ============================================================================
+// MATCH DATA CENTRE & BULK IMPORTER ZOD SCHEMAS
+// ============================================================================
+
+export const matchStatusSchema = z.enum(['Scheduled', 'Live', 'Completed', 'Abandoned']);
+
+export const matchDataSourceSchema = z.enum([
+  'manual',
+  'cricsheet',
+  'csv',
+  'excel',
+  'cricapi',
+  'custom_provider',
+  'espncricinfo_authorized',
+]);
+
+export const matchEditSchema = z.object({
+  external_match_id: z.string().trim().max(120).optional().nullable(),
+  data_source: z.string().trim().min(1).max(40).default('manual'),
+  league_id: z
+    .union([z.string().uuid(), z.literal(''), z.null(), z.undefined()])
+    .transform((v) => (v ? v : null)),
+  tournament_id: z
+    .union([z.string().uuid(), z.literal(''), z.null(), z.undefined()])
+    .transform((v) => (v ? v : null)),
+  season: z.string().trim().max(30).default(''),
+  series_name: z.string().trim().max(120).default(''),
+  format: cricketFormatSchema,
+  match_number: z.string().trim().max(40).default(''),
+  title: z.string().trim().min(2, 'Match title is required').max(160),
+  home_team_id: z
+    .union([z.string().uuid(), z.literal(''), z.null(), z.undefined()])
+    .transform((v) => (v ? v : null)),
+  away_team_id: z
+    .union([z.string().uuid(), z.literal(''), z.null(), z.undefined()])
+    .transform((v) => (v ? v : null)),
+  home_team_name: z.string().trim().min(1, 'Home team is required').max(100),
+  away_team_name: z.string().trim().min(1, 'Away team is required').max(100),
+  venue: z.string().trim().max(160).default(''),
+  match_date: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Match date must be YYYY-MM-DD'),
+  toss_winner: z.string().trim().max(100).default(''),
+  toss_decision: z.string().trim().max(40).default(''),
+  match_result: z.string().trim().max(240).default(''),
+  winning_team: z.string().trim().max(100).default(''),
+  player_of_match_player_id: z
+    .union([z.string().uuid(), z.literal(''), z.null(), z.undefined()])
+    .transform((v) => (v ? v : null)),
+  player_of_match_name: z.string().trim().max(100).default(''),
+  status: matchStatusSchema,
+});
+
+export const normalizedBattingSchema = z.object({
+  player_name: z.string().trim().min(1).max(100),
+  external_player_id: z.string().trim().max(120).optional(),
+  batting_position: z.number().int().min(1).max(20),
+  dismissal_text: z.string().trim().max(200).default('not out'),
+  dismissal_kind: z.string().trim().max(60).default('not out'),
+  bowler_name: z.string().trim().max(100).default(''),
+  fielder_name: z.string().trim().max(100).default(''),
+  runs: nonNegInt,
+  balls: nonNegInt,
+  fours: nonNegInt,
+  sixes: nonNegInt,
+  strike_rate: nonNegNum,
+  is_not_out: z.boolean(),
+  did_not_bat: z.boolean().default(false),
+});
+
+export const normalizedBowlingSchema = z.object({
+  player_name: z.string().trim().min(1).max(100),
+  external_player_id: z.string().trim().max(120).optional(),
+  bowling_order: z.number().int().min(1).max(20),
+  overs: z.string().trim().max(16).default('0.0'),
+  balls_bowled: nonNegInt,
+  maidens: nonNegInt,
+  runs_conceded: nonNegInt,
+  wickets: nonNegInt,
+  economy: nonNegNum,
+  wides: nonNegInt,
+  no_balls: nonNegInt,
+  dots: nonNegInt.default(0),
+});
+
+export const normalizedDeliverySchema = z.object({
+  over_number: nonNegInt,
+  ball_number: z.number().int().min(1).max(30),
+  batter_name: z.string().trim().min(1).max(100),
+  batter_external_id: z.string().trim().max(120).optional(),
+  non_striker_name: z.string().trim().max(100).default(''),
+  bowler_name: z.string().trim().min(1).max(100),
+  bowler_external_id: z.string().trim().max(120).optional(),
+  runs_batter: nonNegInt,
+  runs_extras: nonNegInt,
+  runs_total: nonNegInt,
+  extras_type: z.string().trim().max(40).default(''),
+  is_wicket: z.boolean().default(false),
+  wicket_kind: z.string().trim().max(60).default(''),
+  player_out_name: z.string().trim().max(100).default(''),
+});
+
+export const normalizedInningsSchema = z.object({
+  innings_number: z.number().int().min(1).max(10),
+  batting_team_name: z.string().trim().min(1).max(100),
+  bowling_team_name: z.string().trim().min(1).max(100),
+  total_runs: nonNegInt,
+  total_wickets: nonNegInt,
+  overs: z.string().trim().max(16).default('0.0'),
+  run_rate: nonNegNum,
+  target_runs: z.number().int().min(0).nullable(),
+  declared: z.boolean().default(false),
+  super_over: z.boolean().default(false),
+  batting: z.array(normalizedBattingSchema),
+  bowling: z.array(normalizedBowlingSchema),
+  extras: z.object({
+    byes: nonNegInt,
+    leg_byes: nonNegInt,
+    wides: nonNegInt,
+    no_balls: nonNegInt,
+    penalty: nonNegInt,
+    total_extras: nonNegInt,
+  }),
+  fall_of_wickets: z.array(
+    z.object({
+      wicket_number: z.number().int().min(1).max(20),
+      score: nonNegInt,
+      overs: z.string().trim().max(16),
+      out_player_name: z.string().trim().max(100),
+    })
+  ),
+  partnerships: z.array(
+    z.object({
+      wicket_number: z.number().int().min(1).max(20),
+      batter1_name: z.string().trim().max(100),
+      batter2_name: z.string().trim().max(100),
+      runs: nonNegInt,
+      balls: nonNegInt,
+      batter1_runs: nonNegInt,
+      batter2_runs: nonNegInt,
+    })
+  ),
+  deliveries: z.array(normalizedDeliverySchema).default([]),
+});
+
+export const normalizedScorecardSchema = z.object({
+  external_match_id: z.string().trim().min(1, 'External match ID is required').max(120),
+  data_source: z.string().trim().min(1).max(40),
+  league_id: z.string().uuid().nullable().optional(),
+  tournament_id: z.string().uuid().nullable().optional(),
+  tournament_name: z.string().trim().max(120).optional(),
+  season: z.string().trim().max(30).default(''),
+  series_name: z.string().trim().max(140).default(''),
+  format: cricketFormatSchema,
+  match_number: z.string().trim().max(40).default(''),
+  title: z.string().trim().min(2).max(160),
+  home_team_name: z.string().trim().min(1).max(100),
+  away_team_name: z.string().trim().min(1).max(100),
+  venue: z.string().trim().max(160).default(''),
+  match_date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Match date must be YYYY-MM-DD'),
+  toss_winner: z.string().trim().max(100).default(''),
+  toss_decision: z.string().trim().max(40).default(''),
+  match_result: z.string().trim().max(240).default(''),
+  winning_team: z.string().trim().max(100).default(''),
+  player_of_match_name: z.string().trim().max(100).default(''),
+  status: matchStatusSchema.default('Completed'),
+  innings: z.array(normalizedInningsSchema),
+  player_registry: z.record(z.string(), z.string()).optional(),
+  raw_metadata: z.record(z.string(), z.unknown()).optional(),
+});
+
+export const providerFetchRequestSchema = z.object({
+  provider: z.enum(['cricsheet', 'cricapi', 'custom_provider', 'espncricinfo_authorized']),
+  endpoint: z.string().trim().min(1).max(600),
+  query: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+});
+
+export const externalPlayerMappingSchema = z.object({
+  player_id: z.string().uuid(),
+  data_source: z.string().trim().min(1).max(40),
+  external_player_id: z.string().trim().min(1).max(120),
+  external_name: z.string().trim().min(1).max(120),
+});
+

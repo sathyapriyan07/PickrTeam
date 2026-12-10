@@ -15,7 +15,7 @@ export function AdminDashboard() {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="apple-card bg-white h-28 animate-pulse" />
+          <div key={i} className="apple-card bg-white h-28" />
         ))}
       </div>
     );
@@ -50,7 +50,7 @@ export function AdminDashboard() {
           <div className="text-xl font-medium text-[#1D1D1F] tabular-nums mt-1">
             {players.length}
           </div>
-          <div className="text-[10px] font-medium text-[#5841C0] mt-1 tabular-nums">
+          <div className="text-[10px] font-medium text-[#0E7490] mt-1 tabular-nums">
             {players.filter((p) => p.is_active).length} active
           </div>
         </div>

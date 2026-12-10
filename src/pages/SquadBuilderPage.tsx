@@ -368,10 +368,10 @@ export function SquadBuilderPage() {
   if (leagueLoading || (isEditMode && existingLoading)) {
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <div className="apple-card bg-white p-6 h-28 animate-pulse" />
+        <div className="apple-card bg-white p-6 h-28" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 apple-card bg-white h-96 animate-pulse" />
-          <div className="lg:col-span-5 apple-card bg-white h-96 animate-pulse" />
+          <div className="lg:col-span-7 apple-card bg-white h-96" />
+          <div className="lg:col-span-5 apple-card bg-white h-96" />
         </div>
       </main>
     );
@@ -416,7 +416,7 @@ export function SquadBuilderPage() {
             }}
             className="apple-input w-full px-3.5 py-2.5 text-sm font-semibold"
           >
-            <option value="">Select any {league.code} team...</option>
+            <option value="">Select a {league.code} team</option>
             {leagueTeams.map((team) => (
               <option key={team.id} value={team.id}>
                 {team.short_code} — {team.name}
@@ -435,14 +435,14 @@ export function SquadBuilderPage() {
                 />
               ) : (
                 <span
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-bold text-white shrink-0"
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-semibold text-white shrink-0"
                   style={{ backgroundColor: selectedTeam.color_hex }}
                 >
                   {selectedTeam.short_code}
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-[#1D1D1F] truncate">
+                <div className="text-xs font-semibold text-[#1D1D1F] truncate">
                   {selectedTeam.name}
                 </div>
                 <div className="text-[11px] text-[#6E6E73]">
@@ -612,7 +612,7 @@ export function SquadBuilderPage() {
         <div className="rounded-xl bg-[#E8F8EE] border border-[#28A745]/20 p-3 space-y-2.5 text-xs font-medium text-[#136B36]">
           <div className="flex items-center gap-2">
             <Check className="w-4 h-4 shrink-0" />
-            <span>Squad saved to your profile.</span>
+            <span>Squad saved to your profile</span>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
@@ -635,7 +635,7 @@ export function SquadBuilderPage() {
         type="button"
         onClick={handleSave}
         disabled={saveMutation.isPending}
-        className={`w-full py-3 text-sm rounded-xl font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+        className={`w-full py-3 text-sm rounded-[10px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
           validation.isValid
             ? 'apple-btn-primary'
             : 'apple-btn-dark'
@@ -644,7 +644,7 @@ export function SquadBuilderPage() {
         <Save className="w-4 h-4" />
         <span>
           {saveMutation.isPending
-            ? 'Saving Squad...'
+            ? 'Saving Squad'
             : !user
             ? 'Sign In & Save Squad'
             : isEditMode
@@ -691,7 +691,7 @@ export function SquadBuilderPage() {
                   key={l.id}
                   type="button"
                   onClick={() => navigate(`/build/${l.code}`)}
-                  className={`px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                  className={`px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     active
                       ? 'apple-segment-active'
                       : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -718,14 +718,14 @@ export function SquadBuilderPage() {
               </p>
             </div>
             {selectedTeam ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F8EE] border border-[#28A745]/20 px-3 py-1 text-xs font-semibold text-[#136B36]">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#E8F8EE] border border-[#28A745]/20 px-2.5 py-1 text-xs font-semibold text-[#136B36]">
                 <Check className="w-3.5 h-3.5" />
                 <span>
                   {selectedTeam.short_code} — {selectedTeam.name}
                 </span>
               </span>
             ) : (
-              <span className="text-xs font-semibold text-[#B42318] bg-[#FEECEE] border border-[#FF3B30]/20 rounded-full px-3 py-1">
+              <span className="text-xs font-semibold text-[#B42318] bg-[#FEECEE] border border-[#FF3B30]/20 rounded-md px-2.5 py-1">
                 Choose 1 Team ({leagueTeams.length} available)
               </span>
             )}
@@ -745,9 +745,9 @@ export function SquadBuilderPage() {
                     setSaveSuccessId(null);
                   }}
                   aria-pressed={active}
-                  className={`flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-all cursor-pointer ${
+                  className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-[background-color,border-color] duration-150 cursor-pointer ${
                     active
-                      ? 'bg-[#EEF5FF] border-[#007AFF] ring-1 ring-[#007AFF]/30 shadow-xs'
+                      ? 'bg-[#EEF5FF] border-[#007AFF] ring-1 ring-[#007AFF]/30'
                       : 'bg-[#FAFAFC] border-black/[0.06] hover:bg-white hover:border-black/15'
                   }`}
                 >
@@ -795,7 +795,7 @@ export function SquadBuilderPage() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search player, club, country..."
+                  placeholder="Search player, club, or country"
                   aria-label="Search players"
                   className="apple-input w-full pl-8 sm:pl-10 pr-2 sm:pr-3.5 py-2 text-xs sm:text-sm"
                 />
@@ -843,7 +843,7 @@ export function SquadBuilderPage() {
                 <button
                   type="button"
                   onClick={() => setRoleFilter('ALL')}
-                  className={`px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-all tabular-nums whitespace-nowrap ${
+                  className={`px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-colors tabular-nums whitespace-nowrap ${
                     roleFilter === 'ALL'
                       ? 'apple-segment-active'
                       : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -856,7 +856,7 @@ export function SquadBuilderPage() {
                     key={r}
                     type="button"
                     onClick={() => setRoleFilter(r)}
-                    className={`px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-all whitespace-nowrap ${
+                    className={`px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
                       roleFilter === r
                         ? 'apple-segment-active'
                         : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -878,7 +878,7 @@ export function SquadBuilderPage() {
                     key={opt.id}
                     type="button"
                     onClick={() => setOverseasFilter(opt.id)}
-                    className={`px-1.5 sm:px-2.5 py-1 sm:py-1.5 text-[10px] sm:text-[11px] font-semibold transition-all whitespace-nowrap ${
+                    className={`px-1.5 sm:px-2.5 py-1 sm:py-1.5 text-[10px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap ${
                       overseasFilter === opt.id
                         ? 'apple-segment-active'
                         : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -895,7 +895,7 @@ export function SquadBuilderPage() {
           {playersLoading ? (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3.5">
               {[0, 1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="apple-card-sm bg-white h-48 animate-pulse" />
+                <div key={i} className="apple-card-sm bg-white h-48" />
               ))}
             </div>
           ) : playersError ? (
@@ -945,7 +945,7 @@ export function SquadBuilderPage() {
                 <span>Live Squad Sheet</span>
               </h2>
               <span
-                className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                className={`text-xs font-semibold px-2.5 py-0.5 rounded-md ${
                   validation.isValid
                     ? 'bg-[#E8F8EE] text-[#136B36]'
                     : 'bg-[#F5F5F7] text-[#6E6E73]'
@@ -973,7 +973,7 @@ export function SquadBuilderPage() {
         <button
           type="button"
           onClick={() => setMobilePanelOpen(true)}
-          className="apple-btn-primary rounded-full px-4 py-2 text-xs whitespace-nowrap tabular-nums"
+          className="apple-btn-primary px-4 py-2 text-xs whitespace-nowrap tabular-nums"
         >
           Squad Sheet ({passedRulesCount}/{validation.rules.length})
         </button>

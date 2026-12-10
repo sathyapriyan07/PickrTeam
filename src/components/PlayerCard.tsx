@@ -206,9 +206,9 @@ function PlayerCardComponent(props: PlayerCardProps) {
                 aria-label={`Set ${player.name} as Vice-Captain`}
                 aria-pressed={isViceCaptain}
                 title="Set Vice-Captain (1.5x points)"
-                className={`min-w-7 px-1.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
+                className={`min-w-7 px-1.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold transition-colors cursor-pointer shrink-0 ${
                   isViceCaptain
-                    ? 'bg-[#5856D6] text-white'
+                    ? 'bg-[#007AFF] text-white'
                     : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
                 }`}
               >
@@ -231,7 +231,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
                 ? `Remove ${player.name} from squad`
                 : `Add ${player.name} to squad`
             }
-            className={`flex-1 min-w-0 px-2 sm:px-2.5 py-1.5 text-[10px] sm:text-xs text-center whitespace-nowrap rounded-lg font-semibold transition-all inline-flex items-center justify-center gap-1 ${
+            className={`flex-1 min-w-0 px-2 sm:px-2.5 py-1.5 text-[10px] sm:text-xs text-center whitespace-nowrap rounded-[10px] font-semibold transition-colors inline-flex items-center justify-center gap-1 ${
               isAddBlocked
                 ? 'bg-[#E8E8ED] dark:bg-[#1C1C22] text-[#86868B] dark:text-[#71717A] border border-black/[0.06] dark:border-white/[0.08] cursor-not-allowed'
                 : props.isSelected
@@ -293,9 +293,9 @@ function PlayerCardComponent(props: PlayerCardProps) {
           aria-label={`Set ${player.name} as Vice-Captain`}
           aria-pressed={isViceCaptain}
           title="Set Vice-Captain (1.5x points)"
-          className={`flex-1 min-w-8 min-h-8 rounded-md text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center justify-center ${
+          className={`flex-1 min-w-8 min-h-8 rounded-md text-[10px] sm:text-[11px] font-semibold transition-colors cursor-pointer inline-flex items-center justify-center ${
             isViceCaptain
-              ? 'bg-[#5856D6] text-white'
+              ? 'bg-[#007AFF] text-white'
               : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
           }`}
         >
@@ -319,10 +319,10 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
   return (
     <article
-      className={`apple-card-sm flex flex-col justify-between transition-all ${
+      className={`apple-card-sm flex flex-col justify-between transition-[background-color,border-color,box-shadow] duration-150 ${
         isSelected
           ? 'bg-[#F4F9FF] dark:bg-[#0D1E36] ring-2 ring-[#007AFF] border-transparent'
-          : 'bg-white dark:bg-[#111114] hover:shadow-[0_10px_24px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_10px_28px_rgba(0,0,0,0.75)]'
+          : 'bg-white dark:bg-[#111114] hover:border-black/[0.12] hover:shadow-[0_4px_14px_rgba(0,0,0,0.05)] dark:hover:border-white/[0.16] dark:hover:bg-[#16161B]'
       } ${isAddBlocked ? 'opacity-75' : ''} ${className}`}
     >
       <div className="flex-1 flex flex-col justify-between">
@@ -345,7 +345,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
                 alt={player.name}
                 referrerPolicy="no-referrer"
                 onError={() => setFailedPhotoUrl(photoUrl)}
-                className="h-full w-full object-contain object-bottom block transition-transform duration-200 group-hover:scale-[1.02] select-none"
+                className="h-full w-full object-contain object-bottom block transition-opacity duration-150 group-hover:opacity-90 select-none"
               />
             ) : (
               <div
@@ -372,11 +372,11 @@ function PlayerCardComponent(props: PlayerCardProps) {
                 <div
                   title={teamsTooltip}
                   className={`flex items-center gap-1.5 min-w-0 ${
-                    compact ? 'text-[9px]' : 'text-[10px] sm:text-[11px]'
-                  } font-semibold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1AA]`}
+                    compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'
+                  } font-medium text-[#6E6E73] dark:text-[#A1A1AA]`}
                 >
                   {variant === 'selected' && props.battingOrder !== undefined && (
-                    <span className="font-display font-bold text-[#1D1D1F] dark:text-white shrink-0">
+                    <span className="font-display font-semibold text-[#1D1D1F] dark:text-white shrink-0">
                       #{props.battingOrder}
                     </span>
                   )}
@@ -441,15 +441,15 @@ function PlayerCardComponent(props: PlayerCardProps) {
               >
                 <div
                   className={`${
-                    compact ? 'text-[7.5px]' : 'text-[8.5px] sm:text-[9px]'
-                  } font-semibold uppercase tracking-wider text-[#6E6E73] dark:text-[#A1A1AA] leading-none`}
+                    compact ? 'text-[9px]' : 'text-[10px]'
+                  } font-semibold text-[#6E6E73] dark:text-[#A1A1AA] leading-none`}
                 >
                   {isCaptain ? '2X' : isViceCaptain ? '1.5X' : 'OVR'}
                 </div>
                 <div
                   className={`font-display ${
-                    compact ? 'text-[11px]' : 'text-[13px] sm:text-[15px]'
-                  } font-bold leading-tight tabular-nums mt-0.5`}
+                    compact ? 'text-xs' : 'text-sm sm:text-base'
+                  } font-semibold leading-tight tabular-nums mt-0.5`}
                 >
                   {isCaptain
                     ? 'C'
@@ -464,7 +464,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
             <div
               className={`flex flex-wrap items-center gap-1.5 min-w-0 ${
-                compact ? 'text-[9.5px] sm:text-[10.5px]' : 'text-[11px] sm:text-xs'
+                compact ? 'text-[10px] sm:text-[11px]' : 'text-[11px] sm:text-xs'
               } text-[#6E6E73] dark:text-[#A1A1AA]`}
             >
               <span className="inline-flex items-center gap-1 min-w-0">
@@ -479,7 +479,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
               </span>
 
               {variant === 'selected' && props.showHandTag && handTag && (
-                <span className="shrink-0 rounded bg-black/[0.05] dark:bg-white/[0.09] px-1 py-0.5 font-display text-[8px] font-bold tracking-wide text-[#1D1D1F] dark:text-[#E4E4E7] leading-none">
+                <span className="shrink-0 rounded bg-black/[0.05] dark:bg-white/[0.09] px-1 py-0.5 font-display text-[9px] font-semibold text-[#1D1D1F] dark:text-[#E4E4E7] leading-none">
                   {handTag}
                 </span>
               )}
@@ -487,11 +487,11 @@ function PlayerCardComponent(props: PlayerCardProps) {
               {player.is_overseas && (
                 <span
                   title="Overseas Player"
-                  className={`inline-flex items-center gap-0.5 shrink-0 rounded-md border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#18181D] text-[#1D1D1F] dark:text-[#F5F5F7] font-semibold uppercase tracking-wide leading-none ${
-                    compact ? 'px-1 py-0.5 text-[7.5px]' : 'px-1.5 py-0.5 text-[9px]'
+                  className={`inline-flex items-center gap-0.5 shrink-0 rounded-md border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#18181D] text-[#1D1D1F] dark:text-[#F5F5F7] font-semibold leading-none ${
+                    compact ? 'px-1 py-0.5 text-[9px]' : 'px-1.5 py-0.5 text-[10px]'
                   }`}
                 >
-                  <Plane className={compact ? 'w-2 h-2' : 'w-2.5 h-2.5'} aria-hidden="true" />
+                  <Plane className={compact ? 'w-2.5 h-2.5' : 'w-3 h-3'} aria-hidden="true" />
                   <span>OS</span>
                 </span>
               )}

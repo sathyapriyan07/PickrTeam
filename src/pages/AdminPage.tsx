@@ -42,7 +42,7 @@ export function AdminPage() {
   if (loading || (user && checkingRole && !isAdmin)) {
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-        <div className="apple-card bg-white h-56 animate-pulse" />
+        <div className="apple-card bg-white h-56" />
       </main>
     );
   }
@@ -66,7 +66,7 @@ export function AdminPage() {
           </p>
           <Link
             to="/auth?redirect=/admin"
-            className="inline-block apple-btn-primary rounded-full px-6 py-3 text-xs"
+            className="inline-block apple-btn-primary px-6 py-3 text-xs"
           >
             Go to Sign In
           </Link>
@@ -116,14 +116,14 @@ where id = '${user.id}';`}
                 await refreshProfile();
                 setCheckingRole(false);
               }}
-              className="apple-btn-primary rounded-full px-5 py-2.5 text-xs inline-flex items-center gap-2"
+              className="apple-btn-primary px-5 py-2.5 text-xs inline-flex items-center gap-2"
             >
               <RefreshCw className="w-4 h-4" />
               <span>Re-check Admin Status</span>
             </button>
             <Link
               to="/"
-              className="inline-block apple-btn-secondary rounded-full px-5 py-2.5 text-xs"
+              className="inline-block apple-btn-secondary px-5 py-2.5 text-xs"
             >
               Back to Home
             </Link>

@@ -17,10 +17,10 @@ export function HomePage() {
       <section className="apple-card rounded-3xl bg-white p-6 sm:p-10 lg:p-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           <div className="lg:col-span-7 space-y-4">
-            <div className="text-[11px] font-medium tracking-wide text-[#007AFF]">
-              11–25 Players · Max 8 Overseas · Captain 2× · Vice-Captain 1.5×
+            <div className="text-xs font-semibold text-[#007AFF]">
+              T20 Franchise Squad Builder
             </div>
-            <h1 className="font-display text-xl sm:text-2xl font-medium tracking-tight leading-[1.15] text-[#1D1D1F] [text-wrap:balance]">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight leading-[1.12] text-[#1D1D1F] [text-wrap:balance]">
               Build your ultimate T20 League XI
             </h1>
             <p className="text-xs sm:text-sm text-[#6E6E73] max-w-2xl leading-relaxed">
@@ -30,14 +30,14 @@ export function HomePage() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <a
                 href="#leagues"
-                className="apple-btn-primary rounded-full px-5 py-2.5 text-xs inline-flex items-center gap-2 whitespace-nowrap"
+                className="apple-btn-primary px-5 py-2.5 text-xs inline-flex items-center gap-2 whitespace-nowrap"
               >
                 <span>Pick a League</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </a>
               <Link
                 to="/my-squads"
-                className="apple-btn-secondary rounded-full px-5 py-2.5 text-xs inline-flex items-center gap-2 whitespace-nowrap"
+                className="apple-btn-secondary px-5 py-2.5 text-xs inline-flex items-center gap-2 whitespace-nowrap"
               >
                 <span>My Saved Squads</span>
               </Link>
@@ -45,33 +45,33 @@ export function HomePage() {
           </div>
 
           <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4">
-            <div className="apple-surface p-3.5 sm:p-4">
+            <div className="apple-surface rounded-xl p-3.5 sm:p-4">
               <div className="text-[11px] font-normal text-[#6E6E73]">Squad Size</div>
-              <div className="text-xl font-medium text-[#1D1D1F] tabular-nums mt-1">
+              <div className="text-xl font-semibold text-[#1D1D1F] tabular-nums mt-1">
                 25
               </div>
               <div className="text-[11px] text-[#86868B] mt-0.5">Max Squad Players</div>
             </div>
-            <div className="apple-surface p-3.5 sm:p-4">
+            <div className="apple-surface rounded-xl p-3.5 sm:p-4">
               <div className="text-[11px] font-normal text-[#6E6E73]">Overseas</div>
-              <div className="text-xl font-medium text-[#1D1D1F] tabular-nums mt-1">
-                08
+              <div className="text-xl font-semibold text-[#1D1D1F] tabular-nums mt-1">
+                8
               </div>
               <div className="text-[11px] text-[#86868B] mt-0.5">Max Imports</div>
             </div>
-            <div className="rounded-2xl bg-[#EEF5FF] border border-[#007AFF]/15 p-3.5 sm:p-4">
+            <div className="rounded-xl bg-[#EEF5FF] border border-[#007AFF]/15 p-3.5 sm:p-4">
               <div className="text-[11px] font-normal text-[#0056B3]">Captain</div>
-              <div className="text-xl font-medium text-[#0056B3] tabular-nums mt-1">
+              <div className="text-xl font-semibold text-[#0056B3] tabular-nums mt-1">
                 2.0×
               </div>
               <div className="text-[11px] text-[#0056B3]/75 mt-0.5">Points Multiplier</div>
             </div>
-            <div className="rounded-2xl bg-[#F2EFFE] border border-[#5856D6]/15 p-3.5 sm:p-4">
-              <div className="text-[11px] font-normal text-[#5841C0]">Vice-Captain</div>
-              <div className="text-xl font-medium text-[#5841C0] tabular-nums mt-1">
+            <div className="apple-surface rounded-xl p-3.5 sm:p-4">
+              <div className="text-[11px] font-normal text-[#6E6E73]">Vice-Captain</div>
+              <div className="text-xl font-semibold text-[#1D1D1F] tabular-nums mt-1">
                 1.5×
               </div>
-              <div className="text-[11px] text-[#5841C0]/75 mt-0.5">Points Multiplier</div>
+              <div className="text-[11px] text-[#86868B] mt-0.5">Points Multiplier</div>
             </div>
           </div>
         </div>
@@ -102,11 +102,11 @@ export function HomePage() {
             {[0, 1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="apple-card bg-white p-4 sm:p-6 h-52 sm:h-64 animate-pulse flex flex-col justify-between"
+                className="apple-card bg-white p-4 sm:p-6 h-52 sm:h-64 flex flex-col justify-between"
               >
-                <div className="h-6 sm:h-8 w-16 sm:w-24 rounded-lg bg-black/[0.06]" />
-                <div className="h-8 sm:h-10 w-3/4 rounded-lg bg-black/[0.06]" />
-                <div className="h-10 sm:h-12 w-full rounded-xl bg-black/[0.06]" />
+                <div className="h-6 sm:h-8 w-16 sm:w-24 rounded-lg bg-black/[0.05] dark:bg-white/[0.06]" />
+                <div className="h-8 sm:h-10 w-3/4 rounded-lg bg-black/[0.05] dark:bg-white/[0.06]" />
+                <div className="h-10 sm:h-12 w-full rounded-xl bg-black/[0.05] dark:bg-white/[0.06]" />
               </div>
             ))}
           </div>
@@ -150,7 +150,7 @@ export function HomePage() {
               return (
                 <article
                   key={league.id}
-                  className="apple-card bg-white rounded-2xl sm:rounded-3xl flex flex-col justify-between overflow-hidden transition-shadow hover:shadow-[0_12px_28px_rgba(0,0,0,0.07)]"
+                  className="apple-card bg-white rounded-2xl sm:rounded-3xl flex flex-col justify-between overflow-hidden transition-colors duration-150 hover:border-black/[0.14] dark:hover:border-white/[0.18]"
                 >
                   <div
                     className="p-3.5 sm:p-7 space-y-3.5 sm:space-y-5 flex-1"
@@ -166,7 +166,7 @@ export function HomePage() {
                         />
                       ) : (
                         <div
-                          className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl font-display text-xs sm:text-base tracking-wide shrink-0 shadow-xs"
+                          className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl font-display text-xs sm:text-base shrink-0 shadow-xs"
                           style={{ backgroundColor: theme.accent, color: theme.textOnAccent }}
                         >
                           {league.code}
@@ -193,7 +193,7 @@ export function HomePage() {
                     </span>
                     <Link
                       to={`/build/${league.code}`}
-                      className="apple-btn-dark rounded-full w-full sm:w-auto px-3.5 sm:px-5 py-2 text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                      className="apple-btn-dark w-full sm:w-auto px-3.5 sm:px-5 py-2 text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
                     >
                       <span>Build Squad</span>
                       <ArrowRight className="w-3.5 h-3.5" />

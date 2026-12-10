@@ -150,7 +150,7 @@ export function PlayersPage() {
           </div>
           <Link
             to="/build/IPL"
-            className="apple-btn-primary rounded-full px-5 py-2.5 text-xs inline-flex items-center gap-2 whitespace-nowrap"
+            className="apple-btn-primary px-5 py-2.5 text-xs inline-flex items-center gap-2 whitespace-nowrap"
           >
             <span>Open Builder</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -167,7 +167,7 @@ export function PlayersPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, nationality, club, style..."
+              placeholder="Search name, country, club, or style"
               aria-label="Search players"
               className="apple-input w-full pl-8 sm:pl-10 pr-2 sm:pr-3.5 py-2 text-xs sm:text-sm"
             />
@@ -234,7 +234,7 @@ export function PlayersPage() {
             <button
               type="button"
               onClick={() => setRoleFilter('ALL')}
-              className={`px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-all tabular-nums whitespace-nowrap ${
+              className={`px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-colors tabular-nums whitespace-nowrap ${
                 roleFilter === 'ALL'
                   ? 'apple-segment-active'
                   : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -247,7 +247,7 @@ export function PlayersPage() {
                 key={r}
                 type="button"
                 onClick={() => setRoleFilter(r)}
-                className={`px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-all whitespace-nowrap ${
+                className={`px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
                   roleFilter === r
                     ? 'apple-segment-active'
                     : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -268,7 +268,7 @@ export function PlayersPage() {
                 key={opt.id}
                 type="button"
                 onClick={() => setOverseasFilter(opt.id)}
-                className={`px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-all whitespace-nowrap ${
+                className={`px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
                   overseasFilter === opt.id
                     ? 'apple-segment-active'
                     : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -285,7 +285,7 @@ export function PlayersPage() {
       {isLoading ? (
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="apple-card bg-white h-52 animate-pulse" />
+            <div key={i} className="apple-card bg-white h-52" />
           ))}
         </div>
       ) : isError ? (
@@ -312,7 +312,7 @@ export function PlayersPage() {
           <button
             type="button"
             onClick={clearFilters}
-            className="apple-btn-primary rounded-full px-5 py-2.5 text-xs"
+            className="apple-btn-primary px-5 py-2.5 text-xs"
           >
             Reset Filters
           </button>

@@ -210,7 +210,7 @@ export function TournamentsManager() {
         id: editingTeam?.id,
         ...parsed.data,
       });
-      setTeamNotice(editingTeam ? 'Team updated.' : 'Team added to tournament.');
+      setTeamNotice(editingTeam ? 'Team updated' : 'Team added to tournament');
       resetTeamForm();
     } catch (err) {
       setTeamError(err instanceof Error ? err.message : 'Failed to save team');
@@ -240,7 +240,7 @@ export function TournamentsManager() {
 
     const sourceTeams = leagueTeams.filter((t) => t.league_id === copyLeagueId);
     if (sourceTeams.length === 0) {
-      setTeamError('No teams found in the selected league.');
+      setTeamError('No teams found in the selected league');
       return;
     }
 
@@ -254,7 +254,7 @@ export function TournamentsManager() {
           logo_url: t.logo_url,
         }))
       );
-      setTeamNotice(`Copied ${sourceTeams.length} team(s) into ${activeTeamsTournament.short_code}.`);
+      setTeamNotice(`Copied ${sourceTeams.length} team(s) into ${activeTeamsTournament.short_code}`);
       setCopyLeagueId('');
     } catch (err) {
       setTeamError(err instanceof Error ? err.message : 'Failed to copy league teams');
@@ -284,7 +284,7 @@ export function TournamentsManager() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search tournaments..."
+              placeholder="Search tournaments"
               className="apple-input w-full pl-10 pr-3.5 py-2 text-xs"
             />
           </div>
@@ -331,7 +331,7 @@ export function TournamentsManager() {
 
       {/* Table */}
       {isLoading ? (
-        <div className="apple-card bg-white h-60 animate-pulse" />
+        <div className="apple-card bg-white h-60" />
       ) : isError ? (
         <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-4 text-xs font-medium text-[#B42318]">
           {error instanceof Error ? error.message : 'Failed to load tournaments'}
@@ -429,7 +429,7 @@ export function TournamentsManager() {
                                 is_active: !tournament.is_active,
                               })
                             }
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                            className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                               tournament.is_active
                                 ? 'bg-[#E8F8EE] text-[#136B36] hover:bg-[#D4F3DF]'
                                 : 'bg-[#FEECEE] text-[#B42318] hover:bg-[#FDD8DD]'
@@ -597,7 +597,7 @@ export function TournamentsManager() {
                   disabled={upsertMutation.isPending}
                   className="apple-btn-primary px-5 py-2 text-xs"
                 >
-                  {upsertMutation.isPending ? 'Saving...' : 'Save Tournament'}
+                  {upsertMutation.isPending ? 'Saving' : 'Save Tournament'}
                 </button>
               </div>
             </form>
@@ -644,7 +644,7 @@ export function TournamentsManager() {
                     onChange={(e) => setCopyLeagueId(e.target.value)}
                     className="apple-input bg-white px-2.5 py-1.5 text-[11px] font-medium"
                   >
-                    <option value="">Select League...</option>
+                    <option value="">Select League</option>
                     {leagues.map((l) => (
                       <option key={l.id} value={l.id}>
                         {l.code} — {l.name}
@@ -658,7 +658,7 @@ export function TournamentsManager() {
                     className="apple-btn-white px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1.5"
                   >
                     <Copy className="w-3 h-3 text-[#007AFF]" />
-                    <span>{bulkTeamsMutation.isPending ? 'Copying...' : 'Copy Teams'}</span>
+                    <span>{bulkTeamsMutation.isPending ? 'Copying' : 'Copy Teams'}</span>
                   </button>
                 </div>
               </div>
@@ -734,7 +734,7 @@ export function TournamentsManager() {
               <div className="flex flex-wrap items-center gap-2">
                 <label className="apple-btn-white px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0">
                   <Upload className="w-3 h-3" />
-                  <span>{uploadingTeamLogo ? 'Uploading...' : 'Logo'}</span>
+                  <span>{uploadingTeamLogo ? 'Uploading' : 'Logo'}</span>
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp,image/svg+xml"
@@ -747,7 +747,7 @@ export function TournamentsManager() {
                   type="url"
                   value={teamLogoUrl}
                   onChange={(e) => setTeamLogoUrl(e.target.value)}
-                  placeholder="Optional logo URL (https://...)"
+                  placeholder="Optional logo URL (https://)"
                   className="apple-input bg-white flex-1 min-w-[160px] px-2.5 py-1.5 text-xs"
                 />
                 <button
@@ -756,7 +756,7 @@ export function TournamentsManager() {
                   className="apple-btn-primary px-4 py-1.5 text-xs shrink-0"
                 >
                   {upsertTeamMutation.isPending
-                    ? 'Saving...'
+                    ? 'Saving'
                     : editingTeam
                     ? 'Update Team'
                     : 'Add Team'}

@@ -1445,6 +1445,7 @@ export function useUpsertPlayerMutation() {
           await syncPlayerTournaments(sb, savedPlayerId, input.recent_tournaments);
         }
       }
+      return savedPlayerId;
     },
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: ['players'] });

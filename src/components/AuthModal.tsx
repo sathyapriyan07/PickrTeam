@@ -103,7 +103,7 @@ export function AuthModal({ open, onClose, onSuccess, subtitle }: AuthModalProps
               setErrorMsg(null);
               setInfoMsg(null);
             }}
-            className={`py-2 text-xs font-semibold transition-all ${
+            className={`py-2 text-xs font-semibold transition-colors ${
               mode === 'signin'
                 ? 'apple-segment-active'
                 : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -118,7 +118,7 @@ export function AuthModal({ open, onClose, onSuccess, subtitle }: AuthModalProps
               setErrorMsg(null);
               setInfoMsg(null);
             }}
-            className={`py-2 text-xs font-semibold transition-all ${
+            className={`py-2 text-xs font-semibold transition-colors ${
               mode === 'signup'
                 ? 'apple-segment-active'
                 : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -171,7 +171,7 @@ export function AuthModal({ open, onClose, onSuccess, subtitle }: AuthModalProps
             className="apple-btn-primary w-full py-3 text-sm"
           >
             {submitting
-              ? 'Please wait...'
+              ? 'Please wait'
               : mode === 'signin'
               ? 'Sign In with Email'
               : 'Create Account'}

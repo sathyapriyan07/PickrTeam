@@ -35,9 +35,9 @@ export function PlayerDetailPage() {
   if (isLoading) {
     return (
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <div className="h-9 w-40 rounded-xl bg-black/[0.06] animate-pulse" />
-        <div className="apple-card bg-white h-56 animate-pulse" />
-        <div className="apple-card bg-white h-64 animate-pulse" />
+        <div className="h-9 w-40 rounded-xl bg-black/[0.05] dark:bg-white/[0.06]" />
+        <div className="apple-card bg-white h-56" />
+        <div className="apple-card bg-white h-64" />
       </main>
     );
   }
@@ -189,7 +189,7 @@ export function PlayerDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/players"
-          className="apple-btn-white rounded-full px-4 py-2 text-xs inline-flex items-center gap-1.5"
+          className="apple-btn-white px-4 py-2 text-xs inline-flex items-center gap-1.5"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Players</span>
@@ -197,7 +197,7 @@ export function PlayerDetailPage() {
 
         <Link
           to={`/build/${builderLeagueCode}`}
-          className="apple-btn-primary rounded-full px-5 py-2 text-xs inline-flex items-center gap-1.5"
+          className="apple-btn-primary px-5 py-2 text-xs inline-flex items-center gap-1.5"
         >
           <span>Draft in Squad Builder</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -289,8 +289,8 @@ export function PlayerDetailPage() {
 
               {player.overall_rating !== null && player.overall_rating !== undefined && (
                 <div className="shrink-0 rounded-xl border border-black/[0.06] dark:border-white/[0.1] bg-[#F5F5F7] dark:bg-[#18181D] text-[#1D1D1F] dark:text-[#F5F5F7] px-2.5 py-1 text-center">
-                  <div className="text-[8px] sm:text-[9px] font-medium uppercase tracking-wider text-[#6E6E73] dark:text-[#A1A1AA]">
-                    OVR Rating
+                  <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+                    OVR
                   </div>
                   <div className="font-display text-[13px] sm:text-[15px] font-semibold leading-tight tabular-nums">
                     {player.overall_rating}

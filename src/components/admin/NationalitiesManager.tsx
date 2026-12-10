@@ -178,7 +178,7 @@ export function NationalitiesManager() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search nationality..."
+              placeholder="Search nationality"
               className="apple-input w-full pl-10 pr-3.5 py-2 text-xs"
             />
           </div>
@@ -209,7 +209,7 @@ export function NationalitiesManager() {
 
       {/* Table */}
       {isLoading ? (
-        <div className="apple-card bg-white h-60 animate-pulse" />
+        <div className="apple-card bg-white h-60" />
       ) : isError ? (
         <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-4 text-xs font-medium text-[#B42318]">
           {error instanceof Error ? error.message : 'Failed to load nationality flags'}
@@ -257,11 +257,11 @@ export function NationalitiesManager() {
                         </td>
                         <td className="px-3 py-2">
                           {row.flagRecord ? (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E8F8EE] text-[#136B36]">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#E8F8EE] text-[#136B36]">
                               Uploaded
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F5F5F7] text-[#6E6E73]">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#F5F5F7] text-[#6E6E73]">
                               Not Set
                             </span>
                           )}
@@ -396,7 +396,7 @@ export function NationalitiesManager() {
                         {nat}
                       </option>
                     ))}
-                    <option value="__CUSTOM__">Other (Custom)...</option>
+                    <option value="__CUSTOM__">Other (Custom)</option>
                   </select>
                 )}
               </div>
@@ -420,7 +420,7 @@ export function NationalitiesManager() {
 
                 <label className="apple-btn-white px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
-                  <span>{uploadingFlag ? 'Uploading...' : 'Upload PNG/JPG/WebP/SVG'}</span>
+                  <span>{uploadingFlag ? 'Uploading' : 'Upload PNG/JPG/WebP/SVG'}</span>
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp,image/svg+xml"
@@ -458,7 +458,7 @@ export function NationalitiesManager() {
                   disabled={upsertMutation.isPending || uploadingFlag}
                   className="apple-btn-primary px-5 py-2 text-xs"
                 >
-                  {upsertMutation.isPending ? 'Saving...' : 'Save Flag'}
+                  {upsertMutation.isPending ? 'Saving' : 'Save Flag'}
                 </button>
               </div>
             </form>

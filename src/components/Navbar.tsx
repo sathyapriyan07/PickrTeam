@@ -29,7 +29,7 @@ export function Navbar() {
         {/* Zone 1: Brand wordmark */}
         <Link
           to="/"
-          className="font-display text-sm sm:text-base font-medium tracking-tight text-[#1D1D1F] dark:text-white whitespace-nowrap shrink-0"
+          className="font-display text-base sm:text-lg font-semibold tracking-tight text-[#1D1D1F] dark:text-white whitespace-nowrap shrink-0"
         >
           Team11Squad
         </Link>
@@ -69,14 +69,14 @@ export function Navbar() {
             <button
               type="button"
               onClick={handleSignOut}
-              className="hidden md:inline-flex apple-btn-secondary rounded-full px-4 py-1.5 text-xs whitespace-nowrap shrink-0"
+              className="hidden md:inline-flex apple-btn-secondary px-4 py-1.5 text-xs whitespace-nowrap shrink-0"
             >
               Sign Out
             </button>
           ) : (
             <Link
               to="/auth"
-              className="hidden md:inline-flex apple-btn-primary rounded-full px-4 py-1.5 text-xs whitespace-nowrap shrink-0"
+              className="hidden md:inline-flex apple-btn-primary px-4 py-1.5 text-xs whitespace-nowrap shrink-0"
             >
               Sign In
             </Link>
@@ -100,35 +100,35 @@ export function Navbar() {
           <Link
             to="/"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center min-h-[44px] px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
+            className="flex items-center min-h-11 px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
           >
             Leagues
           </Link>
           <Link
             to="/players"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center min-h-[44px] px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
+            className="flex items-center min-h-11 px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
           >
             Players
           </Link>
           <Link
             to="/build/IPL"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center min-h-[44px] px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
+            className="flex items-center min-h-11 px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
           >
             Squad Builder
           </Link>
           <Link
             to="/my-squads"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center min-h-[44px] px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
+            className="flex items-center min-h-11 px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
           >
             My Squads
           </Link>
           <Link
             to="/admin"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center min-h-[44px] px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
+            className="flex items-center min-h-11 px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
           >
             Admin Console
           </Link>
@@ -137,7 +137,7 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="w-full apple-btn-secondary min-h-[44px] px-4 py-2.5 text-xs"
+                className="w-full apple-btn-secondary min-h-11 px-4 py-2.5 text-xs"
               >
                 Sign Out ({user.email})
               </button>
@@ -145,7 +145,7 @@ export function Navbar() {
               <Link
                 to="/auth"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-center w-full apple-btn-primary min-h-[44px] px-4 py-2.5 text-xs"
+                className="flex items-center justify-center w-full apple-btn-primary min-h-11 px-4 py-2.5 text-xs"
               >
                 Sign In / Sign Up
               </Link>
