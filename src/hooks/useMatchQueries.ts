@@ -1925,49 +1925,82 @@ export function useRunMatchImportJobMutation() {
   });
 }
 
+async function fetchAllTableRows<T>(
+  table: string,
+  select: string,
+  opts?: { eq?: [string, string]; orderBy?: string; maxPages?: number }
+): Promise<T[]> {
+  const sb = getSupabase();
+  const pageSize = 1000;
+  const maxPages = opts?.maxPages ?? 100;
+  const all: T[] = [];
+
+  for (let page = 0; page < maxPages; page += 1) {
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+    let q = sb.from(table).select(select).range(from, to);
+    if (opts?.eq) q = q.eq(opts.eq[0], opts.eq[1]);
+    if (opts?.orderBy) q = q.order(opts.orderBy, { ascending: true });
+    const { data, error } = await q;
+    if (error) throw new Error(`${table}: ${error.message}`);
+    const rows = (data ?? []) as T[];
+    all.push(...rows);
+    if (rows.length < pageSize) break;
+  }
+
+  return all;
+}
+
 export function useRecalculatePlayerStatsMutation() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (params?: { mode?: AggregationMode }) => {
+    mutationFn: async (params?: {
+      mode?: AggregationMode;
+      onProgress?: (message: string) => void;
+    }) => {
       const sb = getSupabase();
       const mode = params?.mode ?? 'preserve_manual';
+      const notify = (msg: string) => params?.onProgress?.(msg);
 
-      const [playersRes, matchesRes, innRes, batRes, bowlRes, tournsRes, tTeamsRes, existingPtRes] =
+      notify('Loading all players, matches, and scorecards…');
+      const [players, matches, innings, batting, bowling, tournsRaw, tTeams, existingPtRows] =
         await Promise.all([
-          sb.from('players').select('*'),
-          sb.from('matches').select('*').eq('status', 'Completed'),
-          sb.from('match_innings').select('*'),
-          sb.from('match_batting').select('*'),
-          sb.from('match_bowling').select('*'),
-          sb.from('tournaments').select('*'),
-          sb.from('tournament_teams').select('*'),
-          sb.from('player_tournaments').select('id, player_id, tournament_id, stats_source'),
+          fetchAllTableRows<Player>('players', '*', { orderBy: 'id' }),
+          fetchAllTableRows<CricketMatch>('matches', '*', {
+            eq: ['status', 'Completed'],
+            orderBy: 'id',
+          }),
+          fetchAllTableRows<MatchInnings>('match_innings', '*', { orderBy: 'id' }),
+          fetchAllTableRows<MatchBatting>('match_batting', '*', { orderBy: 'id' }),
+          fetchAllTableRows<MatchBowling>('match_bowling', '*', { orderBy: 'id' }),
+          fetchAllTableRows<Tournament>('tournaments', '*', { orderBy: 'id' }),
+          fetchAllTableRows<{
+            id: string;
+            tournament_id: string;
+            name: string;
+            short_code: string;
+            color_hex: string;
+            logo_url: string | null;
+          }>('tournament_teams', '*', { orderBy: 'id' }),
+          fetchAllTableRows<{
+            id: string;
+            player_id: string;
+            tournament_id: string;
+            stats_source?: string;
+          }>('player_tournaments', 'id, player_id, tournament_id, stats_source', {
+            orderBy: 'id',
+          }),
         ]);
 
-      if (playersRes.error) throw new Error(playersRes.error.message);
-      if (matchesRes.error) throw new Error(matchesRes.error.message);
+      const tournaments: Tournament[] = tournsRaw.map((t) => ({
+        ...t,
+        teams: tTeams.filter((tm) => tm.tournament_id === t.id),
+      }));
 
-      const players = (playersRes.data ?? []) as Player[];
-      const matches = (matchesRes.data ?? []) as CricketMatch[];
-      const innings = (innRes.data ?? []) as MatchInnings[];
-      const batting = (batRes.data ?? []) as MatchBatting[];
-      const bowling = (bowlRes.data ?? []) as MatchBowling[];
-      const tTeams = (tTeamsRes.data ?? []) as Array<{
-        id: string;
-        tournament_id: string;
-        name: string;
-        short_code: string;
-        color_hex: string;
-        logo_url: string | null;
-      }>;
-      const tournaments: Tournament[] = ((tournsRes.data ?? []) as Tournament[]).map(
-        (t) => ({
-          ...t,
-          teams: tTeams.filter((tm) => tm.tournament_id === t.id),
-        })
+      notify(
+        `Calculating stats from ${matches.length} matches (${batting.length} batting, ${bowling.length} bowling rows)…`
       );
-
       const engineRes = computeDerivedPlayerAggregates({
         players,
         matches,
@@ -1982,120 +2015,132 @@ export function useRecalculatePlayerStatsMutation() {
         string,
         { id: string; stats_source: string }
       >();
-      for (const row of (existingPtRes.data ?? []) as Array<{
-        id: string;
-        player_id: string;
-        tournament_id: string;
-        stats_source?: string;
-      }>) {
+      for (const row of existingPtRows) {
         existingPtMap.set(`${row.player_id}:${row.tournament_id}`, {
           id: row.id,
           stats_source: row.stats_source ?? 'manual',
         });
       }
 
-      for (const upd of engineRes.playerUpdates) {
-        const { error: pErr } = await sb
-          .from('players')
-          .update({
-            ...upd.t20Patch,
-            format_stats: upd.formatStats,
-            stats_provenance: upd.statsProvenance,
-            manual_stats_baseline: upd.manualStatsBaseline,
+      // Update players in controlled parallel batches of 10
+      const totalUpdates = engineRes.playerUpdates.length;
+      const chunkSize = 10;
+      for (let i = 0; i < totalUpdates; i += chunkSize) {
+        const slice = engineRes.playerUpdates.slice(i, i + chunkSize);
+        notify(
+          `Updating players ${Math.min(i + chunkSize, totalUpdates)} / ${totalUpdates}…`
+        );
+        await Promise.all(
+          slice.map(async (upd) => {
+            const { error: pErr } = await sb
+              .from('players')
+              .update({
+                ...upd.t20Patch,
+                format_stats: upd.formatStats,
+                stats_provenance: upd.statsProvenance,
+                manual_stats_baseline: upd.manualStatsBaseline,
+              })
+              .eq('id', upd.playerId);
+
+            if (pErr) throw new Error(pErr.message);
+
+            // Update derived tournament stats without silently overwriting manual-only tournament entries
+            for (const tr of upd.tournamentRows) {
+              const key = `${upd.playerId}:${tr.tournamentId}`;
+              const existing = existingPtMap.get(key);
+              if (
+                existing &&
+                existing.stats_source === 'manual' &&
+                mode === 'preserve_manual'
+              ) {
+                continue;
+              }
+
+              let ptId = existing?.id;
+              const ptPayload = {
+                player_id: upd.playerId,
+                tournament_id: tr.tournamentId,
+                format: tr.format,
+                stats_source: 'imported' as const,
+                matches: tr.stats.matches ?? 0,
+                innings: tr.stats.innings,
+                runs: tr.stats.runs,
+                strike_rate: tr.stats.strike_rate,
+                avg: tr.stats.avg,
+                fours: tr.stats.fours,
+                sixes: tr.stats.sixes,
+                fifties: tr.stats.fifties,
+                hundreds: tr.stats.hundreds,
+                not_outs: tr.stats.not_outs,
+                highest: tr.stats.highest,
+                wickets: tr.stats.wickets,
+                overs: tr.stats.overs ?? '0.0',
+                maidens: tr.stats.maidens ?? 0,
+                runs_conceded: tr.stats.runs_conceded ?? 0,
+                bowling_avg: tr.stats.bowling_avg,
+                best_bowling: tr.stats.best_bowling,
+                economy: tr.stats.economy,
+                bowling_strike_rate: tr.stats.bowling_strike_rate,
+                three_wickets: tr.stats.three_wickets ?? 0,
+                four_wickets: tr.stats.four_wickets ?? 0,
+                five_wickets: tr.stats.five_wickets ?? 0,
+                catches: tr.stats.catches ?? 0,
+                run_outs: tr.stats.run_outs ?? 0,
+                stumpings: tr.stats.stumpings ?? 0,
+                potm_awards: tr.stats.potm_awards ?? 0,
+              };
+
+              if (ptId) {
+                const { error: uErr } = await sb
+                  .from('player_tournaments')
+                  .update(ptPayload)
+                  .eq('id', ptId);
+                if (uErr) throw new Error(uErr.message);
+                await sb
+                  .from('player_tournament_performances')
+                  .delete()
+                  .eq('player_tournament_id', ptId);
+              } else {
+                const { data: insPt, error: iErr } = await sb
+                  .from('player_tournaments')
+                  .insert(ptPayload)
+                  .select('id')
+                  .single();
+                if (iErr || !insPt) throw new Error(iErr?.message || 'Insert failed');
+                ptId = insPt.id;
+              }
+
+              if (ptId && tr.stats.performances.length > 0) {
+                const { error: perfErr } = await sb
+                  .from('player_tournament_performances')
+                  .insert(
+                    tr.stats.performances.map((perf, idx) => ({
+                      player_tournament_id: ptId,
+                      tournament_team_id: perf.tournament_team_id,
+                      batting_figure: perf.batting_figure,
+                      bowling_figure: perf.bowling_figure,
+                      display_order: idx,
+                    }))
+                  );
+                if (perfErr) throw new Error(perfErr.message);
+              }
+            }
           })
-          .eq('id', upd.playerId);
-
-        if (pErr) throw new Error(pErr.message);
-
-        // Update derived tournament stats without silently overwriting manual-only tournament entries
-        for (const tr of upd.tournamentRows) {
-          const key = `${upd.playerId}:${tr.tournamentId}`;
-          const existing = existingPtMap.get(key);
-          if (existing && existing.stats_source === 'manual' && mode === 'preserve_manual') {
-            continue;
-          }
-
-          let ptId = existing?.id;
-          const ptPayload = {
-            player_id: upd.playerId,
-            tournament_id: tr.tournamentId,
-            format: tr.format,
-            stats_source: 'imported' as const,
-            matches: tr.stats.matches ?? 0,
-            innings: tr.stats.innings,
-            runs: tr.stats.runs,
-            strike_rate: tr.stats.strike_rate,
-            avg: tr.stats.avg,
-            fours: tr.stats.fours,
-            sixes: tr.stats.sixes,
-            fifties: tr.stats.fifties,
-            hundreds: tr.stats.hundreds,
-            not_outs: tr.stats.not_outs,
-            highest: tr.stats.highest,
-            wickets: tr.stats.wickets,
-            overs: tr.stats.overs ?? '0.0',
-            maidens: tr.stats.maidens ?? 0,
-            runs_conceded: tr.stats.runs_conceded ?? 0,
-            bowling_avg: tr.stats.bowling_avg,
-            best_bowling: tr.stats.best_bowling,
-            economy: tr.stats.economy,
-            bowling_strike_rate: tr.stats.bowling_strike_rate,
-            three_wickets: tr.stats.three_wickets ?? 0,
-            four_wickets: tr.stats.four_wickets ?? 0,
-            five_wickets: tr.stats.five_wickets ?? 0,
-            catches: tr.stats.catches ?? 0,
-            run_outs: tr.stats.run_outs ?? 0,
-            stumpings: tr.stats.stumpings ?? 0,
-            potm_awards: tr.stats.potm_awards ?? 0,
-          };
-
-          if (ptId) {
-            const { error: uErr } = await sb
-              .from('player_tournaments')
-              .update(ptPayload)
-              .eq('id', ptId);
-            if (uErr) throw new Error(uErr.message);
-            await sb
-              .from('player_tournament_performances')
-              .delete()
-              .eq('player_tournament_id', ptId);
-          } else {
-            const { data: insPt, error: iErr } = await sb
-              .from('player_tournaments')
-              .insert(ptPayload)
-              .select('id')
-              .single();
-            if (iErr || !insPt) throw new Error(iErr?.message || 'Insert failed');
-            ptId = insPt.id;
-          }
-
-          if (ptId && tr.stats.performances.length > 0) {
-            const { error: perfErr } = await sb
-              .from('player_tournament_performances')
-              .insert(
-                tr.stats.performances.map((perf, idx) => ({
-                  player_tournament_id: ptId,
-                  tournament_team_id: perf.tournament_team_id,
-                  batting_figure: perf.batting_figure,
-                  bowling_figure: perf.bowling_figure,
-                  display_order: idx,
-                }))
-              );
-            if (perfErr) throw new Error(perfErr.message);
-          }
-        }
+        );
       }
 
-      // Mark Completed matches as aggregated
+      // Mark Completed matches as aggregated in chunks of 100
       if (matches.length > 0) {
+        notify(`Marking ${matches.length} completed matches as synced…`);
         const nowIso = new Date().toISOString();
-        await sb
-          .from('matches')
-          .update({ stats_aggregated: true, stats_aggregated_at: nowIso })
-          .in(
-            'id',
-            matches.map((m) => m.id)
-          );
+        const matchIds = matches.map((m) => m.id);
+        for (let i = 0; i < matchIds.length; i += 100) {
+          const { error: mErr } = await sb
+            .from('matches')
+            .update({ stats_aggregated: true, stats_aggregated_at: nowIso })
+            .in('id', matchIds.slice(i, i + 100));
+          if (mErr) throw new Error(mErr.message);
+        }
       }
 
       return engineRes;

@@ -5,6 +5,7 @@ import {
   sanitizeFormatCareerStats,
 } from './formatStats';
 import { ballsToOvers, oversToBalls } from './scorecardParsers';
+import { normalizePlayerName } from './playerMatcher';
 import type {
   CricketFormat,
   CricketMatch,
@@ -325,14 +326,37 @@ export function computeDerivedPlayerAggregates(params: {
     return matched?.id ?? null;
   };
 
+  const playersByNormName = new Map<string, string | null>();
+  for (const p of players) {
+    const norm = normalizePlayerName(p.name);
+    if (!norm) continue;
+    if (playersByNormName.has(norm)) {
+      // Mark ambiguous exact duplicates as null so we never mis-attribute stats
+      playersByNormName.set(norm, null);
+    } else {
+      playersByNormName.set(norm, p.id);
+    }
+  }
+  const resolvePlayerId = (
+    explicitId: string | null | undefined,
+    fallbackName?: string | null
+  ): string | null => {
+    if (explicitId) return explicitId;
+    if (!fallbackName) return null;
+    const norm = normalizePlayerName(fallbackName);
+    if (!norm) return null;
+    return playersByNormName.get(norm) ?? null;
+  };
+
   // 1. POTM Awards
   for (const m of completedMatches) {
-    if (m.player_of_match_player_id) {
-      const cAcc = ensureCareerAcc(m.player_of_match_player_id, m.format);
+    const potmId = resolvePlayerId(m.player_of_match_player_id, m.player_of_match_name);
+    if (potmId) {
+      const cAcc = ensureCareerAcc(potmId, m.format);
       cAcc.matches.add(m.id);
       cAcc.potmAwards += 1;
       if (m.tournament_id) {
-        const tEntry = ensureTournamentAcc(m.player_of_match_player_id, m.tournament_id);
+        const tEntry = ensureTournamentAcc(potmId, m.tournament_id);
         tEntry.acc.matches.add(m.id);
         tEntry.acc.potmAwards += 1;
       }
@@ -344,8 +368,9 @@ export function computeDerivedPlayerAggregates(params: {
     const m = matchById.get(b.match_id);
     if (!m) continue;
 
-    if (b.player_id) {
-      const cAcc = ensureCareerAcc(b.player_id, m.format);
+    const batterId = resolvePlayerId(b.player_id, b.player_name);
+    if (batterId) {
+      const cAcc = ensureCareerAcc(batterId, m.format);
       cAcc.matches.add(m.id);
       if (!b.did_not_bat) {
         cAcc.batInnings += 1;
@@ -363,7 +388,7 @@ export function computeDerivedPlayerAggregates(params: {
       }
 
       if (m.tournament_id) {
-        const tEntry = ensureTournamentAcc(b.player_id, m.tournament_id);
+        const tEntry = ensureTournamentAcc(batterId, m.tournament_id);
         tEntry.acc.matches.add(m.id);
         if (!b.did_not_bat) {
           tEntry.acc.batInnings += 1;
@@ -394,39 +419,41 @@ export function computeDerivedPlayerAggregates(params: {
 
     // Fielding dismissals
     const dKind = b.dismissal_kind.trim().toLowerCase();
-    if (dKind === 'caught' && b.fielder_player_id) {
-      const fAcc = ensureCareerAcc(b.fielder_player_id, m.format);
+    const fielderId = resolvePlayerId(b.fielder_player_id, b.fielder_name);
+    const bowlerDismissalId = resolvePlayerId(b.bowler_player_id, b.bowler_name);
+    if (dKind === 'caught' && fielderId) {
+      const fAcc = ensureCareerAcc(fielderId, m.format);
       fAcc.matches.add(m.id);
       fAcc.catches += 1;
       if (m.tournament_id) {
-        const tEntry = ensureTournamentAcc(b.fielder_player_id, m.tournament_id);
+        const tEntry = ensureTournamentAcc(fielderId, m.tournament_id);
         tEntry.acc.matches.add(m.id);
         tEntry.acc.catches += 1;
       }
-    } else if (dKind === 'caught and bowled' && b.bowler_player_id) {
-      const fAcc = ensureCareerAcc(b.bowler_player_id, m.format);
+    } else if (dKind === 'caught and bowled' && bowlerDismissalId) {
+      const fAcc = ensureCareerAcc(bowlerDismissalId, m.format);
       fAcc.matches.add(m.id);
       fAcc.catches += 1;
       if (m.tournament_id) {
-        const tEntry = ensureTournamentAcc(b.bowler_player_id, m.tournament_id);
+        const tEntry = ensureTournamentAcc(bowlerDismissalId, m.tournament_id);
         tEntry.acc.matches.add(m.id);
         tEntry.acc.catches += 1;
       }
-    } else if (dKind === 'run out' && b.fielder_player_id) {
-      const fAcc = ensureCareerAcc(b.fielder_player_id, m.format);
+    } else if (dKind === 'run out' && fielderId) {
+      const fAcc = ensureCareerAcc(fielderId, m.format);
       fAcc.matches.add(m.id);
       fAcc.runOuts += 1;
       if (m.tournament_id) {
-        const tEntry = ensureTournamentAcc(b.fielder_player_id, m.tournament_id);
+        const tEntry = ensureTournamentAcc(fielderId, m.tournament_id);
         tEntry.acc.matches.add(m.id);
         tEntry.acc.runOuts += 1;
       }
-    } else if (dKind === 'stumped' && b.fielder_player_id) {
-      const fAcc = ensureCareerAcc(b.fielder_player_id, m.format);
+    } else if (dKind === 'stumped' && fielderId) {
+      const fAcc = ensureCareerAcc(fielderId, m.format);
       fAcc.matches.add(m.id);
       fAcc.stumpings += 1;
       if (m.tournament_id) {
-        const tEntry = ensureTournamentAcc(b.fielder_player_id, m.tournament_id);
+        const tEntry = ensureTournamentAcc(fielderId, m.tournament_id);
         tEntry.acc.matches.add(m.id);
         tEntry.acc.stumpings += 1;
       }
@@ -436,10 +463,11 @@ export function computeDerivedPlayerAggregates(params: {
   // 3. Bowling
   for (const bw of bowling) {
     const m = matchById.get(bw.match_id);
-    if (!m || !bw.player_id) continue;
+    const bowlerId = resolvePlayerId(bw.player_id, bw.player_name);
+    if (!m || !bowlerId) continue;
 
     const balls = bw.balls_bowled || oversToBalls(bw.overs);
-    const cAcc = ensureCareerAcc(bw.player_id, m.format);
+    const cAcc = ensureCareerAcc(bowlerId, m.format);
     cAcc.matches.add(m.id);
     if (balls > 0) {
       cAcc.bowlInnings += 1;
@@ -457,7 +485,7 @@ export function computeDerivedPlayerAggregates(params: {
     }
 
     if (m.tournament_id) {
-      const tEntry = ensureTournamentAcc(bw.player_id, m.tournament_id);
+      const tEntry = ensureTournamentAcc(bowlerId, m.tournament_id);
       tEntry.acc.matches.add(m.id);
       if (balls > 0) {
         tEntry.acc.bowlInnings += 1;

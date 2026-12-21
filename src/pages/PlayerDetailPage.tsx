@@ -1,16 +1,185 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Award, ExternalLink, Shield } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Award, ChevronDown, ChevronRight, ExternalLink, Shield } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { RoleBadge } from '../components/RoleBadge';
 import { SetupBanner } from '../components/SetupBanner';
-import { usePlayerMatchScores } from '../hooks/useMatchQueries';
+import { usePlayerMatchScores, type PlayerMatchScoreEntry } from '../hooks/useMatchQueries';
 import { usePlayerById } from '../hooks/useQueries';
 import { ROLE_META, sanitizeUrl } from '../lib/constants';
 import { getAvailablePlayerFormats, getPlayerFormatStats } from '../lib/formatStats';
 import { isSupabaseConfigured } from '../lib/supabase';
-import type { CricketFormat, PlayerTeamSummary } from '../types/database';
+import type { CricketFormat, CricketMatch, PlayerTeamSummary } from '../types/database';
+
+const TEAM_SHORT_CODES: Record<string, string> = {
+  'chennai super kings': 'CSK',
+  'mumbai indians': 'MI',
+  'royal challengers bengaluru': 'RCB',
+  'royal challengers bangalore': 'RCB',
+  'kolkata knight riders': 'KKR',
+  'sunrisers hyderabad': 'SRH',
+  'rajasthan royals': 'RR',
+  'delhi capitals': 'DC',
+  'delhi daredevils': 'DD',
+  'punjab kings': 'PBKS',
+  'kings xi punjab': 'KXIP',
+  'lucknow super giants': 'LSG',
+  'gujarat titans': 'GT',
+  'gujarat lions': 'GL',
+  'rising pune supergiant': 'RPS',
+  'rising pune supergiants': 'RPS',
+  'deccan chargers': 'DEC',
+  'kochi tuskers kerala': 'KTK',
+  'pune warriors': 'PWI',
+  'melbourne stars': 'MLS',
+  'melbourne renegades': 'MLR',
+  'brisbane heat': 'BRH',
+  'adelaide strikers': 'ADS',
+  'sydney sixers': 'SYS',
+  'sydney thunder': 'SYT',
+  'perth scorchers': 'PRS',
+  'hobart hurricanes': 'HBH',
+};
+
+const SERIES_BADGE_THEMES = [
+  'from-[#1E3A8A] to-[#2563EB] text-white',
+  'from-[#0F766E] to-[#14B8A6] text-white',
+  'from-[#312E81] to-[#6366F1] text-white',
+  'from-[#1F2937] to-[#4B5563] text-white',
+  'from-[#9A3412] to-[#EA580C] text-white',
+  'from-[#581C87] to-[#9333EA] text-white',
+];
+
+function getMatchYear(m: CricketMatch): string {
+  const fromDate = (m.match_date ?? '').match(/^(\d{4})/);
+  if (fromDate) return fromDate[1];
+  const fromSeason = (m.season ?? '').match(/(\d{4})/);
+  return fromSeason ? fromSeason[1] : 'Unknown';
+}
+
+function toShortTeamCode(name?: string | null): string {
+  const clean = (name ?? '').trim();
+  if (!clean) return 'TBD';
+  if (clean.length <= 4 && clean === clean.toUpperCase()) return clean;
+  const known = TEAM_SHORT_CODES[clean.toLowerCase()];
+  if (known) return known;
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    return words
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 4)
+      .toUpperCase();
+  }
+  return clean.slice(0, 3).toUpperCase();
+}
+
+function formatDayMonth(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  const d = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+function formatMonthDay(dateStr?: string | null): string {
+  if (!dateStr) return '';
+  const d = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function formatMatchOrdinal(matchNumber?: string | null, format?: string): string {
+  const raw = (matchNumber ?? '').trim();
+  if (!raw) return format || 'Match';
+  if (/^\d+$/.test(raw)) {
+    const n = Number(raw);
+    const mod100 = n % 100;
+    const suffix =
+      mod100 >= 11 && mod100 <= 13
+        ? 'th'
+        : n % 10 === 1
+        ? 'st'
+        : n % 10 === 2
+        ? 'nd'
+        : n % 10 === 3
+        ? 'rd'
+        : 'th';
+    return `${n}${suffix} ${format || 'Match'}`;
+  }
+  return raw;
+}
+
+function parseOversToBalls(overs: number | string | null | undefined, ballsBowled?: number | null): number {
+  if (typeof ballsBowled === 'number' && ballsBowled > 0) return ballsBowled;
+  const num = Number(overs ?? 0);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  const whole = Math.floor(num);
+  const rem = Math.round((num - whole) * 10);
+  return whole * 6 + Math.min(rem, 5);
+}
+
+function formatBallsAsOvers(balls: number): string {
+  const whole = Math.floor(balls / 6);
+  const rem = balls % 6;
+  return `${whole}.${rem}`;
+}
+
+function buildSeriesTitle(baseName: string, season: string, year: string): string {
+  const cleanName = baseName.trim() || 'Matches';
+  const cleanSeason = season.trim();
+  if (cleanSeason) {
+    if (cleanName.toLowerCase().includes(cleanSeason.toLowerCase())) return cleanName;
+    if (year !== 'Unknown' && cleanName.includes(year)) return cleanName;
+    return `${cleanName} ${cleanSeason}`;
+  }
+  if (year !== 'Unknown' && !cleanName.includes(year)) {
+    return `${cleanName} ${year}`;
+  }
+  return cleanName;
+}
+
+function getSeriesBadgeMeta(shortCode: string | null | undefined, title: string) {
+  const label = (shortCode || '').trim().toUpperCase() ||
+    title
+      .replace(/\b\d{4}(?:-\d{2,4})?\b/g, '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 3)
+      .toUpperCase() ||
+    'CR';
+  let hash = 0;
+  for (let i = 0; i < title.length; i += 1) {
+    hash = (hash * 31 + title.charCodeAt(i)) | 0;
+  }
+  const theme = SERIES_BADGE_THEMES[Math.abs(hash) % SERIES_BADGE_THEMES.length];
+  return { label: label.slice(0, 4), theme };
+}
+
+interface SeriesMatchGroup {
+  key: string;
+  title: string;
+  year: string;
+  dateSpan: string;
+  teamPlayedFor: string;
+  badgeLabel: string;
+  badgeTheme: string;
+  latestDate: string;
+  matches: PlayerMatchScoreEntry[];
+  runs: number;
+  batInns: number;
+  batAvg: string;
+  strikeRate: string;
+  wickets: number;
+  ballsBowled: number;
+  overs: string;
+  economy: string;
+  bowlAvg: string;
+  showBowlingSummary: boolean;
+}
 
 export function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -18,6 +187,7 @@ export function PlayerDetailPage() {
   const { data: matchScores = [] } = usePlayerMatchScores(id);
   const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('T20');
   const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
+  const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
 
   const availableFormats = useMemo(() => {
     const base = player ? getAvailablePlayerFormats(player) : [];
@@ -33,6 +203,138 @@ export function PlayerDetailPage() {
       setSelectedFormat(availableFormats[0]);
     }
   }, [player?.id, availableFormats.join(',')]);
+
+  const activeFormat = availableFormats.includes(selectedFormat)
+    ? selectedFormat
+    : availableFormats[0] ?? 'T20';
+
+  const formatMatchScores = useMemo(
+    () => matchScores.filter((entry) => entry.match.format === activeFormat),
+    [matchScores, activeFormat]
+  );
+
+  const groupedMatchScores = useMemo<SeriesMatchGroup[]>(() => {
+    const map = new Map<string, PlayerMatchScoreEntry[]>();
+
+    for (const entry of formatMatchScores) {
+      const m = entry.match;
+      const baseName =
+        m.tournament?.name?.trim() ||
+        m.series_name?.trim() ||
+        m.tournament?.short_code?.trim() ||
+        `${m.format} Matches`;
+      const season = (m.tournament?.season || m.season || '').trim();
+      const year = getMatchYear(m);
+      const seasonKey = season || year;
+      const key = `${baseName.toLowerCase()}::${seasonKey.toLowerCase()}`;
+      const list = map.get(key);
+      if (list) {
+        list.push(entry);
+      } else {
+        map.set(key, [entry]);
+      }
+    }
+
+    const groups: SeriesMatchGroup[] = [];
+    for (const [key, list] of map.entries()) {
+      const sorted = [...list].sort((a, b) =>
+        (b.match.match_date || '').localeCompare(a.match.match_date || '')
+      );
+      const sample = sorted[0].match;
+      const baseName =
+        sample.tournament?.name?.trim() ||
+        sample.series_name?.trim() ||
+        sample.tournament?.short_code?.trim() ||
+        `${sample.format} Matches`;
+      const season = (sample.tournament?.season || sample.season || '').trim();
+      const year = getMatchYear(sample);
+      const title = buildSeriesTitle(baseName, season, year);
+      const badge = getSeriesBadgeMeta(sample.tournament?.short_code, title);
+
+      const dated = sorted
+        .map((e) => e.match.match_date)
+        .filter((d): d is string => Boolean(d))
+        .sort();
+      const minDate = dated[0] ?? '';
+      const maxDate = dated[dated.length - 1] ?? '';
+      const dateSpan =
+        minDate && maxDate
+          ? minDate === maxDate
+            ? formatMonthDay(minDate)
+            : `${formatMonthDay(minDate)} - ${formatMonthDay(maxDate)}`
+          : '';
+
+      const teamCounts = new Map<string, number>();
+      for (const e of sorted) {
+        const code = toShortTeamCode(e.playerTeamName);
+        if (code && code !== 'TBD') {
+          teamCounts.set(code, (teamCounts.get(code) ?? 0) + 1);
+        }
+      }
+      const teamPlayedFor =
+        [...teamCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+
+      let runs = 0;
+      let ballsFaced = 0;
+      let batInns = 0;
+      let dismissals = 0;
+      let wickets = 0;
+      let runsConceded = 0;
+      let ballsBowled = 0;
+
+      for (const e of sorted) {
+        for (const b of e.battingEntries) {
+          if (b.did_not_bat) continue;
+          batInns += 1;
+          runs += Number(b.runs) || 0;
+          ballsFaced += Number(b.balls) || 0;
+          if (!b.is_not_out) dismissals += 1;
+        }
+        for (const bw of e.bowlingEntries) {
+          wickets += Number(bw.wickets) || 0;
+          runsConceded += Number(bw.runs_conceded) || 0;
+          ballsBowled += parseOversToBalls(bw.overs, bw.balls_bowled);
+        }
+      }
+
+      const batAvg =
+        dismissals > 0 ? (runs / dismissals).toFixed(2) : batInns > 0 ? runs.toFixed(2) : '0.00';
+      const strikeRate = ballsFaced > 0 ? ((runs / ballsFaced) * 100).toFixed(2) : '0.00';
+      const overs = formatBallsAsOvers(ballsBowled);
+      const economy = ballsBowled > 0 ? (runsConceded / (ballsBowled / 6)).toFixed(2) : '0.00';
+      const bowlAvg = wickets > 0 ? (runsConceded / wickets).toFixed(2) : '0.00';
+
+      const showBowlingSummary =
+        player?.role === 'BOWL' &&
+        batInns <= 1 &&
+        runs < 10 &&
+        (wickets > 0 || ballsBowled > 0);
+
+      groups.push({
+        key,
+        title,
+        year,
+        dateSpan,
+        teamPlayedFor,
+        badgeLabel: badge.label,
+        badgeTheme: badge.theme,
+        latestDate: maxDate,
+        matches: sorted,
+        runs,
+        batInns,
+        batAvg,
+        strikeRate,
+        wickets,
+        ballsBowled,
+        overs,
+        economy,
+        bowlAvg,
+        showBowlingSummary,
+      });
+    }
+
+    return groups.sort((a, b) => b.latestDate.localeCompare(a.latestDate));
+  }, [formatMatchScores, player?.role]);
 
   if (!isSupabaseConfigured) {
     return (
@@ -88,14 +390,10 @@ export function PlayerDetailPage() {
   const builderLeagueCode = player.league?.code ?? leagueCodes[0] ?? 'IPL';
   const isBowler = player.role === 'BOWL';
 
-  const activeFormat = availableFormats.includes(selectedFormat)
-    ? selectedFormat
-    : availableFormats[0] ?? 'T20';
   const formatStats = getPlayerFormatStats(player, activeFormat);
   const recentTournamentsForFormat = (player.recent_tournaments ?? []).filter(
     (t) => t.format === activeFormat
   );
-  const formatMatchScores = matchScores.filter((entry) => entry.match.format === activeFormat);
 
   const battingStats = [
     { label: 'Innings', value: formatStats.innings },
@@ -593,145 +891,245 @@ export function PlayerDetailPage() {
         </section>
       )}
 
-      {/* Match Scores for Active Format (with direct links to full scorecards) */}
-      {formatMatchScores.length > 0 && (
-        <section className="space-y-2.5">
+      {/* Match Scores for Active Format grouped by Series / Year */}
+      {groupedMatchScores.length > 0 && (
+        <section className="space-y-4">
           <div className="flex items-center justify-between gap-2 px-1">
-            <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
+            <h2 className="font-display text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
               {activeFormat} Match Scores
             </h2>
-            <span className="text-[10px] font-normal text-[#6E6E73] tabular-nums">
+            <span className="text-[10px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
               {formatMatchScores.length}{' '}
-              {formatMatchScores.length === 1 ? 'Match' : 'Matches'}
+              {formatMatchScores.length === 1 ? 'Match' : 'Matches'} ·{' '}
+              {groupedMatchScores.length}{' '}
+              {groupedMatchScores.length === 1 ? 'Series' : 'Series'}
             </span>
           </div>
 
-          <div className="apple-card bg-white overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[11px] font-medium text-[#6E6E73]">
-                    <th className="px-3.5 py-2">Match</th>
-                    <th className="px-3 py-2 text-right">Batting</th>
-                    <th className="px-3 py-2 text-right">Bowling</th>
-                    <th className="px-3.5 py-2 text-right">Scorecard</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/[0.06] text-xs text-[#1D1D1F]">
-                  {formatMatchScores.map((entry) => {
-                    const activeBatting = entry.battingEntries.filter((b) => !b.did_not_bat);
-                    const onlyDnb =
-                      entry.battingEntries.length > 0 && activeBatting.length === 0;
-                    const competitionLabel =
-                      entry.match.tournament?.short_code ||
-                      entry.match.tournament?.name ||
-                      entry.match.series_name ||
-                      entry.match.format;
+          <div className="space-y-4">
+            {groupedMatchScores.map((group, groupIndex) => {
+              const isExpanded = expandedSeries[group.key] ?? groupIndex === 0;
+              const resultsHref =
+                group.year !== 'Unknown' ? `/results/${group.year}` : '/results';
 
-                    return (
-                      <tr
-                        key={entry.match.id}
-                        className="hover:bg-[#FAFAFC] transition-colors"
+              const summaryCells = group.showBowlingSummary
+                ? [
+                    { value: group.wickets, label: 'Wickets' },
+                    { value: group.overs, label: 'Overs' },
+                    { value: group.economy, label: 'Economy' },
+                    { value: group.bowlAvg, label: 'Average' },
+                  ]
+                : [
+                    { value: group.runs, label: 'Runs' },
+                    { value: group.batInns, label: 'Inns' },
+                    { value: group.batAvg, label: 'Average' },
+                    { value: group.strikeRate, label: 'Strike rate' },
+                  ];
+
+              return (
+                <div
+                  key={group.key}
+                  className="apple-card bg-white dark:bg-[#1C1C21] overflow-hidden p-4 sm:p-5 space-y-3.5"
+                >
+                  {/* Series Header */}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-gradient-to-br ${group.badgeTheme} flex items-center justify-center shadow-xs select-none`}
+                        aria-hidden="true"
                       >
-                        <td className="px-3.5 py-2.5 min-w-[200px]">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <Link
-                              to={`/matches/${entry.match.id}`}
-                              className="font-medium text-[#1D1D1F] hover:text-[#007AFF] transition-colors"
-                            >
-                              vs {entry.opponentName}
-                            </Link>
-                            {entry.isPotm && (
-                              <span
-                                title="Player of the Match"
-                                className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[#B45309]"
+                        <span className="text-[11px] sm:text-xs font-semibold tracking-tight">
+                          {group.badgeLabel}
+                        </span>
+                      </div>
+
+                      <div className="min-w-0">
+                        <Link
+                          to={resultsHref}
+                          className="block text-[15px] sm:text-[16px] font-medium text-[#0066CC] dark:text-[#4DA3FF] hover:underline truncate leading-snug"
+                        >
+                          {group.title}
+                        </Link>
+                        <div className="text-[12px] sm:text-[13px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
+                          {group.dateSpan && <span>{group.dateSpan}</span>}
+                          {group.dateSpan && group.teamPlayedFor && (
+                            <span aria-hidden="true">·</span>
+                          )}
+                          {group.teamPlayedFor && (
+                            <span>Played for {group.teamPlayedFor}</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedSeries((prev) => ({
+                          ...prev,
+                          [group.key]: !isExpanded,
+                        }))
+                      }
+                      aria-expanded={isExpanded}
+                      aria-label={isExpanded ? 'Collapse series matches' : 'Expand series matches'}
+                      className="shrink-0 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] transition-colors cursor-pointer"
+                    >
+                      <span className="hidden sm:inline tabular-nums">
+                        {group.matches.length}{' '}
+                        {group.matches.length === 1 ? 'Match' : 'Matches'}
+                      </span>
+                      {isExpanded ? (
+                        <ChevronDown className="w-4 h-4" />
+                      ) : (
+                        <ChevronRight className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Thin Divider */}
+                  <div className="border-t border-black/[0.06] dark:border-white/[0.08]" />
+
+                  {/* Format Label + Tinted 4-Column Summary Box */}
+                  <div className="space-y-2.5">
+                    <div className="text-[13px] sm:text-[14px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      {activeFormat}
+                    </div>
+
+                    <div className="rounded-xl border border-[#CBD5E1]/70 dark:border-white/[0.1] bg-[#EDF2F8] dark:bg-white/[0.04] grid grid-cols-4 divide-x divide-black/[0.08] dark:divide-white/[0.08]">
+                      {summaryCells.map((cell) => (
+                        <div
+                          key={cell.label}
+                          className="px-2 py-3 sm:py-3.5 text-center"
+                        >
+                          <div className="text-[17px] sm:text-[21px] font-semibold tabular-nums text-[#334155] dark:text-[#F5F5F7] leading-tight">
+                            {cell.value}
+                          </div>
+                          <div className="text-[11px] sm:text-[12px] font-normal text-[#64748B] dark:text-[#A1A1AA] mt-0.5">
+                            {cell.label}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 4-Column Matches Table */}
+                  {isExpanded && (
+                    <div className="overflow-x-auto -mx-4 sm:-mx-5">
+                      <table className="w-full text-center border-collapse">
+                        <thead>
+                          <tr className="bg-[#ECECEE] dark:bg-white/[0.06] text-[12px] font-medium text-[#64748B] dark:text-[#A1A1AA]">
+                            <th className="py-2 px-3 sm:px-4 font-medium">Match</th>
+                            <th className="py-2 px-3 sm:px-4 font-medium">Date</th>
+                            <th className="py-2 px-3 sm:px-4 font-medium">Score</th>
+                            <th className="py-2 px-3 sm:px-4 font-medium">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06] text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          {group.matches.map((entry) => {
+                            const activeBatting = entry.battingEntries.filter(
+                              (b) => !b.did_not_bat
+                            );
+                            const onlyDnb =
+                              entry.battingEntries.length > 0 && activeBatting.length === 0;
+                            const opponentShort = toShortTeamCode(entry.opponentName);
+                            const matchOrdinal = formatMatchOrdinal(
+                              entry.match.match_number,
+                              entry.match.format
+                            );
+
+                            const battingDisplay = activeBatting
+                              .map((b) => ({
+                                id: b.id,
+                                runsText: `${b.runs}${b.is_not_out ? '*' : ''}`,
+                                ballsText: `(${b.balls})`,
+                              }));
+                            const bowlingDisplay = entry.bowlingEntries.map((bw) => ({
+                              id: bw.id,
+                              figText: `${bw.wickets}/${bw.runs_conceded}`,
+                              oversText: `(${bw.overs})`,
+                            }));
+
+                            return (
+                              <tr
+                                key={entry.match.id}
+                                className="hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
                               >
-                                <Award className="w-3 h-3" />
-                                <span>POTM</span>
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[10px] font-normal text-[#6E6E73] mt-0.5 tabular-nums">
-                            {[entry.match.match_date, competitionLabel, entry.match.venue]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </div>
-                          {entry.match.match_result && (
-                            <div className="text-[10px] font-normal text-[#6E6E73] truncate max-w-xs mt-0.5">
-                              {entry.match.match_result}
-                            </div>
-                          )}
-                        </td>
-
-                        <td className="px-3 py-2.5 text-right align-top tabular-nums whitespace-nowrap">
-                          {activeBatting.length > 0 ? (
-                            <div className="space-y-0.5">
-                              {activeBatting.map((b) => (
-                                <div key={b.id}>
-                                  <span className="font-medium text-[#1D1D1F]">
-                                    {b.runs}
-                                    {b.is_not_out ? '*' : ''}
-                                  </span>{' '}
-                                  <span className="text-[10px] text-[#6E6E73]">
-                                    ({b.balls})
+                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap font-medium">
+                                  <span className="inline-flex items-center justify-center gap-1.5">
+                                    <span>
+                                      {matchOrdinal} vs {opponentShort}
+                                    </span>
+                                    {entry.isPotm && (
+                                      <Award
+                                        className="w-3.5 h-3.5 text-[#B45309] dark:text-[#FBBF24] shrink-0"
+                                        aria-label="Player of the Match"
+                                      />
+                                    )}
                                   </span>
-                                  <div className="text-[10px] text-[#6E6E73]">
-                                    {entry.battingEntries.length > 1 && b.innings
-                                      ? `Inn ${b.innings.innings_number} · `
-                                      : ''}
-                                    {b.fours}×4 {b.sixes}×6 · SR{' '}
-                                    {Number(b.strike_rate).toFixed(1)}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          ) : onlyDnb ? (
-                            <span className="text-[11px] text-[#6E6E73]">DNB</span>
-                          ) : (
-                            <span className="text-[11px] text-[#6E6E73]">—</span>
-                          )}
-                        </td>
+                                </td>
 
-                        <td className="px-3 py-2.5 text-right align-top tabular-nums whitespace-nowrap">
-                          {entry.bowlingEntries.length > 0 ? (
-                            <div className="space-y-0.5">
-                              {entry.bowlingEntries.map((bw) => (
-                                <div key={bw.id}>
-                                  <span className="font-medium text-[#1D1D1F]">
-                                    {bw.wickets}/{bw.runs_conceded}
-                                  </span>{' '}
-                                  <span className="text-[10px] text-[#6E6E73]">
-                                    ({bw.overs} ov)
-                                  </span>
-                                  <div className="text-[10px] text-[#6E6E73]">
-                                    {entry.bowlingEntries.length > 1 && bw.innings
-                                      ? `Inn ${bw.innings.innings_number} · `
-                                      : ''}
-                                    Econ {Number(bw.economy).toFixed(2)}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="text-[11px] text-[#6E6E73]">—</span>
-                          )}
-                        </td>
+                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap tabular-nums text-[#64748B] dark:text-[#A1A1AA]">
+                                  {formatDayMonth(entry.match.match_date)}
+                                </td>
 
-                        <td className="px-3.5 py-2.5 text-right align-top whitespace-nowrap">
-                          <Link
-                            to={`/matches/${entry.match.id}`}
-                            className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1"
-                          >
-                            <span>View</span>
-                            <ExternalLink className="w-3 h-3 text-[#007AFF]" />
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap tabular-nums">
+                                  {battingDisplay.length > 0 ? (
+                                    <span className="inline-flex items-center justify-center gap-1.5 flex-wrap">
+                                      <span className="font-medium">
+                                        {battingDisplay.map((b, i) => (
+                                          <span key={b.id}>
+                                            {i > 0 ? ' & ' : ''}
+                                            {b.runsText}{' '}
+                                            <span className="font-normal text-[#64748B] dark:text-[#A1A1AA]">
+                                              {b.ballsText}
+                                            </span>
+                                          </span>
+                                        ))}
+                                      </span>
+                                      {bowlingDisplay.length > 0 && (
+                                        <span className="text-[12px] text-[#64748B] dark:text-[#A1A1AA]">
+                                          · {bowlingDisplay.map((bw) => bw.figText).join(' & ')}
+                                        </span>
+                                      )}
+                                    </span>
+                                  ) : bowlingDisplay.length > 0 ? (
+                                    <span className="font-medium">
+                                      {bowlingDisplay.map((bw, i) => (
+                                        <span key={bw.id}>
+                                          {i > 0 ? ' & ' : ''}
+                                          {bw.figText}{' '}
+                                          <span className="font-normal text-[#64748B] dark:text-[#A1A1AA]">
+                                            {bw.oversText}
+                                          </span>
+                                        </span>
+                                      ))}
+                                    </span>
+                                  ) : onlyDnb ? (
+                                    <span className="text-[#64748B] dark:text-[#A1A1AA]">DNB</span>
+                                  ) : (
+                                    <span className="text-[#64748B] dark:text-[#A1A1AA]">—</span>
+                                  )}
+                                </td>
+
+                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap">
+                                  <Link
+                                    to={`/matches/${entry.match.id}`}
+                                    className="inline-flex items-center justify-center gap-0.5 text-[13px] font-medium text-[#64748B] dark:text-[#A1A1AA] hover:text-[#0066CC] dark:hover:text-[#4DA3FF] transition-colors"
+                                  >
+                                    <span>View</span>
+                                    <ChevronRight className="w-3.5 h-3.5" />
+                                  </Link>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}

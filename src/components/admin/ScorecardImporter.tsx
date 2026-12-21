@@ -625,7 +625,24 @@ export function ScorecardImporter() {
       setJobResult(result);
 
       if (autoAggregate && (result.imported > 0 || result.updated > 0)) {
-        await recalcStats.mutateAsync({ mode: aggMode });
+        const statsRes = await recalcStats.mutateAsync({
+          mode: aggMode,
+          onProgress: (message) =>
+            setBatchProgress((prev) =>
+              prev ? { ...prev, currentTitle: message } : null
+            ),
+        });
+        setBulkCreateNotice(
+          `Auto-calculated & updated player stats for ${statsRes.playersAffected} players across ${statsRes.completedMatchesCount} completed matches.`
+        );
+        setBatchProgress((prev) =>
+          prev
+            ? {
+                ...prev,
+                currentTitle: `Done — updated ${statsRes.playersAffected} players across ${statsRes.completedMatchesCount} matches.`,
+              }
+            : null
+        );
       }
     } catch (err) {
       setSourceError(err instanceof Error ? err.message : 'Import job failed');

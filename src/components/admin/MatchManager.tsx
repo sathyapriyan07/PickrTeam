@@ -127,6 +127,8 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
   const [confirmDeleteMatch, setConfirmDeleteMatch] = useState<CricketMatch | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [recalcMode, setRecalcMode] = useState<'preserve_manual' | 'derived_only'>('preserve_manual');
+  const [recalcStatus, setRecalcStatus] = useState<string | null>(null);
 
   const upsertMatch = useUpsertMatchMutation();
   const deleteMatch = useDeleteMatchMutation();
@@ -229,13 +231,23 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
   const handleRecalculateStats = async () => {
     setErrorMsg(null);
     setToastMsg(null);
+    setRecalcStatus('Starting player stats calculation…');
     try {
-      const res = await recalcStats.mutateAsync({ mode: 'preserve_manual' });
+      const res = await recalcStats.mutateAsync({
+        mode: recalcMode,
+        onProgress: (msg) => setRecalcStatus(msg),
+      });
       setToastMsg(
-        `Player statistics updated across ${res.completedMatchesCount} completed matches (${res.playersAffected} players, ${res.tournamentsAffected} tournaments). Manual baselines preserved.`
+        `Player statistics updated across ${res.completedMatchesCount} completed matches (${res.playersAffected} players, ${res.tournamentsAffected} tournaments).${
+          recalcMode === 'preserve_manual'
+            ? ' Manual baselines preserved.'
+            : ' Recalculated from imported matches only.'
+        }`
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Stats aggregation failed');
+    } finally {
+      setRecalcStatus(null);
     }
   };
 
@@ -260,6 +272,17 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={recalcMode}
+            disabled={recalcStats.isPending}
+            onChange={(e) => setRecalcMode(e.target.value as 'preserve_manual' | 'derived_only')}
+            aria-label="Player stats calculation mode"
+            className="rounded-xl border border-black/10 bg-[#F5F5F7] px-3 py-2 text-xs font-medium text-[#1D1D1F] disabled:opacity-50"
+          >
+            <option value="preserve_manual">Merge w/ Manual</option>
+            <option value="derived_only">Matches Only</option>
+          </select>
+
           <button
             type="button"
             disabled={recalcStats.isPending}
@@ -270,7 +293,9 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
               className={`w-3.5 h-3.5 ${recalcStats.isPending ? 'animate-spin' : ''}`}
             />
             <span>
-              {pendingAggCount > 0
+              {recalcStats.isPending
+                ? recalcStatus || 'Calculating…'
+                : pendingAggCount > 0
                 ? `Sync Player Stats (${pendingAggCount} pending)`
                 : 'Recalculate Player Stats'}
             </span>
