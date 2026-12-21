@@ -39,9 +39,25 @@ export async function runContentExtractionPipeline(params: {
   filename: string;
 }): Promise<ExtractedScorecard> {
   const lowerName = params.filename.toLowerCase();
-  const inferred: SourceType =
-    params.sourceHint ??
-    (lowerName.endsWith('.json') ? 'cricsheet' : 'generic_html');
+  let inferred: SourceType | undefined = params.sourceHint;
+  if (!inferred) {
+    if (lowerName.endsWith('.json')) {
+      inferred = 'cricsheet';
+    } else if (
+      params.content.includes('inningBatsmen') ||
+      params.content.includes('espncricinfo.com') ||
+      params.content.includes('cricinfo.com')
+    ) {
+      inferred = 'espncricinfo';
+    } else if (
+      params.content.includes('cb-scrd-itms') ||
+      params.content.includes('cricbuzz.com')
+    ) {
+      inferred = 'cricbuzz';
+    } else {
+      inferred = 'generic_html';
+    }
+  }
 
   const adapter = getAdapterById(inferred);
   if (!adapter.extractFromContent) {

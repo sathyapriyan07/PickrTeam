@@ -186,12 +186,19 @@ export function ScorecardDownloaderPage() {
             filename: file.name,
             content,
           });
+          const labelMap: Record<string, string> = {
+            cricsheet: 'Cricsheet',
+            espncricinfo: 'ESPNcricinfo',
+            cricbuzz: 'Cricbuzz',
+            generic_html: 'Generic HTML',
+          };
           setQueue((prev) =>
             prev.map((q) =>
               q.id === tempId
                 ? {
                     ...q,
                     source: scorecard.match.source_name,
+                    sourceLabel: labelMap[scorecard.match.source_name] || q.sourceLabel,
                     detectedMatch: scorecard.match.match_title || file.name,
                     status: scorecard.validation.status === 'failed' ? 'failed' : 'completed',
                     progress: 100,

@@ -18,7 +18,8 @@ class CricbuzzAdapter(BaseSourceAdapter):
     notes = "Use /live-cricket-scorecard/ URLs. Respects robots.txt and rate limits."
 
     def can_handle(self, url: str) -> bool:
-        return "cricbuzz.com" in get_hostname(url)
+        host = get_hostname(url)
+        return host == "cricbuzz.com" or host.endswith(".cricbuzz.com")
 
     async def extract_from_url(self, url: str) -> dict[str, Any]:
         html, final_url = await safe_fetch_text(url)

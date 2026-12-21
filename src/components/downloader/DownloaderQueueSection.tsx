@@ -73,6 +73,12 @@ export function DownloaderQueueSection({
   const failedCount = queue.filter((q) => q.status === 'failed').length;
   const completedCount = queue.filter((q) => q.status === 'completed').length;
   const duplicateCount = queue.filter((q) => q.isDuplicate).length;
+  const hasBlockedItems = queue.some(
+    (q) =>
+      q.status === 'failed' &&
+      q.error &&
+      /HTTP 403|HTTP 401|robots\.txt/i.test(q.error)
+  );
 
   const handleAddText = async () => {
     const urls = parseUrlsFromText(textInput);
@@ -286,6 +292,33 @@ export function DownloaderQueueSection({
               className="h-full bg-[#22C55E] transition-[width] duration-200"
               style={{ width: `${overallProgress}%` }}
             />
+          </div>
+        )}
+
+        {hasBlockedItems && (
+          <div className="px-5 py-3 border-b border-amber-500/20 bg-amber-950/20 text-[11px] text-amber-200/90 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong className="font-semibold text-amber-300">Why HTTP 403 happens:</strong>{' '}
+              ESPNcricinfo and Cricbuzz block direct server-side requests. This tool does not bypass site protections — instead, save the match page in your browser (Ctrl+S / Cmd+S as HTML) and upload it, or use open JSON files from{' '}
+              <a
+                href="https://cricsheet.org/matches/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline text-[#4ADE80] hover:text-[#86EFAC]"
+              >
+                cricsheet.org/matches
+              </a>
+              .
+            </span>
+            <button
+              type="button"
+              disabled={adding}
+              onClick={() => scorecardFileRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200 px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <FileJson className="w-3 h-3" />
+              <span>Upload Saved HTML / JSON</span>
+            </button>
           </div>
         )}
 

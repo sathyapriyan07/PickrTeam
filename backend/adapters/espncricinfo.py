@@ -14,12 +14,18 @@ from security import safe_fetch_text
 class EspnCricinfoAdapter(BaseSourceAdapter):
     id = "espncricinfo"
     label = "ESPNcricinfo"
-    domains = ["espncricinfo.com", "www.espncricinfo.com"]
+    domains = ["espncricinfo.com", "www.espncricinfo.com", "cricinfo.com", "www.cricinfo.com"]
     description = "Extracts structured __NEXT_DATA__ JSON or scorecard tables from publicly accessible ESPNcricinfo pages."
-    notes = "Respects robots.txt and access restrictions. If blocked (HTTP 403), upload saved HTML or use Cricsheet JSON."
+    notes = "Respects robots.txt and access restrictions. If blocked (HTTP 403), save the HTML in your browser and upload it, or use Cricsheet JSON."
 
     def can_handle(self, url: str) -> bool:
-        return "espncricinfo.com" in get_hostname(url)
+        host = get_hostname(url)
+        return (
+            host == "espncricinfo.com"
+            or host.endswith(".espncricinfo.com")
+            or host == "cricinfo.com"
+            or host.endswith(".cricinfo.com")
+        )
 
     async def extract_from_url(self, url: str) -> dict[str, Any]:
         html, final_url = await safe_fetch_text(url)

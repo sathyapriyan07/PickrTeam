@@ -324,12 +324,18 @@ export const espncricinfoAdapter: SourceAdapter = {
   info: {
     id: 'espncricinfo',
     label: 'ESPNcricinfo',
-    domains: ['espncricinfo.com', 'www.espncricinfo.com'],
+    domains: ['espncricinfo.com', 'www.espncricinfo.com', 'cricinfo.com', 'www.cricinfo.com'],
     description: 'Extracts structured JSON or scorecard tables from publicly accessible ESPNcricinfo match pages.',
-    notes: 'Subject to site access restrictions; if blocked (HTTP 403) or restricted by robots.txt, upload saved HTML or use Cricsheet JSON.',
+    notes: 'Subject to site access restrictions; if blocked (HTTP 403) or restricted by robots.txt, save the HTML in your browser and upload it, or use Cricsheet JSON.',
   },
   canHandle(url: URL): boolean {
-    return url.hostname.toLowerCase().includes('espncricinfo.com');
+    const host = url.hostname.toLowerCase();
+    return (
+      host === 'espncricinfo.com' ||
+      host.endsWith('.espncricinfo.com') ||
+      host === 'cricinfo.com' ||
+      host.endsWith('.cricinfo.com')
+    );
   },
   async extractFromUrl(url: URL): Promise<RawAdapterResult> {
     const { text, finalUrl } = await safeFetchText(url, { respectRobots: true });

@@ -182,7 +182,8 @@ export const cricbuzzAdapter: SourceAdapter = {
     notes: 'Use full /live-cricket-scorecard/ URLs. Respects robots.txt and rate limits.',
   },
   canHandle(url: URL): boolean {
-    return url.hostname.toLowerCase().includes('cricbuzz.com');
+    const host = url.hostname.toLowerCase();
+    return host === 'cricbuzz.com' || host.endsWith('.cricbuzz.com');
   },
   async extractFromUrl(url: URL): Promise<RawAdapterResult> {
     const { text, finalUrl } = await safeFetchText(url, { respectRobots: true });
