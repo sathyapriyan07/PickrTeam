@@ -10,9 +10,11 @@ import {
   ListOrdered,
   MapPin,
   Trophy,
+  Users,
 } from 'lucide-react';
 import { useMatchDeliveries } from '../../hooks/useMatchQueries';
 import { sanitizeUrl } from '../../lib/constants';
+import { MatchSquadTab } from './MatchSquadTab';
 import type { CricketMatch, MatchFullScorecard, MatchInnings, Team } from '../../types/database';
 
 interface MatchScorecardViewProps {
@@ -125,6 +127,7 @@ function buildSeriesLabel(match: CricketMatch): string {
 }
 
 interface HeroTeamSide {
+  id: string | null;
   name: string;
   shortCode: string;
   team: Pick<Team, 'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url'> | null;
@@ -140,14 +143,14 @@ function TeamCrest({ side }: { side: HeroTeamSide }) {
         src={logo}
         alt={side.name}
         referrerPolicy="no-referrer"
-        className="w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 select-none"
+        className="w-6 h-6 sm:w-11 sm:h-11 md:w-12 md:h-12 object-contain shrink-0 select-none"
       />
     );
   }
   const bg = side.team?.color_hex || '#2563EB';
   return (
     <div
-      className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-white text-xs sm:text-sm font-semibold tracking-tight shrink-0 shadow-sm border border-white/15 select-none"
+      className="w-6 h-6 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-md sm:rounded-xl flex items-center justify-center text-white text-[9px] sm:text-xs md:text-sm font-semibold tracking-tight shrink-0 shadow-sm border border-white/15 select-none"
       style={{ backgroundColor: bg }}
       aria-hidden="true"
     >
@@ -180,7 +183,7 @@ export function MatchScorecardView({
   onEditScorecard,
 }: MatchScorecardViewProps) {
   const { match, innings, deliveriesCount } = scorecard;
-  const [activeTab, setActiveTab] = useState<'scorecard' | 'info'>('scorecard');
+  const [activeTab, setActiveTab] = useState<'scorecard' | 'squad' | 'info'>('scorecard');
   const [activeInningsIdx, setActiveInningsIdx] = useState(0);
   const [showDeliveries, setShowDeliveries] = useState(false);
 
@@ -222,6 +225,7 @@ export function MatchScorecardView({
   );
 
   const homeSide: HeroTeamSide = {
+    id: match.home_team_id ?? match.home_team?.id ?? null,
     name: match.home_team_name || 'Team 1',
     shortCode: homeShort,
     team: match.home_team ?? null,
@@ -231,6 +235,7 @@ export function MatchScorecardView({
     isWinner: homeIsWinner,
   };
   const awaySide: HeroTeamSide = {
+    id: match.away_team_id ?? match.away_team?.id ?? null,
     name: match.away_team_name || 'Team 2',
     shortCode: awayShort,
     team: match.away_team ?? null,
@@ -330,10 +335,10 @@ export function MatchScorecardView({
       <section className="relative rounded-2xl overflow-hidden bg-gradient-to-b from-[#0E1E2E] via-[#0F2235] to-[#0A1826] text-white shadow-sm">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.12),transparent_60%)]" />
 
-        <div className="relative px-5 sm:px-7 pt-4 pb-6 sm:pb-8 space-y-6">
+        <div className="relative px-3.5 sm:px-7 pt-3.5 sm:pt-4 pb-5 sm:pb-8 space-y-4 sm:space-y-6">
           {/* Top Breadcrumb + Admin Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-[12px] sm:text-[13px] font-normal text-[#9EB3C8] tracking-[0.01em] truncate">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+            <h1 className="text-[11px] sm:text-[13px] font-normal text-[#9EB3C8] tracking-[0.01em] truncate">
               {heroBreadcrumb} Scorecard
             </h1>
 
@@ -362,27 +367,32 @@ export function MatchScorecardView({
             )}
           </div>
 
-          {/* 3-Column Matchup Strip */}
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_minmax(0,1.25fr)_1fr] items-center gap-5 md:gap-6">
+          {/* 3-Column Matchup Strip (same horizontal layout on mobile & desktop) */}
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] items-center gap-2 sm:gap-5 md:gap-6">
             {/* Left Team */}
-            <div className="flex items-center justify-start gap-3.5 min-w-0">
-              <TeamCrest side={leftSide} />
+            <div className="flex items-center justify-start gap-2 sm:gap-3.5 min-w-0">
+              <div className="hidden sm:block shrink-0">
+                <TeamCrest side={leftSide} />
+              </div>
               <div className="min-w-0">
-                <div className="inline-flex items-center gap-1.5 text-[15px] sm:text-[16px] font-medium text-[#A8BACD] leading-tight">
-                  <span>{leftSide.shortCode}</span>
+                <div className="flex items-center gap-1 sm:gap-1.5 text-[12px] sm:text-[16px] font-medium text-[#A8BACD] leading-tight">
+                  <div className="sm:hidden shrink-0">
+                    <TeamCrest side={leftSide} />
+                  </div>
+                  <span className="truncate">{leftSide.shortCode}</span>
                   {leftSide.isWinner && (
                     <Trophy
-                      className="w-4 h-4 text-[#FBBF24] shrink-0"
+                      className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FBBF24] shrink-0"
                       aria-label="Winner"
                     />
                   )}
                 </div>
-                <div className="flex items-baseline gap-1.5 tabular-nums leading-tight mt-0.5">
-                  <span className="text-[26px] sm:text-[32px] font-semibold text-white tracking-tight">
+                <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5 tabular-nums leading-tight mt-1 sm:mt-0.5">
+                  <span className="text-[18px] sm:text-[28px] md:text-[32px] font-semibold text-white tracking-tight whitespace-nowrap">
                     {leftScore.score}
                   </span>
                   {leftScore.overs && (
-                    <span className="text-[14px] sm:text-[16px] font-normal text-[#8EA4B8]">
+                    <span className="text-[10px] sm:text-[15px] md:text-[16px] font-normal text-[#8EA4B8] whitespace-nowrap">
                       {leftScore.overs}
                     </span>
                   )}
@@ -391,65 +401,70 @@ export function MatchScorecardView({
             </div>
 
             {/* Center Result */}
-            <div className="text-center md:px-2 order-first md:order-none">
-              <div className="text-[20px] sm:text-[26px] font-semibold text-[#D99B52] leading-snug tracking-tight">
+            <div className="text-center px-0.5 sm:px-2 min-w-0">
+              <div className="text-[12px] sm:text-[22px] md:text-[26px] font-semibold text-[#D99B52] leading-snug tracking-tight">
                 {match.match_result || match.status}
                 {hasWinner && match.match_result && (
                   <Trophy
-                    className="inline-block w-5 h-5 sm:w-6 sm:h-6 text-[#F59E0B] ml-2 -mt-1 align-middle"
+                    className="inline-block w-3.5 h-3.5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-[#F59E0B] ml-1 sm:ml-2 -mt-0.5 sm:-mt-1 align-middle"
                     aria-hidden="true"
                   />
                 )}
               </div>
               {!match.match_result && match.match_date && (
-                <div className="text-xs text-[#9EB3C8] mt-1 tabular-nums">
+                <div className="text-[10px] sm:text-xs text-[#9EB3C8] mt-0.5 sm:mt-1 tabular-nums">
                   {formatHeroDate(match.match_date)}
                 </div>
               )}
             </div>
 
             {/* Right Team */}
-            <div className="flex items-center justify-end gap-3.5 min-w-0">
+            <div className="flex items-center justify-end gap-2 sm:gap-3.5 min-w-0">
               <div className="min-w-0 text-right">
-                <div className="inline-flex items-center justify-end gap-1.5 text-[15px] sm:text-[16px] font-medium text-[#A8BACD] leading-tight">
+                <div className="flex items-center justify-end gap-1 sm:gap-1.5 text-[12px] sm:text-[16px] font-medium text-[#A8BACD] leading-tight">
                   {rightSide.isWinner && (
                     <Trophy
-                      className="w-4 h-4 text-[#FBBF24] shrink-0"
+                      className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FBBF24] shrink-0"
                       aria-label="Winner"
                     />
                   )}
-                  <span>{rightSide.shortCode}</span>
+                  <span className="truncate">{rightSide.shortCode}</span>
+                  <div className="sm:hidden shrink-0">
+                    <TeamCrest side={rightSide} />
+                  </div>
                 </div>
-                <div className="flex items-baseline justify-end gap-1.5 tabular-nums leading-tight mt-0.5">
+                <div className="flex flex-col-reverse sm:flex-row sm:items-baseline justify-end sm:gap-1.5 tabular-nums leading-tight mt-1 sm:mt-0.5">
                   {rightScore.overs && (
-                    <span className="text-[14px] sm:text-[16px] font-normal text-[#8EA4B8]">
+                    <span className="text-[10px] sm:text-[15px] md:text-[16px] font-normal text-[#8EA4B8] whitespace-nowrap">
                       {rightScore.overs}
                     </span>
                   )}
-                  <span className="text-[26px] sm:text-[32px] font-semibold text-white tracking-tight">
+                  <span className="text-[18px] sm:text-[28px] md:text-[32px] font-semibold text-white tracking-tight whitespace-nowrap">
                     {rightScore.score}
                   </span>
                 </div>
               </div>
-              <TeamCrest side={rightSide} />
+              <div className="hidden sm:block shrink-0">
+                <TeamCrest side={rightSide} />
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Tab Controller: Scorecard | Match Info */}
-      <div className="flex items-center justify-between gap-3">
+      {/* Tab Controller: Scorecard | Playing XI | Match Info */}
+      <div className="flex items-center justify-between gap-3 overflow-x-auto">
         <div
           role="tablist"
           aria-label="Match view tabs"
-          className="inline-flex items-center gap-1 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1C1C21] p-1 shadow-xs"
+          className="inline-flex items-center gap-1 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1C1C21] p-1 shadow-xs shrink-0"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'scorecard'}
             onClick={() => setActiveTab('scorecard')}
-            className={`px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'scorecard'
                 ? 'bg-[#0E1E2E] text-white dark:bg-white dark:text-[#1D1D1F]'
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
@@ -461,9 +476,23 @@ export function MatchScorecardView({
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === 'squad'}
+            onClick={() => setActiveTab('squad')}
+            className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === 'squad'
+                ? 'bg-[#0E1E2E] text-white dark:bg-white dark:text-[#1D1D1F]'
+                : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>Playing XI</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === 'info'}
             onClick={() => setActiveTab('info')}
-            className={`px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'info'
                 ? 'bg-[#0E1E2E] text-white dark:bg-white dark:text-[#1D1D1F]'
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
@@ -475,8 +504,15 @@ export function MatchScorecardView({
         </div>
       </div>
 
-      {/* Match Info Tab */}
-      {activeTab === 'info' ? (
+      {/* Playing XI / Squad Tab */}
+      {activeTab === 'squad' ? (
+        <MatchSquadTab
+          match={match}
+          innings={innings}
+          leftTeam={leftSide}
+          rightTeam={rightSide}
+        />
+      ) : activeTab === 'info' ? (
         <section className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] overflow-hidden">
           <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03]">
             <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">

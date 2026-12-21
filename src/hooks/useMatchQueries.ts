@@ -34,6 +34,7 @@ export const matchQueryKeys = {
   matches: (filters?: MatchFilters) => ['matches', filters ?? {}] as const,
   scorecard: (matchId?: string) => ['match-scorecard', matchId] as const,
   deliveries: (matchId?: string) => ['match-deliveries', matchId] as const,
+  squad: (matchId?: string) => ['match-squad', matchId] as const,
   importJobs: ['match-import-jobs'] as const,
   externalIds: ['player-external-ids'] as const,
   dashboardMetrics: ['match-dashboard-metrics'] as const,
@@ -331,6 +332,284 @@ export function useMatchDeliveries(matchId?: string, enabled = false) {
         .order('ball_number', { ascending: true });
       if (error) throw new Error(error.message);
       return (data ?? []) as MatchDelivery[];
+    },
+  });
+}
+
+export interface SquadPlayerInfo {
+  id: string;
+  name: string;
+  role: 'BAT' | 'BOWL' | 'AR' | 'WK';
+  image_url: string | null;
+  card_image_url?: string | null;
+  is_overseas: boolean;
+  batting_style?: string | null;
+  bowling_style?: string | null;
+}
+
+export interface SquadBenchCandidate {
+  playerId: string | null;
+  name: string;
+  info: SquadPlayerInfo | null;
+}
+
+export interface MatchSquadData {
+  playersById: Record<string, SquadPlayerInfo>;
+  playersByNormName: Record<string, SquadPlayerInfo>;
+  benchLeft: SquadBenchCandidate[];
+  benchRight: SquadBenchCandidate[];
+}
+
+function normSquadText(val?: string | null): string {
+  return (val ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+export function useMatchSquadPlayers(params: {
+  matchId?: string;
+  matchYear?: string;
+  tournamentId?: string | null;
+  format?: CricketFormat;
+  leftTeamName: string;
+  rightTeamName: string;
+  playerIds: string[];
+  playingPlayerIds: string[];
+  playingNames: string[];
+  enabled: boolean;
+}) {
+  const {
+    matchId,
+    matchYear,
+    tournamentId,
+    format,
+    leftTeamName,
+    rightTeamName,
+    playerIds,
+    playingPlayerIds,
+    playingNames,
+    enabled,
+  } = params;
+  const uniqueIds = [...new Set(playerIds.filter(Boolean))];
+  const leftNorm = normSquadText(leftTeamName);
+  const rightNorm = normSquadText(rightTeamName);
+
+  return useQuery<MatchSquadData>({
+    queryKey: [
+      ...matchQueryKeys.squad(matchId),
+      matchYear ?? '',
+      tournamentId ?? '',
+      format ?? '',
+      leftNorm,
+      rightNorm,
+      uniqueIds.length,
+    ],
+    enabled: isSupabaseConfigured && Boolean(matchId) && enabled,
+    queryFn: async () => {
+      const sb = getSupabase();
+      const playersById: Record<string, SquadPlayerInfo> = {};
+      const playersByNormName: Record<string, SquadPlayerInfo> = {};
+      const ambiguousNames = new Set<string>();
+
+      const register = (p: SquadPlayerInfo) => {
+        playersById[p.id] = p;
+        const norm = normSquadText(p.name);
+        if (!norm || ambiguousNames.has(norm)) return;
+        if (playersByNormName[norm] && playersByNormName[norm].id !== p.id) {
+          delete playersByNormName[norm];
+          ambiguousNames.add(norm);
+          return;
+        }
+        playersByNormName[norm] = p;
+      };
+
+      const cols = 'id, name, role, image_url, card_image_url, is_overseas, batting_style, bowling_style';
+
+      const fetchPlayersByIds = async (ids: string[]) => {
+        const missing = [...new Set(ids.filter((id) => id && !playersById[id]))];
+        for (let i = 0; i < missing.length; i += 150) {
+          const chunk = missing.slice(i, i + 150);
+          const { data, error } = await sb.from('players').select(cols).in('id', chunk);
+          if (error) throw new Error(error.message);
+          for (const p of (data ?? []) as SquadPlayerInfo[]) {
+            register(p);
+          }
+        }
+      };
+
+      // Fetch all players directly referenced in the current match Playing XI
+      if (uniqueIds.length > 0) {
+        await fetchPlayersByIds(uniqueIds);
+      }
+
+      const playingIdSet = new Set(playingPlayerIds.filter(Boolean));
+      const playingNameSet = new Set(playingNames.map(normSquadText).filter(Boolean));
+
+      const leftMap = new Map<string, { playerId: string | null; name: string }>();
+      const rightMap = new Map<string, { playerId: string | null; name: string }>();
+
+      const recordAppearance = (
+        target: Map<string, { playerId: string | null; name: string }>,
+        playerId: string | null,
+        name: string
+      ) => {
+        const cleanName = (name || '').trim();
+        const normName = normSquadText(cleanName);
+        if (!playerId && !normName) return;
+        if (playerId && playingIdSet.has(playerId)) return;
+        if (normName && playingNameSet.has(normName)) return;
+        const key = playerId ? `id:${playerId}` : `name:${normName}`;
+        if (target.has(key)) return;
+        // Guard against duplicate entry by name when same player also appeared without/with ID
+        if (normName) {
+          for (const [existingKey, existing] of target.entries()) {
+            if (normSquadText(existing.name) === normName) {
+              if (!existing.playerId && playerId) {
+                target.delete(existingKey);
+                target.set(key, { playerId, name: cleanName });
+              }
+              return;
+            }
+          }
+        }
+        target.set(key, { playerId, name: cleanName });
+      };
+
+      // Fetch matches in the same year (scoped by tournament when present, else format)
+      const validYear = Boolean(matchYear && /^\d{4}$/.test(matchYear));
+      if (validYear && (leftNorm || rightNorm)) {
+        const yearStart = `${matchYear}-01-01`;
+        const yearEnd = `${matchYear}-12-31`;
+
+        const orFilters: string[] = [];
+        for (const teamName of [leftTeamName, rightTeamName]) {
+          const safe = (teamName || '').trim().replace(/"/g, '');
+          if (safe) {
+            orFilters.push(`home_team_name.ilike."${safe}"`);
+            orFilters.push(`away_team_name.ilike."${safe}"`);
+          }
+        }
+
+        if (orFilters.length > 0) {
+          let matchQuery = sb
+            .from('matches')
+            .select('id, home_team_name, away_team_name')
+            .gte('match_date', yearStart)
+            .lte('match_date', yearEnd)
+            .or(orFilters.join(','));
+
+          if (tournamentId) {
+            matchQuery = matchQuery.eq('tournament_id', tournamentId);
+          } else if (format) {
+            matchQuery = matchQuery.eq('format', format);
+          }
+
+          const { data: yearMatches, error: mErr } = await matchQuery.limit(250);
+          if (!mErr && yearMatches && yearMatches.length > 0) {
+            const matchIds = (yearMatches as Array<{ id: string }>)
+              .map((m) => m.id)
+              .filter((id) => id && id !== matchId);
+
+            if (matchIds.length > 0) {
+              const allInnings: Array<{
+                id: string;
+                batting_team_name: string;
+                bowling_team_name: string;
+              }> = [];
+
+              for (let i = 0; i < matchIds.length; i += 80) {
+                const chunk = matchIds.slice(i, i + 80);
+                const { data: innData, error: iErr } = await sb
+                  .from('match_innings')
+                  .select('id, batting_team_name, bowling_team_name')
+                  .in('match_id', chunk);
+                if (!iErr && innData) {
+                  allInnings.push(
+                    ...(innData as Array<{
+                      id: string;
+                      batting_team_name: string;
+                      bowling_team_name: string;
+                    }>)
+                  );
+                }
+              }
+
+              const leftBatInnsIds: string[] = [];
+              const leftBowlInnsIds: string[] = [];
+              const rightBatInnsIds: string[] = [];
+              const rightBowlInnsIds: string[] = [];
+
+              for (const inn of allInnings) {
+                const batNorm = normSquadText(inn.batting_team_name);
+                const bowlNorm = normSquadText(inn.bowling_team_name);
+                if (leftNorm && batNorm === leftNorm) leftBatInnsIds.push(inn.id);
+                if (leftNorm && bowlNorm === leftNorm) leftBowlInnsIds.push(inn.id);
+                if (rightNorm && batNorm === rightNorm) rightBatInnsIds.push(inn.id);
+                if (rightNorm && bowlNorm === rightNorm) rightBowlInnsIds.push(inn.id);
+              }
+
+              const fetchAppearances = async (
+                table: 'match_batting' | 'match_bowling',
+                innsIds: string[],
+                target: Map<string, { playerId: string | null; name: string }>
+              ) => {
+                for (let i = 0; i < innsIds.length; i += 80) {
+                  const chunk = innsIds.slice(i, i + 80);
+                  const { data, error } = await sb
+                    .from(table)
+                    .select('player_id, player_name')
+                    .in('innings_id', chunk);
+                  if (!error && data) {
+                    for (const row of data as Array<{
+                      player_id: string | null;
+                      player_name: string;
+                    }>) {
+                      recordAppearance(target, row.player_id, row.player_name);
+                    }
+                  }
+                }
+              };
+
+              await Promise.all([
+                fetchAppearances('match_batting', leftBatInnsIds, leftMap),
+                fetchAppearances('match_bowling', leftBowlInnsIds, leftMap),
+                fetchAppearances('match_batting', rightBatInnsIds, rightMap),
+                fetchAppearances('match_bowling', rightBowlInnsIds, rightMap),
+              ]);
+            }
+          }
+        }
+      }
+
+      // Fetch player profile info (avatar, role, overseas) for all discovered bench IDs
+      const benchIds = [...leftMap.values(), ...rightMap.values()]
+        .map((x) => x.playerId)
+        .filter((id): id is string => Boolean(id));
+      if (benchIds.length > 0) {
+        await fetchPlayersByIds(benchIds);
+      }
+
+      const toCandidates = (
+        map: Map<string, { playerId: string | null; name: string }>
+      ): SquadBenchCandidate[] =>
+        [...map.values()]
+          .map((item) => {
+            const info =
+              (item.playerId ? playersById[item.playerId] : undefined) ??
+              playersByNormName[normSquadText(item.name)] ??
+              null;
+            return {
+              playerId: info?.id ?? item.playerId,
+              name: item.name || info?.name || 'Unknown',
+              info,
+            };
+          })
+          .sort((a, b) => a.name.localeCompare(b.name));
+
+      return {
+        playersById,
+        playersByNormName,
+        benchLeft: toCandidates(leftMap),
+        benchRight: toCandidates(rightMap),
+      };
     },
   });
 }
