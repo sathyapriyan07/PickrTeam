@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from '
 import {
   ArrowUpDown,
   Award,
+  Check,
+  CheckSquare,
   Download,
   Edit3,
   FileSpreadsheet,
   Plus,
   Search,
+  Square,
   Trash2,
   Upload,
   X,
@@ -14,6 +17,7 @@ import {
 import {
   uploadAssetImage,
   uploadPlayerImage,
+  useBulkUpdatePlayersFlagsMutation,
   useBulkUpsertPlayersMutation,
   useDeletePlayerMutation,
   useLeagues,
@@ -228,6 +232,7 @@ export function PlayersManager() {
   const bulkUpsertMutation = useBulkUpsertPlayersMutation();
   const toggleActiveMutation = useTogglePlayerActiveMutation();
   const deleteMutation = useDeletePlayerMutation();
+  const bulkFlagsMutation = useBulkUpdatePlayersFlagsMutation();
 
   // Table filters & sorting
   const [search, setSearch] = useState('');
@@ -238,6 +243,16 @@ export function PlayersManager() {
   const [sortField, setSortField] = useState<'name' | 'role' | 'overall_rating'>('name');
   const [sortAsc, setSortAsc] = useState(true);
   const [page, setPage] = useState(1);
+
+  // Bulk selection & actions
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [applyActiveEnabled, setApplyActiveEnabled] = useState(false);
+  const [applyActiveValue, setApplyActiveValue] = useState(true);
+  const [applyOverseasEnabled, setApplyOverseasEnabled] = useState(false);
+  const [applyOverseasValue, setApplyOverseasValue] = useState(true);
+  const [bulkStatusMsg, setBulkStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(
+    null
+  );
 
   // Create / Edit modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -986,6 +1001,78 @@ export function PlayersManager() {
     }
   };
 
+  const allPageSelected =
+    rows.length > 0 && rows.every((p) => selectedIds.has(p.id));
+  const allFilteredSelected =
+    filtered.length > 0 && filtered.every((p) => selectedIds.has(p.id));
+
+  const toggleSelectOne = (id: string) => {
+    setBulkStatusMsg(null);
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const toggleSelectPage = () => {
+    setBulkStatusMsg(null);
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allPageSelected) {
+        for (const p of rows) next.delete(p.id);
+      } else {
+        for (const p of rows) next.add(p.id);
+      }
+      return next;
+    });
+  };
+
+  const toggleSelectAllFiltered = () => {
+    setBulkStatusMsg(null);
+    if (allFilteredSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filtered.map((p) => p.id)));
+    }
+  };
+
+  const handleApplyBulkFlags = async () => {
+    const ids = [...selectedIds];
+    if (ids.length === 0) return;
+    const patch: { is_active?: boolean; is_overseas?: boolean } = {};
+    if (applyActiveEnabled) patch.is_active = applyActiveValue;
+    if (applyOverseasEnabled) patch.is_overseas = applyOverseasValue;
+    if (Object.keys(patch).length === 0) {
+      setBulkStatusMsg({
+        type: 'err',
+        text: 'Select at least one action (Active or Overseas) to apply.',
+      });
+      return;
+    }
+    setBulkStatusMsg(null);
+    try {
+      const res = await bulkFlagsMutation.mutateAsync({ ids, patch });
+      const labels: string[] = [];
+      if (applyActiveEnabled) labels.push(applyActiveValue ? 'Active' : 'Inactive');
+      if (applyOverseasEnabled) labels.push(applyOverseasValue ? 'Overseas' : 'Domestic');
+      setBulkStatusMsg({
+        type: 'ok',
+        text: `Applied ${labels.join(' & ')} to ${res.updated} player${res.updated === 1 ? '' : 's'}.`,
+      });
+      setSelectedIds(new Set());
+    } catch (err) {
+      setBulkStatusMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Bulk update failed',
+      });
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Toolbar */}
@@ -1074,6 +1161,36 @@ export function PlayersManager() {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={toggleSelectPage}
+              disabled={rows.length === 0}
+              className="apple-btn-white px-3 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              {allPageSelected ? (
+                <CheckSquare className="w-4 h-4 text-[#007AFF]" />
+              ) : (
+                <Square className="w-4 h-4 text-[#6E6E73]" />
+              )}
+              <span>{allPageSelected ? 'Unselect Page' : 'Select Page'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleSelectAllFiltered}
+              disabled={filtered.length === 0}
+              className="apple-btn-white px-3 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              {allFilteredSelected ? (
+                <CheckSquare className="w-4 h-4 text-[#007AFF]" />
+              ) : (
+                <Square className="w-4 h-4 text-[#6E6E73]" />
+              )}
+              <span>
+                {allFilteredSelected
+                  ? 'Clear Selection'
+                  : `Select All (${filtered.length})`}
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={() => exportPlayersToExcel(filtered.length > 0 ? filtered : players)}
               disabled={players.length === 0}
               className="apple-btn-white px-3.5 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
@@ -1103,6 +1220,112 @@ export function PlayersManager() {
             </button>
           </div>
         </div>
+
+        {/* Bulk Actions Bar: Selectable Active & Overseas + Apply */}
+        {(selectedIds.size > 0 || bulkStatusMsg) && (
+          <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedIds.size > 0 ? (
+                <>
+                  <span className="text-xs font-semibold text-[#1D1D1F] dark:text-white tabular-nums">
+                    {selectedIds.size} selected
+                  </span>
+
+                  {/* Active Function Selector */}
+                  <div className="inline-flex items-center rounded-lg border border-black/[0.08] dark:border-white/[0.1] overflow-hidden bg-[#F5F5F7] dark:bg-white/[0.04]">
+                    <button
+                      type="button"
+                      onClick={() => setApplyActiveEnabled((v) => !v)}
+                      aria-pressed={applyActiveEnabled}
+                      className={`px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        applyActiveEnabled
+                          ? 'bg-[#007AFF] text-white'
+                          : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                      }`}
+                    >
+                      {applyActiveEnabled && <Check className="w-3.5 h-3.5" />}
+                      <span>Active</span>
+                    </button>
+                    {applyActiveEnabled && (
+                      <select
+                        value={applyActiveValue ? 'true' : 'false'}
+                        onChange={(e) => setApplyActiveValue(e.target.value === 'true')}
+                        aria-label="Set Active status value"
+                        className="bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white text-xs font-medium px-2 py-1.5 border-l border-black/[0.08] dark:border-white/[0.1] outline-none cursor-pointer"
+                      >
+                        <option value="true">Set Active</option>
+                        <option value="false">Set Inactive</option>
+                      </select>
+                    )}
+                  </div>
+
+                  {/* Overseas Function Selector */}
+                  <div className="inline-flex items-center rounded-lg border border-black/[0.08] dark:border-white/[0.1] overflow-hidden bg-[#F5F5F7] dark:bg-white/[0.04]">
+                    <button
+                      type="button"
+                      onClick={() => setApplyOverseasEnabled((v) => !v)}
+                      aria-pressed={applyOverseasEnabled}
+                      className={`px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        applyOverseasEnabled
+                          ? 'bg-[#007AFF] text-white'
+                          : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                      }`}
+                    >
+                      {applyOverseasEnabled && <Check className="w-3.5 h-3.5" />}
+                      <span>Overseas</span>
+                    </button>
+                    {applyOverseasEnabled && (
+                      <select
+                        value={applyOverseasValue ? 'true' : 'false'}
+                        onChange={(e) => setApplyOverseasValue(e.target.value === 'true')}
+                        aria-label="Set Overseas flag value"
+                        className="bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white text-xs font-medium px-2 py-1.5 border-l border-black/[0.08] dark:border-white/[0.1] outline-none cursor-pointer"
+                      >
+                        <option value="true">Set Overseas</option>
+                        <option value="false">Set Domestic</option>
+                      </select>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleApplyBulkFlags}
+                    disabled={
+                      bulkFlagsMutation.isPending ||
+                      (!applyActiveEnabled && !applyOverseasEnabled)
+                    }
+                    className="apple-btn-primary px-3.5 py-1.5 text-xs disabled:opacity-50"
+                  >
+                    {bulkFlagsMutation.isPending ? 'Applying…' : 'Apply'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedIds(new Set());
+                      setBulkStatusMsg(null);
+                    }}
+                    className="apple-btn-white px-2.5 py-1.5 text-xs"
+                  >
+                    Clear
+                  </button>
+                </>
+              ) : null}
+
+              {bulkStatusMsg && (
+                <span
+                  className={`text-xs font-medium ${
+                    bulkStatusMsg.type === 'ok'
+                      ? 'text-[#157347] dark:text-[#4ADE80]'
+                      : 'text-[#B42318] dark:text-[#F87171]'
+                  }`}
+                >
+                  {bulkStatusMsg.text}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Table */}
@@ -1118,6 +1341,15 @@ export function PlayersManager() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-xs font-medium text-[#6E6E73]">
+                  <th className="pl-3 pr-1 py-2 w-9">
+                    <input
+                      type="checkbox"
+                      checked={allPageSelected}
+                      onChange={toggleSelectPage}
+                      aria-label="Select all players on current page"
+                      className="w-3.5 h-3.5 rounded accent-[#007AFF] cursor-pointer"
+                    />
+                  </th>
                   <th className="px-3 py-2">
                     <button
                       type="button"
@@ -1154,13 +1386,31 @@ export function PlayersManager() {
               <tbody className="divide-y divide-black/[0.05] text-xs text-[#1D1D1F]">
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-6 text-center text-[#6E6E73]">
+                    <td colSpan={8} className="p-6 text-center text-[#6E6E73]">
                       No players match your filters.
                     </td>
                   </tr>
                 ) : (
-                  rows.map((player) => (
-                    <tr key={player.id} className="hover:bg-[#F5F5F7]/70 transition-colors">
+                  rows.map((player) => {
+                    const isSelected = selectedIds.has(player.id);
+                    return (
+                    <tr
+                      key={player.id}
+                      className={`transition-colors ${
+                        isSelected
+                          ? 'bg-[#007AFF]/[0.07] dark:bg-[#007AFF]/[0.14]'
+                          : 'hover:bg-[#F5F5F7]/70'
+                      }`}
+                    >
+                      <td className="pl-3 pr-1 py-2 w-9">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectOne(player.id)}
+                          aria-label={`Select ${player.name}`}
+                          className="w-3.5 h-3.5 rounded accent-[#007AFF] cursor-pointer"
+                        />
+                      </td>
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2">
                           <PlayerAvatar
@@ -1261,7 +1511,8 @@ export function PlayersManager() {
                         </button>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>

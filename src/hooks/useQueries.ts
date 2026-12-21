@@ -1776,6 +1776,44 @@ export function useTogglePlayerActiveMutation() {
   });
 }
 
+export function useBulkUpdatePlayersFlagsMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      ids: string[];
+      patch: { is_active?: boolean; is_overseas?: boolean };
+    }) => {
+      const uniqueIds = [...new Set(input.ids.filter(Boolean))];
+      if (uniqueIds.length === 0) return { updated: 0 };
+      const updatePayload: { is_active?: boolean; is_overseas?: boolean } = {};
+      if (typeof input.patch.is_active === 'boolean') {
+        updatePayload.is_active = input.patch.is_active;
+      }
+      if (typeof input.patch.is_overseas === 'boolean') {
+        updatePayload.is_overseas = input.patch.is_overseas;
+      }
+      if (Object.keys(updatePayload).length === 0) return { updated: 0 };
+
+      const sb = getSupabase();
+      for (let i = 0; i < uniqueIds.length; i += 150) {
+        const chunk = uniqueIds.slice(i, i + 150);
+        const { error } = await sb
+          .from('players')
+          .update(updatePayload)
+          .in('id', chunk);
+        if (error) throw new Error(error.message);
+      }
+      return { updated: uniqueIds.length };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['players'] });
+      qc.invalidateQueries({ queryKey: ['player'] });
+      qc.invalidateQueries({ queryKey: ['leagues'] });
+      qc.invalidateQueries({ queryKey: ['match-squad'] });
+    },
+  });
+}
+
 export function useDeletePlayerMutation() {
   const qc = useQueryClient();
   return useMutation({
