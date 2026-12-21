@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { z } from 'zod';
+import { registerDownloaderRoutes } from './server/downloader/routes.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -220,6 +221,7 @@ function buildSafeUpstreamUrl(
 async function createServer() {
   const app = express();
   app.disable('x-powered-by');
+  registerDownloaderRoutes(app);
   app.use(express.json({ limit: '5mb' }));
 
   // Health & Provider Configuration Status (Admin-gated, never leaks secrets)

@@ -508,6 +508,11 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
     font-variant-numeric: proportional-nums;
     font-feature-settings: "tnum" 0, "pnum" 1;
   }
+
+  .csd-tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

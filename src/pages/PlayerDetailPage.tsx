@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Shield } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Award, ExternalLink, Shield } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { RoleBadge } from '../components/RoleBadge';
 import { SetupBanner } from '../components/SetupBanner';
+import { usePlayerMatchScores } from '../hooks/useMatchQueries';
 import { usePlayerById } from '../hooks/useQueries';
 import { ROLE_META, sanitizeUrl } from '../lib/constants';
 import { getAvailablePlayerFormats, getPlayerFormatStats } from '../lib/formatStats';
@@ -14,15 +15,24 @@ import type { CricketFormat, PlayerTeamSummary } from '../types/database';
 export function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: player, isLoading, isError, error } = usePlayerById(id);
+  const { data: matchScores = [] } = usePlayerMatchScores(id);
   const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('T20');
   const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
 
-  useEffect(() => {
-    if (player) {
-      const fmts = getAvailablePlayerFormats(player);
-      setSelectedFormat(fmts[0] ?? 'T20');
+  const availableFormats = useMemo(() => {
+    const base = player ? getAvailablePlayerFormats(player) : [];
+    const set = new Set<CricketFormat>(base);
+    for (const ms of matchScores) {
+      if (ms.match.format) set.add(ms.match.format);
     }
-  }, [player]);
+    return set.size > 0 ? [...set] : base;
+  }, [player, matchScores]);
+
+  useEffect(() => {
+    if (player && availableFormats.length > 0 && !availableFormats.includes(selectedFormat)) {
+      setSelectedFormat(availableFormats[0]);
+    }
+  }, [player?.id, availableFormats.join(',')]);
 
   if (!isSupabaseConfigured) {
     return (
@@ -78,7 +88,6 @@ export function PlayerDetailPage() {
   const builderLeagueCode = player.league?.code ?? leagueCodes[0] ?? 'IPL';
   const isBowler = player.role === 'BOWL';
 
-  const availableFormats = getAvailablePlayerFormats(player);
   const activeFormat = availableFormats.includes(selectedFormat)
     ? selectedFormat
     : availableFormats[0] ?? 'T20';
@@ -86,6 +95,7 @@ export function PlayerDetailPage() {
   const recentTournamentsForFormat = (player.recent_tournaments ?? []).filter(
     (t) => t.format === activeFormat
   );
+  const formatMatchScores = matchScores.filter((entry) => entry.match.format === activeFormat);
 
   const battingStats = [
     { label: 'Innings', value: formatStats.innings },
@@ -431,6 +441,10 @@ export function PlayerDetailPage() {
                   : Boolean(perf.bowling_figure.trim())
               );
 
+              const tournamentScorecards = formatMatchScores.filter(
+                (ms) => ms.match.tournament_id === tEntry.tournament_id
+              );
+
               return (
                 <div
                   key={entryKey}
@@ -530,9 +544,194 @@ export function PlayerDetailPage() {
                       </div>
                     </div>
                   )}
+                  {tournamentScorecards.length > 0 && (
+                    <div className="border-t border-black/[0.06] bg-white dark:bg-[#111114]">
+                      <div className="border-b border-black/[0.06] bg-[#FAFAFC] dark:bg-[#18181D] px-3.5 py-1.5 flex items-center justify-between gap-2 text-[10px] font-medium text-[#6E6E73]">
+                        <span>Match Scorecards</span>
+                        <span className="tabular-nums">{tournamentScorecards.length}</span>
+                      </div>
+                      <div className="flex overflow-x-auto divide-x divide-black/[0.08] dark:divide-white/[0.08]">
+                        {tournamentScorecards.map((ms) => {
+                          const battingSummary = ms.battingEntries
+                            .filter((b) => !b.did_not_bat)
+                            .map((b) => `${b.runs}${b.is_not_out ? '*' : ''} (${b.balls})`)
+                            .join(' & ');
+                          const bowlingSummary = ms.bowlingEntries
+                            .map((bw) => `${bw.wickets}/${bw.runs_conceded} (${bw.overs})`)
+                            .join(' & ');
+                          const primaryFigure =
+                            activeCraftTab === 'batting'
+                              ? battingSummary || (ms.battingEntries.some((b) => b.did_not_bat) ? 'DNB' : '—')
+                              : bowlingSummary || '—';
+
+                          return (
+                            <Link
+                              key={ms.match.id}
+                              to={`/matches/${ms.match.id}`}
+                              className="flex-1 min-w-[120px] px-3 py-2 flex flex-col items-center justify-center text-center gap-0.5 hover:bg-[#F5F5F7] dark:hover:bg-white/[0.04] transition-colors group"
+                            >
+                              <div className="text-[12px] font-medium tabular-nums text-[#1D1D1F] group-hover:text-[#007AFF] whitespace-nowrap">
+                                {primaryFigure}
+                              </div>
+                              <div className="text-[10px] font-normal text-[#6E6E73] whitespace-nowrap">
+                                vs {ms.opponentName}
+                              </div>
+                              <div className="inline-flex items-center gap-1 text-[10px] font-medium text-[#007AFF] mt-0.5">
+                                <span>Scorecard</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
+          </div>
+        </section>
+      )}
+
+      {/* Match Scores for Active Format (with direct links to full scorecards) */}
+      {formatMatchScores.length > 0 && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
+              {activeFormat} Match Scores
+            </h2>
+            <span className="text-[10px] font-normal text-[#6E6E73] tabular-nums">
+              {formatMatchScores.length}{' '}
+              {formatMatchScores.length === 1 ? 'Match' : 'Matches'}
+            </span>
+          </div>
+
+          <div className="apple-card bg-white overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[11px] font-medium text-[#6E6E73]">
+                    <th className="px-3.5 py-2">Match</th>
+                    <th className="px-3 py-2 text-right">Batting</th>
+                    <th className="px-3 py-2 text-right">Bowling</th>
+                    <th className="px-3.5 py-2 text-right">Scorecard</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-black/[0.06] text-xs text-[#1D1D1F]">
+                  {formatMatchScores.map((entry) => {
+                    const activeBatting = entry.battingEntries.filter((b) => !b.did_not_bat);
+                    const onlyDnb =
+                      entry.battingEntries.length > 0 && activeBatting.length === 0;
+                    const competitionLabel =
+                      entry.match.tournament?.short_code ||
+                      entry.match.tournament?.name ||
+                      entry.match.series_name ||
+                      entry.match.format;
+
+                    return (
+                      <tr
+                        key={entry.match.id}
+                        className="hover:bg-[#FAFAFC] transition-colors"
+                      >
+                        <td className="px-3.5 py-2.5 min-w-[200px]">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <Link
+                              to={`/matches/${entry.match.id}`}
+                              className="font-medium text-[#1D1D1F] hover:text-[#007AFF] transition-colors"
+                            >
+                              vs {entry.opponentName}
+                            </Link>
+                            {entry.isPotm && (
+                              <span
+                                title="Player of the Match"
+                                className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[#B45309]"
+                              >
+                                <Award className="w-3 h-3" />
+                                <span>POTM</span>
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] font-normal text-[#6E6E73] mt-0.5 tabular-nums">
+                            {[entry.match.match_date, competitionLabel, entry.match.venue]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </div>
+                          {entry.match.match_result && (
+                            <div className="text-[10px] font-normal text-[#6E6E73] truncate max-w-xs mt-0.5">
+                              {entry.match.match_result}
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="px-3 py-2.5 text-right align-top tabular-nums whitespace-nowrap">
+                          {activeBatting.length > 0 ? (
+                            <div className="space-y-0.5">
+                              {activeBatting.map((b) => (
+                                <div key={b.id}>
+                                  <span className="font-medium text-[#1D1D1F]">
+                                    {b.runs}
+                                    {b.is_not_out ? '*' : ''}
+                                  </span>{' '}
+                                  <span className="text-[10px] text-[#6E6E73]">
+                                    ({b.balls})
+                                  </span>
+                                  <div className="text-[10px] text-[#6E6E73]">
+                                    {entry.battingEntries.length > 1 && b.innings
+                                      ? `Inn ${b.innings.innings_number} · `
+                                      : ''}
+                                    {b.fours}×4 {b.sixes}×6 · SR{' '}
+                                    {Number(b.strike_rate).toFixed(1)}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : onlyDnb ? (
+                            <span className="text-[11px] text-[#6E6E73]">DNB</span>
+                          ) : (
+                            <span className="text-[11px] text-[#6E6E73]">—</span>
+                          )}
+                        </td>
+
+                        <td className="px-3 py-2.5 text-right align-top tabular-nums whitespace-nowrap">
+                          {entry.bowlingEntries.length > 0 ? (
+                            <div className="space-y-0.5">
+                              {entry.bowlingEntries.map((bw) => (
+                                <div key={bw.id}>
+                                  <span className="font-medium text-[#1D1D1F]">
+                                    {bw.wickets}/{bw.runs_conceded}
+                                  </span>{' '}
+                                  <span className="text-[10px] text-[#6E6E73]">
+                                    ({bw.overs} ov)
+                                  </span>
+                                  <div className="text-[10px] text-[#6E6E73]">
+                                    {entry.bowlingEntries.length > 1 && bw.innings
+                                      ? `Inn ${bw.innings.innings_number} · `
+                                      : ''}
+                                    Econ {Number(bw.economy).toFixed(2)}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-[#6E6E73]">—</span>
+                          )}
+                        </td>
+
+                        <td className="px-3.5 py-2.5 text-right align-top whitespace-nowrap">
+                          <Link
+                            to={`/matches/${entry.match.id}`}
+                            className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1"
+                          >
+                            <span>View</span>
+                            <ExternalLink className="w-3 h-3 text-[#007AFF]" />
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
       )}

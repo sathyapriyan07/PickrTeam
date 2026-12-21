@@ -38,6 +38,7 @@ export const matchQueryKeys = {
   externalIds: ['player-external-ids'] as const,
   dashboardMetrics: ['match-dashboard-metrics'] as const,
   providerStatus: ['provider-status'] as const,
+  playerScores: (playerId?: string) => ['player-match-scores', playerId] as const,
 };
 
 export interface MatchFilters {
@@ -507,6 +508,113 @@ export async function fetchMatchExportBundle(params: {
   };
 }
 
+export interface PlayerMatchScoreEntry {
+  match: CricketMatch;
+  opponentName: string;
+  playerTeamName: string;
+  isPotm: boolean;
+  battingEntries: Array<MatchBatting & { innings: MatchInnings | null }>;
+  bowlingEntries: Array<MatchBowling & { innings: MatchInnings | null }>;
+}
+
+export function usePlayerMatchScores(playerId?: string) {
+  return useQuery<PlayerMatchScoreEntry[]>({
+    queryKey: matchQueryKeys.playerScores(playerId),
+    enabled: isSupabaseConfigured && Boolean(playerId),
+    queryFn: async () => {
+      if (!playerId) return [];
+      const sb = getSupabase();
+
+      const selectFields = `
+        *,
+        innings:match_innings(id, innings_number, batting_team_name, bowling_team_name, total_runs, total_wickets, overs, declared, super_over),
+        match:matches(
+          id, title, format, season, series_name, match_number, tournament_id,
+          home_team_name, away_team_name, venue, match_date, match_result,
+          winning_team, player_of_match_player_id, status, data_source,
+          tournament:tournaments(id, name, short_code, format, season)
+        )
+      `;
+
+      const [batRes, bowlRes] = await Promise.all([
+        sb.from('match_batting').select(selectFields).eq('player_id', playerId),
+        sb.from('match_bowling').select(selectFields).eq('player_id', playerId),
+      ]);
+
+      if (batRes.error) {
+        if (isMissingMatchSchema(batRes.error.message)) return [];
+        throw new Error(batRes.error.message);
+      }
+      if (bowlRes.error) {
+        if (isMissingMatchSchema(bowlRes.error.message)) return [];
+        throw new Error(bowlRes.error.message);
+      }
+
+      type BatJoin = MatchBatting & { innings: MatchInnings | null; match: CricketMatch | null };
+      type BowlJoin = MatchBowling & { innings: MatchInnings | null; match: CricketMatch | null };
+
+      const byMatch = new Map<string, PlayerMatchScoreEntry>();
+
+      const getOrCreate = (m: CricketMatch): PlayerMatchScoreEntry => {
+        let entry = byMatch.get(m.id);
+        if (!entry) {
+          entry = {
+            match: m,
+            opponentName: '',
+            playerTeamName: '',
+            isPotm: m.player_of_match_player_id === playerId,
+            battingEntries: [],
+            bowlingEntries: [],
+          };
+          byMatch.set(m.id, entry);
+        }
+        return entry;
+      };
+
+      for (const row of (batRes.data ?? []) as BatJoin[]) {
+        if (!row.match) continue;
+        const entry = getOrCreate(row.match);
+        entry.battingEntries.push(row);
+        if (!entry.playerTeamName && row.innings?.batting_team_name) {
+          entry.playerTeamName = row.innings.batting_team_name;
+          entry.opponentName = row.innings.bowling_team_name;
+        }
+      }
+
+      for (const row of (bowlRes.data ?? []) as BowlJoin[]) {
+        if (!row.match) continue;
+        const entry = getOrCreate(row.match);
+        entry.bowlingEntries.push(row);
+        if (!entry.playerTeamName && row.innings?.bowling_team_name) {
+          entry.playerTeamName = row.innings.bowling_team_name;
+          entry.opponentName = row.innings.batting_team_name;
+        }
+      }
+
+      const entries = [...byMatch.values()].map((entry) => {
+        entry.battingEntries.sort(
+          (a, b) => (a.innings?.innings_number ?? 0) - (b.innings?.innings_number ?? 0)
+        );
+        entry.bowlingEntries.sort(
+          (a, b) => (a.innings?.innings_number ?? 0) - (b.innings?.innings_number ?? 0)
+        );
+        if (!entry.opponentName) {
+          entry.opponentName = `${entry.match.home_team_name} vs ${entry.match.away_team_name}`;
+        }
+        return entry;
+      });
+
+      entries.sort((a, b) => {
+        const dateCmp = (b.match.match_date || '').localeCompare(a.match.match_date || '');
+        if (dateCmp !== 0) return dateCmp;
+        return (b.match.created_at || '').localeCompare(a.match.created_at || '');
+      });
+
+      return entries;
+    },
+  });
+}
+
 // ============================================================================
 // MUTATIONS
 // ============================================================================
@@ -557,6 +665,7 @@ export function useDeleteMatchMutation() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['matches'] });
       qc.invalidateQueries({ queryKey: matchQueryKeys.dashboardMetrics });
+      qc.invalidateQueries({ queryKey: ['player-match-scores'] });
     },
   });
 }
@@ -877,6 +986,7 @@ export function useSaveMatchScorecardMutation() {
       qc.invalidateQueries({ queryKey: ['matches'] });
       qc.invalidateQueries({ queryKey: matchQueryKeys.scorecard(matchId) });
       qc.invalidateQueries({ queryKey: matchQueryKeys.dashboardMetrics });
+      qc.invalidateQueries({ queryKey: ['player-match-scores'] });
     },
   });
 }

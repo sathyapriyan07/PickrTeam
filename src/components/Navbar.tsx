@@ -48,6 +48,9 @@ export function Navbar() {
           <NavLink to="/my-squads" className={navLinkClass}>
             My Squads
           </NavLink>
+          <NavLink to="/downloader" className={navLinkClass}>
+            Downloader
+          </NavLink>
           <NavLink to="/admin" className={navLinkClass}>
             Admin
           </NavLink>
@@ -124,6 +127,13 @@ export function Navbar() {
             className="flex items-center min-h-11 px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
           >
             My Squads
+          </Link>
+          <Link
+            to="/downloader"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center min-h-11 px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
+          >
+            Downloader
           </Link>
           <Link
             to="/admin"
