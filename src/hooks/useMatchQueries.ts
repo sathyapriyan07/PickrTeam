@@ -364,6 +364,50 @@ function normSquadText(val?: string | null): string {
   return (val ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+export function useMatchPlayingXIPlayers(params: {
+  matchId?: string;
+  playerIds: string[];
+  enabled: boolean;
+}) {
+  const { matchId, playerIds, enabled } = params;
+  const uniqueIds = [...new Set(playerIds.filter(Boolean))];
+
+  return useQuery<{
+    playersById: Record<string, SquadPlayerInfo>;
+    playersByNormName: Record<string, SquadPlayerInfo>;
+  }>({
+    queryKey: [...matchQueryKeys.squad(matchId), 'xi', uniqueIds.length],
+    enabled: isSupabaseConfigured && Boolean(matchId) && enabled && uniqueIds.length > 0,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const sb = getSupabase();
+      const playersById: Record<string, SquadPlayerInfo> = {};
+      const playersByNormName: Record<string, SquadPlayerInfo> = {};
+      const ambiguousNames = new Set<string>();
+      const cols = 'id, name, role, image_url, card_image_url, is_overseas, batting_style, bowling_style';
+
+      for (let i = 0; i < uniqueIds.length; i += 150) {
+        const chunk = uniqueIds.slice(i, i + 150);
+        const { data, error } = await sb.from('players').select(cols).in('id', chunk);
+        if (error) throw new Error(error.message);
+        for (const p of (data ?? []) as SquadPlayerInfo[]) {
+          playersById[p.id] = p;
+          const norm = normSquadText(p.name);
+          if (!norm || ambiguousNames.has(norm)) continue;
+          if (playersByNormName[norm] && playersByNormName[norm].id !== p.id) {
+            delete playersByNormName[norm];
+            ambiguousNames.add(norm);
+            continue;
+          }
+          playersByNormName[norm] = p;
+        }
+      }
+
+      return { playersById, playersByNormName };
+    },
+  });
+}
+
 export function useMatchSquadPlayers(params: {
   matchId?: string;
   matchYear?: string;
@@ -395,6 +439,7 @@ export function useMatchSquadPlayers(params: {
   return useQuery<MatchSquadData>({
     queryKey: [
       ...matchQueryKeys.squad(matchId),
+      'bench',
       matchYear ?? '',
       tournamentId ?? '',
       format ?? '',
@@ -403,6 +448,7 @@ export function useMatchSquadPlayers(params: {
       uniqueIds.length,
     ],
     enabled: isSupabaseConfigured && Boolean(matchId) && enabled,
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const sb = getSupabase();
       const playersById: Record<string, SquadPlayerInfo> = {};

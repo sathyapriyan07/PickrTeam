@@ -1,7 +1,11 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Plane, User } from 'lucide-react';
-import { useMatchSquadPlayers, type SquadPlayerInfo } from '../../hooks/useMatchQueries';
+import { Plane } from 'lucide-react';
+import {
+  useMatchPlayingXIPlayers,
+  useMatchSquadPlayers,
+  type SquadPlayerInfo,
+} from '../../hooks/useMatchQueries';
 import { sanitizeUrl } from '../../lib/constants';
 import type { CricketMatch, MatchInnings, Team } from '../../types/database';
 
@@ -77,26 +81,19 @@ function SmallTeamLogo({ meta }: { meta: SquadTeamMeta }) {
   );
 }
 
-function SquadAvatar({ player }: { player: SquadRowPlayer }) {
+function SquadCardImage({ player }: { player: SquadRowPlayer }) {
   const src = sanitizeUrl(player.imageUrl);
-  if (src) {
-    return (
-      <div className="w-11 h-12 sm:w-12 sm:h-14 shrink-0 self-end flex items-end justify-center overflow-hidden">
-        <img
-          src={src}
-          alt={player.name}
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-contain object-bottom block select-none"
-        />
-      </div>
-    );
-  }
+  if (!src) return null;
   return (
-    <div
-      className="w-9 h-9 sm:w-10 sm:h-10 my-2 rounded-full bg-[#E5E5EA] dark:bg-[#D1D1D6] flex items-center justify-center shrink-0 self-center overflow-hidden"
-      aria-hidden="true"
-    >
-      <User className="w-6 h-6 sm:w-7 sm:h-7 text-[#6E6E73] dark:text-[#636366] fill-current translate-y-1" />
+    <div className="w-9 h-10 sm:w-10 sm:h-11 shrink-0 self-end flex items-end justify-center overflow-hidden">
+      <img
+        src={src}
+        alt={player.name}
+        loading="eager"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        className="w-full h-full object-contain object-bottom block select-none"
+      />
     </div>
   );
 }
@@ -111,36 +108,36 @@ function formatDisplayName(player: SquadRowPlayer): string {
 
 function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'left' | 'right' }) {
   if (!player) {
-    return <div className="px-2.5 sm:px-4 min-h-[56px]" aria-hidden="true" />;
+    return <div className="px-2 sm:px-3.5 min-h-[42px]" aria-hidden="true" />;
   }
 
   const displayName = formatDisplayName(player);
   const nameNode = player.playerId ? (
     <Link
       to={`/players/${player.playerId}`}
-      className="block text-[12.5px] sm:text-[14px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:text-[#0066CC] dark:hover:text-[#4DA3FF] truncate leading-snug transition-colors"
+      className="block text-[11px] sm:text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:text-[#0066CC] dark:hover:text-[#4DA3FF] truncate leading-tight transition-colors"
     >
       {displayName}
     </Link>
   ) : (
-    <span className="block text-[12.5px] sm:text-[14px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate leading-snug">
+    <span className="block text-[11px] sm:text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate leading-tight">
       {displayName}
     </span>
   );
 
   if (align === 'left') {
     return (
-      <div className="px-2.5 sm:px-4 pt-1 pb-0 flex items-center gap-2 sm:gap-3 min-w-0 min-h-[56px] hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors">
-        <SquadAvatar player={player} />
-        <div className="min-w-0 flex-1 py-2">
+      <div className="px-2 sm:px-3.5 pt-0.5 pb-0 flex items-center gap-1.5 sm:gap-2.5 min-w-0 min-h-[42px] hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors">
+        <SquadCardImage player={player} />
+        <div className="min-w-0 flex-1 py-1.5">
           {nameNode}
-          <div className="text-[11px] sm:text-[12px] font-normal text-[#6E6E73] dark:text-[#AEAEB2] truncate leading-snug mt-0.5">
+          <div className="text-[9.5px] sm:text-[10.5px] font-normal text-[#6E6E73] dark:text-[#AEAEB2] truncate leading-tight mt-0.5">
             {player.roleLabel}
           </div>
         </div>
         {player.isOverseas && (
           <Plane
-            className="w-3.5 h-3.5 text-[#8E8E93] dark:text-[#98989D] rotate-45 shrink-0"
+            className="w-3 h-3 text-[#8E8E93] dark:text-[#98989D] rotate-45 shrink-0"
             aria-label="Overseas player"
           />
         )}
@@ -149,20 +146,20 @@ function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'l
   }
 
   return (
-    <div className="px-2.5 sm:px-4 pt-1 pb-0 flex items-center justify-end gap-2 sm:gap-3 min-w-0 min-h-[56px] hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors">
+    <div className="px-2 sm:px-3.5 pt-0.5 pb-0 flex items-center justify-end gap-1.5 sm:gap-2.5 min-w-0 min-h-[42px] hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors">
       {player.isOverseas && (
         <Plane
-          className="w-3.5 h-3.5 text-[#8E8E93] dark:text-[#98989D] -rotate-45 shrink-0"
+          className="w-3 h-3 text-[#8E8E93] dark:text-[#98989D] -rotate-45 shrink-0"
           aria-label="Overseas player"
         />
       )}
-      <div className="min-w-0 flex-1 text-right py-2">
+      <div className="min-w-0 flex-1 text-right py-1.5">
         {nameNode}
-        <div className="text-[11px] sm:text-[12px] font-normal text-[#6E6E73] dark:text-[#AEAEB2] truncate leading-snug mt-0.5">
+        <div className="text-[9.5px] sm:text-[10.5px] font-normal text-[#6E6E73] dark:text-[#AEAEB2] truncate leading-tight mt-0.5">
           {player.roleLabel}
         </div>
       </div>
-      <SquadAvatar player={player} />
+      <SquadCardImage player={player} />
     </div>
   );
 }
@@ -231,7 +228,15 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
     [rawLineups]
   );
 
-  const { data: squadData, isLoading } = useMatchSquadPlayers({
+  // Fast single query so Playing XI card images load immediately
+  const { data: xiData, isLoading: xiLoading } = useMatchPlayingXIPlayers({
+    matchId: match.id,
+    playerIds: rawLineups.allIds,
+    enabled: true,
+  });
+
+  // Year-scoped bench query runs in parallel without blocking Playing XI
+  const { data: squadData } = useMatchSquadPlayers({
     matchId: match.id,
     matchYear,
     tournamentId: match.tournament_id,
@@ -244,9 +249,17 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
     enabled: true,
   });
 
+  const isLoading = xiLoading;
+
   const { leftXI, rightXI, leftBench, rightBench } = useMemo(() => {
-    const byId = squadData?.playersById ?? {};
-    const byName = squadData?.playersByNormName ?? {};
+    const byId = {
+      ...(squadData?.playersById ?? {}),
+      ...(xiData?.playersById ?? {}),
+    };
+    const byName = {
+      ...(squadData?.playersByNormName ?? {}),
+      ...(xiData?.playersByNormName ?? {}),
+    };
 
     const toRow = (raw: { playerId: string | null; name: string }, idx: number): SquadRowPlayer => {
       const info =
@@ -285,7 +298,7 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
       leftBench: (squadData?.benchLeft ?? []).map(toBenchRow),
       rightBench: (squadData?.benchRight ?? []).map(toBenchRow),
     };
-  }, [rawLineups, squadData]);
+  }, [rawLineups, xiData, squadData]);
 
   const xiRows = Math.max(leftXI.length, rightXI.length);
   const benchRows = Math.max(leftBench.length, rightBench.length);
@@ -301,15 +314,15 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
   return (
     <section className="rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#242426] shadow-xs">
       {/* Top Team Strip */}
-      <div className="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-3 bg-[#FAFAFC] dark:bg-[#1C1C1E] border-b border-black/[0.06] dark:border-white/[0.08]">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-2 bg-[#FAFAFC] dark:bg-[#1C1C1E] border-b border-black/[0.06] dark:border-white/[0.08]">
+        <div className="flex items-center gap-1.5 min-w-0">
           <SmallTeamLogo meta={leftTeam} />
-          <span className="text-[13px] sm:text-[14px] font-semibold text-[#1D1D1F] dark:text-white truncate">
+          <span className="text-[12px] sm:text-[13px] font-semibold text-[#1D1D1F] dark:text-white truncate">
             {leftTeam.shortCode}
           </span>
         </div>
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[13px] sm:text-[14px] font-semibold text-[#1D1D1F] dark:text-white truncate">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="text-[12px] sm:text-[13px] font-semibold text-[#1D1D1F] dark:text-white truncate">
             {rightTeam.shortCode}
           </span>
           <SmallTeamLogo meta={rightTeam} />
@@ -317,12 +330,12 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
       </div>
 
       {/* Playing XI Header */}
-      <div className="bg-[#ECECEE] dark:bg-[#323236] py-1.5 text-center text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] border-b border-black/[0.06] dark:border-white/[0.08]">
+      <div className="bg-[#ECECEE] dark:bg-[#323236] py-1 text-center text-[11px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] border-b border-black/[0.06] dark:border-white/[0.08]">
         Playing XI
       </div>
 
       {isLoading && xiRows === 0 ? (
-        <div className="p-6 text-center text-xs text-[#6E6E73] dark:text-[#AEAEB2]">
+        <div className="p-4 text-center text-[11px] text-[#6E6E73] dark:text-[#AEAEB2]">
           Loading squad…
         </div>
       ) : (
@@ -342,7 +355,7 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
       {/* Bench Section (players who appeared for each team in the respective year) */}
       {benchRows > 0 && (
         <>
-          <div className="bg-[#ECECEE] dark:bg-[#323236] py-1.5 text-center text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] border-y border-black/[0.06] dark:border-white/[0.08]">
+          <div className="bg-[#ECECEE] dark:bg-[#323236] py-1 text-center text-[11px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] border-y border-black/[0.06] dark:border-white/[0.08]">
             {matchYear ? `Bench · ${matchYear}` : 'Bench'}
           </div>
           <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
