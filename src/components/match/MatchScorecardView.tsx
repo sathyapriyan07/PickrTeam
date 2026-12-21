@@ -1,14 +1,176 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, Calendar, ClipboardEdit, ExternalLink, MapPin } from 'lucide-react';
+import {
+  Award,
+  Calendar,
+  ClipboardEdit,
+  Coins,
+  ExternalLink,
+  Info,
+  ListOrdered,
+  MapPin,
+  Trophy,
+} from 'lucide-react';
 import { useMatchDeliveries } from '../../hooks/useMatchQueries';
-import type { MatchFullScorecard } from '../../types/database';
+import { sanitizeUrl } from '../../lib/constants';
+import type { CricketMatch, MatchFullScorecard, MatchInnings, Team } from '../../types/database';
 
 interface MatchScorecardViewProps {
   scorecard: MatchFullScorecard;
   showSourceMetadata?: boolean;
   publicLinkTo?: string;
   onEditScorecard?: () => void;
+}
+
+const TEAM_SHORT_CODES: Record<string, string> = {
+  'chennai super kings': 'CSK',
+  'mumbai indians': 'MI',
+  'royal challengers bengaluru': 'RCB',
+  'royal challengers bangalore': 'RCB',
+  'kolkata knight riders': 'KKR',
+  'sunrisers hyderabad': 'SRH',
+  'rajasthan royals': 'RR',
+  'delhi capitals': 'DC',
+  'delhi daredevils': 'DD',
+  'punjab kings': 'PBKS',
+  'kings xi punjab': 'KXIP',
+  'lucknow super giants': 'LSG',
+  'gujarat titans': 'GT',
+  'gujarat lions': 'GL',
+  'rising pune supergiant': 'RPS',
+  'rising pune supergiants': 'RPS',
+  'deccan chargers': 'DEC',
+  'kochi tuskers kerala': 'KTK',
+  'pune warriors': 'PWI',
+  'melbourne stars': 'MLS',
+  'melbourne renegades': 'MLR',
+  'brisbane heat': 'BRH',
+  'adelaide strikers': 'ADS',
+  'sydney sixers': 'SYS',
+  'sydney thunder': 'SYT',
+  'perth scorchers': 'PRS',
+  'hobart hurricanes': 'HBH',
+};
+
+function toShortTeamCode(name?: string | null, explicitCode?: string | null): string {
+  const code = (explicitCode ?? '').trim();
+  if (code) return code.toUpperCase();
+  const clean = (name ?? '').trim();
+  if (!clean) return 'TBD';
+  if (clean.length <= 4 && clean === clean.toUpperCase()) return clean;
+  const known = TEAM_SHORT_CODES[clean.toLowerCase()];
+  if (known) return known;
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    return words
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 4)
+      .toUpperCase();
+  }
+  return clean.slice(0, 3).toUpperCase();
+}
+
+function teamNamesMatch(a?: string | null, b?: string | null): boolean {
+  const na = (a ?? '').trim().toLowerCase();
+  const nb = (b ?? '').trim().toLowerCase();
+  return Boolean(na && nb && na === nb);
+}
+
+function formatMatchOrdinal(matchNumber?: string | null, format?: string): string {
+  const raw = (matchNumber ?? '').trim();
+  if (!raw) return format || 'Match';
+  if (/^\d+$/.test(raw)) {
+    const n = Number(raw);
+    const mod100 = n % 100;
+    const suffix =
+      mod100 >= 11 && mod100 <= 13
+        ? 'th'
+        : n % 10 === 1
+        ? 'st'
+        : n % 10 === 2
+        ? 'nd'
+        : n % 10 === 3
+        ? 'rd'
+        : 'th';
+    return `${n}${suffix} ${format || 'Match'}`;
+  }
+  return raw;
+}
+
+function formatHeroDate(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  const d = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function buildSeriesLabel(match: CricketMatch): string {
+  const base =
+    match.tournament?.short_code?.trim() ||
+    match.tournament?.name?.trim() ||
+    match.series_name?.trim() ||
+    '';
+  const season = (match.tournament?.season || match.season || '').trim();
+  if (!base) return season;
+  if (season && !base.toLowerCase().includes(season.toLowerCase())) {
+    return `${base} ${season}`;
+  }
+  return base;
+}
+
+interface HeroTeamSide {
+  name: string;
+  shortCode: string;
+  team: Pick<Team, 'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url'> | null;
+  innings: MatchInnings[];
+  isWinner: boolean;
+}
+
+function TeamCrest({ side }: { side: HeroTeamSide }) {
+  const logo = sanitizeUrl(side.team?.logo_url);
+  if (logo) {
+    return (
+      <img
+        src={logo}
+        alt={side.name}
+        referrerPolicy="no-referrer"
+        className="w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0 select-none"
+      />
+    );
+  }
+  const bg = side.team?.color_hex || '#2563EB';
+  return (
+    <div
+      className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-white text-xs sm:text-sm font-semibold tracking-tight shrink-0 shadow-sm border border-white/15 select-none"
+      style={{ backgroundColor: bg }}
+      aria-hidden="true"
+    >
+      {side.shortCode.slice(0, 4)}
+    </div>
+  );
+}
+
+function formatTeamScore(innings: MatchInnings[]): { score: string; overs: string } {
+  if (innings.length === 0) return { score: '—', overs: '' };
+  if (innings.length === 1) {
+    const inn = innings[0];
+    return {
+      score: `${inn.total_runs}-${inn.total_wickets}${inn.declared ? 'd' : ''}`,
+      overs: `(${inn.overs})`,
+    };
+  }
+  return {
+    score: innings
+      .map((inn) => `${inn.total_runs}-${inn.total_wickets}${inn.declared ? 'd' : ''}`)
+      .join(' & '),
+    overs: '',
+  };
 }
 
 export function MatchScorecardView({
@@ -18,6 +180,7 @@ export function MatchScorecardView({
   onEditScorecard,
 }: MatchScorecardViewProps) {
   const { match, innings, deliveriesCount } = scorecard;
+  const [activeTab, setActiveTab] = useState<'scorecard' | 'info'>('scorecard');
   const [activeInningsIdx, setActiveInningsIdx] = useState(0);
   const [showDeliveries, setShowDeliveries] = useState(false);
 
@@ -32,180 +195,323 @@ export function MatchScorecardView({
     ? deliveries.filter((d) => d.innings_id === activeInnings.id)
     : [];
 
+  // Build hero matchup sides (regulation innings only)
+  const regulationInnings = innings.filter((inn) => !inn.super_over);
+  const homeShort = toShortTeamCode(match.home_team_name, match.home_team?.short_code);
+  const awayShort = toShortTeamCode(match.away_team_name, match.away_team?.short_code);
+  const winnerName = (match.winning_team ?? '').trim();
+  const resultLower = (match.match_result ?? '').trim().toLowerCase();
+
+  const homeIsWinner = Boolean(
+    winnerName
+      ? teamNamesMatch(winnerName, match.home_team_name) ||
+          teamNamesMatch(winnerName, homeShort)
+      : resultLower &&
+          match.home_team_name &&
+          resultLower.startsWith(match.home_team_name.toLowerCase()) &&
+          resultLower.includes('won')
+  );
+  const awayIsWinner = Boolean(
+    winnerName
+      ? teamNamesMatch(winnerName, match.away_team_name) ||
+          teamNamesMatch(winnerName, awayShort)
+      : resultLower &&
+          match.away_team_name &&
+          resultLower.startsWith(match.away_team_name.toLowerCase()) &&
+          resultLower.includes('won')
+  );
+
+  const homeSide: HeroTeamSide = {
+    name: match.home_team_name || 'Team 1',
+    shortCode: homeShort,
+    team: match.home_team ?? null,
+    innings: regulationInnings.filter((inn) =>
+      teamNamesMatch(inn.batting_team_name, match.home_team_name)
+    ),
+    isWinner: homeIsWinner,
+  };
+  const awaySide: HeroTeamSide = {
+    name: match.away_team_name || 'Team 2',
+    shortCode: awayShort,
+    team: match.away_team ?? null,
+    innings: regulationInnings.filter((inn) =>
+      teamNamesMatch(inn.batting_team_name, match.away_team_name)
+    ),
+    isWinner: awayIsWinner,
+  };
+
+  // Place winner on the left just like the reference hero
+  const [leftSide, rightSide] =
+    awaySide.isWinner && !homeSide.isWinner ? [awaySide, homeSide] : [homeSide, awaySide];
+  const leftScore = formatTeamScore(leftSide.innings);
+  const rightScore = formatTeamScore(rightSide.innings);
+  const hasWinner = leftSide.isWinner || rightSide.isWinner;
+
+  const seriesLabel = buildSeriesLabel(match);
+  const matchOrdinal = formatMatchOrdinal(match.match_number, match.format);
+  const heroBreadcrumb = [
+    `${rightSide.shortCode} vs ${leftSide.shortCode}`,
+    matchOrdinal,
+    seriesLabel,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  const infoRows: Array<{ label: string; value: string; isPotm?: boolean; icon?: React.ReactNode }> = [
+    {
+      label: 'Match',
+      value: match.title || `${match.home_team_name} vs ${match.away_team_name}`,
+    },
+    ...(match.tournament?.name || match.series_name
+      ? [
+          {
+            label: 'Series / Tournament',
+            value: [match.tournament?.name || match.series_name, match.season]
+              .filter(Boolean)
+              .join(' · '),
+          },
+        ]
+      : []),
+    ...(match.match_number
+      ? [{ label: 'Match Number', value: matchOrdinal }]
+      : []),
+    {
+      label: 'Format',
+      value: match.format,
+    },
+    {
+      label: 'Date',
+      value: formatHeroDate(match.match_date),
+      icon: <Calendar className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#A1A1AA] shrink-0" />,
+    },
+    {
+      label: 'Stadium',
+      value: match.venue || 'Not specified',
+      icon: <MapPin className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#A1A1AA] shrink-0" />,
+    },
+    {
+      label: 'Toss',
+      value: match.toss_winner
+        ? `${match.toss_winner}${match.toss_decision ? ` elected to ${match.toss_decision}` : ''}`
+        : 'Not recorded',
+      icon: <Coins className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#A1A1AA] shrink-0" />,
+    },
+    {
+      label: 'Result',
+      value: match.match_result || match.status,
+    },
+    ...(match.player_of_match_name
+      ? [
+          {
+            label: 'Player of the Match',
+            value: match.player_of_match_name,
+            isPotm: true,
+            icon: <Award className="w-3.5 h-3.5 text-[#B45309] dark:text-[#FBBF24] shrink-0" />,
+          },
+        ]
+      : []),
+    {
+      label: 'Status',
+      value: match.status,
+    },
+    ...(showSourceMetadata
+      ? [
+          {
+            label: 'Source',
+            value: `${match.data_source}${match.external_match_id ? ` · Ext ID: ${match.external_match_id}` : ''}`,
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <div className="space-y-5">
-      {/* Match Summary Header */}
-      <div className="apple-card rounded-2xl bg-white p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-black/[0.06] pb-3.5">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E6E73]">
-              <span className="font-semibold text-[#007AFF]">{match.format}</span>
-              {match.tournament?.name && (
-                <>
-                  <span>·</span>
-                  <span>{match.tournament.name}</span>
-                </>
-              )}
-              {match.series_name && !match.tournament?.name && (
-                <>
-                  <span>·</span>
-                  <span>{match.series_name}</span>
-                </>
-              )}
-              {match.season && (
-                <>
-                  <span>·</span>
-                  <span className="tabular-nums">{match.season}</span>
-                </>
-              )}
-              {match.match_number && (
-                <>
-                  <span>·</span>
-                  <span>Match {match.match_number}</span>
-                </>
-              )}
-            </div>
-            <h2 className="font-display text-2xl font-semibold text-[#1D1D1F]">
-              {match.title || `${match.home_team_name} vs ${match.away_team_name}`}
-            </h2>
-          </div>
+    <div className="space-y-4">
+      {/* Dark Navy Matchup Hero */}
+      <section className="relative rounded-2xl overflow-hidden bg-gradient-to-b from-[#0E1E2E] via-[#0F2235] to-[#0A1826] text-white shadow-sm">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.12),transparent_60%)]" />
 
-          <div className="flex items-center gap-2">
-            <span
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold border ${
-                match.status === 'Completed'
-                  ? 'bg-[#EAF8EE] text-[#157347] border-[#157347]/20'
-                  : match.status === 'Live'
-                  ? 'bg-[#FEECEE] text-[#B42318] border-[#B42318]/20'
-                  : match.status === 'Abandoned'
-                  ? 'bg-[#F5F5F7] text-[#6E6E73] border-black/10'
-                  : 'bg-[#EEF5FF] text-[#007AFF] border-[#007AFF]/20'
-              }`}
-            >
-              {match.status}
-            </span>
-            {onEditScorecard && (
-              <button
-                type="button"
-                onClick={onEditScorecard}
-                className="apple-btn-primary rounded-lg px-2.5 py-1 text-xs inline-flex items-center gap-1"
-              >
-                <ClipboardEdit className="w-3.5 h-3.5" />
-                <span>{innings.length === 0 ? 'Add Scorecard' : 'Edit Scorecard'}</span>
-              </button>
-            )}
-            {publicLinkTo && (
-              <Link
-                to={publicLinkTo}
-                className="apple-btn-secondary rounded-lg px-2.5 py-1 text-xs inline-flex items-center gap-1"
-              >
-                <span>Open Page</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </Link>
-            )}
-          </div>
-        </div>
+        <div className="relative px-5 sm:px-7 pt-4 pb-6 sm:pb-8 space-y-6">
+          {/* Top Breadcrumb + Admin Actions */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-[12px] sm:text-[13px] font-normal text-[#9EB3C8] tracking-[0.01em] truncate">
+              {heroBreadcrumb} Scorecard
+            </h1>
 
-        {/* Team Scores Strip */}
-        {innings.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {innings.map((inn, idx) => (
-              <button
-                key={inn.id}
-                type="button"
-                onClick={() => setActiveInningsIdx(idx)}
-                className={`text-left rounded-xl p-3 border transition-colors cursor-pointer ${
-                  idx === activeInningsIdx
-                    ? 'border-[#007AFF] bg-[#EEF5FF]/60'
-                    : 'border-black/[0.06] bg-[#F5F5F7]/70 hover:bg-[#F5F5F7]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 text-[11px] text-[#6E6E73]">
-                  <span className="truncate font-semibold">{inn.batting_team_name}</span>
-                  <span>
-                    {inn.super_over
-                      ? 'Super Over'
-                      : `Inn ${inn.innings_number}`}
-                  </span>
-                </div>
-                <div className="text-xl font-semibold text-[#1D1D1F] tabular-nums mt-0.5">
-                  {inn.total_runs}/{inn.total_wickets}
-                  {inn.declared ? 'd' : ''}
-                  <span className="text-xs font-normal text-[#6E6E73] ml-1.5">
-                    ({inn.overs} ov)
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Result, Toss, Venue & POTM */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div className="space-y-1.5">
-            {match.match_result && (
-              <div className="font-semibold text-sm text-[#1D1D1F]">
-                {match.match_result}
-              </div>
-            )}
-            {match.toss_winner && (
-              <div className="text-[#6E6E73]">
-                Toss: <span className="text-[#1D1D1F] font-medium">{match.toss_winner}</span>
-                {match.toss_decision ? ` elected to ${match.toss_decision}` : ''}
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-3 text-[#6E6E73]">
-              <span className="inline-flex items-center gap-1 tabular-nums">
-                <Calendar className="w-3.5 h-3.5" />
-                {match.match_date}
-              </span>
-              {match.venue && (
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5" />
-                  {match.venue}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:items-end justify-between gap-2">
-            {match.player_of_match_name && (
-              <div className="inline-flex items-center gap-2 rounded-xl border border-black/[0.06] bg-[#F5F5F7] px-3 py-2">
-                <Award className="w-4 h-4 text-[#B45309] shrink-0" />
-                <div className="text-xs">
-                  <span className="text-[#6E6E73] mr-1">Player of the Match:</span>
-                  {match.player_of_match_player_id ? (
-                    <Link
-                      to={`/players/${match.player_of_match_player_id}`}
-                      className="font-semibold text-[#007AFF] hover:underline"
-                    >
-                      {match.player_of_match_name}
-                    </Link>
-                  ) : (
-                    <span className="font-semibold text-[#1D1D1F]">
-                      {match.player_of_match_name}
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {showSourceMetadata && (
-              <div className="text-[11px] text-[#6E6E73] tabular-nums">
-                Source: <span className="font-medium text-[#1D1D1F]">{match.data_source}</span>
-                {match.external_match_id && (
-                  <span> · Ext ID: {match.external_match_id}</span>
+            {(onEditScorecard || publicLinkTo) && (
+              <div className="flex items-center gap-2 shrink-0">
+                {onEditScorecard && (
+                  <button
+                    type="button"
+                    onClick={onEditScorecard}
+                    className="rounded-lg px-2.5 py-1 text-[11px] font-medium bg-white/10 hover:bg-white/20 text-white border border-white/15 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <ClipboardEdit className="w-3.5 h-3.5" />
+                    <span>{innings.length === 0 ? 'Add Scorecard' : 'Edit Scorecard'}</span>
+                  </button>
+                )}
+                {publicLinkTo && (
+                  <Link
+                    to={publicLinkTo}
+                    className="rounded-lg px-2.5 py-1 text-[11px] font-medium bg-white/10 hover:bg-white/20 text-white border border-white/15 inline-flex items-center gap-1 transition-colors"
+                  >
+                    <span>Open Page</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </Link>
                 )}
               </div>
             )}
           </div>
+
+          {/* 3-Column Matchup Strip */}
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_minmax(0,1.25fr)_1fr] items-center gap-5 md:gap-6">
+            {/* Left Team */}
+            <div className="flex items-center justify-start gap-3.5 min-w-0">
+              <TeamCrest side={leftSide} />
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1.5 text-[15px] sm:text-[16px] font-medium text-[#A8BACD] leading-tight">
+                  <span>{leftSide.shortCode}</span>
+                  {leftSide.isWinner && (
+                    <Trophy
+                      className="w-4 h-4 text-[#FBBF24] shrink-0"
+                      aria-label="Winner"
+                    />
+                  )}
+                </div>
+                <div className="flex items-baseline gap-1.5 tabular-nums leading-tight mt-0.5">
+                  <span className="text-[26px] sm:text-[32px] font-semibold text-white tracking-tight">
+                    {leftScore.score}
+                  </span>
+                  {leftScore.overs && (
+                    <span className="text-[14px] sm:text-[16px] font-normal text-[#8EA4B8]">
+                      {leftScore.overs}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Center Result */}
+            <div className="text-center md:px-2 order-first md:order-none">
+              <div className="text-[20px] sm:text-[26px] font-semibold text-[#D99B52] leading-snug tracking-tight">
+                {match.match_result || match.status}
+                {hasWinner && match.match_result && (
+                  <Trophy
+                    className="inline-block w-5 h-5 sm:w-6 sm:h-6 text-[#F59E0B] ml-2 -mt-1 align-middle"
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+              {!match.match_result && match.match_date && (
+                <div className="text-xs text-[#9EB3C8] mt-1 tabular-nums">
+                  {formatHeroDate(match.match_date)}
+                </div>
+              )}
+            </div>
+
+            {/* Right Team */}
+            <div className="flex items-center justify-end gap-3.5 min-w-0">
+              <div className="min-w-0 text-right">
+                <div className="inline-flex items-center justify-end gap-1.5 text-[15px] sm:text-[16px] font-medium text-[#A8BACD] leading-tight">
+                  {rightSide.isWinner && (
+                    <Trophy
+                      className="w-4 h-4 text-[#FBBF24] shrink-0"
+                      aria-label="Winner"
+                    />
+                  )}
+                  <span>{rightSide.shortCode}</span>
+                </div>
+                <div className="flex items-baseline justify-end gap-1.5 tabular-nums leading-tight mt-0.5">
+                  {rightScore.overs && (
+                    <span className="text-[14px] sm:text-[16px] font-normal text-[#8EA4B8]">
+                      {rightScore.overs}
+                    </span>
+                  )}
+                  <span className="text-[26px] sm:text-[32px] font-semibold text-white tracking-tight">
+                    {rightScore.score}
+                  </span>
+                </div>
+              </div>
+              <TeamCrest side={rightSide} />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Tab Controller: Scorecard | Match Info */}
+      <div className="flex items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Match view tabs"
+          className="inline-flex items-center gap-1 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1C1C21] p-1 shadow-xs"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'scorecard'}
+            onClick={() => setActiveTab('scorecard')}
+            className={`px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeTab === 'scorecard'
+                ? 'bg-[#0E1E2E] text-white dark:bg-white dark:text-[#1D1D1F]'
+                : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+            }`}
+          >
+            <ListOrdered className="w-3.5 h-3.5" />
+            <span>Scorecard</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'info'}
+            onClick={() => setActiveTab('info')}
+            className={`px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeTab === 'info'
+                ? 'bg-[#0E1E2E] text-white dark:bg-white dark:text-[#1D1D1F]'
+                : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+            }`}
+          >
+            <Info className="w-3.5 h-3.5" />
+            <span>Match Info</span>
+          </button>
         </div>
       </div>
 
-      {/* Empty Scorecard State */}
-      {!activeInnings ? (
-        <div className="apple-card rounded-2xl bg-white p-8 text-center space-y-3">
-          <div className="text-sm text-[#6E6E73]">
+      {/* Match Info Tab */}
+      {activeTab === 'info' ? (
+        <section className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] overflow-hidden">
+          <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03]">
+            <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+              Match Information
+            </h2>
+          </div>
+          <dl className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+            {infoRows.map((row) => (
+              <div
+                key={row.label}
+                className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6 hover:bg-[#FAFAFC] dark:hover:bg-white/[0.02] transition-colors"
+              >
+                <dt className="text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
+                  {row.label}
+                </dt>
+                <dd className="text-xs sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-right inline-flex items-center sm:justify-end gap-1.5 tabular-nums">
+                  {row.icon}
+                  {row.isPotm && match.player_of_match_player_id ? (
+                    <Link
+                      to={`/players/${match.player_of_match_player_id}`}
+                      className="text-[#0066CC] dark:text-[#4DA3FF] hover:underline font-semibold"
+                    >
+                      {row.value}
+                    </Link>
+                  ) : (
+                    <span>{row.value}</span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : !activeInnings ? (
+        <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-8 text-center space-y-3">
+          <div className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
             No detailed innings records stored for this match yet.
           </div>
           {onEditScorecard && (
@@ -323,7 +629,6 @@ export function MatchScorecardView({
                     <thead>
                       <tr className="border-b border-black/[0.06] bg-[#F5F5F7]/70 text-[#6E6E73]">
                         <th className="py-2.5 px-4 font-semibold">Batter</th>
-                        <th className="py-2.5 px-3 font-semibold">Dismissal</th>
                         <th className="py-2.5 px-3 font-semibold text-right">R</th>
                         <th className="py-2.5 px-3 font-semibold text-right">B</th>
                         <th className="py-2.5 px-3 font-semibold text-right">4s</th>
@@ -336,35 +641,41 @@ export function MatchScorecardView({
                         .filter((b) => !b.did_not_bat)
                         .map((b) => (
                           <tr key={b.id} className="hover:bg-[#F5F5F7]/40">
-                            <td className="py-2.5 px-4 font-medium text-[#1D1D1F] whitespace-nowrap">
-                              {b.player_id ? (
-                                <Link
-                                  to={`/players/${b.player_id}`}
-                                  className="text-[#007AFF] hover:underline font-semibold"
-                                >
-                                  {b.player_name}
-                                </Link>
-                              ) : (
-                                <span>{b.player_name}</span>
-                              )}
-                              {b.is_not_out && (
-                                <span className="ml-1 text-[#007AFF] font-semibold">*</span>
+                            <td className="py-2.5 px-4 font-medium text-[#1D1D1F] min-w-[180px]">
+                              <div className="whitespace-nowrap">
+                                {b.player_id ? (
+                                  <Link
+                                    to={`/players/${b.player_id}`}
+                                    className="text-[#007AFF] hover:underline font-semibold"
+                                  >
+                                    {b.player_name}
+                                  </Link>
+                                ) : (
+                                  <span>{b.player_name}</span>
+                                )}
+                                {b.is_not_out && (
+                                  <span className="ml-1 text-[#007AFF] font-semibold">*</span>
+                                )}
+                              </div>
+                              {b.dismissal_text && (
+                                <div className="text-[11px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 leading-snug">
+                                  {b.dismissal_text}
+                                </div>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 text-[#6E6E73]">{b.dismissal_text}</td>
-                            <td className="py-2.5 px-3 text-right font-semibold text-[#1D1D1F] tabular-nums">
+                            <td className="py-2.5 px-3 text-right align-top font-semibold text-[#1D1D1F] tabular-nums">
                               {b.runs}
                             </td>
-                            <td className="py-2.5 px-3 text-right text-[#6E6E73] tabular-nums">
+                            <td className="py-2.5 px-3 text-right align-top text-[#6E6E73] tabular-nums">
                               {b.balls}
                             </td>
-                            <td className="py-2.5 px-3 text-right text-[#6E6E73] tabular-nums">
+                            <td className="py-2.5 px-3 text-right align-top text-[#6E6E73] tabular-nums">
                               {b.fours}
                             </td>
-                            <td className="py-2.5 px-3 text-right text-[#6E6E73] tabular-nums">
+                            <td className="py-2.5 px-3 text-right align-top text-[#6E6E73] tabular-nums">
                               {b.sixes}
                             </td>
-                            <td className="py-2.5 px-4 text-right text-[#1D1D1F] tabular-nums">
+                            <td className="py-2.5 px-4 text-right align-top text-[#1D1D1F] tabular-nums">
                               {Number(b.strike_rate).toFixed(2)}
                             </td>
                           </tr>
@@ -373,13 +684,16 @@ export function MatchScorecardView({
                       {/* Extras Row */}
                       {activeInnings.extras && (
                         <tr className="bg-[#F5F5F7]/40 text-xs">
-                          <td className="py-2 px-4 font-semibold text-[#1D1D1F]">Extras</td>
-                          <td className="py-2 px-3 text-[#6E6E73] tabular-nums" colSpan={5}>
-                            b {activeInnings.extras.byes}, lb {activeInnings.extras.leg_byes}, wd{' '}
-                            {activeInnings.extras.wides}, nb {activeInnings.extras.no_balls}, pen{' '}
-                            {activeInnings.extras.penalty}
+                          <td className="py-2 px-4">
+                            <div className="font-semibold text-[#1D1D1F]">Extras</div>
+                            <div className="text-[11px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums mt-0.5">
+                              b {activeInnings.extras.byes}, lb {activeInnings.extras.leg_byes}, wd{' '}
+                              {activeInnings.extras.wides}, nb {activeInnings.extras.no_balls}, pen{' '}
+                              {activeInnings.extras.penalty}
+                            </div>
                           </td>
-                          <td className="py-2 px-4 text-right font-semibold text-[#1D1D1F] tabular-nums">
+                          <td className="py-2 px-3" colSpan={4} />
+                          <td className="py-2 px-4 text-right align-top font-semibold text-[#1D1D1F] tabular-nums">
                             {activeInnings.extras.total_extras}
                           </td>
                         </tr>
@@ -387,15 +701,18 @@ export function MatchScorecardView({
 
                       {/* Innings Total Row */}
                       <tr className="bg-[#F5F5F7] font-semibold text-xs text-[#1D1D1F]">
-                        <td className="py-2.5 px-4">Total</td>
-                        <td className="py-2.5 px-3 text-[#6E6E73] font-normal tabular-nums" colSpan={5}>
-                          {activeInnings.overs} overs · Run Rate{' '}
-                          {Number(activeInnings.run_rate).toFixed(2)}
-                          {activeInnings.target_runs
-                            ? ` · Target ${activeInnings.target_runs}`
-                            : ''}
+                        <td className="py-2.5 px-4">
+                          <div>Total</div>
+                          <div className="text-[11px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums mt-0.5">
+                            {activeInnings.overs} overs · Run Rate{' '}
+                            {Number(activeInnings.run_rate).toFixed(2)}
+                            {activeInnings.target_runs
+                              ? ` · Target ${activeInnings.target_runs}`
+                              : ''}
+                          </div>
                         </td>
-                        <td className="py-2.5 px-4 text-right text-sm tabular-nums">
+                        <td className="py-2.5 px-3" colSpan={4} />
+                        <td className="py-2.5 px-4 text-right align-top text-sm tabular-nums">
                           {activeInnings.total_runs}/{activeInnings.total_wickets}
                         </td>
                       </tr>
