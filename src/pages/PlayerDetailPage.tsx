@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Award, ChevronDown, ChevronRight, ExternalLink, Shield } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { PlayerAvatar } from '../components/PlayerAvatar';
-import { RoleBadge } from '../components/RoleBadge';
 import { SetupBanner } from '../components/SetupBanner';
 import { usePlayerMatchScores, type PlayerMatchScoreEntry } from '../hooks/useMatchQueries';
 import { usePlayerById } from '../hooks/useQueries';
@@ -186,7 +185,9 @@ export function PlayerDetailPage() {
   const { data: player, isLoading, isError, error } = usePlayerById(id);
   const { data: matchScores = [] } = usePlayerMatchScores(id);
   const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('T20');
+  const [activePageTab, setActivePageTab] = useState<'overview' | 'matches' | 'info'>('overview');
   const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
+  const [seriesCraftTabs, setSeriesCraftTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
 
   const availableFormats = useMemo(() => {
@@ -372,7 +373,8 @@ export function PlayerDetailPage() {
     );
   }
 
-  const photoUrl = sanitizeUrl(player.image_url);
+  const photoUrl =
+    sanitizeUrl(player.card_image_url) || sanitizeUrl(player.image_url);
   const roleMeta = ROLE_META[player.role];
   const assignedTeams: PlayerTeamSummary[] =
     player.teams && player.teams.length > 0
@@ -491,13 +493,54 @@ export function PlayerDetailPage() {
   );
 
 
+  const nameParts = player.name.trim().split(/\s+/).filter(Boolean);
+  const firstName = nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : '';
+  const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : nameParts[0] || player.name;
+
+  const recentFormMatches = [...formatMatchScores]
+    .sort((a, b) => (b.match.match_date || '').localeCompare(a.match.match_date || ''))
+    .slice(0, 6);
+  const lastPlayedDate = recentFormMatches[0]?.match.match_date
+    ? formatDayMonth(recentFormMatches[0].match.match_date)
+    : '';
+
+  const roleChipLabel =
+    player.role === 'WK' ? 'WicketKeeper Batter' : roleMeta.fullName;
+
+  const secondChipLabel =
+    player.overall_rating !== null && player.overall_rating !== undefined
+      ? `OVR ${player.overall_rating} · ${activeFormat}`
+      : assignedTeams.length > 0
+      ? `${assignedTeams.map((t) => t.short_code).join(' · ')} · ${activeFormat}`
+      : `${builderLeagueCode} · ${activeFormat}`;
+
+  const FormatSelector =
+    availableFormats.length > 1 ? (
+      <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-black/[0.05] dark:bg-white/[0.08] p-0.5">
+        {availableFormats.map((fmt) => (
+          <button
+            key={fmt}
+            type="button"
+            onClick={() => setSelectedFormat(fmt)}
+            className={`px-2.5 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer ${
+              activeFormat === fmt
+                ? 'bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white shadow-xs'
+                : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+            }`}
+          >
+            {fmt}
+          </button>
+        ))}
+      </div>
+    ) : null;
+
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
       {/* Top Action Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/players"
-          className="apple-btn-white px-4 py-2 text-xs inline-flex items-center gap-1.5"
+          className="apple-btn-white px-3.5 py-1.5 text-xs inline-flex items-center gap-1.5"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Players</span>
@@ -505,157 +548,190 @@ export function PlayerDetailPage() {
 
         <Link
           to={`/build/${builderLeagueCode}`}
-          className="apple-btn-primary px-5 py-2 text-xs inline-flex items-center gap-1.5"
+          className="apple-btn-primary px-4 py-1.5 text-xs inline-flex items-center gap-1.5"
         >
           <span>Draft in Squad Builder</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
 
-      {/* Player Hero Card */}
-      <section className="apple-card rounded-3xl bg-white overflow-hidden">
-        <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-[9px] sm:text-[10px] text-[#6E6E73] min-w-0">
-            <RoleBadge role={player.role} size="sm" />
-            {assignedTeams.length === 0 ? (
-              <span className="inline-flex items-center gap-1.5 font-normal text-[#1D1D1F]">
-                <Shield className="w-3 h-3 text-[#86868B] shrink-0" />
-                <span>Free Agent</span>
-              </span>
+      {/* Dark Navy Hero Card + Connected Underline Tabs */}
+      <section className="rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.08] shadow-sm">
+        <div className="relative bg-gradient-to-br from-[#0E1E2E] via-[#102438] to-[#0A1826] text-white px-5 sm:px-8 pt-6 sm:pt-8 pb-0 flex items-end justify-between gap-4 min-h-[176px] sm:min-h-[212px]">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(59,130,246,0.16),transparent_60%)]" />
+
+          {/* Left: Stacked Name + Country */}
+          <div className="relative min-w-0 pb-6 sm:pb-8 space-y-2.5 sm:space-y-3">
+            <div>
+              {firstName && (
+                <div className="text-[22px] sm:text-[30px] font-normal text-white/95 leading-tight truncate">
+                  {firstName}
+                </div>
+              )}
+              <h1 className="font-display text-[26px] sm:text-[36px] font-bold uppercase tracking-tight text-white leading-[1.05] truncate">
+                {lastName}
+              </h1>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-[12px] sm:text-[13px] font-medium text-[#B8C7D6]">
+              <NationalityFlag nationality={player.nationality} size="sm" />
+              <span>{player.nationality || 'Unknown'}</span>
+              {assignedTeams.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{assignedTeams.map((t) => t.short_code).join(', ')}</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Right: Flush Bottom Player Cutout */}
+          <div className="relative shrink-0 self-end flex items-end justify-end">
+            {photoUrl ? (
+              <img
+                src={photoUrl}
+                alt={player.name}
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="w-36 h-40 sm:w-48 sm:h-52 md:w-52 md:h-56 object-contain object-bottom block select-none"
+              />
             ) : (
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                {assignedTeams.map((team) => {
-                  const logo = sanitizeUrl(team.logo_url);
-                  return (
-                    <span
-                      key={team.id}
-                      className="inline-flex items-center gap-1.5 font-normal text-[#1D1D1F]"
-                    >
-                      {logo ? (
-                        <img
-                          src={logo}
-                          alt={team.name}
-                          referrerPolicy="no-referrer"
-                          className="w-3.5 h-3.5 rounded object-cover border border-black/10 shrink-0"
-                        />
-                      ) : (
-                        <Shield className="w-3 h-3 text-[#86868B] shrink-0" />
-                      )}
-                      <span>
-                        {assignedTeams.length === 1
-                          ? `${team.short_code} — ${team.name}`
-                          : team.short_code}
-                      </span>
-                    </span>
-                  );
-                })}
+              <div className="pb-5 sm:pb-6">
+                <PlayerAvatar
+                  name={player.name}
+                  imageUrl={null}
+                  accentHex={player.team?.color_hex ?? '#2563EB'}
+                  size="lg"
+                />
               </div>
             )}
           </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2 text-[9px] sm:text-[10px] font-normal text-[#6E6E73] shrink-0">
-            <span>{leagueCodes.length > 0 ? leagueCodes.join(' · ') : 'All Leagues'}</span>
-            <span aria-hidden="true">·</span>
-            <span className="text-[#1D1D1F] dark:text-[#F5F5F7] font-medium">
-              {player.is_overseas ? 'Overseas' : 'Domestic'}
-            </span>
-          </div>
         </div>
 
-        <div className="px-4 pt-3 sm:px-8 sm:pt-5 pb-0 flex flex-row items-end gap-3.5 sm:gap-6">
-          {photoUrl ? (
-            <img
-              src={photoUrl}
-              alt={player.name}
-              referrerPolicy="no-referrer"
-              className="w-32 h-40 sm:w-56 sm:h-64 md:w-64 md:h-72 shrink-0 self-end object-contain object-bottom block select-none"
-            />
-          ) : (
-            <div className="shrink-0 self-end pb-4 sm:pb-8">
-              <PlayerAvatar
-                name={player.name}
-                imageUrl={null}
-                accentHex={player.team?.color_hex ?? '#007AFF'}
-                size="lg"
-              />
-            </div>
-          )}
-
-          <div className="flex-1 min-w-0 space-y-2 pb-4 sm:pb-6">
-            <div className="flex items-start justify-between gap-2 sm:gap-3">
-              <div className="min-w-0">
-                <div className="inline-flex items-center gap-1.5 max-w-full text-[10px] sm:text-[11px] font-medium text-[#6E6E73]">
-                  <span className="shrink-0">{roleMeta.fullName}</span>
-                  <span aria-hidden="true">·</span>
-                  <NationalityFlag nationality={player.nationality} size="xs" />
-                  <span className="truncate">{player.nationality}</span>
-                </div>
-                <h1 className="font-display text-[15px] sm:text-[18px] font-semibold tracking-tight text-[#1D1D1F] mt-0.5 truncate">
-                  {player.name}
-                </h1>
-              </div>
-
-              {player.overall_rating !== null && player.overall_rating !== undefined && (
-                <div className="shrink-0 rounded-xl border border-black/[0.06] dark:border-white/[0.1] bg-[#F5F5F7] dark:bg-[#18181D] text-[#1D1D1F] dark:text-[#F5F5F7] px-2.5 py-1 text-center">
-                  <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-                    OVR
-                  </div>
-                  <div className="font-display text-[13px] sm:text-[15px] font-semibold leading-tight tabular-nums">
-                    {player.overall_rating}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div
-              className={`grid ${
-                player.role === 'WK' || player.role === 'BAT' ? 'grid-cols-1' : 'grid-cols-2'
-              } gap-2`}
-            >
-              <div className="apple-surface p-2 sm:p-2.5">
-                <div className="text-[9px] sm:text-[10px] font-normal text-[#6E6E73]">Batting Style</div>
-                <div className="text-[11px] sm:text-xs font-medium text-[#1D1D1F] mt-0.5 truncate">
-                  {player.batting_style || 'Not specified'}
-                </div>
-              </div>
-
-              {player.role !== 'WK' && player.role !== 'BAT' && (
-                <div className="apple-surface p-2 sm:p-2.5">
-                  <div className="text-[9px] sm:text-[10px] font-normal text-[#6E6E73]">Bowling Style</div>
-                  <div className="text-[11px] sm:text-xs font-medium text-[#1D1D1F] mt-0.5 truncate">
-                    {player.bowling_style || 'Not specified'}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+        {/* Underline Tab Bar */}
+        <div
+          role="tablist"
+          aria-label="Player sections"
+          className="bg-white dark:bg-[#0D131A] border-t border-black/[0.06] dark:border-white/[0.08] px-4 sm:px-7 flex items-center gap-6 sm:gap-8 overflow-x-auto"
+        >
+          {(
+            [
+              { key: 'overview', label: 'Overview' },
+              { key: 'matches', label: 'Matches' },
+              { key: 'info', label: 'Player Info' },
+            ] as const
+          ).map((tab) => {
+            const isActive = activePageTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActivePageTab(tab.key)}
+                className={`relative py-3 text-[13px] sm:text-[14px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  isActive
+                    ? 'text-[#1D1D1F] dark:text-white'
+                    : 'text-[#6E6E73] dark:text-[#8E9EAE] hover:text-[#1D1D1F] dark:hover:text-white'
+                }`}
+              >
+                {tab.label}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 right-0 bottom-0 h-[2.5px] rounded-full bg-[#FF4D6D]"
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      {/* Headline Format Summary */}
-      <section className="apple-card bg-white overflow-hidden">
-        <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
-            {activeFormat} Overview
-          </h2>
-          {availableFormats.length > 1 && (
-            <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-black/[0.05] p-0.5">
-              {availableFormats.map((fmt) => (
+      {/* OVERVIEW TAB */}
+      {activePageTab === 'overview' && (
+        <div className="space-y-5">
+          {/* Role & Rating Chips */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#111922] px-3.5 py-1.5 text-[12px] sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#E5E7EB]">
+              <Shield className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#9CA3AF]" />
+              <span>{roleChipLabel}</span>
+            </span>
+
+            <span className="inline-flex items-center rounded-full border border-[#0066CC]/25 dark:border-[#4DA3FF]/25 bg-[#EEF5FF] dark:bg-[#111922] px-3.5 py-1.5 text-[12px] sm:text-[13px] font-medium text-[#0066CC] dark:text-[#4DA3FF] tabular-nums">
+              {secondChipLabel}
+            </span>
+          </div>
+
+          {/* Recent Form Strip */}
+          {recentFormMatches.length > 0 && (
+            <section className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <div className="flex flex-wrap items-baseline gap-1.5">
+                  <h2 className="font-display text-[14px] sm:text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
+                    Recent Form
+                  </h2>
+                  {lastPlayedDate && (
+                    <span className="text-[11px] sm:text-[12px] font-normal text-[#6E6E73] dark:text-[#8E9EAE]">
+                      (last played on {lastPlayedDate})
+                    </span>
+                  )}
+                </div>
+
                 <button
-                  key={fmt}
                   type="button"
-                  onClick={() => setSelectedFormat(fmt)}
-                  className={`px-2.5 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer ${
-                    activeFormat === fmt
-                      ? 'bg-white text-[#1D1D1F] shadow-xs'
-                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
-                  }`}
+                  onClick={() => setActivePageTab('matches')}
+                  className="text-[12px] sm:text-[13px] font-medium text-[#0066CC] dark:text-[#4DA3FF] hover:underline shrink-0 cursor-pointer"
                 >
-                  {fmt}
+                  See More
                 </button>
-              ))}
-            </div>
+              </div>
+
+              <div className="flex gap-2.5 sm:gap-3 overflow-x-auto pb-1">
+                {recentFormMatches.map((entry) => {
+                  const activeBat = entry.battingEntries.filter((b) => !b.did_not_bat);
+                  const latestBat = activeBat[activeBat.length - 1];
+                  const latestBowl = entry.bowlingEntries[entry.bowlingEntries.length - 1];
+                  const showBowlPrimary =
+                    isBowler && latestBowl && (!latestBat || latestBat.runs < 5);
+
+                  const figureText = showBowlPrimary
+                    ? `${latestBowl.wickets}/${latestBowl.runs_conceded} (${latestBowl.overs})`
+                    : latestBat
+                    ? `${latestBat.runs}${latestBat.is_not_out ? '*' : ''} (${latestBat.balls})`
+                    : latestBowl
+                    ? `${latestBowl.wickets}/${latestBowl.runs_conceded} (${latestBowl.overs})`
+                    : 'DNB';
+
+                  const oppShort = toShortTeamCode(entry.opponentName);
+
+                  return (
+                    <Link
+                      key={entry.match.id}
+                      to={`/matches/${entry.match.id}`}
+                      className="min-w-[126px] sm:min-w-[144px] flex-1 max-w-[180px] rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-[#EDF2F8] dark:bg-[#14202D] hover:bg-[#E2EBF5] dark:hover:bg-[#1A2A3B] px-3.5 py-4 text-center transition-colors shrink-0"
+                    >
+                      <div className="text-[16px] sm:text-[18px] font-semibold tabular-nums text-[#0066CC] dark:text-[#4DA3FF] leading-tight whitespace-nowrap">
+                        {figureText}
+                      </div>
+                      <div className="text-[11px] sm:text-[12px] font-normal text-[#64748B] dark:text-[#8E9EAE] mt-1.5 whitespace-nowrap">
+                        vs {oppShort}, {entry.match.format}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
           )}
+
+          {/* Headline Format Summary */}
+          <section className="apple-card bg-white overflow-hidden">
+            <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
+                {activeFormat} Overview
+              </h2>
+              {FormatSelector}
         </div>
         <dl className="divide-y divide-black/[0.06]">
           {overviewRows.map((item) => (
@@ -890,14 +966,19 @@ export function PlayerDetailPage() {
           </div>
         </section>
       )}
+        </div>
+      )}
 
-      {/* Match Scores for Active Format grouped by Series / Year */}
-      {groupedMatchScores.length > 0 && (
+      {/* MATCHES TAB: Match Scores for Active Format grouped by Series / Year */}
+      {activePageTab === 'matches' && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between gap-2 px-1">
-            <h2 className="font-display text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
-              {activeFormat} Match Scores
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div className="flex items-center gap-2.5">
+              <h2 className="font-display text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                {activeFormat} Match Scores
+              </h2>
+              {FormatSelector}
+            </div>
             <span className="text-[10px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
               {formatMatchScores.length}{' '}
               {formatMatchScores.length === 1 ? 'Match' : 'Matches'} ·{' '}
@@ -906,25 +987,35 @@ export function PlayerDetailPage() {
             </span>
           </div>
 
+          {groupedMatchScores.length === 0 ? (
+            <div className="apple-card bg-white dark:bg-[#1C1C21] p-8 text-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+              No {activeFormat} match scorecards linked to {player.name} yet.
+            </div>
+          ) : null}
+
           <div className="space-y-4">
             {groupedMatchScores.map((group, groupIndex) => {
               const isExpanded = expandedSeries[group.key] ?? groupIndex === 0;
               const resultsHref =
                 group.year !== 'Unknown' ? `/results/${group.year}` : '/results';
 
-              const summaryCells = group.showBowlingSummary
-                ? [
-                    { value: group.wickets, label: 'Wickets' },
-                    { value: group.overs, label: 'Overs' },
-                    { value: group.economy, label: 'Economy' },
-                    { value: group.bowlAvg, label: 'Average' },
-                  ]
-                : [
-                    { value: group.runs, label: 'Runs' },
-                    { value: group.batInns, label: 'Inns' },
-                    { value: group.batAvg, label: 'Average' },
-                    { value: group.strikeRate, label: 'Strike rate' },
-                  ];
+              const activeCraft: 'batting' | 'bowling' =
+                seriesCraftTabs[group.key] ?? (group.showBowlingSummary ? 'bowling' : 'batting');
+
+              const summaryCells =
+                activeCraft === 'bowling'
+                  ? [
+                      { value: group.wickets, label: 'Wickets' },
+                      { value: group.overs, label: 'Overs' },
+                      { value: group.economy, label: 'Economy' },
+                      { value: group.bowlAvg, label: 'Average' },
+                    ]
+                  : [
+                      { value: group.runs, label: 'Runs' },
+                      { value: group.batInns, label: 'Inns' },
+                      { value: group.batAvg, label: 'Average' },
+                      { value: group.strikeRate, label: 'Strike rate' },
+                    ];
 
               return (
                 <div
@@ -989,10 +1080,55 @@ export function PlayerDetailPage() {
                   {/* Thin Divider */}
                   <div className="border-t border-black/[0.06] dark:border-white/[0.08]" />
 
-                  {/* Format Label + Tinted 4-Column Summary Box */}
+                  {/* Format Label + Batting / Bowling Tabs + Tinted 4-Column Summary Box */}
                   <div className="space-y-2.5">
-                    <div className="text-[13px] sm:text-[14px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
-                      {activeFormat}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-[13px] sm:text-[14px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        {activeFormat}
+                      </div>
+
+                      <div
+                        role="tablist"
+                        aria-label={`${group.title} stats view`}
+                        className="inline-flex items-center gap-0.5 rounded-lg bg-black/[0.05] dark:bg-white/[0.08] p-0.5"
+                      >
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={activeCraft === 'batting'}
+                          onClick={() =>
+                            setSeriesCraftTabs((prev) => ({
+                              ...prev,
+                              [group.key]: 'batting',
+                            }))
+                          }
+                          className={`px-3 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                            activeCraft === 'batting'
+                              ? 'bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white shadow-xs'
+                              : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                          }`}
+                        >
+                          Batting
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={activeCraft === 'bowling'}
+                          onClick={() =>
+                            setSeriesCraftTabs((prev) => ({
+                              ...prev,
+                              [group.key]: 'bowling',
+                            }))
+                          }
+                          className={`px-3 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                            activeCraft === 'bowling'
+                              ? 'bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white shadow-xs'
+                              : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                          }`}
+                        >
+                          Bowling
+                        </button>
+                      </div>
                     </div>
 
                     <div className="rounded-xl border border-[#CBD5E1]/70 dark:border-white/[0.1] bg-[#EDF2F8] dark:bg-white/[0.04] grid grid-cols-4 divide-x divide-black/[0.08] dark:divide-white/[0.08]">
@@ -1020,7 +1156,9 @@ export function PlayerDetailPage() {
                           <tr className="bg-[#ECECEE] dark:bg-white/[0.06] text-[12px] font-medium text-[#64748B] dark:text-[#A1A1AA]">
                             <th className="py-2 px-3 sm:px-4 font-medium">Match</th>
                             <th className="py-2 px-3 sm:px-4 font-medium">Date</th>
-                            <th className="py-2 px-3 sm:px-4 font-medium">Score</th>
+                            <th className="py-2 px-3 sm:px-4 font-medium">
+                              {activeCraft === 'bowling' ? 'Figures' : 'Score'}
+                            </th>
                             <th className="py-2 px-3 sm:px-4 font-medium">Action</th>
                           </tr>
                         </thead>
@@ -1073,8 +1211,8 @@ export function PlayerDetailPage() {
                                 </td>
 
                                 <td className="py-3 px-3 sm:px-4 whitespace-nowrap tabular-nums">
-                                  {battingDisplay.length > 0 ? (
-                                    <span className="inline-flex items-center justify-center gap-1.5 flex-wrap">
+                                  {activeCraft === 'batting' ? (
+                                    battingDisplay.length > 0 ? (
                                       <span className="font-medium">
                                         {battingDisplay.map((b, i) => (
                                           <span key={b.id}>
@@ -1086,12 +1224,11 @@ export function PlayerDetailPage() {
                                           </span>
                                         ))}
                                       </span>
-                                      {bowlingDisplay.length > 0 && (
-                                        <span className="text-[12px] text-[#64748B] dark:text-[#A1A1AA]">
-                                          · {bowlingDisplay.map((bw) => bw.figText).join(' & ')}
-                                        </span>
-                                      )}
-                                    </span>
+                                    ) : onlyDnb ? (
+                                      <span className="text-[#64748B] dark:text-[#A1A1AA]">DNB</span>
+                                    ) : (
+                                      <span className="text-[#64748B] dark:text-[#A1A1AA]">—</span>
+                                    )
                                   ) : bowlingDisplay.length > 0 ? (
                                     <span className="font-medium">
                                       {bowlingDisplay.map((bw, i) => (
@@ -1104,8 +1241,6 @@ export function PlayerDetailPage() {
                                         </span>
                                       ))}
                                     </span>
-                                  ) : onlyDnb ? (
-                                    <span className="text-[#64748B] dark:text-[#A1A1AA]">DNB</span>
                                   ) : (
                                     <span className="text-[#64748B] dark:text-[#A1A1AA]">—</span>
                                   )}
@@ -1131,6 +1266,88 @@ export function PlayerDetailPage() {
               );
             })}
           </div>
+        </section>
+      )}
+
+      {/* PLAYER INFO TAB */}
+      {activePageTab === 'info' && (
+        <section className="apple-card bg-white dark:bg-[#1C1C21] overflow-hidden">
+          <div className="border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03] px-4 py-2.5">
+            <h2 className="font-display text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+              Player Information
+            </h2>
+          </div>
+          <dl className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+            {[
+              { label: 'Full Name', value: player.name },
+              { label: 'Role', value: roleChipLabel },
+              {
+                label: 'Nationality',
+                value: (
+                  <span className="inline-flex items-center gap-1.5">
+                    <NationalityFlag nationality={player.nationality} size="xs" />
+                    <span>{player.nationality || 'Unknown'}</span>
+                    <span className="text-[#6E6E73] dark:text-[#A1A1AA]">
+                      ({player.is_overseas ? 'Overseas' : 'Domestic'})
+                    </span>
+                  </span>
+                ),
+              },
+              { label: 'Batting Style', value: player.batting_style || 'Not specified' },
+              { label: 'Bowling Style', value: player.bowling_style || 'Not specified' },
+              {
+                label: 'Teams',
+                value:
+                  assignedTeams.length > 0 ? (
+                    <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                      {assignedTeams.map((team) => {
+                        const logo = sanitizeUrl(team.logo_url);
+                        return (
+                          <span
+                            key={team.id}
+                            className="inline-flex items-center gap-1.5"
+                          >
+                            {logo && (
+                              <img
+                                src={logo}
+                                alt={team.name}
+                                referrerPolicy="no-referrer"
+                                className="w-4 h-4 rounded object-contain shrink-0"
+                              />
+                            )}
+                            <span>
+                              {team.short_code} — {team.name}
+                            </span>
+                          </span>
+                        );
+                      })}
+                    </span>
+                  ) : (
+                    'Free Agent'
+                  ),
+              },
+              {
+                label: 'Leagues',
+                value: leagueCodes.length > 0 ? leagueCodes.join(' · ') : 'All Leagues',
+              },
+              ...(player.overall_rating !== null && player.overall_rating !== undefined
+                ? [{ label: 'Overall Rating', value: String(player.overall_rating) }]
+                : []),
+              { label: 'Status', value: player.is_active ? 'Active' : 'Inactive' },
+            ].map((row) => (
+              <div
+                key={row.label}
+                className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6 hover:bg-[#FAFAFC] dark:hover:bg-white/[0.02] transition-colors"
+              >
+                <dt className="text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
+                  {row.label}
+                </dt>
+                <dd className="text-xs sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-right tabular-nums">
+                  {row.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </section>
       )}
     </main>
