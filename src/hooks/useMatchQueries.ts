@@ -1020,6 +1020,191 @@ export interface PlayerResolutionChoice {
   playerId: string | null;
   externalPlayerId?: string;
   externalName: string;
+  roleHint?: 'WK' | 'BAT' | 'AR' | 'BOWL';
+  teamNames?: string[];
+}
+
+export function useBulkCreateMissingPlayersMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      dataSource: string;
+      leagueId: string | null;
+      defaultNationality?: string;
+      teams: Team[];
+      items: Array<{
+        key: string;
+        externalName: string;
+        externalPlayerId?: string;
+        roleHint?: 'WK' | 'BAT' | 'AR' | 'BOWL';
+        teamNames?: string[];
+      }>;
+    }) => {
+      if (input.items.length === 0) {
+        return { created: 0, linkedExisting: 0, resolutions: {} as Record<string, string> };
+      }
+      const sb = getSupabase();
+      const { data: livePlayers, error: lpErr } = await sb
+        .from('players')
+        .select('id, name');
+      if (lpErr) throw new Error(lpErr.message);
+
+      const existingByNorm = new Map<string, string>();
+      for (const p of (livePlayers ?? []) as Array<{ id: string; name: string }>) {
+        const norm = normalizePlayerName(p.name);
+        if (norm && !existingByNorm.has(norm)) {
+          existingByNorm.set(norm, p.id);
+        }
+      }
+
+      const resolveTeamId = (teamName: string): string | null => {
+        const clean = teamName.trim().toLowerCase();
+        if (!clean) return null;
+        const found = input.teams.find(
+          (t) =>
+            t.name.trim().toLowerCase() === clean ||
+            t.short_code.trim().toLowerCase() === clean
+        );
+        return found?.id ?? null;
+      };
+
+      const resolutions: Record<string, string> = {};
+      const toCreateByNorm = new Map<
+        string,
+        {
+          items: typeof input.items;
+          externalName: string;
+          role: 'WK' | 'BAT' | 'AR' | 'BOWL';
+          teamId: string | null;
+        }
+      >();
+      let linkedExisting = 0;
+
+      for (const item of input.items) {
+        const norm = normalizePlayerName(item.externalName);
+        if (!norm) continue;
+        const existingId = existingByNorm.get(norm);
+        if (existingId) {
+          resolutions[item.key] = existingId;
+          linkedExisting += 1;
+          continue;
+        }
+        const batch = toCreateByNorm.get(norm);
+        if (batch) {
+          batch.items.push(item);
+        } else {
+          const teamId =
+            (item.teamNames ?? [])
+              .map((t) => resolveTeamId(t))
+              .find((id): id is string => Boolean(id)) ?? null;
+          toCreateByNorm.set(norm, {
+            items: [item],
+            externalName: item.externalName.trim(),
+            role: item.roleHint ?? 'BAT',
+            teamId,
+          });
+        }
+      }
+
+      const batchEntries = [...toCreateByNorm.entries()];
+      const defaultNationality = input.defaultNationality?.trim() || 'Unknown';
+      const externalMappings: Array<{
+        player_id: string;
+        data_source: string;
+        external_player_id: string;
+        external_name: string;
+      }> = [];
+      const teamLinks: Array<{ player_id: string; team_id: string }> = [];
+      let created = 0;
+
+      for (let idx = 0; idx < batchEntries.length; idx += 100) {
+        const slice = batchEntries.slice(idx, idx + 100);
+        const { data: insertedRows, error: insErr } = await sb
+          .from('players')
+          .insert(
+            slice.map(([, entry]) => ({
+              name: entry.externalName,
+              role: entry.role,
+              nationality: defaultNationality,
+              is_overseas: false,
+              credits: 8.5,
+              league_id: input.leagueId || null,
+              team_id: entry.teamId,
+              is_active: true,
+            }))
+          )
+          .select('id, name');
+        if (insErr) throw new Error(insErr.message);
+
+        const rows = (insertedRows ?? []) as Array<{ id: string; name: string }>;
+        for (let rIdx = 0; rIdx < rows.length; rIdx += 1) {
+          const row = rows[rIdx];
+          const original = slice[rIdx]?.[1];
+          created += 1;
+          if (original) {
+            for (const it of original.items) {
+              resolutions[it.key] = row.id;
+              if (it.externalPlayerId) {
+                externalMappings.push({
+                  player_id: row.id,
+                  data_source: input.dataSource,
+                  external_player_id: it.externalPlayerId,
+                  external_name: it.externalName,
+                });
+              }
+            }
+            if (original.teamId) {
+              teamLinks.push({ player_id: row.id, team_id: original.teamId });
+            }
+          }
+        }
+      }
+
+      if (teamLinks.length > 0) {
+        for (let idx = 0; idx < teamLinks.length; idx += 200) {
+          await sb
+            .from('player_teams')
+            .upsert(teamLinks.slice(idx, idx + 200), {
+              onConflict: 'player_id,team_id',
+              ignoreDuplicates: true,
+            });
+        }
+      }
+
+      for (const item of input.items) {
+        if (item.externalPlayerId && resolutions[item.key]) {
+          const alreadyQueued = externalMappings.some(
+            (m) => m.external_player_id === item.externalPlayerId
+          );
+          if (!alreadyQueued) {
+            externalMappings.push({
+              player_id: resolutions[item.key],
+              data_source: input.dataSource,
+              external_player_id: item.externalPlayerId,
+              external_name: item.externalName,
+            });
+          }
+        }
+      }
+
+      if (externalMappings.length > 0) {
+        for (let idx = 0; idx < externalMappings.length; idx += 200) {
+          await sb
+            .from('player_external_ids')
+            .upsert(externalMappings.slice(idx, idx + 200), {
+              onConflict: 'data_source,external_player_id',
+            });
+        }
+      }
+
+      return { created, linkedExisting, resolutions };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['players'] });
+      qc.invalidateQueries({ queryKey: matchQueryKeys.externalIds });
+      qc.invalidateQueries({ queryKey: matchQueryKeys.dashboardMetrics });
+    },
+  });
 }
 
 export interface RunImportJobInput {
@@ -1031,6 +1216,8 @@ export interface RunImportJobInput {
   season: string;
   scorecards: NormalizedScorecardPayload[];
   duplicatePolicy: 'skip' | 'update';
+  autoCreateMissingPlayers?: boolean;
+  defaultPlayerNationality?: string;
   playerResolutions: Record<string, PlayerResolutionChoice>;
   teams: Team[];
   tournaments: Tournament[];
@@ -1054,6 +1241,8 @@ export interface RunImportJobResult {
   updated: number;
   skipped: number;
   failed: number;
+  playersCreated: number;
+  playersLinkedExisting: number;
   errors: Array<{ externalMatchId?: string; title?: string; message: string }>;
 }
 
@@ -1067,6 +1256,12 @@ export function useRunMatchImportJobMutation() {
         data: { user },
       } = await sb.auth.getUser();
 
+      // Clone resolutions so we can populate auto-linked / auto-created player IDs safely
+      const resolvedMap: Record<string, PlayerResolutionChoice> = {};
+      for (const [k, v] of Object.entries(input.playerResolutions)) {
+        resolvedMap[k] = { ...v };
+      }
+
       const resolvePlayerId = (
         name: string,
         extId?: string
@@ -1074,15 +1269,15 @@ export function useRunMatchImportJobMutation() {
         if (!name.trim()) return null;
         const byExtKey = extId ? `id:${extId}` : '';
         const byNameKey = `name:${normalizePlayerName(name)}`;
-        if (byExtKey && input.playerResolutions[byExtKey]?.playerId) {
-          return input.playerResolutions[byExtKey].playerId;
+        if (byExtKey && resolvedMap[byExtKey]?.playerId) {
+          return resolvedMap[byExtKey].playerId;
         }
-        if (input.playerResolutions[byNameKey]?.playerId) {
-          return input.playerResolutions[byNameKey].playerId;
+        if (resolvedMap[byNameKey]?.playerId) {
+          return resolvedMap[byNameKey].playerId;
         }
         // Check fallback iteration if external ID key wasn't provided on delivery/batsman row
         const normTarget = normalizePlayerName(name);
-        for (const choice of Object.values(input.playerResolutions)) {
+        for (const choice of Object.values(resolvedMap)) {
           if (choice.playerId && normalizePlayerName(choice.externalName) === normTarget) {
             return choice.playerId;
           }
@@ -1121,12 +1316,152 @@ export function useRunMatchImportJobMutation() {
         logs.push({ timestamp: new Date().toISOString(), level, message });
       };
 
-      const missingMappingsCount = Object.values(input.playerResolutions).filter(
+      let playersCreated = 0;
+      let playersLinkedExisting = 0;
+
+      // 0. Auto-link existing players (by exact normalized name) and auto-create missing ones when enabled
+      const shouldAutoCreate = input.autoCreateMissingPlayers !== false;
+      const unresolvedEntries = Object.entries(resolvedMap).filter(
+        ([, r]) => !r.playerId && r.externalName.trim().length > 0
+      );
+
+      if (shouldAutoCreate && unresolvedEntries.length > 0) {
+        const { data: livePlayers, error: lpErr } = await sb
+          .from('players')
+          .select('id, name');
+        if (lpErr) {
+          throw new Error(`Unable to inspect existing players: ${lpErr.message}`);
+        }
+
+        const existingByNorm = new Map<string, string>();
+        for (const p of (livePlayers ?? []) as Array<{ id: string; name: string }>) {
+          const norm = normalizePlayerName(p.name);
+          if (norm && !existingByNorm.has(norm)) {
+            existingByNorm.set(norm, p.id);
+          }
+        }
+
+        const toCreateByNorm = new Map<
+          string,
+          {
+            keys: string[];
+            externalName: string;
+            role: 'WK' | 'BAT' | 'AR' | 'BOWL';
+            teamId: string | null;
+          }
+        >();
+
+        for (const [key, choice] of unresolvedEntries) {
+          const norm = normalizePlayerName(choice.externalName);
+          if (!norm) continue;
+          const existingId = existingByNorm.get(norm);
+          if (existingId) {
+            resolvedMap[key].playerId = existingId;
+            playersLinkedExisting += 1;
+            continue;
+          }
+          const existingBatch = toCreateByNorm.get(norm);
+          if (existingBatch) {
+            existingBatch.keys.push(key);
+          } else {
+            const firstTeamId = (choice.teamNames ?? [])
+              .map((t) => resolveTeamId(t))
+              .find((id): id is string => Boolean(id)) ?? null;
+            toCreateByNorm.set(norm, {
+              keys: [key],
+              externalName: choice.externalName.trim(),
+              role: choice.roleHint ?? 'BAT',
+              teamId: firstTeamId,
+            });
+          }
+        }
+
+        const batchEntries = [...toCreateByNorm.entries()];
+        const defaultNationality = input.defaultPlayerNationality?.trim() || 'Unknown';
+        const teamLinkRows: Array<{ player_id: string; team_id: string }> = [];
+
+        for (let idx = 0; idx < batchEntries.length; idx += 100) {
+          if (input.signal?.aborted) break;
+          const slice = batchEntries.slice(idx, idx + 100);
+          input.onProgress?.({
+            processed: 0,
+            total: input.scorecards.length,
+            imported: 0,
+            updated: 0,
+            skipped: 0,
+            failed: 0,
+            currentTitle: `Creating players ${idx + 1}–${Math.min(idx + 100, batchEntries.length)} of ${batchEntries.length}…`,
+          });
+
+          const insertPayload = slice.map(([, entry]) => ({
+            name: entry.externalName,
+            role: entry.role,
+            nationality: defaultNationality,
+            is_overseas: false,
+            credits: 8.5,
+            league_id: input.leagueId || null,
+            team_id: entry.teamId,
+            is_active: true,
+          }));
+
+          const { data: insertedRows, error: insErr } = await sb
+            .from('players')
+            .insert(insertPayload)
+            .select('id, name');
+          if (insErr) {
+            throw new Error(`Failed to auto-create players: ${insErr.message}`);
+          }
+
+          const rows = (insertedRows ?? []) as Array<{ id: string; name: string }>;
+          for (let rIdx = 0; rIdx < rows.length; rIdx += 1) {
+            const created = rows[rIdx];
+            const originalEntry = slice[rIdx]?.[1];
+            const norm = normalizePlayerName(created.name);
+            existingByNorm.set(norm, created.id);
+            playersCreated += 1;
+
+            if (originalEntry) {
+              for (const key of originalEntry.keys) {
+                resolvedMap[key].playerId = created.id;
+              }
+              if (originalEntry.teamId) {
+                teamLinkRows.push({
+                  player_id: created.id,
+                  team_id: originalEntry.teamId,
+                });
+              }
+            }
+          }
+        }
+
+        if (teamLinkRows.length > 0) {
+          for (let idx = 0; idx < teamLinkRows.length; idx += 200) {
+            const { error: ptErr } = await sb
+              .from('player_teams')
+              .upsert(teamLinkRows.slice(idx, idx + 200), {
+                onConflict: 'player_id,team_id',
+                ignoreDuplicates: true,
+              });
+            if (ptErr) {
+              addLog('warn', `player_teams sync warning: ${ptErr.message}`);
+            }
+          }
+        }
+
+        if (playersCreated > 0 || playersLinkedExisting > 0) {
+          addLog(
+            'info',
+            `Auto-resolved players: ${playersCreated} created, ${playersLinkedExisting} linked to existing records.`
+          );
+        }
+      }
+
+      const missingMappingsCount = Object.values(resolvedMap).filter(
         (r) => !r.playerId
       ).length;
 
-      // 1. Save verified player_external_ids first
-      const toPersistMappings = Object.values(input.playerResolutions)
+      // 1. Save verified player_external_ids first (chunked for large imports)
+      const toPersistMappings = Object.values(resolvedMap)
         .filter((r) => Boolean(r.playerId) && Boolean(r.externalPlayerId))
         .map((r) => ({
           player_id: r.playerId!,
@@ -1136,15 +1471,24 @@ export function useRunMatchImportJobMutation() {
         }));
 
       if (toPersistMappings.length > 0) {
-        const { error: mapErr } = await sb
-          .from('player_external_ids')
-          .upsert(toPersistMappings, {
-            onConflict: 'data_source,external_player_id',
-          });
-        if (mapErr) {
-          addLog('warn', `External player ID save warning: ${mapErr.message}`);
+        let mapSaved = 0;
+        let mapWarn: string | null = null;
+        for (let idx = 0; idx < toPersistMappings.length; idx += 200) {
+          const { error: mapErr } = await sb
+            .from('player_external_ids')
+            .upsert(toPersistMappings.slice(idx, idx + 200), {
+              onConflict: 'data_source,external_player_id',
+            });
+          if (mapErr) {
+            mapWarn = mapErr.message;
+          } else {
+            mapSaved += Math.min(200, toPersistMappings.length - idx);
+          }
+        }
+        if (mapWarn) {
+          addLog('warn', `External player ID save warning: ${mapWarn}`);
         } else {
-          addLog('info', `Saved ${toPersistMappings.length} external player ID mappings.`);
+          addLog('info', `Saved ${mapSaved} external player ID mappings.`);
         }
       }
 
@@ -1521,11 +1865,16 @@ export function useRunMatchImportJobMutation() {
         updated,
         skipped,
         failed,
+        playersCreated,
+        playersLinkedExisting,
         errors,
       };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['matches'] });
+      qc.invalidateQueries({ queryKey: ['players'] });
+      qc.invalidateQueries({ queryKey: ['player'] });
+      qc.invalidateQueries({ queryKey: ['player-match-scores'] });
       qc.invalidateQueries({ queryKey: matchQueryKeys.importJobs });
       qc.invalidateQueries({ queryKey: matchQueryKeys.dashboardMetrics });
       qc.invalidateQueries({ queryKey: matchQueryKeys.externalIds });

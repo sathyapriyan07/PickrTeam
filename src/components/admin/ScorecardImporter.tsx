@@ -19,6 +19,7 @@ import {
 import * as XLSX from 'xlsx';
 import {
   fetchFromProviderProxy,
+  useBulkCreateMissingPlayersMutation,
   useMatches,
   useMatchImportJobs,
   usePlayerExternalIds,
@@ -122,6 +123,7 @@ export function ScorecardImporter() {
   const runImport = useRunMatchImportJobMutation();
   const recalcStats = useRecalculatePlayerStatsMutation();
   const createPlayer = useUpsertPlayerMutation();
+  const bulkCreateMissing = useBulkCreateMissingPlayersMutation();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [dataSource, setDataSource] = useState<MatchDataSource>('cricsheet');
@@ -157,8 +159,11 @@ export function ScorecardImporter() {
 
   // Execution options
   const [duplicatePolicy, setDuplicatePolicy] = useState<'skip' | 'update'>('update');
+  const [autoCreateMissingPlayers, setAutoCreateMissingPlayers] = useState(true);
+  const [defaultPlayerNationality, setDefaultPlayerNationality] = useState('Unknown');
   const [autoAggregate, setAutoAggregate] = useState(true);
   const [aggMode, setAggMode] = useState<AggregationMode>('preserve_manual');
+  const [bulkCreateNotice, setBulkCreateNotice] = useState<string | null>(null);
   const [batchProgress, setBatchProgress] = useState<{
     processed: number;
     total: number;
@@ -491,6 +496,47 @@ export function ScorecardImporter() {
     }
   };
 
+  const inferRoleHint = (rolesSeen: string[]): PlayerRole => {
+    const hasBat = rolesSeen.includes('BAT');
+    const hasBowl = rolesSeen.includes('BOWL');
+    if (hasBat && hasBowl) return 'AR';
+    if (hasBowl) return 'BOWL';
+    return 'BAT';
+  };
+
+  const handleBulkCreateAllMissing = async () => {
+    const missingRows = identityPlan.filter((r) => !r.matchedPlayerId);
+    if (missingRows.length === 0) return;
+    setSourceError(null);
+    setBulkCreateNotice(null);
+    try {
+      const result = await bulkCreateMissing.mutateAsync({
+        dataSource,
+        leagueId: leagueId || null,
+        defaultNationality: defaultPlayerNationality,
+        teams,
+        items: missingRows.map((r) => ({
+          key: r.key,
+          externalName: r.externalName,
+          externalPlayerId: r.externalPlayerId,
+          roleHint: inferRoleHint(r.rolesSeen),
+          teamNames: r.teamNames,
+        })),
+      });
+      setManualResolutions((prev) => ({
+        ...prev,
+        ...result.resolutions,
+      }));
+      setBulkCreateNotice(
+        `Created ${result.created} new player${result.created === 1 ? '' : 's'} and linked ${result.linkedExisting} existing.`
+      );
+    } catch (err) {
+      setSourceError(
+        err instanceof Error ? err.message : 'Unable to auto-create missing players'
+      );
+    }
+  };
+
   const executeImport = async (cardsToRun: NormalizedScorecardPayload[]) => {
     if (cardsToRun.length === 0) return;
     setSourceError(null);
@@ -505,6 +551,8 @@ export function ScorecardImporter() {
         playerId: row.matchedPlayerId,
         externalPlayerId: row.externalPlayerId,
         externalName: row.externalName,
+        roleHint: inferRoleHint(row.rolesSeen),
+        teamNames: row.teamNames,
       };
     }
 
@@ -518,6 +566,8 @@ export function ScorecardImporter() {
         season,
         scorecards: cardsToRun,
         duplicatePolicy,
+        autoCreateMissingPlayers,
+        defaultPlayerNationality,
         playerResolutions: resolutionsRecord,
         teams,
         tournaments,
@@ -985,10 +1035,10 @@ export function ScorecardImporter() {
                 Player Identity Mapping
               </h3>
               <p className="text-xs text-[#6E6E73]">
-                Exact external ID and exact normalized name matches are paired automatically. Ambiguous candidates are surfaced for explicit confirmation—never auto-merged.
+                Existing players are matched and updated automatically by default. Unmatched players will be auto-created on import (or create them all now below).
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex rounded-lg border border-black/10 p-0.5 text-xs">
                 {(['all', 'review', 'matched'] as const).map((f) => (
                   <button
@@ -1005,6 +1055,25 @@ export function ScorecardImporter() {
                   </button>
                 ))}
               </div>
+              {unresolvedIdentityCount > 0 && (
+                <button
+                  type="button"
+                  disabled={bulkCreateMissing.isPending}
+                  onClick={handleBulkCreateAllMissing}
+                  className="apple-btn-secondary rounded-xl px-3.5 py-2 text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  {bulkCreateMissing.isPending ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <UserPlus className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {bulkCreateMissing.isPending
+                      ? 'Creating All…'
+                      : `Auto-Create Missing (${unresolvedIdentityCount})`}
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setStep(4)}
@@ -1015,16 +1084,41 @@ export function ScorecardImporter() {
             </div>
           </div>
 
-          <div className="rounded-xl bg-[#F5F5F7] px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-xl bg-[#F5F5F7] px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-3">
             <span className="text-[#6E6E73] tabular-nums">
               Total identities: <strong className="text-[#1D1D1F]">{identityPlan.length}</strong> ·{' '}
               Mapped: <strong className="text-[#157347]">{identityPlan.length - unresolvedIdentityCount}</strong> ·{' '}
-              Unmapped: <strong className="text-[#B45309]">{unresolvedIdentityCount}</strong>
+              {autoCreateMissingPlayers ? (
+                <>
+                  Will Auto-Create: <strong className="text-[#007AFF]">{unresolvedIdentityCount}</strong>
+                </>
+              ) : (
+                <>
+                  Unmapped: <strong className="text-[#B45309]">{unresolvedIdentityCount}</strong>
+                </>
+              )}
             </span>
-            <span className="text-[11px] text-[#6E6E73]">
-              Confirmed mappings save permanently to <code className="bg-white px-1 rounded">player_external_ids</code>.
-            </span>
+            <label className="inline-flex items-center gap-2 font-medium text-[#1D1D1F] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoCreateMissingPlayers}
+                onChange={(e) => setAutoCreateMissingPlayers(e.target.checked)}
+              />
+              <span>Auto-create missing players &amp; update existing by default</span>
+            </label>
           </div>
+
+          {bulkCreateNotice && (
+            <div className="rounded-xl bg-[#EAF8EE] border border-[#157347]/20 px-4 py-2.5 text-xs font-medium text-[#157347] flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                {bulkCreateNotice}
+              </span>
+              <button type="button" onClick={() => setBulkCreateNotice(null)}>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           <div className="overflow-x-auto border border-black/[0.06] rounded-2xl max-h-[480px] overflow-y-auto">
             <table className="w-full text-left text-xs">
@@ -1062,6 +1156,10 @@ export function ScorecardImporter() {
                         <span className="px-2 py-0.5 rounded bg-[#FFF7E6] text-[#B45309] font-semibold">
                           Review ({row.candidates.length} candidates)
                         </span>
+                      ) : autoCreateMissingPlayers ? (
+                        <span className="px-2 py-0.5 rounded bg-[#EEF5FF] text-[#007AFF] font-semibold">
+                          Auto-Create
+                        </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded bg-[#FEECEE] text-[#B42318] font-semibold">
                           Unmatched
@@ -1079,7 +1177,11 @@ export function ScorecardImporter() {
                         }
                         className="w-full rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-xs text-[#1D1D1F]"
                       >
-                        <option value="">-- Leave Unlinked --</option>
+                        <option value="">
+                          {autoCreateMissingPlayers
+                            ? '-- Auto-Create on Import --'
+                            : '-- Leave Unlinked --'}
+                        </option>
                         {row.candidates.length > 0 && (
                           <optgroup label="Suggested Candidates">
                             {row.candidates.map((c) => (
@@ -1161,7 +1263,7 @@ export function ScorecardImporter() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div className="rounded-2xl border border-black/[0.06] bg-[#F5F5F7]/60 p-3.5 space-y-1.5">
                 <label className="font-semibold text-[#1D1D1F] block">
                   Duplicate Match Handling
@@ -1173,9 +1275,28 @@ export function ScorecardImporter() {
                   }
                   className="w-full rounded-lg border border-black/10 bg-white px-2.5 py-1.5"
                 >
-                  <option value="update">Re-import &amp; Update existing (Idempotent)</option>
+                  <option value="update">Re-import &amp; Update existing (Default)</option>
                   <option value="skip">Skip existing matches</option>
                 </select>
+              </div>
+
+              <div className="rounded-2xl border border-black/[0.06] bg-[#F5F5F7]/60 p-3.5 space-y-1.5">
+                <label className="font-semibold text-[#1D1D1F] flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={autoCreateMissingPlayers}
+                    onChange={(e) => setAutoCreateMissingPlayers(e.target.checked)}
+                  />
+                  <span>Auto-create Missing Players</span>
+                </label>
+                <input
+                  type="text"
+                  value={defaultPlayerNationality}
+                  onChange={(e) => setDefaultPlayerNationality(e.target.value)}
+                  placeholder="Default nationality (e.g. Unknown)"
+                  disabled={!autoCreateMissingPlayers}
+                  className="w-full rounded-lg border border-black/10 bg-white px-2.5 py-1 text-[11px] disabled:opacity-50"
+                />
               </div>
 
               <div className="rounded-2xl border border-black/[0.06] bg-[#F5F5F7]/60 p-3.5 space-y-1.5">
@@ -1250,6 +1371,12 @@ export function ScorecardImporter() {
                       Import {jobResult.status.toUpperCase()} — {jobResult.imported} imported ·{' '}
                       {jobResult.updated} updated · {jobResult.skipped} skipped ·{' '}
                       {jobResult.failed} failed
+                      {(jobResult.playersCreated > 0 || jobResult.playersLinkedExisting > 0) && (
+                        <>
+                          {' '}· {jobResult.playersCreated} players created ·{' '}
+                          {jobResult.playersLinkedExisting} linked existing
+                        </>
+                      )}
                     </span>
                   </div>
 
