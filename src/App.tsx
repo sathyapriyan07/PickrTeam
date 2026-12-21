@@ -9,6 +9,7 @@ import { HomePage } from './pages/HomePage';
 import { MySquadsPage } from './pages/MySquadsPage';
 import { PlayerDetailPage } from './pages/PlayerDetailPage';
 import { PlayersPage } from './pages/PlayersPage';
+import { PublicMatchScorecardPage } from './pages/PublicMatchScorecardPage';
 import { SharedSquadPage } from './pages/SharedSquadPage';
 import { SquadBuilderPage } from './pages/SquadBuilderPage';
 
@@ -35,6 +36,7 @@ export default function App() {
                   <Route path="/" element={<HomePage />} />
                   <Route path="/players" element={<PlayersPage />} />
                   <Route path="/players/:id" element={<PlayerDetailPage />} />
+                  <Route path="/matches/:id" element={<PublicMatchScorecardPage />} />
                   <Route path="/build/:leagueCode" element={<SquadBuilderPage />} />
                   <Route
                     path="/build/:leagueCode/edit/:squadId"

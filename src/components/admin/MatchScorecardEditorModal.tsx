@@ -1,0 +1,1948 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeftRight,
+  Calculator,
+  Check,
+  Link2,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  useMatchScorecard,
+  useRecalculatePlayerStatsMutation,
+  useSaveMatchScorecardMutation,
+  type SaveScorecardInningsInput,
+} from '../../hooks/useMatchQueries';
+import { oversToBalls } from '../../lib/scorecardParsers';
+import type {
+  CricketMatch,
+  MatchStatus,
+  Player,
+} from '../../types/database';
+
+interface MatchScorecardEditorModalProps {
+  match: CricketMatch;
+  players: Player[];
+  onClose: () => void;
+  onSaved?: (message: string) => void;
+}
+
+type EditorSubTab = 'batting' | 'bowling' | 'timeline';
+
+const DISMISSAL_KINDS = [
+  'not out',
+  'caught',
+  'bowled',
+  'lbw',
+  'run out',
+  'stumped',
+  'caught and bowled',
+  'hit wicket',
+  'retired hurt',
+  'retired out',
+  'obstructing the field',
+  'did not bat',
+] as const;
+
+const STATUS_OPTIONS: MatchStatus[] = ['Scheduled', 'Live', 'Completed', 'Abandoned'];
+
+interface BattingRowDraft {
+  localId: string;
+  player_id: string | null;
+  player_name: string;
+  dismissal_kind: string;
+  dismissal_text: string;
+  bowler_player_id: string | null;
+  bowler_name: string;
+  fielder_player_id: string | null;
+  fielder_name: string;
+  runs: string;
+  balls: string;
+  fours: string;
+  sixes: string;
+  customDismissalText: boolean;
+}
+
+interface BowlingRowDraft {
+  localId: string;
+  player_id: string | null;
+  player_name: string;
+  overs: string;
+  maidens: string;
+  runs_conceded: string;
+  wickets: string;
+  wides: string;
+  no_balls: string;
+  dots: string;
+}
+
+interface FowRowDraft {
+  localId: string;
+  wicket_number: string;
+  score: string;
+  overs: string;
+  out_player_id: string | null;
+  out_player_name: string;
+}
+
+interface PartnershipRowDraft {
+  localId: string;
+  wicket_number: string;
+  batter1_player_id: string | null;
+  batter1_name: string;
+  batter2_player_id: string | null;
+  batter2_name: string;
+  runs: string;
+  balls: string;
+  batter1_runs: string;
+  batter2_runs: string;
+}
+
+interface InningsDraft {
+  localId: string;
+  id?: string;
+  innings_number: number;
+  batting_team_name: string;
+  bowling_team_name: string;
+  total_runs: string;
+  total_wickets: string;
+  overs: string;
+  target_runs: string;
+  declared: boolean;
+  super_over: boolean;
+  extras: {
+    byes: string;
+    leg_byes: string;
+    wides: string;
+    no_balls: string;
+    penalty: string;
+  };
+  batting: BattingRowDraft[];
+  bowling: BowlingRowDraft[];
+  fall_of_wickets: FowRowDraft[];
+  partnerships: PartnershipRowDraft[];
+}
+
+function uid(prefix: string): string {
+  return `${prefix}-${Math.random().toString(36).slice(2, 9)}-${Date.now().toString(36)}`;
+}
+
+function toInt(val: string): number {
+  const n = Math.floor(Number(val));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function computeDismissalText(
+  kind: string,
+  bowler: string,
+  fielder: string
+): string {
+  const k = kind.trim().toLowerCase();
+  const b = bowler.trim();
+  const f = fielder.trim();
+  if (!k || k === 'not out') return 'not out';
+  if (k === 'did not bat') return 'did not bat';
+  if (k === 'bowled') return b ? `b ${b}` : 'bowled';
+  if (k === 'lbw') return b ? `lbw b ${b}` : 'lbw';
+  if (k === 'caught and bowled') return b ? `c & b ${b}` : 'c & b';
+  if (k === 'caught') {
+    if (f && b) return `c ${f} b ${b}`;
+    if (b) return `c & b ${b}`;
+    return f ? `c ${f}` : 'caught';
+  }
+  if (k === 'stumped') {
+    if (f && b) return `st ${f} b ${b}`;
+    return f ? `st ${f}` : 'stumped';
+  }
+  if (k === 'run out') return f ? `run out (${f})` : 'run out';
+  if (k === 'hit wicket') return b ? `hit wicket b ${b}` : 'hit wicket';
+  return k;
+}
+
+function computeStrikeRate(runs: number, balls: number): number {
+  if (balls <= 0) return 0;
+  return Number(((runs / balls) * 100).toFixed(2));
+}
+
+function computeEconomy(runs: number, overs: string): number {
+  const balls = oversToBalls(overs);
+  if (balls <= 0) return 0;
+  return Number((runs / (balls / 6)).toFixed(2));
+}
+
+function computeRunRate(totalRuns: number, overs: string): number {
+  const balls = oversToBalls(overs);
+  if (balls <= 0) return 0;
+  return Number((totalRuns / (balls / 6)).toFixed(2));
+}
+
+function emptyBattingRow(): BattingRowDraft {
+  return {
+    localId: uid('bat'),
+    player_id: null,
+    player_name: '',
+    dismissal_kind: 'not out',
+    dismissal_text: 'not out',
+    bowler_player_id: null,
+    bowler_name: '',
+    fielder_player_id: null,
+    fielder_name: '',
+    runs: '0',
+    balls: '0',
+    fours: '0',
+    sixes: '0',
+    customDismissalText: false,
+  };
+}
+
+function emptyBowlingRow(): BowlingRowDraft {
+  return {
+    localId: uid('bowl'),
+    player_id: null,
+    player_name: '',
+    overs: '0.0',
+    maidens: '0',
+    runs_conceded: '0',
+    wickets: '0',
+    wides: '0',
+    no_balls: '0',
+    dots: '0',
+  };
+}
+
+function emptyInningsDraft(
+  inningsNumber: number,
+  battingTeam: string,
+  bowlingTeam: string
+): InningsDraft {
+  return {
+    localId: uid('inn'),
+    innings_number: inningsNumber,
+    batting_team_name: battingTeam,
+    bowling_team_name: bowlingTeam,
+    total_runs: '0',
+    total_wickets: '0',
+    overs: '0.0',
+    target_runs: '',
+    declared: false,
+    super_over: false,
+    extras: { byes: '0', leg_byes: '0', wides: '0', no_balls: '0', penalty: '0' },
+    batting: [emptyBattingRow(), emptyBattingRow()],
+    bowling: [emptyBowlingRow()],
+    fall_of_wickets: [],
+    partnerships: [],
+  };
+}
+
+export function MatchScorecardEditorModal({
+  match,
+  players,
+  onClose,
+  onSaved,
+}: MatchScorecardEditorModalProps) {
+  const { data: existingScorecard, isLoading } = useMatchScorecard(match.id);
+  const saveScorecard = useSaveMatchScorecardMutation();
+  const recalcStats = useRecalculatePlayerStatsMutation();
+
+  const [initialized, setInitialized] = useState(false);
+  const [inningsDrafts, setInningsDrafts] = useState<InningsDraft[]>([]);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [subTab, setSubTab] = useState<EditorSubTab>('batting');
+  const [syncStatsAfterSave, setSyncStatsAfterSave] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Match summary fields edited alongside scorecard
+  const [status, setStatus] = useState<MatchStatus>(match.status);
+  const [tossWinner, setTossWinner] = useState(match.toss_winner ?? '');
+  const [tossDecision, setTossDecision] = useState(match.toss_decision ?? '');
+  const [winningTeam, setWinningTeam] = useState(match.winning_team ?? '');
+  const [matchResult, setMatchResult] = useState(match.match_result ?? '');
+  const [potmName, setPotmName] = useState(match.player_of_match_name ?? '');
+  const [potmId, setPotmId] = useState<string | null>(
+    match.player_of_match_player_id ?? null
+  );
+
+  const playerLookup = useMemo(() => {
+    const map = new Map<string, Player>();
+    for (const p of players) {
+      map.set(p.name.trim().toLowerCase(), p);
+    }
+    return map;
+  }, [players]);
+
+  const matchPlayerByName = (name: string): Player | undefined =>
+    playerLookup.get(name.trim().toLowerCase());
+
+  useEffect(() => {
+    if (isLoading || initialized) return;
+    const loadedMatch = existingScorecard?.match ?? match;
+    setStatus(loadedMatch.status);
+    setTossWinner(loadedMatch.toss_winner ?? '');
+    setTossDecision(loadedMatch.toss_decision ?? '');
+    setWinningTeam(loadedMatch.winning_team ?? '');
+    setMatchResult(loadedMatch.match_result ?? '');
+    setPotmName(loadedMatch.player_of_match_name ?? '');
+    setPotmId(loadedMatch.player_of_match_player_id ?? null);
+
+    if (existingScorecard && existingScorecard.innings.length > 0) {
+      const drafts: InningsDraft[] = existingScorecard.innings.map((inn) => ({
+        localId: uid('inn'),
+        id: inn.id,
+        innings_number: inn.innings_number,
+        batting_team_name: inn.batting_team_name,
+        bowling_team_name: inn.bowling_team_name,
+        total_runs: String(inn.total_runs ?? 0),
+        total_wickets: String(inn.total_wickets ?? 0),
+        overs: inn.overs || '0.0',
+        target_runs:
+          inn.target_runs !== null && inn.target_runs !== undefined
+            ? String(inn.target_runs)
+            : '',
+        declared: Boolean(inn.declared),
+        super_over: Boolean(inn.super_over),
+        extras: {
+          byes: String(inn.extras?.byes ?? 0),
+          leg_byes: String(inn.extras?.leg_byes ?? 0),
+          wides: String(inn.extras?.wides ?? 0),
+          no_balls: String(inn.extras?.no_balls ?? 0),
+          penalty: String(inn.extras?.penalty ?? 0),
+        },
+        batting:
+          (inn.batting ?? []).length > 0
+            ? (inn.batting ?? []).map((b) => {
+                const autoText = computeDismissalText(
+                  b.dismissal_kind,
+                  b.bowler_name,
+                  b.fielder_name
+                );
+                return {
+                  localId: uid('bat'),
+                  player_id: b.player_id,
+                  player_name: b.player_name,
+                  dismissal_kind: b.dismissal_kind || (b.did_not_bat ? 'did not bat' : b.is_not_out ? 'not out' : 'out'),
+                  dismissal_text: b.dismissal_text || autoText,
+                  bowler_player_id: b.bowler_player_id,
+                  bowler_name: b.bowler_name ?? '',
+                  fielder_player_id: b.fielder_player_id,
+                  fielder_name: b.fielder_name ?? '',
+                  runs: String(b.runs ?? 0),
+                  balls: String(b.balls ?? 0),
+                  fours: String(b.fours ?? 0),
+                  sixes: String(b.sixes ?? 0),
+                  customDismissalText: Boolean(
+                    b.dismissal_text && b.dismissal_text !== autoText
+                  ),
+                };
+              })
+            : [emptyBattingRow()],
+        bowling:
+          (inn.bowling ?? []).length > 0
+            ? (inn.bowling ?? []).map((bw) => ({
+                localId: uid('bowl'),
+                player_id: bw.player_id,
+                player_name: bw.player_name,
+                overs: bw.overs || '0.0',
+                maidens: String(bw.maidens ?? 0),
+                runs_conceded: String(bw.runs_conceded ?? 0),
+                wickets: String(bw.wickets ?? 0),
+                wides: String(bw.wides ?? 0),
+                no_balls: String(bw.no_balls ?? 0),
+                dots: String(bw.dots ?? 0),
+              }))
+            : [emptyBowlingRow()],
+        fall_of_wickets: (inn.fall_of_wickets ?? []).map((f) => ({
+          localId: uid('fow'),
+          wicket_number: String(f.wicket_number),
+          score: String(f.score),
+          overs: f.overs || '0.0',
+          out_player_id: f.out_player_id,
+          out_player_name: f.out_player_name,
+        })),
+        partnerships: (inn.partnerships ?? []).map((p) => ({
+          localId: uid('part'),
+          wicket_number: String(p.wicket_number),
+          batter1_player_id: p.batter1_player_id,
+          batter1_name: p.batter1_name,
+          batter2_player_id: p.batter2_player_id,
+          batter2_name: p.batter2_name,
+          runs: String(p.runs),
+          balls: String(p.balls),
+          batter1_runs: String(p.batter1_runs),
+          batter2_runs: String(p.batter2_runs),
+        })),
+      }));
+      setInningsDrafts(drafts);
+    } else {
+      // Pre-seed 2 innings using the match's home and away teams
+      setInningsDrafts([
+        emptyInningsDraft(1, match.home_team_name, match.away_team_name),
+        emptyInningsDraft(2, match.away_team_name, match.home_team_name),
+      ]);
+    }
+    setInitialized(true);
+  }, [existingScorecard, initialized, isLoading, match]);
+
+  const activeInn = inningsDrafts[activeIdx] ?? inningsDrafts[0] ?? null;
+
+  const updateActiveInnings = (updater: (inn: InningsDraft) => InningsDraft) => {
+    setInningsDrafts((prev) =>
+      prev.map((inn, idx) => (idx === activeIdx ? updater(inn) : inn))
+    );
+  };
+
+  const handleAddInnings = () => {
+    const nextNum =
+      inningsDrafts.length > 0
+        ? Math.max(...inningsDrafts.map((i) => i.innings_number)) + 1
+        : 1;
+    const isOdd = nextNum % 2 === 1;
+    const bat = isOdd ? match.home_team_name : match.away_team_name;
+    const bowl = isOdd ? match.away_team_name : match.home_team_name;
+    setInningsDrafts((prev) => [...prev, emptyInningsDraft(nextNum, bat, bowl)]);
+    setActiveIdx(inningsDrafts.length);
+  };
+
+  const handleRemoveInnings = (idxToRemove: number) => {
+    if (inningsDrafts.length <= 1) return;
+    setInningsDrafts((prev) => {
+      const next = prev
+        .filter((_, idx) => idx !== idxToRemove)
+        .map((inn, idx) => ({ ...inn, innings_number: idx + 1 }));
+      return next;
+    });
+    setActiveIdx((prev) => Math.max(0, Math.min(prev, inningsDrafts.length - 2)));
+  };
+
+  const computeExtrasTotal = (ext: InningsDraft['extras']) =>
+    toInt(ext.byes) +
+    toInt(ext.leg_byes) +
+    toInt(ext.wides) +
+    toInt(ext.no_balls) +
+    toInt(ext.penalty);
+
+  const activeBattingRuns = activeInn
+    ? activeInn.batting
+        .filter((b) => b.dismissal_kind !== 'did not bat' && b.player_name.trim())
+        .reduce((sum, b) => sum + toInt(b.runs), 0)
+    : 0;
+  const activeExtrasTotal = activeInn ? computeExtrasTotal(activeInn.extras) : 0;
+  const activeComputedRuns = activeBattingRuns + activeExtrasTotal;
+  const activeComputedWickets = activeInn
+    ? activeInn.batting.filter((b) => {
+        const k = b.dismissal_kind.toLowerCase();
+        return (
+          b.player_name.trim() &&
+          k !== 'not out' &&
+          k !== 'did not bat' &&
+          k !== 'retired hurt'
+        );
+      }).length
+    : 0;
+  const activeBowlingBalls = activeInn
+    ? activeInn.bowling.reduce((sum, bw) => sum + oversToBalls(bw.overs), 0)
+    : 0;
+
+  const handleAutoCalculateTotals = () => {
+    if (!activeInn) return;
+    updateActiveInnings((inn) => {
+      const batRuns = inn.batting
+        .filter((b) => b.dismissal_kind !== 'did not bat' && b.player_name.trim())
+        .reduce((sum, b) => sum + toInt(b.runs), 0);
+      const extSum = computeExtrasTotal(inn.extras);
+      const wkts = inn.batting.filter((b) => {
+        const k = b.dismissal_kind.toLowerCase();
+        return (
+          b.player_name.trim() &&
+          k !== 'not out' &&
+          k !== 'did not bat' &&
+          k !== 'retired hurt'
+        );
+      }).length;
+      const bowlBalls = inn.bowling.reduce(
+        (sum, bw) => sum + oversToBalls(bw.overs),
+        0
+      );
+      const nextOvers =
+        oversToBalls(inn.overs) > 0 || bowlBalls === 0
+          ? inn.overs
+          : `${Math.floor(bowlBalls / 6)}.${bowlBalls % 6}`;
+      return {
+        ...inn,
+        total_runs: String(batRuns + extSum),
+        total_wickets: String(Math.min(10, wkts)),
+        overs: nextOvers,
+      };
+    });
+  };
+
+  const handleSave = async () => {
+    setErrorMsg(null);
+
+    if (inningsDrafts.length === 0) {
+      setErrorMsg('Add at least one innings before saving.');
+      return;
+    }
+
+    for (const inn of inningsDrafts) {
+      if (!inn.batting_team_name.trim() || !inn.bowling_team_name.trim()) {
+        setErrorMsg(
+          `Innings ${inn.innings_number} requires both batting and bowling team names.`
+        );
+        return;
+      }
+    }
+
+    const payloadInnings: SaveScorecardInningsInput[] = inningsDrafts.map(
+      (inn, idx) => {
+        const extTotal = computeExtrasTotal(inn.extras);
+        const totalRuns = toInt(inn.total_runs);
+        const totalWickets = Math.min(10, toInt(inn.total_wickets));
+        const oversStr = inn.overs.trim() || '0.0';
+        const targetVal = inn.target_runs.trim();
+
+        return {
+          id: inn.id,
+          innings_number: idx + 1,
+          batting_team_name: inn.batting_team_name.trim(),
+          bowling_team_name: inn.bowling_team_name.trim(),
+          total_runs: totalRuns,
+          total_wickets: totalWickets,
+          overs: oversStr,
+          run_rate: computeRunRate(totalRuns, oversStr),
+          target_runs: targetVal ? toInt(targetVal) : null,
+          declared: inn.declared,
+          super_over: inn.super_over,
+          extras: {
+            byes: toInt(inn.extras.byes),
+            leg_byes: toInt(inn.extras.leg_byes),
+            wides: toInt(inn.extras.wides),
+            no_balls: toInt(inn.extras.no_balls),
+            penalty: toInt(inn.extras.penalty),
+            total_extras: extTotal,
+          },
+          batting: inn.batting
+            .filter((b) => b.player_name.trim().length > 0)
+            .map((b, bIdx) => {
+              const runs = toInt(b.runs);
+              const balls = toInt(b.balls);
+              const kind = b.dismissal_kind.toLowerCase();
+              const isDnb = kind === 'did not bat';
+              const isNotOut =
+                kind === 'not out' || kind === 'retired hurt';
+              const matchedPlayer =
+                b.player_id ?? matchPlayerByName(b.player_name)?.id ?? null;
+              const matchedBowler =
+                b.bowler_player_id ??
+                (b.bowler_name ? matchPlayerByName(b.bowler_name)?.id ?? null : null);
+              const matchedFielder =
+                b.fielder_player_id ??
+                (b.fielder_name ? matchPlayerByName(b.fielder_name)?.id ?? null : null);
+
+              return {
+                player_id: matchedPlayer,
+                player_name: b.player_name.trim(),
+                batting_position: bIdx + 1,
+                dismissal_kind: b.dismissal_kind,
+                dismissal_text:
+                  b.dismissal_text.trim() ||
+                  computeDismissalText(
+                    b.dismissal_kind,
+                    b.bowler_name,
+                    b.fielder_name
+                  ),
+                bowler_player_id: matchedBowler,
+                bowler_name: b.bowler_name.trim(),
+                fielder_player_id: matchedFielder,
+                fielder_name: b.fielder_name.trim(),
+                runs: isDnb ? 0 : runs,
+                balls: isDnb ? 0 : balls,
+                fours: isDnb ? 0 : toInt(b.fours),
+                sixes: isDnb ? 0 : toInt(b.sixes),
+                strike_rate: isDnb ? 0 : computeStrikeRate(runs, balls),
+                is_not_out: isNotOut,
+                did_not_bat: isDnb,
+              };
+            }),
+          bowling: inn.bowling
+            .filter((bw) => bw.player_name.trim().length > 0)
+            .map((bw, bwIdx) => {
+              const runsConceded = toInt(bw.runs_conceded);
+              const oversVal = bw.overs.trim() || '0.0';
+              const ballsBowled = oversToBalls(oversVal);
+              const matchedBowler =
+                bw.player_id ?? matchPlayerByName(bw.player_name)?.id ?? null;
+
+              return {
+                player_id: matchedBowler,
+                player_name: bw.player_name.trim(),
+                bowling_order: bwIdx + 1,
+                overs: oversVal,
+                balls_bowled: ballsBowled,
+                maidens: toInt(bw.maidens),
+                runs_conceded: runsConceded,
+                wickets: toInt(bw.wickets),
+                economy: computeEconomy(runsConceded, oversVal),
+                wides: toInt(bw.wides),
+                no_balls: toInt(bw.no_balls),
+                dots: toInt(bw.dots),
+              };
+            }),
+          fall_of_wickets: inn.fall_of_wickets
+            .filter((f) => f.out_player_name.trim().length > 0)
+            .map((f, fIdx) => ({
+              wicket_number: toInt(f.wicket_number) || fIdx + 1,
+              score: toInt(f.score),
+              overs: f.overs.trim() || '0.0',
+              out_player_id:
+                f.out_player_id ?? matchPlayerByName(f.out_player_name)?.id ?? null,
+              out_player_name: f.out_player_name.trim(),
+            })),
+          partnerships: inn.partnerships
+            .filter(
+              (p) =>
+                p.batter1_name.trim().length > 0 || p.batter2_name.trim().length > 0
+            )
+            .map((p, pIdx) => ({
+              wicket_number: toInt(p.wicket_number) || pIdx + 1,
+              batter1_player_id:
+                p.batter1_player_id ?? matchPlayerByName(p.batter1_name)?.id ?? null,
+              batter1_name: p.batter1_name.trim(),
+              batter2_player_id:
+                p.batter2_player_id ?? matchPlayerByName(p.batter2_name)?.id ?? null,
+              batter2_name: p.batter2_name.trim(),
+              runs: toInt(p.runs),
+              balls: toInt(p.balls),
+              batter1_runs: toInt(p.batter1_runs),
+              batter2_runs: toInt(p.batter2_runs),
+            })),
+        };
+      }
+    );
+
+    try {
+      await saveScorecard.mutateAsync({
+        matchId: match.id,
+        innings: payloadInnings,
+        matchSummaryPatch: {
+          status,
+          toss_winner: tossWinner.trim(),
+          toss_decision: tossDecision.trim(),
+          winning_team: winningTeam.trim(),
+          match_result: matchResult.trim(),
+          player_of_match_player_id:
+            potmId ?? (potmName ? matchPlayerByName(potmName)?.id ?? null : null),
+          player_of_match_name: potmName.trim(),
+        },
+      });
+
+      if (syncStatsAfterSave) {
+        await recalcStats.mutateAsync({ mode: 'preserve_manual' });
+        onSaved?.(`Scorecard saved for "${match.title}" and player stats updated`);
+      } else {
+        onSaved?.(`Scorecard saved for "${match.title}"`);
+      }
+      onClose();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to save scorecard');
+    }
+  };
+
+  const saving = saveScorecard.isPending || recalcStats.isPending;
+
+  const teamOptions = useMemo(() => {
+    const set = new Set<string>();
+    if (match.home_team_name) set.add(match.home_team_name);
+    if (match.away_team_name) set.add(match.away_team_name);
+    return [...set];
+  }, [match.home_team_name, match.away_team_name]);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+      <div className="bg-[#F5F5F7] dark:bg-[#09090B] rounded-2xl border border-black/10 dark:border-white/10 max-w-6xl w-full max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
+        {/* Shared player datalist for fast auto-complete & linking */}
+        <datalist id="scorecard-players-datalist">
+          {players.map((p) => (
+            <option key={p.id} value={p.name} />
+          ))}
+        </datalist>
+
+        {/* Modal Header */}
+        <div className="px-4 sm:px-6 py-3.5 bg-white dark:bg-[#111114] border-b border-black/[0.06] dark:border-white/10 flex items-start justify-between gap-3 shrink-0">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#6E6E73]">
+              <span className="text-[#007AFF] font-semibold">{match.format}</span>
+              {match.tournament?.name && (
+                <>
+                  <span>·</span>
+                  <span>{match.tournament.name}</span>
+                </>
+              )}
+              <span>·</span>
+              <span className="tabular-nums">{match.match_date}</span>
+            </div>
+            <h3 className="font-display text-lg font-semibold text-[#1D1D1F] truncate">
+              Scorecard Editor — {match.title}
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-[#6E6E73] hover:bg-[#F5F5F7] hover:text-[#1D1D1F] shrink-0 cursor-pointer"
+            aria-label="Close scorecard editor"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+          {isLoading || !initialized ? (
+            <div className="apple-card bg-white p-10 text-center text-xs text-[#6E6E73]">
+              Loading match scorecard
+            </div>
+          ) : (
+            <>
+              {errorMsg && (
+                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 px-4 py-2.5 text-xs font-medium text-[#B42318]">
+                  {errorMsg}
+                </div>
+              )}
+
+              {/* Compact Match Summary Fields */}
+              <div className="apple-card bg-white p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                    Status
+                  </label>
+                  <select
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as MatchStatus)}
+                    className="apple-input w-full px-2.5 py-1.5 text-xs font-medium"
+                  >
+                    {STATUS_OPTIONS.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                    Toss Winner
+                  </label>
+                  <select
+                    value={tossWinner}
+                    onChange={(e) => setTossWinner(e.target.value)}
+                    className="apple-input w-full px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="">Select team</option>
+                    {teamOptions.map((tm) => (
+                      <option key={tm} value={tm}>
+                        {tm}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                    Toss Decision
+                  </label>
+                  <select
+                    value={tossDecision}
+                    onChange={(e) => setTossDecision(e.target.value)}
+                    className="apple-input w-full px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="">None</option>
+                    <option value="bat">bat</option>
+                    <option value="field">field</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                    Winner
+                  </label>
+                  <select
+                    value={winningTeam}
+                    onChange={(e) => setWinningTeam(e.target.value)}
+                    className="apple-input w-full px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="">No winner / TBD</option>
+                    {teamOptions.map((tm) => (
+                      <option key={tm} value={tm}>
+                        {tm}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2 lg:col-span-2">
+                  <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                    Player of the Match
+                  </label>
+                  <input
+                    type="text"
+                    list="scorecard-players-datalist"
+                    value={potmName}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPotmName(val);
+                      setPotmId(matchPlayerByName(val)?.id ?? null);
+                    }}
+                    placeholder="Type or pick player"
+                    className="apple-input w-full px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 lg:col-span-6">
+                  <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                    Match Result Summary
+                  </label>
+                  <input
+                    type="text"
+                    value={matchResult}
+                    onChange={(e) => setMatchResult(e.target.value)}
+                    placeholder="e.g. Mumbai Indians won by 5 wickets (with 4 balls remaining)"
+                    className="apple-input w-full px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Innings Selector Tabs */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {inningsDrafts.map((inn, idx) => (
+                    <div key={inn.localId} className="inline-flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => setActiveIdx(idx)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          idx === activeIdx
+                            ? 'bg-[#007AFF] text-white'
+                            : 'bg-white border border-black/[0.08] text-[#6E6E73] hover:text-[#1D1D1F]'
+                        }`}
+                      >
+                        {inn.super_over
+                          ? `SO: ${inn.batting_team_name || 'Team'}`
+                          : `${idx + 1}. ${inn.batting_team_name || 'Innings'}`}{' '}
+                        <span className="opacity-85 tabular-nums">
+                          {inn.total_runs}/{inn.total_wickets}
+                        </span>
+                      </button>
+                      {inningsDrafts.length > 1 && idx === activeIdx && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveInnings(idx)}
+                          title="Remove this innings"
+                          className="ml-1 p-1 rounded-md text-[#B42318] hover:bg-[#FEECEE] cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={handleAddInnings}
+                    className="apple-btn-white px-2.5 py-1.5 text-xs inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[#007AFF]" />
+                    <span>Add Innings</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1 apple-segmented">
+                  {(
+                    [
+                      { id: 'batting', label: 'Batting' },
+                      { id: 'bowling', label: 'Extras & Bowling' },
+                      { id: 'timeline', label: 'FOW & Partnerships' },
+                    ] as Array<{ id: EditorSubTab; label: string }>
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setSubTab(t.id)}
+                      className={`px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                        subTab === t.id
+                          ? 'apple-segment-active'
+                          : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {activeInn && (
+                <div className="apple-card bg-white p-4 space-y-4">
+                  {/* Innings Header Meta */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-2.5 items-end text-xs border-b border-black/[0.06] pb-3.5">
+                    <div className="col-span-2 lg:col-span-3">
+                      <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                        Batting Team
+                      </label>
+                      <input
+                        type="text"
+                        value={activeInn.batting_team_name}
+                        onChange={(e) =>
+                          updateActiveInnings((inn) => ({
+                            ...inn,
+                            batting_team_name: e.target.value,
+                          }))
+                        }
+                        className="apple-input w-full px-2.5 py-1.5 text-xs font-medium"
+                      />
+                    </div>
+
+                    <div className="col-span-2 lg:col-span-3 flex items-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateActiveInnings((inn) => ({
+                            ...inn,
+                            batting_team_name: inn.bowling_team_name,
+                            bowling_team_name: inn.batting_team_name,
+                          }))
+                        }
+                        title="Swap batting and bowling teams"
+                        className="apple-btn-secondary p-2 shrink-0"
+                      >
+                        <ArrowLeftRight className="w-3.5 h-3.5" />
+                      </button>
+                      <div className="flex-1 min-w-0">
+                        <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                          Bowling Team
+                        </label>
+                        <input
+                          type="text"
+                          value={activeInn.bowling_team_name}
+                          onChange={(e) =>
+                            updateActiveInnings((inn) => ({
+                              ...inn,
+                              bowling_team_name: e.target.value,
+                            }))
+                          }
+                          className="apple-input w-full px-2.5 py-1.5 text-xs font-medium"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="lg:col-span-1">
+                      <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                        Runs
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={activeInn.total_runs}
+                        onChange={(e) =>
+                          updateActiveInnings((inn) => ({
+                            ...inn,
+                            total_runs: e.target.value,
+                          }))
+                        }
+                        className="apple-input w-full px-2 py-1.5 text-xs font-semibold tabular-nums"
+                      />
+                    </div>
+
+                    <div className="lg:col-span-1">
+                      <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                        Wkts
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="10"
+                        value={activeInn.total_wickets}
+                        onChange={(e) =>
+                          updateActiveInnings((inn) => ({
+                            ...inn,
+                            total_wickets: e.target.value,
+                          }))
+                        }
+                        className="apple-input w-full px-2 py-1.5 text-xs font-semibold tabular-nums"
+                      />
+                    </div>
+
+                    <div className="lg:col-span-1">
+                      <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                        Overs
+                      </label>
+                      <input
+                        type="text"
+                        value={activeInn.overs}
+                        onChange={(e) =>
+                          updateActiveInnings((inn) => ({
+                            ...inn,
+                            overs: e.target.value,
+                          }))
+                        }
+                        placeholder="20.0"
+                        className="apple-input w-full px-2 py-1.5 text-xs tabular-nums"
+                      />
+                    </div>
+
+                    <div className="lg:col-span-1">
+                      <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                        Target
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={activeInn.target_runs}
+                        onChange={(e) =>
+                          updateActiveInnings((inn) => ({
+                            ...inn,
+                            target_runs: e.target.value,
+                          }))
+                        }
+                        placeholder="—"
+                        className="apple-input w-full px-2 py-1.5 text-xs tabular-nums"
+                      />
+                    </div>
+
+                    <div className="col-span-2 lg:col-span-2 flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleAutoCalculateTotals}
+                        className="apple-btn-secondary px-2.5 py-1.5 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+                        title="Calculate total runs and wickets from batting rows and extras"
+                      >
+                        <Calculator className="w-3.5 h-3.5" />
+                        <span>Auto-Sum</span>
+                      </button>
+                    </div>
+
+                    <div className="col-span-2 sm:col-span-4 lg:col-span-12 flex flex-wrap items-center gap-4 pt-1 text-[11px] text-[#6E6E73]">
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={activeInn.declared}
+                          onChange={(e) =>
+                            updateActiveInnings((inn) => ({
+                              ...inn,
+                              declared: e.target.checked,
+                            }))
+                          }
+                          className="rounded accent-[#007AFF]"
+                        />
+                        <span>Declared</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={activeInn.super_over}
+                          onChange={(e) =>
+                            updateActiveInnings((inn) => ({
+                              ...inn,
+                              super_over: e.target.checked,
+                            }))
+                          }
+                          className="rounded accent-[#007AFF]"
+                        />
+                        <span>Super Over</span>
+                      </label>
+                      <span className="tabular-nums">
+                        RR:{' '}
+                        <span className="font-semibold text-[#1D1D1F]">
+                          {computeRunRate(
+                            toInt(activeInn.total_runs),
+                            activeInn.overs
+                          ).toFixed(2)}
+                        </span>
+                      </span>
+                      <span className="tabular-nums">
+                        Bat + Extras:{' '}
+                        <span
+                          className={`font-semibold ${
+                            activeComputedRuns === toInt(activeInn.total_runs)
+                              ? 'text-[#157347]'
+                              : 'text-[#B45309]'
+                          }`}
+                        >
+                          {activeComputedRuns}/{activeComputedWickets}
+                        </span>
+                      </span>
+                      {activeBowlingBalls > 0 && (
+                        <span className="tabular-nums">
+                          Bowled:{' '}
+                          <span className="font-semibold text-[#1D1D1F]">
+                            {Math.floor(activeBowlingBalls / 6)}.
+                            {activeBowlingBalls % 6} ov
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* SUB-TAB 1: BATTING */}
+                  {subTab === 'batting' && (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-xs text-[#6E6E73]">
+                          Type any player name or pick an existing Team11Squad player to auto-link stats.
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateActiveInnings((inn) => ({
+                              ...inn,
+                              batting: [...inn.batting, emptyBattingRow()],
+                            }))
+                          }
+                          className="apple-btn-primary px-3 py-1.5 text-xs inline-flex items-center gap-1 shrink-0"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add Batter</span>
+                        </button>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs min-w-[780px]">
+                          <thead>
+                            <tr className="border-b border-black/[0.06] text-[#6E6E73]">
+                              <th className="py-2 pr-2 w-7 font-medium">#</th>
+                              <th className="py-2 px-1.5 font-medium w-44">Batter</th>
+                              <th className="py-2 px-1.5 font-medium w-36">Dismissal</th>
+                              <th className="py-2 px-1.5 font-medium w-36">Bowler</th>
+                              <th className="py-2 px-1.5 font-medium w-36">Fielder</th>
+                              <th className="py-2 px-1 font-medium w-16 text-right">R</th>
+                              <th className="py-2 px-1 font-medium w-16 text-right">B</th>
+                              <th className="py-2 px-1 font-medium w-14 text-right">4s</th>
+                              <th className="py-2 px-1 font-medium w-14 text-right">6s</th>
+                              <th className="py-2 px-1.5 font-medium w-16 text-right">SR</th>
+                              <th className="py-2 pl-1 w-8" />
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-black/[0.05]">
+                            {activeInn.batting.map((row, rIdx) => {
+                              const linked = Boolean(
+                                row.player_id || matchPlayerByName(row.player_name)
+                              );
+                              const isDnb = row.dismissal_kind === 'did not bat';
+                              const sr = isDnb
+                                ? 0
+                                : computeStrikeRate(toInt(row.runs), toInt(row.balls));
+                              const updateRow = (patch: Partial<BattingRowDraft>) => {
+                                updateActiveInnings((inn) => ({
+                                  ...inn,
+                                  batting: inn.batting.map((b, i) => {
+                                    if (i !== rIdx) return b;
+                                    const next = { ...b, ...patch };
+                                    if (!next.customDismissalText) {
+                                      next.dismissal_text = computeDismissalText(
+                                        next.dismissal_kind,
+                                        next.bowler_name,
+                                        next.fielder_name
+                                      );
+                                    }
+                                    return next;
+                                  }),
+                                }));
+                              };
+                              return (
+                                <tr key={row.localId}>
+                                  <td className="py-1.5 pr-2 text-[#86868B] tabular-nums">
+                                    {rIdx + 1}
+                                  </td>
+                                  <td className="py-1.5 px-1.5">
+                                    <div className="relative flex items-center">
+                                      <input
+                                        type="text"
+                                        list="scorecard-players-datalist"
+                                        value={row.player_name}
+                                        onChange={(e) => {
+                                          const val = e.target.value;
+                                          updateRow({
+                                            player_name: val,
+                                            player_id:
+                                              matchPlayerByName(val)?.id ?? null,
+                                          });
+                                        }}
+                                        placeholder="Player name"
+                                        className="apple-input w-full px-2 py-1 text-xs pr-6"
+                                      />
+                                      {linked && (
+                                        <Link2
+                                          className="w-3 h-3 text-[#007AFF] absolute right-2 pointer-events-none"
+                                          aria-label="Linked to Team11Squad player"
+                                        />
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td className="py-1.5 px-1.5">
+                                    <select
+                                      value={row.dismissal_kind}
+                                      onChange={(e) =>
+                                        updateRow({
+                                          dismissal_kind: e.target.value,
+                                          customDismissalText: false,
+                                        })
+                                      }
+                                      className="apple-input w-full px-2 py-1 text-xs"
+                                    >
+                                      {DISMISSAL_KINDS.map((k) => (
+                                        <option key={k} value={k}>
+                                          {k}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </td>
+                                  <td className="py-1.5 px-1.5">
+                                    <input
+                                      type="text"
+                                      list="scorecard-players-datalist"
+                                      value={row.bowler_name}
+                                      disabled={
+                                        isDnb ||
+                                        row.dismissal_kind === 'not out' ||
+                                        row.dismissal_kind === 'run out' ||
+                                        row.dismissal_kind === 'retired hurt'
+                                      }
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        updateRow({
+                                          bowler_name: val,
+                                          bowler_player_id:
+                                            matchPlayerByName(val)?.id ?? null,
+                                        });
+                                      }}
+                                      placeholder="Bowler"
+                                      className="apple-input w-full px-2 py-1 text-xs disabled:opacity-40"
+                                    />
+                                  </td>
+                                  <td className="py-1.5 px-1.5">
+                                    <input
+                                      type="text"
+                                      list="scorecard-players-datalist"
+                                      value={row.fielder_name}
+                                      disabled={
+                                        isDnb ||
+                                        !['caught', 'stumped', 'run out'].includes(
+                                          row.dismissal_kind
+                                        )
+                                      }
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        updateRow({
+                                          fielder_name: val,
+                                          fielder_player_id:
+                                            matchPlayerByName(val)?.id ?? null,
+                                        });
+                                      }}
+                                      placeholder="Fielder"
+                                      className="apple-input w-full px-2 py-1 text-xs disabled:opacity-40"
+                                    />
+                                  </td>
+                                  <td className="py-1.5 px-1">
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      disabled={isDnb}
+                                      value={row.runs}
+                                      onChange={(e) =>
+                                        updateRow({ runs: e.target.value })
+                                      }
+                                      className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums disabled:opacity-40"
+                                    />
+                                  </td>
+                                  <td className="py-1.5 px-1">
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      disabled={isDnb}
+                                      value={row.balls}
+                                      onChange={(e) =>
+                                        updateRow({ balls: e.target.value })
+                                      }
+                                      className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums disabled:opacity-40"
+                                    />
+                                  </td>
+                                  <td className="py-1.5 px-1">
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      disabled={isDnb}
+                                      value={row.fours}
+                                      onChange={(e) =>
+                                        updateRow({ fours: e.target.value })
+                                      }
+                                      className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums disabled:opacity-40"
+                                    />
+                                  </td>
+                                  <td className="py-1.5 px-1">
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      disabled={isDnb}
+                                      value={row.sixes}
+                                      onChange={(e) =>
+                                        updateRow({ sixes: e.target.value })
+                                      }
+                                      className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums disabled:opacity-40"
+                                    />
+                                  </td>
+                                  <td className="py-1.5 px-1.5 text-right text-[#6E6E73] tabular-nums">
+                                    {isDnb ? '—' : sr.toFixed(1)}
+                                  </td>
+                                  <td className="py-1.5 pl-1 text-right">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateActiveInnings((inn) => ({
+                                          ...inn,
+                                          batting: inn.batting.filter(
+                                            (_, i) => i !== rIdx
+                                          ),
+                                        }))
+                                      }
+                                      className="p-1 rounded text-[#86868B] hover:text-[#B42318] hover:bg-[#FEECEE] cursor-pointer"
+                                      aria-label="Remove batter"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* SUB-TAB 2: EXTRAS & BOWLING */}
+                  {subTab === 'bowling' && (
+                    <div className="space-y-4">
+                      {/* Extras Card */}
+                      <div className="apple-surface p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-[#1D1D1F]">
+                            Extras Breakdown
+                          </span>
+                          <span className="text-xs font-semibold text-[#1D1D1F] tabular-nums">
+                            Total Extras: {activeExtrasTotal}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+                          {(
+                            [
+                              ['byes', 'Byes'],
+                              ['leg_byes', 'Leg Byes'],
+                              ['wides', 'Wides'],
+                              ['no_balls', 'No-Balls'],
+                              ['penalty', 'Penalty'],
+                            ] as const
+                          ).map(([key, label]) => (
+                            <div key={key}>
+                              <label className="block text-[11px] text-[#6E6E73] mb-1">
+                                {label}
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={activeInn.extras[key]}
+                                onChange={(e) =>
+                                  updateActiveInnings((inn) => ({
+                                    ...inn,
+                                    extras: { ...inn.extras, [key]: e.target.value },
+                                  }))
+                                }
+                                className="apple-input bg-white w-full px-2.5 py-1.5 text-xs tabular-nums"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Bowling Table */}
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-[#1D1D1F]">
+                            {activeInn.bowling_team_name || 'Bowling'} Figures
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateActiveInnings((inn) => ({
+                                ...inn,
+                                bowling: [...inn.bowling, emptyBowlingRow()],
+                              }))
+                            }
+                            className="apple-btn-primary px-3 py-1.5 text-xs inline-flex items-center gap-1"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Add Bowler</span>
+                          </button>
+                        </div>
+
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-xs min-w-[680px]">
+                            <thead>
+                              <tr className="border-b border-black/[0.06] text-[#6E6E73]">
+                                <th className="py-2 pr-2 font-medium w-48">Bowler</th>
+                                <th className="py-2 px-1 font-medium w-18 text-right">O</th>
+                                <th className="py-2 px-1 font-medium w-16 text-right">M</th>
+                                <th className="py-2 px-1 font-medium w-18 text-right">R</th>
+                                <th className="py-2 px-1 font-medium w-16 text-right">W</th>
+                                <th className="py-2 px-1.5 font-medium w-18 text-right">ECON</th>
+                                <th className="py-2 px-1 font-medium w-14 text-right">WD</th>
+                                <th className="py-2 px-1 font-medium w-14 text-right">NB</th>
+                                <th className="py-2 px-1 font-medium w-14 text-right">Dots</th>
+                                <th className="py-2 pl-1 w-8" />
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-black/[0.05]">
+                              {activeInn.bowling.map((bw, bwIdx) => {
+                                const linked = Boolean(
+                                  bw.player_id || matchPlayerByName(bw.player_name)
+                                );
+                                const econ = computeEconomy(
+                                  toInt(bw.runs_conceded),
+                                  bw.overs
+                                );
+                                const updateBw = (patch: Partial<BowlingRowDraft>) => {
+                                  updateActiveInnings((inn) => ({
+                                    ...inn,
+                                    bowling: inn.bowling.map((r, i) =>
+                                      i === bwIdx ? { ...r, ...patch } : r
+                                    ),
+                                  }));
+                                };
+                                return (
+                                  <tr key={bw.localId}>
+                                    <td className="py-1.5 pr-2">
+                                      <div className="relative flex items-center">
+                                        <input
+                                          type="text"
+                                          list="scorecard-players-datalist"
+                                          value={bw.player_name}
+                                          onChange={(e) => {
+                                            const val = e.target.value;
+                                            updateBw({
+                                              player_name: val,
+                                              player_id:
+                                                matchPlayerByName(val)?.id ?? null,
+                                            });
+                                          }}
+                                          placeholder="Bowler name"
+                                          className="apple-input w-full px-2 py-1 text-xs pr-6"
+                                        />
+                                        {linked && (
+                                          <Link2
+                                            className="w-3 h-3 text-[#007AFF] absolute right-2 pointer-events-none"
+                                            aria-label="Linked to Team11Squad player"
+                                          />
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td className="py-1.5 px-1">
+                                      <input
+                                        type="text"
+                                        value={bw.overs}
+                                        onChange={(e) =>
+                                          updateBw({ overs: e.target.value })
+                                        }
+                                        placeholder="4.0"
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                      />
+                                    </td>
+                                    <td className="py-1.5 px-1">
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        value={bw.maidens}
+                                        onChange={(e) =>
+                                          updateBw({ maidens: e.target.value })
+                                        }
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                      />
+                                    </td>
+                                    <td className="py-1.5 px-1">
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        value={bw.runs_conceded}
+                                        onChange={(e) =>
+                                          updateBw({ runs_conceded: e.target.value })
+                                        }
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                      />
+                                    </td>
+                                    <td className="py-1.5 px-1">
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        value={bw.wickets}
+                                        onChange={(e) =>
+                                          updateBw({ wickets: e.target.value })
+                                        }
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                      />
+                                    </td>
+                                    <td className="py-1.5 px-1.5 text-right text-[#6E6E73] tabular-nums">
+                                      {econ.toFixed(2)}
+                                    </td>
+                                    <td className="py-1.5 px-1">
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        value={bw.wides}
+                                        onChange={(e) =>
+                                          updateBw({ wides: e.target.value })
+                                        }
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                      />
+                                    </td>
+                                    <td className="py-1.5 px-1">
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        value={bw.no_balls}
+                                        onChange={(e) =>
+                                          updateBw({ no_balls: e.target.value })
+                                        }
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                      />
+                                    </td>
+                                    <td className="py-1.5 px-1">
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        value={bw.dots}
+                                        onChange={(e) =>
+                                          updateBw({ dots: e.target.value })
+                                        }
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                      />
+                                    </td>
+                                    <td className="py-1.5 pl-1 text-right">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          updateActiveInnings((inn) => ({
+                                            ...inn,
+                                            bowling: inn.bowling.filter(
+                                              (_, i) => i !== bwIdx
+                                            ),
+                                          }))
+                                        }
+                                        className="p-1 rounded text-[#86868B] hover:text-[#B42318] hover:bg-[#FEECEE] cursor-pointer"
+                                        aria-label="Remove bowler"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* SUB-TAB 3: FALL OF WICKETS & PARTNERSHIPS */}
+                  {subTab === 'timeline' && (
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      {/* Fall of Wickets */}
+                      <div className="apple-surface p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-[#1D1D1F]">
+                            Fall of Wickets
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateActiveInnings((inn) => ({
+                                ...inn,
+                                fall_of_wickets: [
+                                  ...inn.fall_of_wickets,
+                                  {
+                                    localId: uid('fow'),
+                                    wicket_number: String(
+                                      inn.fall_of_wickets.length + 1
+                                    ),
+                                    score: '',
+                                    overs: '',
+                                    out_player_id: null,
+                                    out_player_name: '',
+                                  },
+                                ],
+                              }))
+                            }
+                            className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1"
+                          >
+                            <Plus className="w-3 h-3 text-[#007AFF]" />
+                            <span>Add Wicket</span>
+                          </button>
+                        </div>
+
+                        {activeInn.fall_of_wickets.length === 0 ? (
+                          <p className="text-xs text-[#6E6E73]">
+                            Optional. Record each wicket score, over, and dismissed batter.
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {activeInn.fall_of_wickets.map((f, fIdx) => (
+                              <div
+                                key={f.localId}
+                                className="grid grid-cols-12 gap-1.5 items-center"
+                              >
+                                <input
+                                  type="number"
+                                  min="1"
+                                  value={f.wicket_number}
+                                  onChange={(e) =>
+                                    updateActiveInnings((inn) => ({
+                                      ...inn,
+                                      fall_of_wickets: inn.fall_of_wickets.map(
+                                        (r, i) =>
+                                          i === fIdx
+                                            ? { ...r, wicket_number: e.target.value }
+                                            : r
+                                      ),
+                                    }))
+                                  }
+                                  placeholder="#"
+                                  aria-label="Wicket number"
+                                  className="col-span-2 apple-input bg-white px-2 py-1 text-xs tabular-nums"
+                                />
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={f.score}
+                                  onChange={(e) =>
+                                    updateActiveInnings((inn) => ({
+                                      ...inn,
+                                      fall_of_wickets: inn.fall_of_wickets.map(
+                                        (r, i) =>
+                                          i === fIdx
+                                            ? { ...r, score: e.target.value }
+                                            : r
+                                      ),
+                                    }))
+                                  }
+                                  placeholder="Score"
+                                  className="col-span-2 apple-input bg-white px-2 py-1 text-xs tabular-nums"
+                                />
+                                <input
+                                  type="text"
+                                  value={f.overs}
+                                  onChange={(e) =>
+                                    updateActiveInnings((inn) => ({
+                                      ...inn,
+                                      fall_of_wickets: inn.fall_of_wickets.map(
+                                        (r, i) =>
+                                          i === fIdx
+                                            ? { ...r, overs: e.target.value }
+                                            : r
+                                      ),
+                                    }))
+                                  }
+                                  placeholder="Over"
+                                  className="col-span-2 apple-input bg-white px-2 py-1 text-xs tabular-nums"
+                                />
+                                <input
+                                  type="text"
+                                  list="scorecard-players-datalist"
+                                  value={f.out_player_name}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    updateActiveInnings((inn) => ({
+                                      ...inn,
+                                      fall_of_wickets: inn.fall_of_wickets.map(
+                                        (r, i) =>
+                                          i === fIdx
+                                            ? {
+                                                ...r,
+                                                out_player_name: val,
+                                                out_player_id:
+                                                  matchPlayerByName(val)?.id ?? null,
+                                              }
+                                            : r
+                                      ),
+                                    }))
+                                  }}
+                                  placeholder="Batter out"
+                                  className="col-span-5 apple-input bg-white px-2 py-1 text-xs"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateActiveInnings((inn) => ({
+                                      ...inn,
+                                      fall_of_wickets: inn.fall_of_wickets.filter(
+                                        (_, i) => i !== fIdx
+                                      ),
+                                    }))
+                                  }
+                                  className="col-span-1 flex justify-end p-1 text-[#86868B] hover:text-[#B42318] cursor-pointer"
+                                  aria-label="Remove fall of wicket"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Partnerships */}
+                      <div className="apple-surface p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-[#1D1D1F]">
+                            Partnerships
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateActiveInnings((inn) => ({
+                                ...inn,
+                                partnerships: [
+                                  ...inn.partnerships,
+                                  {
+                                    localId: uid('part'),
+                                    wicket_number: String(
+                                      inn.partnerships.length + 1
+                                    ),
+                                    batter1_player_id: null,
+                                    batter1_name: '',
+                                    batter2_player_id: null,
+                                    batter2_name: '',
+                                    runs: '0',
+                                    balls: '0',
+                                    batter1_runs: '0',
+                                    batter2_runs: '0',
+                                  },
+                                ],
+                              }))
+                            }
+                            className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1"
+                          >
+                            <Plus className="w-3 h-3 text-[#007AFF]" />
+                            <span>Add Partnership</span>
+                          </button>
+                        </div>
+
+                        {activeInn.partnerships.length === 0 ? (
+                          <p className="text-xs text-[#6E6E73]">
+                            Optional. Record key batting stands for this innings.
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {activeInn.partnerships.map((p, pIdx) => (
+                              <div
+                                key={p.localId}
+                                className="rounded-xl bg-white border border-black/[0.06] p-2.5 space-y-1.5"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-medium text-[#6E6E73]">
+                                    Wicket #{p.wicket_number || pIdx + 1}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateActiveInnings((inn) => ({
+                                        ...inn,
+                                        partnerships: inn.partnerships.filter(
+                                          (_, i) => i !== pIdx
+                                        ),
+                                      }))
+                                    }
+                                    className="text-[#86868B] hover:text-[#B42318] cursor-pointer"
+                                    aria-label="Remove partnership"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                                <div className="grid grid-cols-12 gap-1.5">
+                                  <input
+                                    type="text"
+                                    list="scorecard-players-datalist"
+                                    value={p.batter1_name}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      updateActiveInnings((inn) => ({
+                                        ...inn,
+                                        partnerships: inn.partnerships.map((r, i) =>
+                                          i === pIdx
+                                            ? {
+                                                ...r,
+                                                batter1_name: val,
+                                                batter1_player_id:
+                                                  matchPlayerByName(val)?.id ?? null,
+                                              }
+                                            : r
+                                        ),
+                                      }))
+                                    }}
+                                    placeholder="Batter 1"
+                                    className="col-span-4 apple-input px-2 py-1 text-xs"
+                                  />
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={p.batter1_runs}
+                                    onChange={(e) =>
+                                      updateActiveInnings((inn) => ({
+                                        ...inn,
+                                        partnerships: inn.partnerships.map((r, i) =>
+                                          i === pIdx
+                                            ? { ...r, batter1_runs: e.target.value }
+                                            : r
+                                        ),
+                                      }))
+                                    }
+                                    placeholder="R"
+                                    className="col-span-2 apple-input px-2 py-1 text-xs tabular-nums"
+                                  />
+                                  <input
+                                    type="text"
+                                    list="scorecard-players-datalist"
+                                    value={p.batter2_name}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      updateActiveInnings((inn) => ({
+                                        ...inn,
+                                        partnerships: inn.partnerships.map((r, i) =>
+                                          i === pIdx
+                                            ? {
+                                                ...r,
+                                                batter2_name: val,
+                                                batter2_player_id:
+                                                  matchPlayerByName(val)?.id ?? null,
+                                              }
+                                            : r
+                                        ),
+                                      }))
+                                    }}
+                                    placeholder="Batter 2"
+                                    className="col-span-4 apple-input px-2 py-1 text-xs"
+                                  />
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={p.batter2_runs}
+                                    onChange={(e) =>
+                                      updateActiveInnings((inn) => ({
+                                        ...inn,
+                                        partnerships: inn.partnerships.map((r, i) =>
+                                          i === pIdx
+                                            ? { ...r, batter2_runs: e.target.value }
+                                            : r
+                                        ),
+                                      }))
+                                    }
+                                    placeholder="R"
+                                    className="col-span-2 apple-input px-2 py-1 text-xs tabular-nums"
+                                  />
+                                </div>
+                                <div className="grid grid-cols-3 gap-1.5">
+                                  <input
+                                    type="number"
+                                    min="1"
+                                    value={p.wicket_number}
+                                    onChange={(e) =>
+                                      updateActiveInnings((inn) => ({
+                                        ...inn,
+                                        partnerships: inn.partnerships.map((r, i) =>
+                                          i === pIdx
+                                            ? { ...r, wicket_number: e.target.value }
+                                            : r
+                                        ),
+                                      }))
+                                    }
+                                    placeholder="Wkt #"
+                                    className="apple-input px-2 py-1 text-xs tabular-nums"
+                                  />
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={p.runs}
+                                    onChange={(e) =>
+                                      updateActiveInnings((inn) => ({
+                                        ...inn,
+                                        partnerships: inn.partnerships.map((r, i) =>
+                                          i === pIdx
+                                            ? { ...r, runs: e.target.value }
+                                            : r
+                                        ),
+                                      }))
+                                    }
+                                    placeholder="Total Runs"
+                                    className="apple-input px-2 py-1 text-xs tabular-nums"
+                                  />
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={p.balls}
+                                    onChange={(e) =>
+                                      updateActiveInnings((inn) => ({
+                                        ...inn,
+                                        partnerships: inn.partnerships.map((r, i) =>
+                                          i === pIdx
+                                            ? { ...r, balls: e.target.value }
+                                            : r
+                                        ),
+                                      }))
+                                    }
+                                    placeholder="Balls"
+                                    className="apple-input px-2 py-1 text-xs tabular-nums"
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Sticky Footer */}
+        <div className="px-4 sm:px-6 py-3.5 bg-white dark:bg-[#111114] border-t border-black/[0.06] dark:border-white/10 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <label className="inline-flex items-center gap-2 text-xs text-[#6E6E73] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={syncStatsAfterSave}
+              onChange={(e) => setSyncStatsAfterSave(e.target.checked)}
+              className="rounded accent-[#007AFF]"
+            />
+            <span>Sync player stats after saving (preserves manual baselines)</span>
+          </label>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              className="apple-btn-secondary px-4 py-2 text-xs"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving || isLoading || !initialized}
+              className="apple-btn-primary px-5 py-2 text-xs inline-flex items-center gap-1.5"
+            >
+              <Check className="w-3.5 h-3.5" />
+              <span>{saving ? 'Saving Scorecard' : 'Save Scorecard'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

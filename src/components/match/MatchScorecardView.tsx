@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, Calendar, ExternalLink, MapPin } from 'lucide-react';
+import { Award, Calendar, ClipboardEdit, ExternalLink, MapPin } from 'lucide-react';
 import { useMatchDeliveries } from '../../hooks/useMatchQueries';
 import type { MatchFullScorecard } from '../../types/database';
 
@@ -8,12 +8,14 @@ interface MatchScorecardViewProps {
   scorecard: MatchFullScorecard;
   showSourceMetadata?: boolean;
   publicLinkTo?: string;
+  onEditScorecard?: () => void;
 }
 
 export function MatchScorecardView({
   scorecard,
   showSourceMetadata = false,
   publicLinkTo,
+  onEditScorecard,
 }: MatchScorecardViewProps) {
   const { match, innings, deliveriesCount } = scorecard;
   const [activeInningsIdx, setActiveInningsIdx] = useState(0);
@@ -82,6 +84,16 @@ export function MatchScorecardView({
             >
               {match.status}
             </span>
+            {onEditScorecard && (
+              <button
+                type="button"
+                onClick={onEditScorecard}
+                className="apple-btn-primary rounded-lg px-2.5 py-1 text-xs inline-flex items-center gap-1"
+              >
+                <ClipboardEdit className="w-3.5 h-3.5" />
+                <span>{innings.length === 0 ? 'Add Scorecard' : 'Edit Scorecard'}</span>
+              </button>
+            )}
             {publicLinkTo && (
               <Link
                 to={publicLinkTo}
@@ -192,8 +204,20 @@ export function MatchScorecardView({
 
       {/* Empty Scorecard State */}
       {!activeInnings ? (
-        <div className="apple-card rounded-2xl bg-white p-8 text-center text-sm text-[#6E6E73]">
-          No detailed innings records stored for this match yet.
+        <div className="apple-card rounded-2xl bg-white p-8 text-center space-y-3">
+          <div className="text-sm text-[#6E6E73]">
+            No detailed innings records stored for this match yet.
+          </div>
+          {onEditScorecard && (
+            <button
+              type="button"
+              onClick={onEditScorecard}
+              className="apple-btn-primary rounded-xl px-4 py-2 text-xs inline-flex items-center gap-1.5"
+            >
+              <ClipboardEdit className="w-3.5 h-3.5" />
+              <span>Add Scorecard</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-4">

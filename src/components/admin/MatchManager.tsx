@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  ClipboardEdit,
   Edit3,
   Eye,
   Plus,
@@ -20,6 +21,7 @@ import { useLeagues, usePlayers, useTeams, useTournaments } from '../../hooks/us
 import { CRICKET_FORMATS } from '../../lib/constants';
 import type { CricketFormat, CricketMatch, MatchStatus } from '../../types/database';
 import { MatchScorecardView } from '../match/MatchScorecardView';
+import { MatchScorecardEditorModal } from './MatchScorecardEditorModal';
 
 const STATUS_OPTIONS: MatchStatus[] = ['Scheduled', 'Live', 'Completed', 'Abandoned'];
 
@@ -74,19 +76,29 @@ const emptyMatchForm = (): MatchFormState => ({
   status: 'Completed',
 });
 
-export function MatchManager() {
+interface MatchManagerProps {
+  initialTournamentId?: string;
+}
+
+export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
   const { data: leagues = [] } = useLeagues(false);
   const { data: tournaments = [] } = useTournaments(false);
   const { data: teams = [] } = useTeams(undefined, false);
   const { data: players = [] } = usePlayers(undefined, false);
 
   const [leagueFilter, setLeagueFilter] = useState('');
-  const [tournamentFilter, setTournamentFilter] = useState('');
+  const [tournamentFilter, setTournamentFilter] = useState(initialTournamentId ?? '');
   const [seasonFilter, setSeasonFilter] = useState('');
   const [formatFilter, setFormatFilter] = useState<CricketFormat | ''>('');
   const [teamFilter, setTeamFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<MatchStatus | ''>('');
   const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    if (initialTournamentId !== undefined) {
+      setTournamentFilter(initialTournamentId);
+    }
+  }, [initialTournamentId]);
 
   const { data: allMatches = [], isLoading } = useMatches({
     leagueId: leagueFilter || undefined,
@@ -111,6 +123,7 @@ export function MatchManager() {
   );
 
   const [editingForm, setEditingForm] = useState<MatchFormState | null>(null);
+  const [scorecardEditorMatch, setScorecardEditorMatch] = useState<CricketMatch | null>(null);
   const [confirmDeleteMatch, setConfirmDeleteMatch] = useState<CricketMatch | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -118,6 +131,38 @@ export function MatchManager() {
   const upsertMatch = useUpsertMatchMutation();
   const deleteMatch = useDeleteMatchMutation();
   const recalcStats = useRecalculatePlayerStatsMutation();
+
+  const selectedFilterTournament = useMemo(
+    () => tournaments.find((t) => t.id === tournamentFilter) ?? null,
+    [tournaments, tournamentFilter]
+  );
+
+  const formTournament = useMemo(
+    () =>
+      editingForm?.tournament_id
+        ? tournaments.find((t) => t.id === editingForm.tournament_id) ?? null
+        : null,
+    [tournaments, editingForm?.tournament_id]
+  );
+
+  const teamNameSuggestions = useMemo(() => {
+    const names = new Set<string>();
+    for (const tm of formTournament?.teams ?? []) names.add(tm.name);
+    for (const tm of teams) names.add(tm.name);
+    return [...names].sort();
+  }, [formTournament, teams]);
+
+  const openCreateModal = () => {
+    setErrorMsg(null);
+    const base = emptyMatchForm();
+    if (selectedFilterTournament) {
+      base.tournament_id = selectedFilterTournament.id;
+      base.format = selectedFilterTournament.format;
+      base.season = selectedFilterTournament.season || base.season;
+      base.series_name = selectedFilterTournament.name;
+    }
+    setEditingForm(base);
+  };
 
   const openEditModal = (m: CricketMatch) => {
     setErrorMsg(null);
@@ -148,12 +193,11 @@ export function MatchManager() {
     });
   };
 
-  const handleSaveForm = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveMatchForm = async (openScorecardAfter: boolean) => {
     if (!editingForm) return;
     setErrorMsg(null);
     try {
-      await upsertMatch.mutateAsync({
+      const saved = await upsertMatch.mutateAsync({
         id: editingForm.id,
         values: {
           ...editingForm,
@@ -166,10 +210,20 @@ export function MatchManager() {
         },
       });
       setEditingForm(null);
-      setToastMsg('Match saved successfully.');
+      if (openScorecardAfter) {
+        setScorecardEditorMatch(saved);
+        setToastMsg('Match saved. You can now add the full scorecard.');
+      } else {
+        setToastMsg('Match saved successfully.');
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to save match');
     }
+  };
+
+  const handleSaveForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveMatchForm(false);
   };
 
   const handleRecalculateStats = async () => {
@@ -224,10 +278,7 @@ export function MatchManager() {
 
           <button
             type="button"
-            onClick={() => {
-              setErrorMsg(null);
-              setEditingForm(emptyMatchForm());
-            }}
+            onClick={openCreateModal}
             className="apple-btn-primary rounded-xl px-4 py-2 text-xs inline-flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -362,6 +413,7 @@ export function MatchManager() {
                 <tr className="border-b border-black/[0.06] bg-[#F5F5F7]/80 text-[#6E6E73]">
                   <th className="py-3 px-4 font-semibold">Match</th>
                   <th className="py-3 px-3 font-semibold">Format / Competition</th>
+                  <th className="py-3 px-3 font-semibold">Scorecard</th>
                   <th className="py-3 px-3 font-semibold">Result</th>
                   <th className="py-3 px-3 font-semibold">Status</th>
                   <th className="py-3 px-3 font-semibold">Source / Sync</th>
@@ -369,86 +421,135 @@ export function MatchManager() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/[0.05]">
-                {allMatches.map((m) => (
-                  <tr key={m.id} className="hover:bg-[#F5F5F7]/40">
-                    <td className="py-3 px-4">
-                      <div className="font-semibold text-[#1D1D1F]">{m.title}</div>
-                      <div className="text-[11px] text-[#6E6E73] tabular-nums mt-0.5">
-                        {m.match_date}
-                        {m.venue ? ` · ${m.venue}` : ''}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3">
-                      <div className="font-semibold text-[#1D1D1F]">
-                        {m.format} {m.season ? `· ${m.season}` : ''}
-                      </div>
-                      <div className="text-[11px] text-[#6E6E73]">
-                        {m.tournament?.name || m.series_name || m.league?.code || '-'}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 max-w-xs">
-                      <div className="text-[#1D1D1F] truncate">
-                        {m.match_result || '-'}
-                      </div>
-                      {m.player_of_match_name && (
-                        <div className="text-[11px] text-[#6E6E73] truncate">
-                          POTM: {m.player_of_match_name}
+                {allMatches.map((m) => {
+                  const sortedInnings = [...(m.innings ?? [])].sort(
+                    (a, b) => a.innings_number - b.innings_number
+                  );
+                  const hasScorecard = sortedInnings.length > 0;
+                  return (
+                    <tr key={m.id} className="hover:bg-[#F5F5F7]/40">
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-[#1D1D1F]">{m.title}</div>
+                        <div className="text-[11px] text-[#6E6E73] tabular-nums mt-0.5">
+                          {m.match_date}
+                          {m.venue ? ` · ${m.venue}` : ''}
                         </div>
-                      )}
-                    </td>
-                    <td className="py-3 px-3">
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${
-                          m.status === 'Completed'
-                            ? 'bg-[#EAF8EE] text-[#157347]'
-                            : m.status === 'Live'
-                            ? 'bg-[#FEECEE] text-[#B42318]'
-                            : m.status === 'Abandoned'
-                            ? 'bg-[#F5F5F7] text-[#6E6E73]'
-                            : 'bg-[#EEF5FF] text-[#007AFF]'
-                        }`}
-                      >
-                        {m.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3">
-                      <div className="font-medium text-[#1D1D1F]">
-                        {m.data_source}
-                      </div>
-                      <div className="text-[11px] text-[#6E6E73] tabular-nums">
-                        {m.stats_aggregated ? 'Stats synced' : 'Pending sync'}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedMatchId(m.id)}
-                          title="View Full Scorecard"
-                          className="p-1.5 rounded-lg text-[#007AFF] hover:bg-[#EEF5FF]"
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="font-semibold text-[#1D1D1F]">
+                          {m.format} {m.season ? `· ${m.season}` : ''}
+                        </div>
+                        <div className="text-[11px] text-[#6E6E73]">
+                          {m.tournament?.name || m.series_name || m.league?.code || '-'}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 min-w-[140px]">
+                        {hasScorecard ? (
+                          <div className="space-y-0.5 tabular-nums">
+                            {sortedInnings.slice(0, 2).map((inn) => (
+                              <div
+                                key={inn.id}
+                                className="text-[11px] text-[#1D1D1F] whitespace-nowrap"
+                              >
+                                <span className="text-[#6E6E73] mr-1">
+                                  {inn.batting_team_name.length > 10
+                                    ? `${inn.batting_team_name.slice(0, 10)}.`
+                                    : inn.batting_team_name}
+                                </span>
+                                <span className="font-semibold">
+                                  {inn.total_runs}/{inn.total_wickets}
+                                  {inn.declared ? 'd' : ''}
+                                </span>{' '}
+                                <span className="text-[#6E6E73]">({inn.overs})</span>
+                              </div>
+                            ))}
+                            {sortedInnings.length > 2 && (
+                              <div className="text-[10px] text-[#6E6E73]">
+                                +{sortedInnings.length - 2} more innings
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-[#6E6E73]">No scorecard</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 max-w-xs">
+                        <div className="text-[#1D1D1F] truncate">
+                          {m.match_result || '-'}
+                        </div>
+                        {m.player_of_match_name && (
+                          <div className="text-[11px] text-[#6E6E73] truncate">
+                            POTM: {m.player_of_match_name}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-3">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${
+                            m.status === 'Completed'
+                              ? 'bg-[#EAF8EE] text-[#157347]'
+                              : m.status === 'Live'
+                              ? 'bg-[#FEECEE] text-[#B42318]'
+                              : m.status === 'Abandoned'
+                              ? 'bg-[#F5F5F7] text-[#6E6E73]'
+                              : 'bg-[#EEF5FF] text-[#007AFF]'
+                          }`}
                         >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(m)}
-                          title="Edit Match"
-                          className="p-1.5 rounded-lg text-[#6E6E73] hover:bg-[#F5F5F7] hover:text-[#1D1D1F]"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteMatch(m)}
-                          title="Delete Match"
-                          className="p-1.5 rounded-lg text-[#B42318] hover:bg-[#FEECEE]"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {m.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="font-medium text-[#1D1D1F]">
+                          {m.data_source}
+                        </div>
+                        <div className="text-[11px] text-[#6E6E73] tabular-nums">
+                          {m.stats_aggregated ? 'Stats synced' : 'Pending sync'}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setScorecardEditorMatch(m)}
+                            title={hasScorecard ? 'Edit Scorecard' : 'Add Scorecard'}
+                            className={`px-2 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                              hasScorecard
+                                ? 'text-[#1D1D1F] bg-[#F5F5F7] hover:bg-[#E8E8ED]'
+                                : 'text-[#007AFF] bg-[#EEF5FF] hover:bg-[#DCEBFF]'
+                            }`}
+                          >
+                            <ClipboardEdit className="w-3.5 h-3.5" />
+                            <span>{hasScorecard ? 'Scorecard' : 'Add Scorecard'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedMatchId(m.id)}
+                            title="View Full Scorecard"
+                            className="p-1.5 rounded-lg text-[#007AFF] hover:bg-[#EEF5FF]"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(m)}
+                            title="Edit Match"
+                            className="p-1.5 rounded-lg text-[#6E6E73] hover:bg-[#F5F5F7] hover:text-[#1D1D1F]"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteMatch(m)}
+                            title="Delete Match"
+                            className="p-1.5 rounded-lg text-[#B42318] hover:bg-[#FEECEE]"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -481,6 +582,11 @@ export function MatchManager() {
                   scorecard={activeScorecard}
                   showSourceMetadata
                   publicLinkTo={`/matches/${activeScorecard.match.id}`}
+                  onEditScorecard={() => {
+                    const matchToEdit = activeScorecard.match;
+                    setSelectedMatchId(null);
+                    setScorecardEditorMatch(matchToEdit);
+                  }}
                 />
               )}
             </div>
@@ -532,10 +638,19 @@ export function MatchManager() {
                 <input
                   type="text"
                   required
+                  list="match-team-suggestions"
                   value={editingForm.home_team_name}
-                  onChange={(e) =>
-                    setEditingForm({ ...editingForm, home_team_name: e.target.value })
-                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    const linked = teams.find(
+                      (tm) => tm.name.toLowerCase() === val.trim().toLowerCase()
+                    );
+                    setEditingForm({
+                      ...editingForm,
+                      home_team_name: val,
+                      home_team_id: linked?.id ?? editingForm.home_team_id,
+                    });
+                  }}
                   className="w-full rounded-xl border border-black/10 px-3 py-2 text-[#1D1D1F]"
                 />
               </div>
@@ -547,12 +662,26 @@ export function MatchManager() {
                 <input
                   type="text"
                   required
+                  list="match-team-suggestions"
                   value={editingForm.away_team_name}
-                  onChange={(e) =>
-                    setEditingForm({ ...editingForm, away_team_name: e.target.value })
-                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    const linked = teams.find(
+                      (tm) => tm.name.toLowerCase() === val.trim().toLowerCase()
+                    );
+                    setEditingForm({
+                      ...editingForm,
+                      away_team_name: val,
+                      away_team_id: linked?.id ?? editingForm.away_team_id,
+                    });
+                  }}
                   className="w-full rounded-xl border border-black/10 px-3 py-2 text-[#1D1D1F]"
                 />
+                <datalist id="match-team-suggestions">
+                  {teamNameSuggestions.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
               </div>
 
               <div>
@@ -641,9 +770,18 @@ export function MatchManager() {
                 </label>
                 <select
                   value={editingForm.tournament_id}
-                  onChange={(e) =>
-                    setEditingForm({ ...editingForm, tournament_id: e.target.value })
-                  }
+                  onChange={(e) => {
+                    const tid = e.target.value;
+                    const t = tournaments.find((item) => item.id === tid);
+                    setEditingForm({
+                      ...editingForm,
+                      tournament_id: tid,
+                      format: t && !editingForm.id ? t.format : editingForm.format,
+                      season: t && !editingForm.id ? t.season || editingForm.season : editingForm.season,
+                      series_name:
+                        t && !editingForm.series_name ? t.name : editingForm.series_name,
+                    });
+                  }}
                   className="w-full rounded-xl border border-black/10 px-3 py-2 text-[#1D1D1F]"
                 >
                   <option value="">None</option>
@@ -812,7 +950,7 @@ export function MatchManager() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setEditingForm(null)}
@@ -820,6 +958,17 @@ export function MatchManager() {
               >
                 Cancel
               </button>
+              {!editingForm.id && (
+                <button
+                  type="button"
+                  disabled={upsertMatch.isPending}
+                  onClick={() => saveMatchForm(true)}
+                  className="apple-btn-secondary rounded-xl px-4 py-2 text-xs inline-flex items-center gap-1.5"
+                >
+                  <ClipboardEdit className="w-3.5 h-3.5 text-[#007AFF]" />
+                  <span>{upsertMatch.isPending ? 'Saving…' : 'Save & Add Scorecard'}</span>
+                </button>
+              )}
               <button
                 type="submit"
                 disabled={upsertMatch.isPending}
@@ -865,6 +1014,16 @@ export function MatchManager() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Interactive Match Scorecard Editor Modal */}
+      {scorecardEditorMatch && (
+        <MatchScorecardEditorModal
+          match={scorecardEditorMatch}
+          players={players}
+          onClose={() => setScorecardEditorMatch(null)}
+          onSaved={(msg) => setToastMsg(msg)}
+        />
       )}
     </div>
   );

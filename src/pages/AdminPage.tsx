@@ -1,21 +1,48 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, BarChart3, Flag, Lock, RefreshCw, Shield, Trophy, Users } from 'lucide-react';
+import {
+  Award,
+  BarChart3,
+  ClipboardList,
+  Download,
+  Flag,
+  Lock,
+  RefreshCw,
+  Shield,
+  Trophy,
+  Upload,
+  Users,
+} from 'lucide-react';
 import { AdminDashboard } from '../components/admin/AdminDashboard';
+import { DataExporter } from '../components/admin/DataExporter';
 import { LeaguesManager } from '../components/admin/LeaguesManager';
+import { MatchManager } from '../components/admin/MatchManager';
 import { NationalitiesManager } from '../components/admin/NationalitiesManager';
 import { PlayersManager } from '../components/admin/PlayersManager';
+import { ScorecardImporter } from '../components/admin/ScorecardImporter';
 import { TeamsManager } from '../components/admin/TeamsManager';
 import { TournamentsManager } from '../components/admin/TournamentsManager';
 import { SetupBanner } from '../components/SetupBanner';
 import { useAuth } from '../context/AuthContext';
 import { isSupabaseConfigured } from '../lib/supabase';
 
-type AdminTab = 'dashboard' | 'leagues' | 'teams' | 'tournaments' | 'players' | 'flags';
+type AdminTab =
+  | 'dashboard'
+  | 'leagues'
+  | 'teams'
+  | 'tournaments'
+  | 'matches'
+  | 'importer'
+  | 'exporter'
+  | 'players'
+  | 'flags';
 
 export function AdminPage() {
   const { user, profile, profileError, isAdmin, loading, refreshProfile } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
+  const [selectedTournamentIdForMatches, setSelectedTournamentIdForMatches] = useState<
+    string | undefined
+  >(undefined);
   const [checkingRole, setCheckingRole] = useState(false);
 
   // Re-fetch profile whenever an authenticated user opens /admin so role updates take effect immediately
@@ -138,6 +165,9 @@ where id = '${user.id}';`}
     { id: 'leagues', label: 'Leagues', icon: Trophy },
     { id: 'teams', label: 'Teams', icon: Shield },
     { id: 'tournaments', label: 'Tournaments', icon: Award },
+    { id: 'matches', label: 'Matches', icon: ClipboardList },
+    { id: 'importer', label: 'Importer', icon: Upload },
+    { id: 'exporter', label: 'Exporter', icon: Download },
     { id: 'players', label: 'Players', icon: Users },
     { id: 'flags', label: 'Flags', icon: Flag },
   ];
@@ -182,7 +212,19 @@ where id = '${user.id}';`}
           {activeTab === 'dashboard' && <AdminDashboard />}
           {activeTab === 'leagues' && <LeaguesManager />}
           {activeTab === 'teams' && <TeamsManager />}
-          {activeTab === 'tournaments' && <TournamentsManager />}
+          {activeTab === 'tournaments' && (
+            <TournamentsManager
+              onOpenTournamentMatches={(tid) => {
+                setSelectedTournamentIdForMatches(tid);
+                setActiveTab('matches');
+              }}
+            />
+          )}
+          {activeTab === 'matches' && (
+            <MatchManager initialTournamentId={selectedTournamentIdForMatches} />
+          )}
+          {activeTab === 'importer' && <ScorecardImporter />}
+          {activeTab === 'exporter' && <DataExporter />}
           {activeTab === 'players' && <PlayersManager />}
           {activeTab === 'flags' && <NationalitiesManager />}
         </section>

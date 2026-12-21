@@ -143,7 +143,8 @@ export function useMatches(filters?: MatchFilters) {
           league:leagues(id, code, name),
           tournament:tournaments(id, name, short_code, format, season),
           home_team:teams!matches_home_team_id_fkey(id, name, short_code, color_hex, logo_url),
-          away_team:teams!matches_away_team_id_fkey(id, name, short_code, color_hex, logo_url)
+          away_team:teams!matches_away_team_id_fkey(id, name, short_code, color_hex, logo_url),
+          innings:match_innings(id, innings_number, batting_team_name, bowling_team_name, total_runs, total_wickets, overs, run_rate, target_runs, declared, super_over)
         `
         )
         .order('match_date', { ascending: false })
@@ -555,6 +556,326 @@ export function useDeleteMatchMutation() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['matches'] });
+      qc.invalidateQueries({ queryKey: matchQueryKeys.dashboardMetrics });
+    },
+  });
+}
+
+export interface SaveScorecardInningsInput {
+  id?: string;
+  innings_number: number;
+  batting_team_name: string;
+  bowling_team_name: string;
+  total_runs: number;
+  total_wickets: number;
+  overs: string;
+  run_rate: number;
+  target_runs: number | null;
+  declared: boolean;
+  super_over: boolean;
+  batting: Array<{
+    player_id: string | null;
+    player_name: string;
+    batting_position: number;
+    dismissal_text: string;
+    dismissal_kind: string;
+    bowler_player_id: string | null;
+    bowler_name: string;
+    fielder_player_id: string | null;
+    fielder_name: string;
+    runs: number;
+    balls: number;
+    fours: number;
+    sixes: number;
+    strike_rate: number;
+    is_not_out: boolean;
+    did_not_bat: boolean;
+  }>;
+  bowling: Array<{
+    player_id: string | null;
+    player_name: string;
+    bowling_order: number;
+    overs: string;
+    balls_bowled: number;
+    maidens: number;
+    runs_conceded: number;
+    wickets: number;
+    economy: number;
+    wides: number;
+    no_balls: number;
+    dots: number;
+  }>;
+  extras: {
+    byes: number;
+    leg_byes: number;
+    wides: number;
+    no_balls: number;
+    penalty: number;
+    total_extras: number;
+  };
+  fall_of_wickets: Array<{
+    wicket_number: number;
+    score: number;
+    overs: string;
+    out_player_id: string | null;
+    out_player_name: string;
+  }>;
+  partnerships: Array<{
+    wicket_number: number;
+    batter1_player_id: string | null;
+    batter1_name: string;
+    batter2_player_id: string | null;
+    batter2_name: string;
+    runs: number;
+    balls: number;
+    batter1_runs: number;
+    batter2_runs: number;
+  }>;
+}
+
+export interface SaveMatchScorecardInput {
+  matchId: string;
+  innings: SaveScorecardInningsInput[];
+  matchSummaryPatch?: {
+    toss_winner?: string;
+    toss_decision?: string;
+    match_result?: string;
+    winning_team?: string;
+    player_of_match_player_id?: string | null;
+    player_of_match_name?: string;
+    status?: MatchStatus;
+  };
+}
+
+export function useSaveMatchScorecardMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: SaveMatchScorecardInput) => {
+      const sb = getSupabase();
+
+      // Update match summary fields and mark stats_aggregated = false so player stats can be re-synced
+      const matchPatch: Record<string, unknown> = {
+        stats_aggregated: false,
+      };
+      if (input.matchSummaryPatch) {
+        if (input.matchSummaryPatch.toss_winner !== undefined) {
+          matchPatch.toss_winner = input.matchSummaryPatch.toss_winner;
+        }
+        if (input.matchSummaryPatch.toss_decision !== undefined) {
+          matchPatch.toss_decision = input.matchSummaryPatch.toss_decision;
+        }
+        if (input.matchSummaryPatch.match_result !== undefined) {
+          matchPatch.match_result = input.matchSummaryPatch.match_result;
+        }
+        if (input.matchSummaryPatch.winning_team !== undefined) {
+          matchPatch.winning_team = input.matchSummaryPatch.winning_team;
+        }
+        if (input.matchSummaryPatch.player_of_match_player_id !== undefined) {
+          matchPatch.player_of_match_player_id =
+            input.matchSummaryPatch.player_of_match_player_id;
+        }
+        if (input.matchSummaryPatch.player_of_match_name !== undefined) {
+          matchPatch.player_of_match_name = input.matchSummaryPatch.player_of_match_name;
+        }
+        if (input.matchSummaryPatch.status !== undefined) {
+          matchPatch.status = input.matchSummaryPatch.status;
+        }
+      }
+
+      const { error: mErr } = await sb
+        .from('matches')
+        .update(matchPatch)
+        .eq('id', input.matchId);
+      if (mErr) throw new Error(mErr.message);
+
+      // Load existing innings so we preserve deliveries attached to unchanged innings IDs
+      const { data: existingInningsRows, error: exInnErr } = await sb
+        .from('match_innings')
+        .select('id, innings_number')
+        .eq('match_id', input.matchId);
+      if (exInnErr) throw new Error(exInnErr.message);
+
+      const existingByNumber = new Map<number, string>();
+      for (const row of (existingInningsRows ?? []) as Array<{
+        id: string;
+        innings_number: number;
+      }>) {
+        existingByNumber.set(row.innings_number, row.id);
+      }
+
+      const keptInningsNumbers = new Set(input.innings.map((i) => i.innings_number));
+      const inningsToDeleteIds = ((existingInningsRows ?? []) as Array<{
+        id: string;
+        innings_number: number;
+      }>)
+        .filter((r) => !keptInningsNumbers.has(r.innings_number))
+        .map((r) => r.id);
+
+      if (inningsToDeleteIds.length > 0) {
+        const { error: delInnErr } = await sb
+          .from('match_innings')
+          .delete()
+          .in('id', inningsToDeleteIds);
+        if (delInnErr) throw new Error(delInnErr.message);
+      }
+
+      // Upsert each innings and replace its batting, bowling, extras, FOW, partnerships
+      for (const inn of input.innings) {
+        const targetId = inn.id ?? existingByNumber.get(inn.innings_number);
+        const innPayload = {
+          match_id: input.matchId,
+          innings_number: inn.innings_number,
+          batting_team_name: inn.batting_team_name.trim(),
+          bowling_team_name: inn.bowling_team_name.trim(),
+          total_runs: inn.total_runs,
+          total_wickets: inn.total_wickets,
+          overs: inn.overs.trim() || '0.0',
+          run_rate: inn.run_rate,
+          target_runs: inn.target_runs,
+          declared: inn.declared,
+          super_over: inn.super_over,
+        };
+
+        let inningsId: string;
+        if (targetId) {
+          const { data: upd, error: uErr } = await sb
+            .from('match_innings')
+            .update(innPayload)
+            .eq('id', targetId)
+            .select('id')
+            .single();
+          if (uErr || !upd) throw new Error(uErr?.message || 'Failed to update innings');
+          inningsId = upd.id;
+        } else {
+          const { data: ins, error: iErr } = await sb
+            .from('match_innings')
+            .insert(innPayload)
+            .select('id')
+            .single();
+          if (iErr || !ins) throw new Error(iErr?.message || 'Failed to create innings');
+          inningsId = ins.id;
+        }
+
+        // Replace non-delivery child tables for this innings
+        const [batDel, bowlDel, extDel, fowDel, partDel] = await Promise.all([
+          sb.from('match_batting').delete().eq('innings_id', inningsId),
+          sb.from('match_bowling').delete().eq('innings_id', inningsId),
+          sb.from('match_extras').delete().eq('innings_id', inningsId),
+          sb.from('match_fall_of_wickets').delete().eq('innings_id', inningsId),
+          sb.from('match_partnerships').delete().eq('innings_id', inningsId),
+        ]);
+        const delErr = batDel.error || bowlDel.error || extDel.error || fowDel.error || partDel.error;
+        if (delErr) throw new Error(delErr.message);
+
+        const cleanBatting = inn.batting.filter((b) => b.player_name.trim().length > 0);
+        if (cleanBatting.length > 0) {
+          const { error: batErr } = await sb.from('match_batting').insert(
+            cleanBatting.map((b, idx) => ({
+              match_id: input.matchId,
+              innings_id: inningsId,
+              player_id: b.player_id || null,
+              player_name: b.player_name.trim(),
+              batting_position: idx + 1,
+              dismissal_text: b.dismissal_text.trim() || (b.is_not_out ? 'not out' : 'out'),
+              dismissal_kind: b.dismissal_kind.trim() || (b.is_not_out ? 'not out' : 'out'),
+              bowler_player_id: b.bowler_player_id || null,
+              bowler_name: b.bowler_name.trim(),
+              fielder_player_id: b.fielder_player_id || null,
+              fielder_name: b.fielder_name.trim(),
+              runs: b.runs,
+              balls: b.balls,
+              fours: b.fours,
+              sixes: b.sixes,
+              strike_rate: b.strike_rate,
+              is_not_out: b.is_not_out,
+              did_not_bat: b.did_not_bat,
+            }))
+          );
+          if (batErr) throw new Error(batErr.message);
+        }
+
+        const cleanBowling = inn.bowling.filter((bw) => bw.player_name.trim().length > 0);
+        if (cleanBowling.length > 0) {
+          const { error: bowlErr } = await sb.from('match_bowling').insert(
+            cleanBowling.map((bw, idx) => ({
+              match_id: input.matchId,
+              innings_id: inningsId,
+              player_id: bw.player_id || null,
+              player_name: bw.player_name.trim(),
+              bowling_order: idx + 1,
+              overs: bw.overs.trim() || '0.0',
+              balls_bowled: bw.balls_bowled,
+              maidens: bw.maidens,
+              runs_conceded: bw.runs_conceded,
+              wickets: bw.wickets,
+              economy: bw.economy,
+              wides: bw.wides,
+              no_balls: bw.no_balls,
+              dots: bw.dots,
+            }))
+          );
+          if (bowlErr) throw new Error(bowlErr.message);
+        }
+
+        const { error: extErr } = await sb.from('match_extras').insert({
+          match_id: input.matchId,
+          innings_id: inningsId,
+          byes: inn.extras.byes,
+          leg_byes: inn.extras.leg_byes,
+          wides: inn.extras.wides,
+          no_balls: inn.extras.no_balls,
+          penalty: inn.extras.penalty,
+          total_extras: inn.extras.total_extras,
+        });
+        if (extErr) throw new Error(extErr.message);
+
+        const cleanFow = inn.fall_of_wickets.filter(
+          (f) => f.out_player_name.trim().length > 0
+        );
+        if (cleanFow.length > 0) {
+          const { error: fowErr } = await sb.from('match_fall_of_wickets').insert(
+            cleanFow.map((f, idx) => ({
+              match_id: input.matchId,
+              innings_id: inningsId,
+              wicket_number: f.wicket_number || idx + 1,
+              score: f.score,
+              overs: f.overs.trim() || '0.0',
+              out_player_id: f.out_player_id || null,
+              out_player_name: f.out_player_name.trim(),
+            }))
+          );
+          if (fowErr) throw new Error(fowErr.message);
+        }
+
+        const cleanPart = inn.partnerships.filter(
+          (p) => p.batter1_name.trim().length > 0 || p.batter2_name.trim().length > 0
+        );
+        if (cleanPart.length > 0) {
+          const { error: partErr } = await sb.from('match_partnerships').insert(
+            cleanPart.map((p, idx) => ({
+              match_id: input.matchId,
+              innings_id: inningsId,
+              wicket_number: p.wicket_number || idx + 1,
+              batter1_player_id: p.batter1_player_id || null,
+              batter1_name: p.batter1_name.trim(),
+              batter2_player_id: p.batter2_player_id || null,
+              batter2_name: p.batter2_name.trim(),
+              runs: p.runs,
+              balls: p.balls,
+              batter1_runs: p.batter1_runs,
+              batter2_runs: p.batter2_runs,
+            }))
+          );
+          if (partErr) throw new Error(partErr.message);
+        }
+      }
+
+      return input.matchId;
+    },
+    onSuccess: (matchId) => {
+      qc.invalidateQueries({ queryKey: ['matches'] });
+      qc.invalidateQueries({ queryKey: matchQueryKeys.scorecard(matchId) });
       qc.invalidateQueries({ queryKey: matchQueryKeys.dashboardMetrics });
     },
   });

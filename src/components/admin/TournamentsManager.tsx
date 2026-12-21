@@ -1,6 +1,7 @@
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   ArrowUpDown,
+  ClipboardList,
   Copy,
   Edit3,
   Plus,
@@ -22,6 +23,7 @@ import {
   useUpsertTournamentMutation,
   useUpsertTournamentTeamMutation,
 } from '../../hooks/useQueries';
+import { useMatches } from '../../hooks/useMatchQueries';
 import { CRICKET_FORMATS, sanitizeUrl } from '../../lib/constants';
 import { tournamentFormSchema, tournamentTeamFormSchema } from '../../lib/validation';
 import type { CricketFormat, Tournament, TournamentTeam } from '../../types/database';
@@ -29,10 +31,25 @@ import { ConfirmDialog } from '../ConfirmDialog';
 
 const PAGE_SIZE = 10;
 
-export function TournamentsManager() {
+interface TournamentsManagerProps {
+  onOpenTournamentMatches?: (tournamentId: string) => void;
+}
+
+export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManagerProps) {
   const { data: tournaments = [], isLoading, isError, error } = useTournaments(false);
   const { data: leagues = [] } = useLeagues(false);
   const { data: leagueTeams = [] } = useTeams(undefined, false);
+  const { data: allMatches = [] } = useMatches();
+
+  const matchCountByTournament = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const m of allMatches) {
+      if (m.tournament_id) {
+        map.set(m.tournament_id, (map.get(m.tournament_id) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [allMatches]);
 
   const upsertMutation = useUpsertTournamentMutation();
   const toggleActiveMutation = useToggleTournamentActiveMutation();
@@ -418,6 +435,18 @@ export function TournamentsManager() {
                               <Shield className="w-3 h-3 text-[#007AFF]" />
                               <span>Teams</span>
                             </button>
+                            {onOpenTournamentMatches && (
+                              <button
+                                type="button"
+                                onClick={() => onOpenTournamentMatches(tournament.id)}
+                                className="apple-btn-white px-2.5 py-0.5 text-[11px] inline-flex items-center gap-1"
+                              >
+                                <ClipboardList className="w-3 h-3 text-[#007AFF]" />
+                                <span className="tabular-nums">
+                                  Matches ({matchCountByTournament.get(tournament.id) ?? 0})
+                                </span>
+                              </button>
+                            )}
                           </div>
                         </td>
                         <td className="px-3 py-2">
