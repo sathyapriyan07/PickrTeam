@@ -142,6 +142,12 @@ export function ScorecardImporter() {
   const [selectedMatchKeys, setSelectedMatchKeys] = useState<Set<string>>(new Set());
   const [previewMatchIdx, setPreviewMatchIdx] = useState<number>(0);
 
+  // Step 2 Match Selection filters
+  const [matchYearFilter, setMatchYearFilter] = useState<string>('all');
+  const [matchSearch, setMatchSearch] = useState<string>('');
+  const [matchDupFilter, setMatchDupFilter] = useState<'all' | 'new' | 'existing'>('all');
+  const [visibleMatchLimit, setVisibleMatchLimit] = useState<number>(200);
+
   // Player resolution map keyed by row.key
   const [manualResolutions, setManualResolutions] = useState<
     Record<string, string | null>
@@ -247,10 +253,50 @@ export function ScorecardImporter() {
     return identityPlan;
   }, [identityPlan, identityFilter]);
 
+  const getMatchYear = (m: NormalizedScorecardPayload): string => {
+    const dateMatch = (m.match_date ?? '').match(/^(\d{4})/);
+    if (dateMatch) return dateMatch[1];
+    const seasonMatch = (m.season ?? '').match(/(\d{4})/);
+    return seasonMatch ? seasonMatch[1] : 'Unknown';
+  };
+
+  const availableMatchYears = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const m of parsedMatches) {
+      const yr = getMatchYear(m);
+      counts.set(yr, (counts.get(yr) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  }, [parsedMatches]);
+
+  const filteredMatches = useMemo(() => {
+    const term = matchSearch.trim().toLowerCase();
+    return parsedMatches
+      .filter((m) => {
+        if (matchYearFilter !== 'all' && getMatchYear(m) !== matchYearFilter) {
+          return false;
+        }
+        const key = `${m.data_source}::${m.external_match_id}`;
+        const isDup = existingDuplicateSet.has(key);
+        if (matchDupFilter === 'new' && isDup) return false;
+        if (matchDupFilter === 'existing' && !isDup) return false;
+        if (term) {
+          const hay = `${m.title} ${m.venue} ${m.season} ${m.external_match_id} ${m.home_team_name} ${m.away_team_name}`.toLowerCase();
+          if (!hay.includes(term)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => (b.match_date || '').localeCompare(a.match_date || ''));
+  }, [parsedMatches, matchYearFilter, matchSearch, matchDupFilter, existingDuplicateSet]);
+
   const loadScorecardsIntoState = (cards: NormalizedScorecardPayload[]) => {
     setParsedMatches(cards);
     const keys = new Set(cards.map((c) => `${c.data_source}::${c.external_match_id}`));
     setSelectedMatchKeys(keys);
+    setMatchYearFilter('all');
+    setMatchSearch('');
+    setMatchDupFilter('all');
+    setVisibleMatchLimit(200);
     setManualResolutions({});
     setJobResult(null);
     setPreviewMatchIdx(0);
@@ -912,10 +958,31 @@ export function ScorecardImporter() {
                 Select Matches to Import
               </h3>
               <p className="text-xs text-[#6E6E73] tabular-nums">
-                {selectedMatchKeys.size} of {parsedMatches.length} retrieved matches selected.
+                {selectedMatchKeys.size} of {parsedMatches.length} retrieved matches selected
+                {filteredMatches.length !== parsedMatches.length
+                  ? ` · Showing ${filteredMatches.length} matching filter`
+                  : ''}
+                .
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {filteredMatches.length !== parsedMatches.length && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedMatchKeys(
+                      new Set(
+                        filteredMatches.map(
+                          (m) => `${m.data_source}::${m.external_match_id}`
+                        )
+                      )
+                    )
+                  }
+                  className="apple-btn-secondary rounded-lg px-3 py-1.5 text-xs font-semibold text-[#007AFF]"
+                >
+                  Select Only Filtered ({filteredMatches.length})
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() =>
@@ -949,10 +1016,63 @@ export function ScorecardImporter() {
             </div>
           </div>
 
-          <div className="overflow-x-auto border border-black/[0.06] rounded-2xl">
+          {/* Year / Search / Status Filters */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+            <select
+              value={matchYearFilter}
+              onChange={(e) => {
+                const yr = e.target.value;
+                setMatchYearFilter(yr);
+                setVisibleMatchLimit(200);
+                // When picking a specific year, automatically narrow the selection to that year
+                if (yr !== 'all') {
+                  const yearKeys = parsedMatches
+                    .filter((m) => getMatchYear(m) === yr)
+                    .map((m) => `${m.data_source}::${m.external_match_id}`);
+                  setSelectedMatchKeys(new Set(yearKeys));
+                }
+              }}
+              aria-label="Filter matches by year"
+              className="rounded-xl border border-black/10 bg-[#F5F5F7] px-3 py-2 font-semibold text-[#1D1D1F]"
+            >
+              <option value="all">All Years ({parsedMatches.length})</option>
+              {availableMatchYears.map(([yr, count]) => (
+                <option key={yr} value={yr}>
+                  {yr} ({count} matches)
+                </option>
+              ))}
+            </select>
+
+            <input
+              type="text"
+              value={matchSearch}
+              onChange={(e) => {
+                setMatchSearch(e.target.value);
+                setVisibleMatchLimit(200);
+              }}
+              placeholder="Search team, venue, or match ID…"
+              className="lg:col-span-2 rounded-xl border border-black/10 bg-[#F5F5F7] px-3 py-2 text-[#1D1D1F]"
+            />
+
+            <select
+              value={matchDupFilter}
+              onChange={(e) => {
+                setMatchDupFilter(e.target.value as 'all' | 'new' | 'existing');
+                setVisibleMatchLimit(200);
+              }}
+              aria-label="Filter matches by import status"
+              className="rounded-xl border border-black/10 bg-[#F5F5F7] px-3 py-2 text-[#1D1D1F]"
+            >
+              <option value="all">All Statuses</option>
+              <option value="new">New Matches Only</option>
+              <option value="existing">Already Imported</option>
+            </select>
+          </div>
+
+          <div className="overflow-x-auto border border-black/[0.06] rounded-2xl max-h-[520px] overflow-y-auto">
             <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="bg-[#F5F5F7] text-[#6E6E73] border-b border-black/[0.06]">
+              <thead className="sticky top-0 bg-[#F5F5F7] z-10 border-b border-black/[0.06]">
+                <tr className="text-[#6E6E73]">
                   <th className="py-2.5 px-3 w-10">Pick</th>
                   <th className="py-2.5 px-3 font-semibold">Match &amp; Date</th>
                   <th className="py-2.5 px-3 font-semibold">Format / Ext ID</th>
@@ -961,68 +1081,88 @@ export function ScorecardImporter() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/[0.05]">
-                {parsedMatches.map((m) => {
-                  const key = `${m.data_source}::${m.external_match_id}`;
-                  const checked = selectedMatchKeys.has(key);
-                  const isDup = existingDuplicateSet.has(key);
-                  const totalDeliveries = m.innings.reduce(
-                    (s, i) => s + i.deliveries.length,
-                    0
-                  );
-                  return (
-                    <tr key={key} className="hover:bg-[#F5F5F7]/40">
-                      <td className="py-2.5 px-3">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(e) => {
-                            const next = new Set(selectedMatchKeys);
-                            if (e.target.checked) next.add(key);
-                            else next.delete(key);
-                            setSelectedMatchKeys(next);
-                          }}
-                        />
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <div className="font-semibold text-[#1D1D1F]">{m.title}</div>
-                        <div className="text-[11px] text-[#6E6E73] tabular-nums">
-                          {m.match_date} {m.venue ? `· ${m.venue}` : ''}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-3 tabular-nums">
-                        <div className="font-semibold text-[#1D1D1F]">
-                          {m.format} · {m.season}
-                        </div>
-                        <div className="text-[11px] text-[#6E6E73]">
-                          {m.external_match_id}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <div className="text-[#1D1D1F]">
-                          {m.innings.length} innings
-                          {totalDeliveries > 0 ? ` · ${totalDeliveries} balls` : ''}
-                        </div>
-                        <div className="text-[11px] text-[#6E6E73]">
-                          {m.match_result || m.status}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-3">
-                        {isDup ? (
-                          <span className="px-2 py-0.5 rounded bg-[#FFF7E6] text-[#B45309] font-semibold">
-                            Exists (Will {duplicatePolicy})
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded bg-[#EAF8EE] text-[#157347] font-semibold">
-                            New Match
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
+                {filteredMatches.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-[#6E6E73]">
+                      No matches match the current year or search filter.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredMatches.slice(0, visibleMatchLimit).map((m) => {
+                    const key = `${m.data_source}::${m.external_match_id}`;
+                    const checked = selectedMatchKeys.has(key);
+                    const isDup = existingDuplicateSet.has(key);
+                    const totalDeliveries = m.innings.reduce(
+                      (s, i) => s + i.deliveries.length,
+                      0
+                    );
+                    return (
+                      <tr key={key} className="hover:bg-[#F5F5F7]/40">
+                        <td className="py-2.5 px-3">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              const next = new Set(selectedMatchKeys);
+                              if (e.target.checked) next.add(key);
+                              else next.delete(key);
+                              setSelectedMatchKeys(next);
+                            }}
+                          />
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <div className="font-semibold text-[#1D1D1F]">{m.title}</div>
+                          <div className="text-[11px] text-[#6E6E73] tabular-nums">
+                            {m.match_date} {m.venue ? `· ${m.venue}` : ''}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 tabular-nums">
+                          <div className="font-semibold text-[#1D1D1F]">
+                            {m.format} · {m.season}
+                          </div>
+                          <div className="text-[11px] text-[#6E6E73]">
+                            {m.external_match_id}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <div className="text-[#1D1D1F]">
+                            {m.innings.length} innings
+                            {totalDeliveries > 0 ? ` · ${totalDeliveries} balls` : ''}
+                          </div>
+                          <div className="text-[11px] text-[#6E6E73]">
+                            {m.match_result || m.status}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          {isDup ? (
+                            <span className="px-2 py-0.5 rounded bg-[#FFF7E6] text-[#B45309] font-semibold">
+                              Exists (Will {duplicatePolicy})
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded bg-[#EAF8EE] text-[#157347] font-semibold">
+                              New Match
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
+
+          {filteredMatches.length > visibleMatchLimit && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => setVisibleMatchLimit(filteredMatches.length)}
+                className="apple-btn-secondary rounded-xl px-4 py-1.5 text-xs"
+              >
+                Show all {filteredMatches.length} filtered matches
+              </button>
+            </div>
+          )}
         </div>
       )}
 

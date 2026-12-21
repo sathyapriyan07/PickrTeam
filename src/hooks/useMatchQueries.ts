@@ -190,6 +190,49 @@ export function useMatches(filters?: MatchFilters) {
   });
 }
 
+export function useAllMatchesForResults() {
+  return useQuery<CricketMatch[]>({
+    queryKey: ['matches', 'results-all'] as const,
+    enabled: isSupabaseConfigured,
+    queryFn: async () => {
+      const sb = getSupabase();
+      const all: CricketMatch[] = [];
+      const pageSize = 1000;
+
+      for (let page = 0; page < 5; page += 1) {
+        const from = page * pageSize;
+        const to = from + pageSize - 1;
+        const { data, error } = await sb
+          .from('matches')
+          .select(
+            `
+            *,
+            league:leagues(id, code, name),
+            tournament:tournaments(id, name, short_code, format, season),
+            home_team:teams!matches_home_team_id_fkey(id, name, short_code, color_hex, logo_url),
+            away_team:teams!matches_away_team_id_fkey(id, name, short_code, color_hex, logo_url),
+            innings:match_innings(id, innings_number, batting_team_name, bowling_team_name, total_runs, total_wickets, overs, run_rate, target_runs, declared, super_over)
+          `
+          )
+          .order('match_date', { ascending: false })
+          .order('created_at', { ascending: false })
+          .range(from, to);
+
+        if (error) {
+          if (isMissingMatchSchema(error.message)) return [];
+          throw new Error(error.message);
+        }
+
+        const rows = (data ?? []) as CricketMatch[];
+        all.push(...rows);
+        if (rows.length < pageSize) break;
+      }
+
+      return all;
+    },
+  });
+}
+
 export function useMatchScorecard(matchId?: string) {
   return useQuery<MatchFullScorecard | null>({
     queryKey: matchQueryKeys.scorecard(matchId),

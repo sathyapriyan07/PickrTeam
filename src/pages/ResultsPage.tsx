@@ -1,0 +1,864 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  Calendar,
+  MapPin,
+  Search,
+  Trophy,
+} from 'lucide-react';
+import { useAllMatchesForResults } from '../hooks/useMatchQueries';
+import type { CricketFormat, CricketMatch, MatchStatus } from '../types/database';
+
+function getMatchYear(m: CricketMatch): string {
+  const fromDate = (m.match_date ?? '').match(/^(\d{4})/);
+  if (fromDate) return fromDate[1];
+  const fromSeason = (m.season ?? '').match(/(\d{4})/);
+  return fromSeason ? fromSeason[1] : 'Unknown';
+}
+
+function formatShortDate(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  const d = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+function formatFullDate(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  const d = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+interface YearSummary {
+  year: string;
+  matches: CricketMatch[];
+  completedCount: number;
+  formats: string[];
+  tournaments: string[];
+  firstDate: string | null;
+  lastDate: string | null;
+  topTeam: { name: string; wins: number } | null;
+}
+
+export function ResultsPage() {
+  const { year } = useParams<{ year?: string }>();
+  const navigate = useNavigate();
+  const { data: matches = [], isLoading, error } = useAllMatchesForResults();
+
+  const [search, setSearch] = useState('');
+  const [formatFilter, setFormatFilter] = useState<CricketFormat | ''>('');
+  const [teamFilter, setTeamFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState<MatchStatus | ''>('');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
+  const [visibleLimit, setVisibleLimit] = useState(50);
+
+  const yearSummaries = useMemo<YearSummary[]>(() => {
+    const groups = new Map<string, CricketMatch[]>();
+    for (const m of matches) {
+      const yr = getMatchYear(m);
+      const list = groups.get(yr) ?? [];
+      list.push(m);
+      groups.set(yr, list);
+    }
+
+    return [...groups.entries()]
+      .map(([yr, list]) => {
+        const sortedDates = list
+          .map((m) => m.match_date)
+          .filter((d): d is string => Boolean(d))
+          .sort();
+        const formats = [...new Set(list.map((m) => m.format).filter(Boolean))];
+        const tournaments = [
+          ...new Set(
+            list
+              .map((m) => m.tournament?.name || m.series_name || '')
+              .filter(Boolean)
+          ),
+        ];
+        const wins = new Map<string, number>();
+        let completedCount = 0;
+        for (const m of list) {
+          if (m.status === 'Completed') completedCount += 1;
+          const winner = m.winning_team?.trim();
+          if (winner) wins.set(winner, (wins.get(winner) ?? 0) + 1);
+        }
+        const topEntry = [...wins.entries()].sort((a, b) => b[1] - a[1])[0] ?? null;
+        return {
+          year: yr,
+          matches: list,
+          completedCount,
+          formats,
+          tournaments,
+          firstDate: sortedDates[0] ?? null,
+          lastDate: sortedDates[sortedDates.length - 1] ?? null,
+          topTeam: topEntry ? { name: topEntry[0], wins: topEntry[1] } : null,
+        };
+      })
+      .sort((a, b) => {
+        if (a.year === 'Unknown') return 1;
+        if (b.year === 'Unknown') return -1;
+        return b.year.localeCompare(a.year);
+      });
+  }, [matches]);
+
+  const activeYearSummary = useMemo(
+    () => (year ? yearSummaries.find((s) => s.year === year) ?? null : null),
+    [year, yearSummaries]
+  );
+
+  const yearAnalytics = useMemo(() => {
+    if (!activeYearSummary) return null;
+    const list = activeYearSummary.matches;
+
+    const winsMap = new Map<string, { played: number; wins: number; losses: number }>();
+    const ensureTeam = (name: string) => {
+      const clean = name.trim();
+      if (!clean) return null;
+      let rec = winsMap.get(clean);
+      if (!rec) {
+        rec = { played: 0, wins: 0, losses: 0 };
+        winsMap.set(clean, rec);
+      }
+      return rec;
+    };
+
+    const potmMap = new Map<string, number>();
+    let firstInnSum = 0;
+    let firstInnCount = 0;
+    let highestTotal: {
+      runs: number;
+      wickets: number;
+      overs: string;
+      team: string;
+      matchId: string;
+      opponent: string;
+    } | null = null;
+
+    for (const m of list) {
+      const home = ensureTeam(m.home_team_name);
+      const away = ensureTeam(m.away_team_name);
+      if (m.status === 'Completed') {
+        if (home) home.played += 1;
+        if (away) away.played += 1;
+        const winner = m.winning_team?.trim();
+        if (winner) {
+          const wRec = ensureTeam(winner);
+          if (wRec) wRec.wins += 1;
+          if (home && m.home_team_name.trim() !== winner) home.losses += 1;
+          if (away && m.away_team_name.trim() !== winner) away.losses += 1;
+        }
+      }
+
+      const potm = m.player_of_match_name?.trim();
+      if (potm) {
+        potmMap.set(potm, (potmMap.get(potm) ?? 0) + 1);
+      }
+
+      const sortedInnings = [...(m.innings ?? [])].sort(
+        (a, b) => a.innings_number - b.innings_number
+      );
+      if (sortedInnings[0] && sortedInnings[0].total_runs > 0) {
+        firstInnSum += sortedInnings[0].total_runs;
+        firstInnCount += 1;
+      }
+      for (const inn of sortedInnings) {
+        if (!highestTotal || inn.total_runs > highestTotal.runs) {
+          highestTotal = {
+            runs: inn.total_runs,
+            wickets: inn.total_wickets,
+            overs: inn.overs,
+            team: inn.batting_team_name,
+            opponent: inn.bowling_team_name,
+            matchId: m.id,
+          };
+        }
+      }
+    }
+
+    const teamStandings = [...winsMap.entries()]
+      .map(([name, rec]) => ({ name, ...rec }))
+      .sort((a, b) => b.wins - a.wins || a.losses - b.losses || a.name.localeCompare(b.name));
+
+    const topPotm = [...potmMap.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+      .slice(0, 5);
+
+    const avgFirstInnings =
+      firstInnCount > 0 ? Math.round(firstInnSum / firstInnCount) : null;
+
+    const availableTeams = [...winsMap.keys()].sort((a, b) => a.localeCompare(b));
+    const availableFormats = [...new Set(list.map((m) => m.format))].sort();
+
+    return {
+      teamStandings,
+      topPotm,
+      avgFirstInnings,
+      highestTotal,
+      availableTeams,
+      availableFormats,
+    };
+  }, [activeYearSummary]);
+
+  const filteredYearMatches = useMemo(() => {
+    if (!activeYearSummary) return [];
+    const term = search.trim().toLowerCase();
+    return activeYearSummary.matches
+      .filter((m) => {
+        if (formatFilter && m.format !== formatFilter) return false;
+        if (statusFilter && m.status !== statusFilter) return false;
+        if (
+          teamFilter &&
+          m.home_team_name.trim() !== teamFilter &&
+          m.away_team_name.trim() !== teamFilter
+        ) {
+          return false;
+        }
+        if (term) {
+          const hay = `${m.title} ${m.home_team_name} ${m.away_team_name} ${m.venue} ${m.match_result} ${m.player_of_match_name} ${m.match_number} ${m.series_name} ${m.tournament?.name ?? ''}`.toLowerCase();
+          if (!hay.includes(term)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const cmp = (a.match_date || '').localeCompare(b.match_date || '');
+        if (cmp !== 0) return sortOrder === 'desc' ? -cmp : cmp;
+        const numA = parseInt(a.match_number || '0', 10) || 0;
+        const numB = parseInt(b.match_number || '0', 10) || 0;
+        return sortOrder === 'desc' ? numB - numA : numA - numB;
+      });
+  }, [activeYearSummary, search, formatFilter, teamFilter, statusFilter, sortOrder]);
+
+  if (isLoading) {
+    return (
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-5">
+        <div className="h-10 w-56 rounded-xl bg-black/[0.06] dark:bg-white/[0.08] animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="apple-card h-36 animate-pulse" />
+          ))}
+        </div>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <div className="apple-card p-8 text-sm text-[#B42318] dark:text-rose-400">
+          Unable to load match results: {error instanceof Error ? error.message : 'Unknown error'}
+        </div>
+      </main>
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // YEAR OVERVIEW (/results)
+  // ---------------------------------------------------------------------------
+  if (!year) {
+    const totalMatches = matches.length;
+    const totalSeasons = yearSummaries.filter((y) => y.year !== 'Unknown').length;
+    const totalCompleted = matches.filter((m) => m.status === 'Completed').length;
+
+    return (
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black/[0.06] dark:border-white/10 pb-5">
+          <div className="space-y-1">
+            <div className="text-xs font-semibold text-[#007AFF]">Match Archive</div>
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white">
+              Results by Year
+            </h1>
+            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+              Select a year to explore detailed season standings, top performers, and full match scorecards.
+            </p>
+          </div>
+          {totalMatches > 0 && (
+            <div className="flex items-center gap-4 text-xs text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
+              <span>
+                <strong className="text-[#1D1D1F] dark:text-white">{totalMatches}</strong> matches
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                <strong className="text-[#1D1D1F] dark:text-white">{totalSeasons}</strong> years
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                <strong className="text-[#1D1D1F] dark:text-white">{totalCompleted}</strong> completed
+              </span>
+            </div>
+          )}
+        </div>
+
+        {yearSummaries.length === 0 ? (
+          <div className="apple-card p-10 text-center space-y-3">
+            <Trophy className="w-8 h-8 text-[#6E6E73] mx-auto" />
+            <h2 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">
+              No Match Results Yet
+            </h2>
+            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA] max-w-md mx-auto">
+              Import scorecards in the Admin Console to browse season-by-season results and detailed match cards.
+            </p>
+            <div className="pt-2">
+              <Link to="/admin" className="apple-btn-primary inline-flex items-center gap-1.5 px-5 py-2 text-xs">
+                <span>Open Admin Importer</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {yearSummaries.map((summary) => (
+              <Link
+                key={summary.year}
+                to={`/results/${encodeURIComponent(summary.year)}`}
+                className="apple-card group p-5 flex flex-col justify-between gap-4 hover:border-[#007AFF]/40 dark:hover:border-[#0A84FF]/50 transition-colors"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="font-display text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white tabular-nums">
+                      {summary.year}
+                    </div>
+                    <div className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 tabular-nums">
+                      {summary.matches.length} {summary.matches.length === 1 ? 'match' : 'matches'}
+                      {summary.completedCount !== summary.matches.length
+                        ? ` · ${summary.completedCount} completed`
+                        : ''}
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#007AFF] dark:text-[#409CFF]">
+                    {summary.formats.join(', ')}
+                  </span>
+                </div>
+
+                <div className="space-y-1.5 text-xs border-t border-black/[0.06] dark:border-white/[0.08] pt-3">
+                  {summary.firstDate && summary.lastDate && (
+                    <div className="flex items-center gap-1.5 text-[#6E6E73] dark:text-[#A1A1AA]">
+                      <Calendar className="w-3.5 h-3.5 shrink-0" />
+                      <span className="tabular-nums truncate">
+                        {formatShortDate(summary.firstDate)} – {formatShortDate(summary.lastDate)}
+                      </span>
+                    </div>
+                  )}
+                  {summary.topTeam && (
+                    <div className="flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#E5E5EA]">
+                      <Trophy className="w-3.5 h-3.5 text-[#FF9F0A] shrink-0" />
+                      <span className="truncate">
+                        Most wins: <strong className="font-semibold">{summary.topTeam.name}</strong>{' '}
+                        <span className="text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
+                          ({summary.topTeam.wins})
+                        </span>
+                      </span>
+                    </div>
+                  )}
+                  {summary.tournaments.length > 0 && (
+                    <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] truncate">
+                      {summary.tournaments.length === 1
+                        ? summary.tournaments[0]
+                        : `${summary.tournaments.length} competitions`}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between text-xs font-semibold text-[#007AFF] dark:text-[#409CFF]">
+                  <span>View detailed results</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </main>
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // DETAILED YEAR RESULTS (/results/:year)
+  // ---------------------------------------------------------------------------
+  if (!activeYearSummary || !yearAnalytics) {
+    return (
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-5">
+        <Link
+          to="/results"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>All Years</span>
+        </Link>
+        <div className="apple-card p-10 text-center space-y-2">
+          <h1 className="font-display text-2xl font-semibold text-[#1D1D1F] dark:text-white">
+            No Results Found for {year}
+          </h1>
+          <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+            There are no imported matches recorded for this year yet.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  const maxWins = yearAnalytics.teamStandings[0]?.wins || 1;
+
+  return (
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      {/* Top Breadcrumb + Quick Year Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          to="/results"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>All Years</span>
+        </Link>
+
+        <div className="flex items-center gap-2 text-xs">
+          <label htmlFor="results-year-switcher" className="text-[#6E6E73] dark:text-[#A1A1AA] font-medium">
+            Jump to year
+          </label>
+          <select
+            id="results-year-switcher"
+            value={activeYearSummary.year}
+            onChange={(e) => {
+              setTeamFilter('');
+              setFormatFilter('');
+              setStatusFilter('');
+              setSearch('');
+              setVisibleLimit(50);
+              navigate(`/results/${encodeURIComponent(e.target.value)}`);
+            }}
+            className="rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#141418] px-3 py-1.5 font-semibold text-[#1D1D1F] dark:text-white"
+          >
+            {yearSummaries.map((s) => (
+              <option key={s.year} value={s.year}>
+                {s.year} ({s.matches.length})
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Year Header */}
+      <div className="space-y-1">
+        <div className="text-xs font-semibold text-[#007AFF]">
+          {activeYearSummary.tournaments.length === 1
+            ? activeYearSummary.tournaments[0]
+            : activeYearSummary.formats.join(' · ')}
+        </div>
+        <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white">
+          {activeYearSummary.year} Results
+        </h1>
+        {activeYearSummary.firstDate && activeYearSummary.lastDate && (
+          <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
+            {formatFullDate(activeYearSummary.firstDate)} – {formatFullDate(activeYearSummary.lastDate)}
+          </p>
+        )}
+      </div>
+
+      {/* Season KPI Strip */}
+      <div className="apple-card grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden">
+        <div className="p-4 sm:p-5">
+          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            Total Matches
+          </div>
+          <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white tabular-nums mt-1">
+            {activeYearSummary.matches.length}
+          </div>
+          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 tabular-nums">
+            {activeYearSummary.completedCount} completed
+          </div>
+        </div>
+
+        <div className="p-4 sm:p-5">
+          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            Avg 1st Innings Score
+          </div>
+          <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white tabular-nums mt-1">
+            {yearAnalytics.avgFirstInnings ?? '—'}
+          </div>
+          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
+            Across recorded matches
+          </div>
+        </div>
+
+        <div className="p-4 sm:p-5">
+          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            Highest Team Total
+          </div>
+          {yearAnalytics.highestTotal ? (
+            <>
+              <Link
+                to={`/matches/${yearAnalytics.highestTotal.matchId}`}
+                className="font-display text-2xl sm:text-3xl font-semibold text-[#007AFF] dark:text-[#409CFF] hover:underline tabular-nums mt-1 inline-block"
+              >
+                {yearAnalytics.highestTotal.runs}/{yearAnalytics.highestTotal.wickets}
+              </Link>
+              <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 truncate">
+                {yearAnalytics.highestTotal.team} vs {yearAnalytics.highestTotal.opponent}
+              </div>
+            </>
+          ) : (
+            <div className="font-display text-2xl font-semibold text-[#1D1D1F] dark:text-white mt-1">
+              —
+            </div>
+          )}
+        </div>
+
+        <div className="p-4 sm:p-5">
+          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            Most Wins
+          </div>
+          <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white mt-1 truncate">
+            {yearAnalytics.teamStandings[0]?.name ?? '—'}
+          </div>
+          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 tabular-nums">
+            {yearAnalytics.teamStandings[0]
+              ? `${yearAnalytics.teamStandings[0].wins}W · ${yearAnalytics.teamStandings[0].losses}L`
+              : 'No results yet'}
+          </div>
+        </div>
+      </div>
+
+      {/* Team Standings & Top POTM */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="apple-card lg:col-span-2 p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-white">
+              Team Performance ({activeYearSummary.year})
+            </h2>
+            {teamFilter && (
+              <button
+                type="button"
+                onClick={() => setTeamFilter('')}
+                className="text-xs font-semibold text-[#007AFF] hover:underline cursor-pointer"
+              >
+                Clear team filter
+              </button>
+            )}
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-black/[0.06] dark:border-white/[0.08] text-[#6E6E73] dark:text-[#A1A1AA]">
+                  <th className="py-2 pr-3 font-semibold">Team</th>
+                  <th className="py-2 px-2 font-semibold text-right">P</th>
+                  <th className="py-2 px-2 font-semibold text-right">W</th>
+                  <th className="py-2 px-2 font-semibold text-right">L</th>
+                  <th className="py-2 pl-3 font-semibold w-28 hidden sm:table-cell">Win Bar</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                {yearAnalytics.teamStandings.slice(0, 12).map((row) => {
+                  const selected = teamFilter === row.name;
+                  return (
+                    <tr
+                      key={row.name}
+                      onClick={() => setTeamFilter(selected ? '' : row.name)}
+                      className={`cursor-pointer transition-colors ${
+                        selected
+                          ? 'bg-[#EEF5FF] dark:bg-[#0A84FF]/15'
+                          : 'hover:bg-[#F5F5F7]/60 dark:hover:bg-white/[0.04]'
+                      }`}
+                    >
+                      <td className="py-2 pr-3 font-semibold text-[#1D1D1F] dark:text-white">
+                        {row.name}
+                      </td>
+                      <td className="py-2 px-2 text-right tabular-nums text-[#6E6E73] dark:text-[#A1A1AA]">
+                        {row.played}
+                      </td>
+                      <td className="py-2 px-2 text-right tabular-nums font-semibold text-[#157347] dark:text-[#30D158]">
+                        {row.wins}
+                      </td>
+                      <td className="py-2 px-2 text-right tabular-nums text-[#6E6E73] dark:text-[#A1A1AA]">
+                        {row.losses}
+                      </td>
+                      <td className="py-2 pl-3 hidden sm:table-cell">
+                        <div className="h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden">
+                          <div
+                            className="h-full bg-[#007AFF] dark:bg-[#0A84FF] rounded-full"
+                            style={{ width: `${Math.round((row.wins / maxWins) * 100)}%` }}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="apple-card p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Award className="w-4 h-4 text-[#FF9F0A]" />
+            <h2 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-white">
+              Most POTM Awards
+            </h2>
+          </div>
+          {yearAnalytics.topPotm.length === 0 ? (
+            <div className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] py-4">
+              No Player of the Match awards recorded for {activeYearSummary.year}.
+            </div>
+          ) : (
+            <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-xs">
+              {yearAnalytics.topPotm.map((item) => (
+                <li
+                  key={item.name}
+                  className="py-2.5 flex items-center justify-between gap-2"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSearch(item.name)}
+                    className="font-medium text-[#1D1D1F] dark:text-white hover:text-[#007AFF] dark:hover:text-[#409CFF] text-left cursor-pointer truncate"
+                  >
+                    {item.name}
+                  </button>
+                  <span className="font-semibold text-[#007AFF] dark:text-[#409CFF] tabular-nums shrink-0">
+                    {item.count} {item.count === 1 ? 'award' : 'awards'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      {/* Filters & Match Results List */}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">
+            Match Results ({filteredYearMatches.length})
+          </h2>
+          <div className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+            Click any match to view the full detailed scorecard.
+          </div>
+        </div>
+
+        <div className="apple-card p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+          <div className="relative lg:col-span-2">
+            <Search className="w-3.5 h-3.5 text-[#6E6E73] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setVisibleLimit(50);
+              }}
+              placeholder="Search team, venue, player, or result…"
+              className="w-full rounded-xl border border-black/10 dark:border-white/12 bg-[#F5F5F7] dark:bg-[#1A1A20] pl-8 pr-3 py-2 text-[#1D1D1F] dark:text-white placeholder:text-[#86868B]"
+            />
+          </div>
+
+          <select
+            value={teamFilter}
+            onChange={(e) => {
+              setTeamFilter(e.target.value);
+              setVisibleLimit(50);
+            }}
+            aria-label="Filter by team"
+            className="rounded-xl border border-black/10 dark:border-white/12 bg-[#F5F5F7] dark:bg-[#1A1A20] px-3 py-2 text-[#1D1D1F] dark:text-white"
+          >
+            <option value="">All Teams</option>
+            {yearAnalytics.availableTeams.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={formatFilter}
+            onChange={(e) => {
+              setFormatFilter(e.target.value as CricketFormat | '');
+              setVisibleLimit(50);
+            }}
+            aria-label="Filter by format"
+            className="rounded-xl border border-black/10 dark:border-white/12 bg-[#F5F5F7] dark:bg-[#1A1A20] px-3 py-2 text-[#1D1D1F] dark:text-white"
+          >
+            <option value="">All Formats</option>
+            {yearAnalytics.availableFormats.map((f) => (
+              <option key={f} value={f}>
+                {f}
+              </option>
+            ))}
+          </select>
+
+          <div className="flex gap-2">
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as MatchStatus | '');
+                setVisibleLimit(50);
+              }}
+              aria-label="Filter by status"
+              className="flex-1 rounded-xl border border-black/10 dark:border-white/12 bg-[#F5F5F7] dark:bg-[#1A1A20] px-2.5 py-2 text-[#1D1D1F] dark:text-white"
+            >
+              <option value="">All Status</option>
+              <option value="Completed">Completed</option>
+              <option value="Live">Live</option>
+              <option value="Scheduled">Scheduled</option>
+              <option value="Abandoned">Abandoned</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+              className="rounded-xl border border-black/10 dark:border-white/12 bg-[#F5F5F7] dark:bg-[#1A1A20] px-3 py-2 font-semibold text-[#1D1D1F] dark:text-white whitespace-nowrap cursor-pointer"
+              title="Toggle date sort order"
+            >
+              {sortOrder === 'desc' ? 'Newest' : 'Oldest'}
+            </button>
+          </div>
+        </div>
+
+        {filteredYearMatches.length === 0 ? (
+          <div className="apple-card p-8 text-center text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+            No matches match the current filters.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {filteredYearMatches.slice(0, visibleLimit).map((m) => {
+              const sortedInnings = [...(m.innings ?? [])].sort(
+                (a, b) => a.innings_number - b.innings_number
+              );
+              const homeInn = sortedInnings.find(
+                (i) => i.batting_team_name.trim().toLowerCase() === m.home_team_name.trim().toLowerCase()
+              );
+              const awayInn = sortedInnings.find(
+                (i) => i.batting_team_name.trim().toLowerCase() === m.away_team_name.trim().toLowerCase()
+              );
+              const homeWon =
+                Boolean(m.winning_team) &&
+                m.winning_team!.trim().toLowerCase() === m.home_team_name.trim().toLowerCase();
+              const awayWon =
+                Boolean(m.winning_team) &&
+                m.winning_team!.trim().toLowerCase() === m.away_team_name.trim().toLowerCase();
+
+              return (
+                <Link
+                  key={m.id}
+                  to={`/matches/${m.id}`}
+                  className="apple-card group p-5 flex flex-col justify-between gap-3 hover:border-[#007AFF]/40 dark:hover:border-[#0A84FF]/50 transition-colors"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold text-[#007AFF] dark:text-[#409CFF]">
+                        {m.format}
+                      </span>
+                      {m.match_number && (
+                        <>
+                          <span>·</span>
+                          <span>Match {m.match_number}</span>
+                        </>
+                      )}
+                      <span>·</span>
+                      <span className="tabular-nums">{formatFullDate(m.match_date)}</span>
+                    </div>
+                    <span
+                      className={`font-semibold ${
+                        m.status === 'Completed'
+                          ? 'text-[#157347] dark:text-[#30D158]'
+                          : m.status === 'Live'
+                          ? 'text-[#B42318] dark:text-rose-400'
+                          : 'text-[#6E6E73] dark:text-[#A1A1AA]'
+                      }`}
+                    >
+                      {m.status}
+                    </span>
+                  </div>
+
+                  {/* Teams & Scores */}
+                  <div className="space-y-2 py-1">
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className={`text-sm truncate ${
+                          homeWon
+                            ? 'font-semibold text-[#1D1D1F] dark:text-white'
+                            : 'font-medium text-[#3A3A3C] dark:text-[#D1D1D6]'
+                        }`}
+                      >
+                        {m.home_team_name}
+                      </span>
+                      <span className="text-sm font-semibold tabular-nums text-[#1D1D1F] dark:text-white whitespace-nowrap">
+                        {homeInn
+                          ? `${homeInn.total_runs}/${homeInn.total_wickets} (${homeInn.overs})`
+                          : '—'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className={`text-sm truncate ${
+                          awayWon
+                            ? 'font-semibold text-[#1D1D1F] dark:text-white'
+                            : 'font-medium text-[#3A3A3C] dark:text-[#D1D1D6]'
+                        }`}
+                      >
+                        {m.away_team_name}
+                      </span>
+                      <span className="text-sm font-semibold tabular-nums text-[#1D1D1F] dark:text-white whitespace-nowrap">
+                        {awayInn
+                          ? `${awayInn.total_runs}/${awayInn.total_wickets} (${awayInn.overs})`
+                          : '—'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Result & Footer */}
+                  <div className="border-t border-black/[0.06] dark:border-white/[0.08] pt-3 space-y-1.5 text-xs">
+                    {m.match_result && (
+                      <div className="font-medium text-[#157347] dark:text-[#30D158]">
+                        {m.match_result}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {m.venue && (
+                          <span className="inline-flex items-center gap-1 truncate">
+                            <MapPin className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{m.venue}</span>
+                          </span>
+                        )}
+                        {m.player_of_match_name && (
+                          <span className="inline-flex items-center gap-1 shrink-0">
+                            <Award className="w-3 h-3 text-[#FF9F0A] shrink-0" />
+                            <span>{m.player_of_match_name}</span>
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-semibold text-[#007AFF] dark:text-[#409CFF] inline-flex items-center gap-1 shrink-0">
+                        <span>Scorecard</span>
+                        <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+
+        {filteredYearMatches.length > visibleLimit && (
+          <div className="flex justify-center pt-2">
+            <button
+              type="button"
+              onClick={() => setVisibleLimit((prev) => prev + 50)}
+              className="apple-btn-secondary px-5 py-2 text-xs"
+            >
+              Show more ({filteredYearMatches.length - visibleLimit} remaining)
+            </button>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
