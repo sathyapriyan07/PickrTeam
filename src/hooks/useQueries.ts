@@ -1415,11 +1415,23 @@ export function useBulkUpdatePlayersFlagsMutation() {
   return useMutation({
     mutationFn: async (input: {
       ids: string[];
-      patch: { is_active?: boolean; is_overseas?: boolean; nationality?: string };
+      patch: {
+        is_active?: boolean;
+        is_overseas?: boolean;
+        nationality?: string;
+        role?: PlayerRole;
+        overall_rating?: number | null;
+      };
     }) => {
       const uniqueIds = [...new Set(input.ids.filter(Boolean))];
       if (uniqueIds.length === 0) return { updated: 0 };
-      const updatePayload: { is_active?: boolean; is_overseas?: boolean; nationality?: string } = {};
+      const updatePayload: {
+        is_active?: boolean;
+        is_overseas?: boolean;
+        nationality?: string;
+        role?: PlayerRole;
+        overall_rating?: number | null;
+      } = {};
       if (typeof input.patch.is_active === 'boolean') {
         updatePayload.is_active = input.patch.is_active;
       }
@@ -1428,6 +1440,12 @@ export function useBulkUpdatePlayersFlagsMutation() {
       }
       if (typeof input.patch.nationality === 'string' && input.patch.nationality.trim()) {
         updatePayload.nationality = input.patch.nationality.trim();
+      }
+      if (input.patch.role) {
+        updatePayload.role = input.patch.role;
+      }
+      if (input.patch.overall_rating !== undefined) {
+        updatePayload.overall_rating = input.patch.overall_rating;
       }
       if (Object.keys(updatePayload).length === 0) return { updated: 0 };
 
