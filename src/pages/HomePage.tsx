@@ -1,15 +1,40 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, RefreshCw, Trophy } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { SetupBanner } from '../components/SetupBanner';
 import { useTheme } from '../context/ThemeContext';
-import { useLeagues } from '../hooks/useQueries';
+import { useAllMatchesForResults } from '../hooks/useMatchQueries';
+import { useLeagues, usePlayers } from '../hooks/useQueries';
 import { getLeagueTheme, sanitizeUrl } from '../lib/constants';
 import { isSupabaseConfigured } from '../lib/supabase';
+
+function slugifyLeagueCode(code: string): string {
+  return (
+    code
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'other'
+  );
+}
 
 export function HomePage() {
   const { isDark } = useTheme();
   const { data: leagues, isLoading, isError, error, refetch } = useLeagues(true);
+  const { data: players = [] } = usePlayers(undefined, true);
+  const { data: matches = [] } = useAllMatchesForResults();
+
+  const totalSeasons = useMemo(() => {
+    const years = new Set<string>();
+    for (const m of matches) {
+      const yr =
+        (m.match_date ?? '').match(/^(\d{4})/)?.[1] ??
+        (m.season ?? '').match(/(\d{4})/)?.[1];
+      if (yr) years.add(yr);
+    }
+    return years.size;
+  }, [matches]);
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
@@ -18,60 +43,60 @@ export function HomePage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           <div className="lg:col-span-7 space-y-4">
             <div className="text-xs font-semibold text-[#007AFF]">
-              T20 Franchise Squad Builder
+              T20 Cricket Database
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight leading-[1.12] text-[#1D1D1F] [text-wrap:balance]">
-              Build your ultimate T20 League XI
+              Explore T20 leagues, players, and match archives
             </h1>
             <p className="text-xs sm:text-sm text-[#6E6E73] max-w-2xl leading-relaxed">
-              Draft across IPL, BBL, SA20, and MLC with live role quotas, overseas
-              limits, T20 career stats, and shareable matchday squads.
+              Browse franchise rosters, career batting and bowling stats, season-by-season
+              leaderboards, and full match scorecards across IPL, BBL, SA20, and MLC.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <a
-                href="#leagues"
+              <Link
+                to="/results"
                 className="apple-btn-primary px-5 py-2.5 text-xs inline-flex items-center gap-2 whitespace-nowrap"
               >
-                <span>Pick a League</span>
+                <span>View Results</span>
                 <ArrowRight className="w-3.5 h-3.5" />
-              </a>
+              </Link>
               <Link
-                to="/my-squads"
+                to="/players"
                 className="apple-btn-secondary px-5 py-2.5 text-xs inline-flex items-center gap-2 whitespace-nowrap"
               >
-                <span>My Saved Squads</span>
+                <span>Browse Players</span>
               </Link>
             </div>
           </div>
 
           <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4">
             <div className="apple-surface rounded-xl p-3.5 sm:p-4">
-              <div className="text-[11px] font-normal text-[#6E6E73]">Squad Size</div>
+              <div className="text-[11px] font-normal text-[#6E6E73]">Leagues</div>
               <div className="text-xl font-semibold text-[#1D1D1F] tabular-nums mt-1">
-                25
+                {isSupabaseConfigured ? (leagues ? leagues.length : '—') : '—'}
               </div>
-              <div className="text-[11px] text-[#86868B] mt-0.5">Max Squad Players</div>
+              <div className="text-[11px] text-[#86868B] mt-0.5">Active Competitions</div>
             </div>
             <div className="apple-surface rounded-xl p-3.5 sm:p-4">
-              <div className="text-[11px] font-normal text-[#6E6E73]">Overseas</div>
+              <div className="text-[11px] font-normal text-[#6E6E73]">Players</div>
               <div className="text-xl font-semibold text-[#1D1D1F] tabular-nums mt-1">
-                8
+                {isSupabaseConfigured ? players.length : '—'}
               </div>
-              <div className="text-[11px] text-[#86868B] mt-0.5">Max Imports</div>
+              <div className="text-[11px] text-[#86868B] mt-0.5">Indexed Profiles</div>
             </div>
             <div className="rounded-xl bg-[#EEF5FF] border border-[#007AFF]/15 p-3.5 sm:p-4">
-              <div className="text-[11px] font-normal text-[#0056B3]">Captain</div>
+              <div className="text-[11px] font-normal text-[#0056B3]">Matches</div>
               <div className="text-xl font-semibold text-[#0056B3] tabular-nums mt-1">
-                2.0×
+                {isSupabaseConfigured ? matches.length : '—'}
               </div>
-              <div className="text-[11px] text-[#0056B3]/75 mt-0.5">Points Multiplier</div>
+              <div className="text-[11px] text-[#0056B3]/75 mt-0.5">Full Scorecards</div>
             </div>
             <div className="apple-surface rounded-xl p-3.5 sm:p-4">
-              <div className="text-[11px] font-normal text-[#6E6E73]">Vice-Captain</div>
+              <div className="text-[11px] font-normal text-[#6E6E73]">Seasons</div>
               <div className="text-xl font-semibold text-[#1D1D1F] tabular-nums mt-1">
-                1.5×
+                {isSupabaseConfigured ? totalSeasons : '—'}
               </div>
-              <div className="text-[11px] text-[#86868B] mt-0.5">Points Multiplier</div>
+              <div className="text-[11px] text-[#86868B] mt-0.5">Years Archived</div>
             </div>
           </div>
         </div>
@@ -84,10 +109,10 @@ export function HomePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-black/[0.08] pb-4">
           <div>
             <h2 className="font-display text-lg sm:text-xl font-medium tracking-tight text-[#1D1D1F]">
-              Select Active League
+              Leagues Directory
             </h2>
             <p className="text-xs text-[#6E6E73] mt-1">
-              Choose a league, select any franchise team, and draft your matchday squad.
+              Open any league to explore its players, season archives, and leaderboards.
             </p>
           </div>
           {isSupabaseConfigured && (
@@ -147,6 +172,7 @@ export function HomePage() {
             {leagues.map((league) => {
               const theme = getLeagueTheme(league.code, isDark);
               const logoUrl = sanitizeUrl(league.logo_url);
+              const leagueSlug = slugifyLeagueCode(league.code);
               return (
                 <article
                   key={league.id}
@@ -180,22 +206,29 @@ export function HomePage() {
                       </div>
                     </div>
 
-                    <div>
+                    <div className="space-y-1">
                       <h3 className="font-display text-sm sm:text-base font-medium tracking-tight leading-tight text-[#1D1D1F]">
                         {league.name}
                       </h3>
+                      <div className="text-[11px] sm:text-xs text-[#6E6E73] tabular-nums">
+                        {league.team_count} {league.team_count === 1 ? 'Team' : 'Teams'} ·{' '}
+                        {league.player_count} {league.player_count === 1 ? 'Player' : 'Players'}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="border-t border-black/[0.06] bg-white px-3.5 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
-                    <span className="hidden sm:inline text-xs font-medium text-[#6E6E73]">
-                      11–25 Players · Max 8 OS · C 2× · VC 1.5×
-                    </span>
+                  <div className="border-t border-black/[0.06] bg-white px-3.5 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-end gap-2">
                     <Link
-                      to={`/build/${league.code}`}
-                      className="apple-btn-dark w-full sm:w-auto px-3.5 sm:px-5 py-2 text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                      to={`/players?league=${encodeURIComponent(league.code)}`}
+                      className="apple-btn-secondary flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-[11px] sm:text-xs inline-flex items-center justify-center whitespace-nowrap"
                     >
-                      <span>Build Squad</span>
+                      Players
+                    </Link>
+                    <Link
+                      to={`/results?league=${encodeURIComponent(leagueSlug)}`}
+                      className="apple-btn-dark flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                    >
+                      <span>Results</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>

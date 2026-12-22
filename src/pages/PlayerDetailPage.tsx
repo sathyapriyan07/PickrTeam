@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Award, ChevronDown, ChevronRight, ExternalLink, Shield } from 'lucide-react';
+import { ArrowLeft, Award, ChevronDown, ChevronRight, ExternalLink, Shield } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { SetupBanner } from '../components/SetupBanner';
@@ -617,14 +617,6 @@ export function PlayerDetailPage() {
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Players</span>
-        </Link>
-
-        <Link
-          to={`/build/${builderLeagueCode}`}
-          className="apple-btn-primary px-4 py-1.5 text-xs inline-flex items-center gap-1.5"
-        >
-          <span>Draft in Squad Builder</span>
-          <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
 

@@ -6,14 +6,11 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AdminPage } from './pages/AdminPage';
 import { AuthPage } from './pages/AuthPage';
 import { HomePage } from './pages/HomePage';
-import { MySquadsPage } from './pages/MySquadsPage';
 import { PlayerDetailPage } from './pages/PlayerDetailPage';
 import { PlayersPage } from './pages/PlayersPage';
 import { PublicMatchScorecardPage } from './pages/PublicMatchScorecardPage';
 import { ResultsPage } from './pages/ResultsPage';
 import { ScorecardDownloaderPage } from './pages/ScorecardDownloaderPage';
-import { SharedSquadPage } from './pages/SharedSquadPage';
-import { SquadBuilderPage } from './pages/SquadBuilderPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -42,13 +39,6 @@ export default function App() {
                   <Route path="/results/:year" element={<ResultsPage />} />
                   <Route path="/matches/:id" element={<PublicMatchScorecardPage />} />
                   <Route path="/downloader" element={<ScorecardDownloaderPage />} />
-                  <Route path="/build/:leagueCode" element={<SquadBuilderPage />} />
-                  <Route
-                    path="/build/:leagueCode/edit/:squadId"
-                    element={<SquadBuilderPage />}
-                  />
-                  <Route path="/my-squads" element={<MySquadsPage />} />
-                  <Route path="/squad/:id" element={<SharedSquadPage />} />
                   <Route path="/auth" element={<AuthPage />} />
                   <Route path="/admin" element={<AdminPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />

@@ -42,12 +42,6 @@ export function Navbar() {
           <NavLink to="/players" className={navLinkClass}>
             Players
           </NavLink>
-          <NavLink to="/build/IPL" className={navLinkClass}>
-            Builder
-          </NavLink>
-          <NavLink to="/my-squads" className={navLinkClass}>
-            My Squads
-          </NavLink>
           <NavLink to="/results" className={navLinkClass}>
             Results
           </NavLink>
@@ -116,20 +110,6 @@ export function Navbar() {
             className="flex items-center min-h-11 px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
           >
             Players
-          </Link>
-          <Link
-            to="/build/IPL"
-            onClick={() => setMobileOpen(false)}
-            className="flex items-center min-h-11 px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
-          >
-            Squad Builder
-          </Link>
-          <Link
-            to="/my-squads"
-            onClick={() => setMobileOpen(false)}
-            className="flex items-center min-h-11 px-3.5 rounded-xl text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.07]"
-          >
-            My Squads
           </Link>
           <Link
             to="/results"

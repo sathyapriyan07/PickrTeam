@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowDownUp, ArrowRight, RefreshCw, Search } from 'lucide-react';
 import { PlayerCard } from '../components/PlayerCard';
 import { PlayerStatsModal } from '../components/PlayerStatsModal';
@@ -18,6 +18,7 @@ type SortOption =
 type OverseasFilter = 'ALL' | 'DOMESTIC' | 'OVERSEAS';
 
 export function PlayersPage() {
+  const [searchParams] = useSearchParams();
   const { data: leagues = [] } = useLeagues(true);
   const { data: teams = [] } = useTeams(undefined, true);
   const {
@@ -35,6 +36,18 @@ export function PlayersPage() {
   const [overseasFilter, setOverseasFilter] = useState<OverseasFilter>('ALL');
   const [sortBy, setSortBy] = useState<SortOption>('NAME_ASC');
   const [statsPlayer, setStatsPlayer] = useState<Player | null>(null);
+
+  useEffect(() => {
+    const param = (searchParams.get('league') ?? '').trim().toLowerCase();
+    if (!param || leagues.length === 0) return;
+    const match = leagues.find(
+      (l) => l.id.toLowerCase() === param || l.code.toLowerCase() === param
+    );
+    if (match) {
+      setLeagueFilter(match.id);
+      setTeamFilter('ALL');
+    }
+  }, [searchParams, leagues]);
 
   const handleViewStats = useCallback((p: Player) => {
     setStatsPlayer(p);
@@ -149,10 +162,10 @@ export function PlayersPage() {
             {filteredPlayers.length} / {players.length} Players
           </div>
           <Link
-            to="/build/IPL"
+            to="/results"
             className="apple-btn-primary px-5 py-2.5 text-xs inline-flex items-center gap-2 whitespace-nowrap"
           >
-            <span>Open Builder</span>
+            <span>View Results</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>

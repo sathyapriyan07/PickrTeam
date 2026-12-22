@@ -2,6 +2,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Flame, Target } from 'lucide-react';
 import { useYearMatchStats } from '../../hooks/useMatchQueries';
+import { useTeams } from '../../hooks/useQueries';
+import { sanitizeUrl } from '../../lib/constants';
 import { normalizePlayerName } from '../../lib/playerMatcher';
 import type { CricketMatch } from '../../types/database';
 
@@ -243,13 +245,34 @@ function PlayerCell({
   playerId,
   name,
   teamCode,
+  logoUrl,
+  colorHex,
 }: {
   playerId: string | null;
   name: string;
   teamCode: string;
+  logoUrl?: string | null;
+  colorHex?: string | null;
 }) {
   return (
-    <div className="flex items-center gap-1.5 min-w-0 max-w-[180px] sm:max-w-[220px]">
+    <div className="flex items-center gap-2 min-w-0 max-w-[200px] sm:max-w-[240px]">
+      {logoUrl ? (
+        <img
+          src={logoUrl}
+          alt={teamCode || name}
+          title={teamCode || undefined}
+          referrerPolicy="no-referrer"
+          className="w-5 h-5 object-contain shrink-0 select-none"
+        />
+      ) : teamCode ? (
+        <span
+          title={teamCode}
+          className="w-5 h-5 rounded flex items-center justify-center text-[8px] font-bold text-white shrink-0 select-none"
+          style={{ backgroundColor: colorHex || '#475569' }}
+        >
+          {teamCode.slice(0, 2)}
+        </span>
+      ) : null}
       {playerId ? (
         <Link
           to={`/players/${playerId}`}
@@ -259,11 +282,6 @@ function PlayerCell({
         </Link>
       ) : (
         <span className="font-medium text-[#1D1D1F] dark:text-white truncate">{name}</span>
-      )}
-      {teamCode && (
-        <span className="text-[10px] font-medium text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
-          {teamCode}
-        </span>
       )}
     </div>
   );
@@ -275,8 +293,61 @@ export function SeasonLeaderboards({
   leagueKey,
   leagueLabel,
 }: SeasonLeaderboardsProps) {
-  const [sectionTab, setSectionTab] = useState<'all' | 'batting' | 'bowling'>('all');
+  const [category, setCategory] = useState<'batting' | 'bowling'>('batting');
+  const [activeBatTab, setActiveBatTab] = useState<
+    'runs' | 'avg' | 'sr' | 'hs' | '100s' | '50s' | '4s' | '6s'
+  >('runs');
+  const [activeBowlTab, setActiveBowlTab] = useState<'wickets' | 'econ' | 'sr' | 'bbi'>('wickets');
+  const { data: dbTeams = [] } = useTeams(undefined, false);
   const scopeTitle = leagueLabel ? `${leagueLabel} ${year}` : year;
+
+  const teamMetaByCode = useMemo(() => {
+    const map = new Map<string, { logoUrl: string | null; colorHex: string }>();
+    const register = (
+      name?: string | null,
+      shortCode?: string | null,
+      logo?: string | null,
+      color?: string | null
+    ) => {
+      const cleanLogo = sanitizeUrl(logo);
+      const cleanColor = color?.trim() || '#475569';
+      const entry = { logoUrl: cleanLogo, colorHex: cleanColor };
+      const keys = [
+        (shortCode ?? '').trim().toUpperCase(),
+        toShortTeamCode(name),
+        toShortTeamCode(shortCode),
+      ].filter(Boolean);
+      for (const k of keys) {
+        const existing = map.get(k);
+        if (!existing || (!existing.logoUrl && cleanLogo)) {
+          map.set(k, entry);
+        }
+      }
+    };
+
+    for (const t of dbTeams) {
+      register(t.name, t.short_code, t.logo_url, t.color_hex);
+    }
+    for (const m of matches) {
+      if (m.home_team) {
+        register(
+          m.home_team.name,
+          m.home_team.short_code,
+          m.home_team.logo_url,
+          m.home_team.color_hex
+        );
+      }
+      if (m.away_team) {
+        register(
+          m.away_team.name,
+          m.away_team.short_code,
+          m.away_team.logo_url,
+          m.away_team.color_hex
+        );
+      }
+    }
+    return map;
+  }, [dbTeams, matches]);
 
   const matchIds = useMemo(() => matches.map((m) => m.id).sort(), [matches]);
 
@@ -573,6 +644,509 @@ export function SeasonLeaderboards({
 
   if (matches.length === 0) return null;
 
+  const battingTabs = [
+    { id: 'runs' as const, label: 'Most Runs' },
+    { id: 'avg' as const, label: 'Average' },
+    { id: 'sr' as const, label: 'Strike Rate' },
+    { id: 'hs' as const, label: 'Highest Score' },
+    { id: '100s' as const, label: '100s' },
+    { id: '50s' as const, label: '50s' },
+    { id: '4s' as const, label: '4s' },
+    { id: '6s' as const, label: '6s' },
+  ];
+
+  const bowlingTabs = [
+    { id: 'wickets' as const, label: 'Most Wickets' },
+    { id: 'econ' as const, label: 'Economy' },
+    { id: 'sr' as const, label: 'Strike Rate' },
+    { id: 'bbi' as const, label: 'Best Figures' },
+  ];
+
+  const renderActiveTable = () => {
+    if (category === 'batting') {
+      switch (activeBatTab) {
+        case 'runs':
+          return (
+            <LeaderboardCard
+              title="Most Runs"
+              subtitle="Top 10"
+              rows={boards.mostRuns}
+              columns={[
+                {
+                  header: 'Player',
+                  render: (r) => (
+                    <PlayerCell
+                      playerId={r.playerId}
+                      name={r.playerName}
+                      teamCode={r.teamCode}
+                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
+                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
+                    />
+                  ),
+                },
+                { header: 'Inns', align: 'right', render: (r) => r.innings },
+                { header: 'Runs', align: 'right', highlight: true, render: (r) => r.runs },
+                {
+                  header: 'Avg',
+                  align: 'right',
+                  render: (r) => (r.avg !== null ? r.avg.toFixed(2) : '—'),
+                },
+                {
+                  header: 'SR',
+                  align: 'right',
+                  render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
+                },
+                {
+                  header: 'HS',
+                  align: 'right',
+                  className: 'hidden sm:table-cell',
+                  render: (r) => `${r.highestRuns}${r.highestNotOut ? '*' : ''}`,
+                },
+                {
+                  header: '4s / 6s',
+                  align: 'right',
+                  className: 'hidden md:table-cell',
+                  render: (r) => `${r.fours} / ${r.sixes}`,
+                },
+              ]}
+            />
+          );
+        case 'avg':
+          return (
+            <LeaderboardCard
+              title="Best Batting Average"
+              subtitle={boards.avgQual ?? 'Top 10'}
+              rows={boards.bestAvg}
+              columns={[
+                {
+                  header: 'Player',
+                  render: (r) => (
+                    <PlayerCell
+                      playerId={r.playerId}
+                      name={r.playerName}
+                      teamCode={r.teamCode}
+                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
+                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
+                    />
+                  ),
+                },
+                { header: 'Inns', align: 'right', render: (r) => r.innings },
+                { header: 'NO', align: 'right', className: 'hidden sm:table-cell', render: (r) => r.notOuts },
+                { header: 'Runs', align: 'right', render: (r) => r.runs },
+                {
+                  header: 'Avg',
+                  align: 'right',
+                  highlight: true,
+                  render: (r) => (r.avg !== null ? r.avg.toFixed(2) : '—'),
+                },
+                {
+                  header: 'SR',
+                  align: 'right',
+                  render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
+                },
+              ]}
+            />
+          );
+        case 'sr':
+          return (
+            <LeaderboardCard
+              title="Best Batting Strike Rate"
+              subtitle={boards.batSrQual ?? 'Top 10'}
+              rows={boards.bestBatSr}
+              columns={[
+                {
+                  header: 'Player',
+                  render: (r) => (
+                    <PlayerCell
+                      playerId={r.playerId}
+                      name={r.playerName}
+                      teamCode={r.teamCode}
+                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
+                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
+                    />
+                  ),
+                },
+                { header: 'Inns', align: 'right', render: (r) => r.innings },
+                { header: 'Runs', align: 'right', render: (r) => r.runs },
+                { header: 'BF', align: 'right', render: (r) => r.balls },
+                {
+                  header: 'SR',
+                  align: 'right',
+                  highlight: true,
+                  render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
+                },
+                {
+                  header: '4s / 6s',
+                  align: 'right',
+                  className: 'hidden sm:table-cell',
+                  render: (r) => `${r.fours} / ${r.sixes}`,
+                },
+              ]}
+            />
+          );
+        case 'hs':
+          return (
+            <LeaderboardCard
+              title="Highest Score"
+              subtitle="Top 10"
+              rows={boards.highestScore}
+              columns={[
+                {
+                  header: 'Player',
+                  render: (r) => (
+                    <PlayerCell
+                      playerId={r.playerId}
+                      name={r.playerName}
+                      teamCode={r.teamCode}
+                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
+                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
+                    />
+                  ),
+                },
+                {
+                  header: 'HS',
+                  align: 'right',
+                  highlight: true,
+                  render: (r) => (
+                    <Link
+                      to={`/matches/${r.highestMatchId}`}
+                      className="hover:underline"
+                      title="View match scorecard"
+                    >
+                      {r.highestRuns}
+                      {r.highestNotOut ? '*' : ''}
+                    </Link>
+                  ),
+                },
+                { header: 'BF', align: 'right', render: (r) => r.highestBalls },
+                { header: '4s', align: 'right', render: (r) => r.highestFours },
+                { header: '6s', align: 'right', render: (r) => r.highestSixes },
+                {
+                  header: 'SR',
+                  align: 'right',
+                  className: 'hidden sm:table-cell',
+                  render: (r) =>
+                    r.highestBalls > 0 ? ((r.highestRuns / r.highestBalls) * 100).toFixed(2) : '—',
+                },
+              ]}
+            />
+          );
+        case '100s':
+          return (
+            <LeaderboardCard
+              title="Most 100s"
+              subtitle="Top 10"
+              rows={boards.mostHundreds}
+              emptyText={`No centuries scored in ${scopeTitle}.`}
+              columns={[
+                {
+                  header: 'Player',
+                  render: (r) => (
+                    <PlayerCell
+                      playerId={r.playerId}
+                      name={r.playerName}
+                      teamCode={r.teamCode}
+                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
+                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
+                    />
+                  ),
+                },
+                { header: 'Inns', align: 'right', render: (r) => r.innings },
+                { header: 'Runs', align: 'right', render: (r) => r.runs },
+                { header: '100s', align: 'right', highlight: true, render: (r) => r.hundreds },
+                {
+                  header: '50s',
+                  align: 'right',
+                  className: 'hidden sm:table-cell',
+                  render: (r) => r.fifties,
+                },
+                {
+                  header: 'HS',
+                  align: 'right',
+                  render: (r) => `${r.highestRuns}${r.highestNotOut ? '*' : ''}`,
+                },
+              ]}
+            />
+          );
+        case '50s':
+          return (
+            <LeaderboardCard
+              title="Most 50s"
+              subtitle="Top 10"
+              rows={boards.mostFifties}
+              emptyText={`No half-centuries scored in ${scopeTitle}.`}
+              columns={[
+                {
+                  header: 'Player',
+                  render: (r) => (
+                    <PlayerCell
+                      playerId={r.playerId}
+                      name={r.playerName}
+                      teamCode={r.teamCode}
+                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
+                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
+                    />
+                  ),
+                },
+                { header: 'Inns', align: 'right', render: (r) => r.innings },
+                { header: 'Runs', align: 'right', render: (r) => r.runs },
+                { header: '50s', align: 'right', highlight: true, render: (r) => r.fifties },
+                {
+                  header: '100s',
+                  align: 'right',
+                  className: 'hidden sm:table-cell',
+                  render: (r) => r.hundreds,
+                },
+                {
+                  header: 'HS',
+                  align: 'right',
+                  render: (r) => `${r.highestRuns}${r.highestNotOut ? '*' : ''}`,
+                },
+              ]}
+            />
+          );
+        case '4s':
+          return (
+            <LeaderboardCard
+              title="Most 4s"
+              subtitle="Top 10"
+              rows={boards.mostFours}
+              columns={[
+                {
+                  header: 'Player',
+                  render: (r) => (
+                    <PlayerCell
+                      playerId={r.playerId}
+                      name={r.playerName}
+                      teamCode={r.teamCode}
+                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
+                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
+                    />
+                  ),
+                },
+                { header: 'Inns', align: 'right', render: (r) => r.innings },
+                { header: 'Runs', align: 'right', render: (r) => r.runs },
+                { header: '4s', align: 'right', highlight: true, render: (r) => r.fours },
+                {
+                  header: '6s',
+                  align: 'right',
+                  className: 'hidden sm:table-cell',
+                  render: (r) => r.sixes,
+                },
+                {
+                  header: 'SR',
+                  align: 'right',
+                  render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
+                },
+              ]}
+            />
+          );
+        case '6s':
+          return (
+            <LeaderboardCard
+              title="Most 6s"
+              subtitle="Top 10"
+              rows={boards.mostSixes}
+              columns={[
+                {
+                  header: 'Player',
+                  render: (r) => (
+                    <PlayerCell
+                      playerId={r.playerId}
+                      name={r.playerName}
+                      teamCode={r.teamCode}
+                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
+                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
+                    />
+                  ),
+                },
+                { header: 'Inns', align: 'right', render: (r) => r.innings },
+                { header: 'Runs', align: 'right', render: (r) => r.runs },
+                { header: '6s', align: 'right', highlight: true, render: (r) => r.sixes },
+                {
+                  header: '4s',
+                  align: 'right',
+                  className: 'hidden sm:table-cell',
+                  render: (r) => r.fours,
+                },
+                {
+                  header: 'SR',
+                  align: 'right',
+                  render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
+                },
+              ]}
+            />
+          );
+      }
+    }
+
+    switch (activeBowlTab) {
+      case 'wickets':
+        return (
+          <LeaderboardCard
+            title="Most Wickets"
+            subtitle="Top 10"
+            accent="emerald"
+            rows={boards.mostWickets}
+            columns={[
+              {
+                header: 'Player',
+                render: (r) => (
+                  <PlayerCell
+                    playerId={r.playerId}
+                    name={r.playerName}
+                    teamCode={r.teamCode}
+                    logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
+                    colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
+                  />
+                ),
+              },
+              { header: 'Inns', align: 'right', render: (r) => r.innings },
+              { header: 'Ov', align: 'right', render: (r) => r.overs },
+              {
+                header: 'Runs',
+                align: 'right',
+                className: 'hidden sm:table-cell',
+                render: (r) => r.runsConceded,
+              },
+              { header: 'Wkts', align: 'right', highlight: true, render: (r) => r.wickets },
+              {
+                header: 'Econ',
+                align: 'right',
+                render: (r) => (r.economy !== null ? r.economy.toFixed(2) : '—'),
+              },
+              {
+                header: 'SR',
+                align: 'right',
+                className: 'hidden md:table-cell',
+                render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
+              },
+            ]}
+          />
+        );
+      case 'econ':
+        return (
+          <LeaderboardCard
+            title="Best Economy"
+            subtitle={boards.econQual ?? 'Top 10'}
+            accent="emerald"
+            rows={boards.bestEconomy}
+            columns={[
+              {
+                header: 'Player',
+                render: (r) => (
+                  <PlayerCell
+                    playerId={r.playerId}
+                    name={r.playerName}
+                    teamCode={r.teamCode}
+                    logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
+                    colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
+                  />
+                ),
+              },
+              { header: 'Inns', align: 'right', render: (r) => r.innings },
+              { header: 'Ov', align: 'right', render: (r) => r.overs },
+              { header: 'Runs', align: 'right', render: (r) => r.runsConceded },
+              {
+                header: 'Wkts',
+                align: 'right',
+                className: 'hidden sm:table-cell',
+                render: (r) => r.wickets,
+              },
+              {
+                header: 'Econ',
+                align: 'right',
+                highlight: true,
+                render: (r) => (r.economy !== null ? r.economy.toFixed(2) : '—'),
+              },
+            ]}
+          />
+        );
+      case 'sr':
+        return (
+          <LeaderboardCard
+            title="Best Bowling Strike Rate"
+            subtitle={boards.bowlSrQual ?? 'Top 10'}
+            accent="emerald"
+            rows={boards.bestBowlSr}
+            columns={[
+              {
+                header: 'Player',
+                render: (r) => (
+                  <PlayerCell
+                    playerId={r.playerId}
+                    name={r.playerName}
+                    teamCode={r.teamCode}
+                    logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
+                    colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
+                  />
+                ),
+              },
+              { header: 'Inns', align: 'right', render: (r) => r.innings },
+              { header: 'Ov', align: 'right', render: (r) => r.overs },
+              { header: 'Wkts', align: 'right', render: (r) => r.wickets },
+              {
+                header: 'Econ',
+                align: 'right',
+                className: 'hidden sm:table-cell',
+                render: (r) => (r.economy !== null ? r.economy.toFixed(2) : '—'),
+              },
+              {
+                header: 'SR',
+                align: 'right',
+                highlight: true,
+                render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
+              },
+            ]}
+          />
+        );
+      case 'bbi':
+        return (
+          <LeaderboardCard
+            title="Best Bowling Figures"
+            subtitle="Top 10"
+            accent="emerald"
+            rows={boards.bestFigures}
+            columns={[
+              {
+                header: 'Player',
+                render: (r) => (
+                  <PlayerCell
+                    playerId={r.playerId}
+                    name={r.playerName}
+                    teamCode={r.teamCode}
+                    logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
+                    colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
+                  />
+                ),
+              },
+              {
+                header: 'BBI',
+                align: 'right',
+                highlight: true,
+                render: (r) => (
+                  <Link
+                    to={`/matches/${r.bestMatchId}`}
+                    className="hover:underline"
+                    title="View match scorecard"
+                  >
+                    {r.bestWickets}/{r.bestRuns}
+                  </Link>
+                ),
+              },
+              { header: 'Ov', align: 'right', render: (r) => r.bestOvers },
+              {
+                header: 'Econ',
+                align: 'right',
+                render: (r) =>
+                  r.bestBalls > 0 ? (r.bestRuns / (r.bestBalls / 6)).toFixed(2) : '—',
+              },
+            ]}
+          />
+        );
+    }
+  };
+
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -588,45 +1162,45 @@ export function SeasonLeaderboards({
           </div>
         </div>
 
+        {/* Group Switcher: Batting / Bowling */}
         <div
           role="tablist"
-          aria-label="Leaderboard category"
+          aria-label="Leaderboard group"
           className="apple-segmented inline-flex items-center gap-0.5 text-xs"
         >
-          {(
-            [
-              { id: 'all', label: 'All' },
-              { id: 'batting', label: 'Batting' },
-              { id: 'bowling', label: 'Bowling' },
-            ] as const
-          ).map((tab) => {
-            const active = sectionTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSectionTab(tab.id)}
-                className={`px-3.5 py-1.5 font-medium transition-colors cursor-pointer ${
-                  active
-                    ? 'apple-segment-active'
-                    : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={category === 'batting'}
+            onClick={() => setCategory('batting')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 font-medium transition-colors cursor-pointer ${
+              category === 'batting'
+                ? 'apple-segment-active'
+                : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+            }`}
+          >
+            <Flame className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#409CFF]" />
+            <span>Batting</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={category === 'bowling'}
+            onClick={() => setCategory('bowling')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 font-medium transition-colors cursor-pointer ${
+              category === 'bowling'
+                ? 'apple-segment-active'
+                : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+            }`}
+          >
+            <Target className="w-3.5 h-3.5 text-[#157347] dark:text-[#30D158]" />
+            <span>Bowling</span>
+          </button>
         </div>
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="apple-card h-64 animate-pulse" />
-          ))}
-        </div>
+        <div className="apple-card h-80 animate-pulse" />
       ) : isError ? (
         <div className="apple-card p-6 text-xs text-[#B42318] dark:text-rose-400">
           Unable to load season leaderboards:{' '}
@@ -637,373 +1211,44 @@ export function SeasonLeaderboards({
           No detailed batting or bowling scorecards recorded for {scopeTitle} yet.
         </div>
       ) : (
-        <div className="space-y-6">
-          {/* BATTING */}
-          {(sectionTab === 'all' || sectionTab === 'batting') && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1AA]">
-                <Flame className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#409CFF]" />
-                <span>Batting Leaders</span>
-              </div>
+        <div className="space-y-3">
+          {/* Stat Tab Controller */}
+          <div
+            role="tablist"
+            aria-label={category === 'batting' ? 'Batting stats' : 'Bowling stats'}
+            className="flex items-center gap-1 overflow-x-auto border-b border-black/[0.08] dark:border-white/[0.1] -mx-1 px-1"
+          >
+            {(category === 'batting' ? battingTabs : bowlingTabs).map((tab) => {
+              const selected =
+                category === 'batting' ? activeBatTab === tab.id : activeBowlTab === tab.id;
+              return (
+                <button
+                  key={`${category}-${tab.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    if (category === 'batting') {
+                      setActiveBatTab(tab.id as typeof activeBatTab);
+                    } else {
+                      setActiveBowlTab(tab.id as typeof activeBowlTab);
+                    }
+                  }}
+                  className={`whitespace-nowrap shrink-0 px-3.5 py-2.5 text-xs font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
+                    selected
+                      ? category === 'bowling'
+                        ? 'border-[#157347] dark:border-[#30D158] text-[#157347] dark:text-[#30D158]'
+                        : 'border-[#007AFF] dark:border-[#409CFF] text-[#007AFF] dark:text-[#409CFF]'
+                      : 'border-transparent text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <LeaderboardCard
-                  title="Most Runs"
-                  subtitle="Top 10"
-                  rows={boards.mostRuns}
-                  columns={[
-                    {
-                      header: 'Player',
-                      render: (r) => (
-                        <PlayerCell playerId={r.playerId} name={r.playerName} teamCode={r.teamCode} />
-                      ),
-                    },
-                    { header: 'Inns', align: 'right', render: (r) => r.innings },
-                    { header: 'Runs', align: 'right', highlight: true, render: (r) => r.runs },
-                    {
-                      header: 'Avg',
-                      align: 'right',
-                      className: 'hidden sm:table-cell',
-                      render: (r) => (r.avg !== null ? r.avg.toFixed(2) : '—'),
-                    },
-                    {
-                      header: 'SR',
-                      align: 'right',
-                      render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
-                    },
-                  ]}
-                />
-
-                <LeaderboardCard
-                  title="Best Batting Average"
-                  subtitle={boards.avgQual ?? 'Top 10'}
-                  rows={boards.bestAvg}
-                  columns={[
-                    {
-                      header: 'Player',
-                      render: (r) => (
-                        <PlayerCell playerId={r.playerId} name={r.playerName} teamCode={r.teamCode} />
-                      ),
-                    },
-                    { header: 'Inns', align: 'right', render: (r) => r.innings },
-                    { header: 'Runs', align: 'right', render: (r) => r.runs },
-                    {
-                      header: 'Avg',
-                      align: 'right',
-                      highlight: true,
-                      render: (r) => (r.avg !== null ? r.avg.toFixed(2) : '—'),
-                    },
-                    {
-                      header: 'SR',
-                      align: 'right',
-                      className: 'hidden sm:table-cell',
-                      render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
-                    },
-                  ]}
-                />
-
-                <LeaderboardCard
-                  title="Best Batting Strike Rate"
-                  subtitle={boards.batSrQual ?? 'Top 10'}
-                  rows={boards.bestBatSr}
-                  columns={[
-                    {
-                      header: 'Player',
-                      render: (r) => (
-                        <PlayerCell playerId={r.playerId} name={r.playerName} teamCode={r.teamCode} />
-                      ),
-                    },
-                    { header: 'Inns', align: 'right', render: (r) => r.innings },
-                    { header: 'Runs', align: 'right', render: (r) => r.runs },
-                    {
-                      header: 'BF',
-                      align: 'right',
-                      className: 'hidden sm:table-cell',
-                      render: (r) => r.balls,
-                    },
-                    {
-                      header: 'SR',
-                      align: 'right',
-                      highlight: true,
-                      render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
-                    },
-                  ]}
-                />
-
-                <LeaderboardCard
-                  title="Highest Score"
-                  subtitle="Top 10"
-                  rows={boards.highestScore}
-                  columns={[
-                    {
-                      header: 'Player',
-                      render: (r) => (
-                        <PlayerCell playerId={r.playerId} name={r.playerName} teamCode={r.teamCode} />
-                      ),
-                    },
-                    {
-                      header: 'HS',
-                      align: 'right',
-                      highlight: true,
-                      render: (r) => (
-                        <Link
-                          to={`/matches/${r.highestMatchId}`}
-                          className="hover:underline"
-                          title="View match scorecard"
-                        >
-                          {r.highestRuns}
-                          {r.highestNotOut ? '*' : ''}
-                        </Link>
-                      ),
-                    },
-                    { header: 'BF', align: 'right', render: (r) => r.highestBalls },
-                    {
-                      header: '4s',
-                      align: 'right',
-                      className: 'hidden sm:table-cell',
-                      render: (r) => r.highestFours,
-                    },
-                    {
-                      header: '6s',
-                      align: 'right',
-                      className: 'hidden sm:table-cell',
-                      render: (r) => r.highestSixes,
-                    },
-                  ]}
-                />
-
-                <LeaderboardCard
-                  title="Most 100s"
-                  subtitle="Top 10"
-                  rows={boards.mostHundreds}
-                  emptyText={`No centuries scored in ${scopeTitle}.`}
-                  columns={[
-                    {
-                      header: 'Player',
-                      render: (r) => (
-                        <PlayerCell playerId={r.playerId} name={r.playerName} teamCode={r.teamCode} />
-                      ),
-                    },
-                    { header: 'Inns', align: 'right', render: (r) => r.innings },
-                    { header: 'Runs', align: 'right', render: (r) => r.runs },
-                    { header: '100s', align: 'right', highlight: true, render: (r) => r.hundreds },
-                    {
-                      header: 'HS',
-                      align: 'right',
-                      className: 'hidden sm:table-cell',
-                      render: (r) => `${r.highestRuns}${r.highestNotOut ? '*' : ''}`,
-                    },
-                  ]}
-                />
-
-                <LeaderboardCard
-                  title="Most 50s"
-                  subtitle="Top 10"
-                  rows={boards.mostFifties}
-                  emptyText={`No half-centuries scored in ${scopeTitle}.`}
-                  columns={[
-                    {
-                      header: 'Player',
-                      render: (r) => (
-                        <PlayerCell playerId={r.playerId} name={r.playerName} teamCode={r.teamCode} />
-                      ),
-                    },
-                    { header: 'Inns', align: 'right', render: (r) => r.innings },
-                    { header: 'Runs', align: 'right', render: (r) => r.runs },
-                    { header: '50s', align: 'right', highlight: true, render: (r) => r.fifties },
-                    {
-                      header: 'HS',
-                      align: 'right',
-                      className: 'hidden sm:table-cell',
-                      render: (r) => `${r.highestRuns}${r.highestNotOut ? '*' : ''}`,
-                    },
-                  ]}
-                />
-
-                <LeaderboardCard
-                  title="Most 4s"
-                  subtitle="Top 10"
-                  rows={boards.mostFours}
-                  columns={[
-                    {
-                      header: 'Player',
-                      render: (r) => (
-                        <PlayerCell playerId={r.playerId} name={r.playerName} teamCode={r.teamCode} />
-                      ),
-                    },
-                    { header: 'Inns', align: 'right', render: (r) => r.innings },
-                    { header: 'Runs', align: 'right', render: (r) => r.runs },
-                    { header: '4s', align: 'right', highlight: true, render: (r) => r.fours },
-                    {
-                      header: 'SR',
-                      align: 'right',
-                      className: 'hidden sm:table-cell',
-                      render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
-                    },
-                  ]}
-                />
-
-                <LeaderboardCard
-                  title="Most 6s"
-                  subtitle="Top 10"
-                  rows={boards.mostSixes}
-                  columns={[
-                    {
-                      header: 'Player',
-                      render: (r) => (
-                        <PlayerCell playerId={r.playerId} name={r.playerName} teamCode={r.teamCode} />
-                      ),
-                    },
-                    { header: 'Inns', align: 'right', render: (r) => r.innings },
-                    { header: 'Runs', align: 'right', render: (r) => r.runs },
-                    { header: '6s', align: 'right', highlight: true, render: (r) => r.sixes },
-                    {
-                      header: 'SR',
-                      align: 'right',
-                      className: 'hidden sm:table-cell',
-                      render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
-                    },
-                  ]}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* BOWLING */}
-          {(sectionTab === 'all' || sectionTab === 'bowling') && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#6E6E73] dark:text-[#A1A1AA]">
-                <Target className="w-3.5 h-3.5 text-[#157347] dark:text-[#30D158]" />
-                <span>Bowling Leaders</span>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <LeaderboardCard
-                  title="Most Wickets"
-                  subtitle="Top 10"
-                  accent="emerald"
-                  rows={boards.mostWickets}
-                  columns={[
-                    {
-                      header: 'Player',
-                      render: (r) => (
-                        <PlayerCell playerId={r.playerId} name={r.playerName} teamCode={r.teamCode} />
-                      ),
-                    },
-                    { header: 'Inns', align: 'right', render: (r) => r.innings },
-                    {
-                      header: 'Ov',
-                      align: 'right',
-                      className: 'hidden sm:table-cell',
-                      render: (r) => r.overs,
-                    },
-                    { header: 'Wkts', align: 'right', highlight: true, render: (r) => r.wickets },
-                    {
-                      header: 'Econ',
-                      align: 'right',
-                      render: (r) => (r.economy !== null ? r.economy.toFixed(2) : '—'),
-                    },
-                  ]}
-                />
-
-                <LeaderboardCard
-                  title="Best Economy"
-                  subtitle={boards.econQual ?? 'Top 10'}
-                  accent="emerald"
-                  rows={boards.bestEconomy}
-                  columns={[
-                    {
-                      header: 'Player',
-                      render: (r) => (
-                        <PlayerCell playerId={r.playerId} name={r.playerName} teamCode={r.teamCode} />
-                      ),
-                    },
-                    { header: 'Inns', align: 'right', render: (r) => r.innings },
-                    { header: 'Ov', align: 'right', render: (r) => r.overs },
-                    {
-                      header: 'Runs',
-                      align: 'right',
-                      className: 'hidden sm:table-cell',
-                      render: (r) => r.runsConceded,
-                    },
-                    {
-                      header: 'Econ',
-                      align: 'right',
-                      highlight: true,
-                      render: (r) => (r.economy !== null ? r.economy.toFixed(2) : '—'),
-                    },
-                  ]}
-                />
-
-                <LeaderboardCard
-                  title="Best Bowling Strike Rate"
-                  subtitle={boards.bowlSrQual ?? 'Top 10'}
-                  accent="emerald"
-                  rows={boards.bestBowlSr}
-                  columns={[
-                    {
-                      header: 'Player',
-                      render: (r) => (
-                        <PlayerCell playerId={r.playerId} name={r.playerName} teamCode={r.teamCode} />
-                      ),
-                    },
-                    { header: 'Inns', align: 'right', render: (r) => r.innings },
-                    {
-                      header: 'Ov',
-                      align: 'right',
-                      className: 'hidden sm:table-cell',
-                      render: (r) => r.overs,
-                    },
-                    { header: 'Wkts', align: 'right', render: (r) => r.wickets },
-                    {
-                      header: 'SR',
-                      align: 'right',
-                      highlight: true,
-                      render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
-                    },
-                  ]}
-                />
-
-                <LeaderboardCard
-                  title="Best Bowling Figures"
-                  subtitle="Top 10"
-                  accent="emerald"
-                  rows={boards.bestFigures}
-                  columns={[
-                    {
-                      header: 'Player',
-                      render: (r) => (
-                        <PlayerCell playerId={r.playerId} name={r.playerName} teamCode={r.teamCode} />
-                      ),
-                    },
-                    {
-                      header: 'BBI',
-                      align: 'right',
-                      highlight: true,
-                      render: (r) => (
-                        <Link
-                          to={`/matches/${r.bestMatchId}`}
-                          className="hover:underline"
-                          title="View match scorecard"
-                        >
-                          {r.bestWickets}/{r.bestRuns}
-                        </Link>
-                      ),
-                    },
-                    { header: 'Ov', align: 'right', render: (r) => r.bestOvers },
-                    {
-                      header: 'Econ',
-                      align: 'right',
-                      render: (r) =>
-                        r.bestBalls > 0
-                          ? (r.bestRuns / (r.bestBalls / 6)).toFixed(2)
-                          : '—',
-                    },
-                  ]}
-                />
-              </div>
-            </div>
-          )}
+          {renderActiveTable()}
         </div>
       )}
     </section>
