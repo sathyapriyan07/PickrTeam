@@ -250,6 +250,9 @@ export function PlayersManager() {
   const [applyActiveValue, setApplyActiveValue] = useState(true);
   const [applyOverseasEnabled, setApplyOverseasEnabled] = useState(false);
   const [applyOverseasValue, setApplyOverseasValue] = useState(true);
+  const [applyNationalityEnabled, setApplyNationalityEnabled] = useState(false);
+  const [applyNationalityValue, setApplyNationalityValue] = useState('');
+  const [applyNationalityCustom, setApplyNationalityCustom] = useState(false);
   const [bulkStatusMsg, setBulkStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(
     null
   );
@@ -1044,13 +1047,24 @@ export function PlayersManager() {
   const handleApplyBulkFlags = async () => {
     const ids = [...selectedIds];
     if (ids.length === 0) return;
-    const patch: { is_active?: boolean; is_overseas?: boolean } = {};
+    const patch: { is_active?: boolean; is_overseas?: boolean; nationality?: string } = {};
     if (applyActiveEnabled) patch.is_active = applyActiveValue;
     if (applyOverseasEnabled) patch.is_overseas = applyOverseasValue;
+    if (applyNationalityEnabled) {
+      const trimmedNat = applyNationalityValue.trim();
+      if (!trimmedNat) {
+        setBulkStatusMsg({
+          type: 'err',
+          text: 'Select or enter a nationality to apply.',
+        });
+        return;
+      }
+      patch.nationality = trimmedNat;
+    }
     if (Object.keys(patch).length === 0) {
       setBulkStatusMsg({
         type: 'err',
-        text: 'Select at least one action (Active or Overseas) to apply.',
+        text: 'Select at least one action (Active, Overseas, or Nationality) to apply.',
       });
       return;
     }
@@ -1060,6 +1074,9 @@ export function PlayersManager() {
       const labels: string[] = [];
       if (applyActiveEnabled) labels.push(applyActiveValue ? 'Active' : 'Inactive');
       if (applyOverseasEnabled) labels.push(applyOverseasValue ? 'Overseas' : 'Domestic');
+      if (applyNationalityEnabled && patch.nationality) {
+        labels.push(`Nationality: ${patch.nationality}`);
+      }
       setBulkStatusMsg({
         type: 'ok',
         text: `Applied ${labels.join(' & ')} to ${res.updated} player${res.updated === 1 ? '' : 's'}.`,
@@ -1287,12 +1304,75 @@ export function PlayersManager() {
                     )}
                   </div>
 
+                  {/* Nationality Function Selector */}
+                  <div className="inline-flex items-center rounded-lg border border-black/[0.08] dark:border-white/[0.1] overflow-hidden bg-[#F5F5F7] dark:bg-white/[0.04]">
+                    <button
+                      type="button"
+                      onClick={() => setApplyNationalityEnabled((v) => !v)}
+                      aria-pressed={applyNationalityEnabled}
+                      className={`px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        applyNationalityEnabled
+                          ? 'bg-[#007AFF] text-white'
+                          : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                      }`}
+                    >
+                      {applyNationalityEnabled && <Check className="w-3.5 h-3.5" />}
+                      <span>Nationality</span>
+                    </button>
+                    {applyNationalityEnabled &&
+                      (applyNationalityCustom ? (
+                        <div className="inline-flex items-center bg-white dark:bg-[#1C1C21] border-l border-black/[0.08] dark:border-white/[0.1]">
+                          <input
+                            type="text"
+                            value={applyNationalityValue}
+                            onChange={(e) => setApplyNationalityValue(e.target.value)}
+                            placeholder="Enter nationality"
+                            aria-label="Enter custom nationality value"
+                            className="bg-transparent text-[#1D1D1F] dark:text-white text-xs font-medium px-2 py-1.5 w-32 outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setApplyNationalityCustom(false);
+                              setApplyNationalityValue('');
+                            }}
+                            className="px-2 py-1.5 text-[11px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] dark:hover:text-white border-l border-black/[0.08] dark:border-white/[0.1] cursor-pointer"
+                            title="Choose from list"
+                          >
+                            List
+                          </button>
+                        </div>
+                      ) : (
+                        <select
+                          value={applyNationalityValue}
+                          onChange={(e) => {
+                            if (e.target.value === '__custom__') {
+                              setApplyNationalityCustom(true);
+                              setApplyNationalityValue('');
+                            } else {
+                              setApplyNationalityValue(e.target.value);
+                            }
+                          }}
+                          aria-label="Set Nationality value"
+                          className="bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white text-xs font-medium px-2 py-1.5 border-l border-black/[0.08] dark:border-white/[0.1] outline-none cursor-pointer max-w-[160px]"
+                        >
+                          <option value="">Select…</option>
+                          {nationalityOptions.map((nat) => (
+                            <option key={nat} value={nat}>
+                              {nat}
+                            </option>
+                          ))}
+                          <option value="__custom__">Custom…</option>
+                        </select>
+                      ))}
+                  </div>
+
                   <button
                     type="button"
                     onClick={handleApplyBulkFlags}
                     disabled={
                       bulkFlagsMutation.isPending ||
-                      (!applyActiveEnabled && !applyOverseasEnabled)
+                      (!applyActiveEnabled && !applyOverseasEnabled && !applyNationalityEnabled)
                     }
                     className="apple-btn-primary px-3.5 py-1.5 text-xs disabled:opacity-50"
                   >

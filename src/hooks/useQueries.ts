@@ -1415,16 +1415,19 @@ export function useBulkUpdatePlayersFlagsMutation() {
   return useMutation({
     mutationFn: async (input: {
       ids: string[];
-      patch: { is_active?: boolean; is_overseas?: boolean };
+      patch: { is_active?: boolean; is_overseas?: boolean; nationality?: string };
     }) => {
       const uniqueIds = [...new Set(input.ids.filter(Boolean))];
       if (uniqueIds.length === 0) return { updated: 0 };
-      const updatePayload: { is_active?: boolean; is_overseas?: boolean } = {};
+      const updatePayload: { is_active?: boolean; is_overseas?: boolean; nationality?: string } = {};
       if (typeof input.patch.is_active === 'boolean') {
         updatePayload.is_active = input.patch.is_active;
       }
       if (typeof input.patch.is_overseas === 'boolean') {
         updatePayload.is_overseas = input.patch.is_overseas;
+      }
+      if (typeof input.patch.nationality === 'string' && input.patch.nationality.trim()) {
+        updatePayload.nationality = input.patch.nationality.trim();
       }
       if (Object.keys(updatePayload).length === 0) return { updated: 0 };
 

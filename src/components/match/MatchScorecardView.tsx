@@ -332,13 +332,11 @@ export function MatchScorecardView({
   return (
     <div className="space-y-4">
       {/* Dark Navy Matchup Hero */}
-      <section className="relative rounded-2xl overflow-hidden bg-gradient-to-b from-[#0E1E2E] via-[#0F2235] to-[#0A1826] text-white shadow-sm">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.12),transparent_60%)]" />
-
-        <div className="relative px-3.5 sm:px-7 pt-3.5 sm:pt-4 pb-5 sm:pb-8 space-y-4 sm:space-y-6">
+      <section className="relative">
+        <div className="relative pt-1 sm:pt-2 pb-4 sm:pb-6 space-y-4 sm:space-y-6">
           {/* Top Breadcrumb + Admin Actions */}
           <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <h1 className="text-[11px] sm:text-[13px] font-normal text-white/75 tracking-[0.01em] truncate">
+            <h1 className="text-[11px] sm:text-[13px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] tracking-[0.01em] truncate">
               {heroBreadcrumb} Scorecard
             </h1>
 
@@ -348,7 +346,7 @@ export function MatchScorecardView({
                   <button
                     type="button"
                     onClick={onEditScorecard}
-                    className="rounded-lg px-2.5 py-1 text-[11px] font-medium bg-white/10 hover:bg-white/20 text-white border border-white/15 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                    className="rounded-lg px-2.5 py-1 text-[11px] font-medium bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/10 dark:hover:bg-white/20 text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/15 inline-flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <ClipboardEdit className="w-3.5 h-3.5" />
                     <span>{innings.length === 0 ? 'Add Scorecard' : 'Edit Scorecard'}</span>
@@ -357,7 +355,7 @@ export function MatchScorecardView({
                 {publicLinkTo && (
                   <Link
                     to={publicLinkTo}
-                    className="rounded-lg px-2.5 py-1 text-[11px] font-medium bg-white/10 hover:bg-white/20 text-white border border-white/15 inline-flex items-center gap-1 transition-colors"
+                    className="rounded-lg px-2.5 py-1 text-[11px] font-medium bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/10 dark:hover:bg-white/20 text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/15 inline-flex items-center gap-1 transition-colors"
                   >
                     <span>Open Page</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -375,24 +373,24 @@ export function MatchScorecardView({
                 <TeamCrest side={leftSide} />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-1 sm:gap-1.5 text-[12px] sm:text-[16px] font-medium text-white/85 leading-tight">
+                <div className="flex items-center gap-1 sm:gap-1.5 text-[12px] sm:text-[16px] font-medium text-[#6E6E73] dark:text-[#A1A1AA] leading-tight">
                   <div className="sm:hidden shrink-0">
                     <TeamCrest side={leftSide} />
                   </div>
                   <span className="truncate">{leftSide.shortCode}</span>
                   {leftSide.isWinner && (
                     <Trophy
-                      className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white/90 shrink-0"
+                      className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1D1D1F] dark:text-white/90 shrink-0"
                       aria-label="Winner"
                     />
                   )}
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5 tabular-nums leading-tight mt-1 sm:mt-0.5">
-                  <span className="text-[18px] sm:text-[28px] md:text-[32px] font-semibold text-white tracking-tight whitespace-nowrap">
+                  <span className="text-[18px] sm:text-[28px] md:text-[32px] font-semibold text-[#1D1D1F] dark:text-white tracking-tight whitespace-nowrap">
                     {leftScore.score}
                   </span>
                   {leftScore.overs && (
-                    <span className="text-[10px] sm:text-[15px] md:text-[16px] font-normal text-white/65 whitespace-nowrap">
+                    <span className="text-[10px] sm:text-[15px] md:text-[16px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] whitespace-nowrap">
                       {leftScore.overs}
                     </span>
                   )}
@@ -402,17 +400,17 @@ export function MatchScorecardView({
 
             {/* Center Result */}
             <div className="text-center px-0.5 sm:px-2 min-w-0">
-              <div className="text-[12px] sm:text-[22px] md:text-[26px] font-semibold text-white leading-snug tracking-tight">
+              <div className="text-[12px] sm:text-[22px] md:text-[26px] font-semibold text-[#1D1D1F] dark:text-white leading-snug tracking-tight">
                 {match.match_result || match.status}
                 {hasWinner && match.match_result && (
                   <Trophy
-                    className="inline-block w-3.5 h-3.5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white/90 ml-1 sm:ml-2 -mt-0.5 sm:-mt-1 align-middle"
+                    className="inline-block w-3.5 h-3.5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-[#1D1D1F] dark:text-white/90 ml-1 sm:ml-2 -mt-0.5 sm:-mt-1 align-middle"
                     aria-hidden="true"
                   />
                 )}
               </div>
               {!match.match_result && match.match_date && (
-                <div className="text-[10px] sm:text-xs text-white/75 mt-0.5 sm:mt-1 tabular-nums">
+                <div className="text-[10px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 sm:mt-1 tabular-nums">
                   {formatHeroDate(match.match_date)}
                 </div>
               )}
@@ -421,10 +419,10 @@ export function MatchScorecardView({
             {/* Right Team */}
             <div className="flex items-center justify-end gap-2 sm:gap-3.5 min-w-0">
               <div className="min-w-0 text-right">
-                <div className="flex items-center justify-end gap-1 sm:gap-1.5 text-[12px] sm:text-[16px] font-medium text-white/85 leading-tight">
+                <div className="flex items-center justify-end gap-1 sm:gap-1.5 text-[12px] sm:text-[16px] font-medium text-[#6E6E73] dark:text-[#A1A1AA] leading-tight">
                   {rightSide.isWinner && (
                     <Trophy
-                      className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white/90 shrink-0"
+                      className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1D1D1F] dark:text-white/90 shrink-0"
                       aria-label="Winner"
                     />
                   )}
@@ -435,11 +433,11 @@ export function MatchScorecardView({
                 </div>
                 <div className="flex flex-col-reverse sm:flex-row sm:items-baseline justify-end sm:gap-1.5 tabular-nums leading-tight mt-1 sm:mt-0.5">
                   {rightScore.overs && (
-                    <span className="text-[10px] sm:text-[15px] md:text-[16px] font-normal text-white/65 whitespace-nowrap">
+                    <span className="text-[10px] sm:text-[15px] md:text-[16px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] whitespace-nowrap">
                       {rightScore.overs}
                     </span>
                   )}
-                  <span className="text-[18px] sm:text-[28px] md:text-[32px] font-semibold text-white tracking-tight whitespace-nowrap">
+                  <span className="text-[18px] sm:text-[28px] md:text-[32px] font-semibold text-[#1D1D1F] dark:text-white tracking-tight whitespace-nowrap">
                     {rightScore.score}
                   </span>
                 </div>
@@ -453,53 +451,53 @@ export function MatchScorecardView({
       </section>
 
       {/* Tab Controller: Scorecard | Playing XI | Match Info */}
-      <div className="flex items-center justify-between gap-3 overflow-x-auto">
+      <div className="w-full">
         <div
           role="tablist"
           aria-label="Match view tabs"
-          className="inline-flex items-center gap-1 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1C1C21] p-1 shadow-xs shrink-0"
+          className="w-full grid grid-cols-3 items-center gap-1 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1C1C21] p-1 shadow-xs"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'scorecard'}
             onClick={() => setActiveTab('scorecard')}
-            className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`w-full justify-center px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
               activeTab === 'scorecard'
                 ? 'bg-[#0E1E2E] text-white dark:bg-white dark:text-[#1D1D1F]'
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
             }`}
           >
-            <ListOrdered className="w-3.5 h-3.5" />
-            <span>Scorecard</span>
+            <ListOrdered className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Scorecard</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'squad'}
             onClick={() => setActiveTab('squad')}
-            className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`w-full justify-center px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
               activeTab === 'squad'
                 ? 'bg-[#0E1E2E] text-white dark:bg-white dark:text-[#1D1D1F]'
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
             }`}
           >
-            <Users className="w-3.5 h-3.5" />
-            <span>Playing XI</span>
+            <Users className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Playing XI</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'info'}
             onClick={() => setActiveTab('info')}
-            className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`w-full justify-center px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
               activeTab === 'info'
                 ? 'bg-[#0E1E2E] text-white dark:bg-white dark:text-[#1D1D1F]'
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
             }`}
           >
-            <Info className="w-3.5 h-3.5" />
-            <span>Match Info</span>
+            <Info className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Match Info</span>
           </button>
         </div>
       </div>
@@ -564,8 +562,8 @@ export function MatchScorecardView({
       ) : (
         <div className="space-y-4">
           {/* Innings Sub-navigation */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto w-full sm:flex-1">
+          <div className="w-full">
+            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto w-full">
               {innings.map((inn, idx) => {
                 const batLower = (inn.batting_team_name || '').trim().toLowerCase();
                 const explicitCode =
@@ -593,18 +591,6 @@ export function MatchScorecardView({
                 );
               })}
             </div>
-
-            {deliveriesCount > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowDeliveries((v) => !v)}
-                className="apple-btn-secondary rounded-lg px-3 py-1.5 text-xs"
-              >
-                {showDeliveries
-                  ? 'Hide Ball-by-Ball'
-                  : `View Ball-by-Ball (${deliveriesCount} balls)`}
-              </button>
-            )}
           </div>
 
           {showDeliveries ? (
@@ -662,10 +648,7 @@ export function MatchScorecardView({
             <>
               {/* Batting Table */}
               <section className="space-y-0">
-                <div className="py-3 border-b border-black/[0.08] dark:border-white/[0.1] flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {activeInnings.batting_team_name} Batting
-                  </h3>
+                <div className="py-2 border-b border-black/[0.08] dark:border-white/[0.1] flex items-center justify-end">
                   <div className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
                     {activeInnings.total_runs}/{activeInnings.total_wickets} ({activeInnings.overs} overs · RR {Number(activeInnings.run_rate).toFixed(2)})
                   </div>
@@ -917,6 +900,20 @@ export function MatchScorecardView({
                 </div>
               </div>
             </>
+          )}
+
+          {deliveriesCount > 0 && (
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setShowDeliveries((v) => !v)}
+                className="apple-btn-secondary w-full sm:w-auto rounded-lg px-4 py-2 text-xs"
+              >
+                {showDeliveries
+                  ? 'Hide Ball-by-Ball'
+                  : `View Ball-by-Ball (${deliveriesCount} balls)`}
+              </button>
+            </div>
           )}
         </div>
       )}
