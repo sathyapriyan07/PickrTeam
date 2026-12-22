@@ -8,6 +8,7 @@ import { usePlayerMatchScores, type PlayerMatchScoreEntry } from '../hooks/useMa
 import { useLeagues, usePlayerById } from '../hooks/useQueries';
 import { ROLE_META, sanitizeUrl } from '../lib/constants';
 import { getAvailablePlayerFormats, getPlayerFormatStats } from '../lib/formatStats';
+import { buildResultsUrl, getMatchLeagueInfo } from '../lib/resultsLeague';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { CricketFormat, CricketMatch, League, PlayerTeamSummary } from '../types/database';
 
@@ -220,6 +221,7 @@ interface SeriesMatchGroup {
   key: string;
   title: string;
   year: string;
+  leagueKey: string;
   dateSpan: string;
   teamPlayedFor: string;
   logoUrl: string | null;
@@ -378,10 +380,13 @@ export function PlayerDetailPage() {
         runs < 10 &&
         (wickets > 0 || ballsBowled > 0);
 
+      const leagueInfo = getMatchLeagueInfo(sample);
+
       groups.push({
         key,
         title,
         year,
+        leagueKey: leagueInfo.key,
         dateSpan,
         teamPlayedFor,
         logoUrl,
@@ -1064,8 +1069,7 @@ export function PlayerDetailPage() {
           <div className="space-y-4">
             {groupedMatchScores.map((group, groupIndex) => {
               const isExpanded = expandedSeries[group.key] ?? groupIndex === 0;
-              const resultsHref =
-                group.year !== 'Unknown' ? `/results/${group.year}` : '/results';
+              const resultsHref = buildResultsUrl(group.year, group.leagueKey);
 
               const activeCraft: 'batting' | 'bowling' =
                 seriesCraftTabs[group.key] ?? (group.showBowlingSummary ? 'bowling' : 'batting');

@@ -40,6 +40,8 @@ export const matchQueryKeys = {
   dashboardMetrics: ['match-dashboard-metrics'] as const,
   providerStatus: ['provider-status'] as const,
   playerScores: (playerId?: string) => ['player-match-scores', playerId] as const,
+  yearMatchStats: (year?: string, signature?: string) =>
+    ['year-match-stats', year ?? '', signature ?? ''] as const,
 };
 
 export interface MatchFilters {
@@ -230,6 +232,104 @@ export function useAllMatchesForResults() {
       }
 
       return all;
+    },
+  });
+}
+
+export interface YearBattingRow {
+  match_id: string;
+  innings_id: string;
+  player_id: string | null;
+  player_name: string;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  is_not_out: boolean;
+  did_not_bat: boolean;
+}
+
+export interface YearBowlingRow {
+  match_id: string;
+  innings_id: string;
+  player_id: string | null;
+  player_name: string;
+  overs: string;
+  balls_bowled: number;
+  runs_conceded: number;
+  wickets: number;
+}
+
+export function useYearMatchStats(year: string | undefined, matchIds: string[]) {
+  const signature = matchIds.length > 0 ? `${matchIds.length}:${matchIds[0]}:${matchIds[matchIds.length - 1]}` : '';
+  return useQuery<{ batting: YearBattingRow[]; bowling: YearBowlingRow[] }>({
+    queryKey: matchQueryKeys.yearMatchStats(year, signature),
+    enabled: isSupabaseConfigured && Boolean(year) && matchIds.length > 0,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const sb = getSupabase();
+      const chunkSize = 80;
+      const pageSize = 1000;
+      const batting: YearBattingRow[] = [];
+      const bowling: YearBowlingRow[] = [];
+
+      const fetchChunk = async <T,>(
+        table: 'match_batting' | 'match_bowling',
+        selectCols: string,
+        ids: string[]
+      ): Promise<T[]> => {
+        const rows: T[] = [];
+        for (let page = 0; page < 10; page += 1) {
+          const from = page * pageSize;
+          const to = from + pageSize - 1;
+          const { data, error } = await sb
+            .from(table)
+            .select(selectCols)
+            .in('match_id', ids)
+            .range(from, to);
+
+          if (error) {
+            if (isMissingMatchSchema(error.message)) return [];
+            throw new Error(error.message);
+          }
+
+          const batch = (data ?? []) as T[];
+          rows.push(...batch);
+          if (batch.length < pageSize) break;
+        }
+        return rows;
+      };
+
+      const chunks: string[][] = [];
+      for (let i = 0; i < matchIds.length; i += chunkSize) {
+        chunks.push(matchIds.slice(i, i + chunkSize));
+      }
+
+      const [batResults, bowlResults] = await Promise.all([
+        Promise.all(
+          chunks.map((ids) =>
+            fetchChunk<YearBattingRow>(
+              'match_batting',
+              'match_id, innings_id, player_id, player_name, runs, balls, fours, sixes, is_not_out, did_not_bat',
+              ids
+            )
+          )
+        ),
+        Promise.all(
+          chunks.map((ids) =>
+            fetchChunk<YearBowlingRow>(
+              'match_bowling',
+              'match_id, innings_id, player_id, player_name, overs, balls_bowled, runs_conceded, wickets',
+              ids
+            )
+          )
+        ),
+      ]);
+
+      for (const batch of batResults) batting.push(...batch);
+      for (const batch of bowlResults) bowling.push(...batch);
+
+      return { batting, bowling };
     },
   });
 }

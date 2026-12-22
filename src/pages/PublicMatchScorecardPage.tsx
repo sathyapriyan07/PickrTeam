@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { MatchScorecardView } from '../components/match/MatchScorecardView';
 import { useMatchScorecard } from '../hooks/useMatchQueries';
+import { buildResultsUrl, getMatchLeagueInfo } from '../lib/resultsLeague';
 
 export function PublicMatchScorecardPage() {
   const { id } = useParams<{ id: string }>();
@@ -10,16 +11,23 @@ export function PublicMatchScorecardPage() {
     (scorecard?.match.match_date ?? '').match(/^(\d{4})/)?.[1] ??
     (scorecard?.match.season ?? '').match(/(\d{4})/)?.[1] ??
     null;
+  const leagueInfo = scorecard ? getMatchLeagueInfo(scorecard.match) : null;
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-5">
       <div className="flex items-center justify-between">
         <Link
-          to={matchYear ? `/results/${encodeURIComponent(matchYear)}` : '/results'}
+          to={buildResultsUrl(matchYear, leagueInfo?.key)}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>{matchYear ? `Back to ${matchYear} Results` : 'Back to Results'}</span>
+          <span>
+            {matchYear && leagueInfo
+              ? `Back to ${leagueInfo.shortCode} ${matchYear} Results`
+              : matchYear
+              ? `Back to ${matchYear} Results`
+              : 'Back to Results'}
+          </span>
         </Link>
       </div>
 

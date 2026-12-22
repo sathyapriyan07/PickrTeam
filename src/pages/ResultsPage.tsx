@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,7 +9,15 @@ import {
   Search,
   Trophy,
 } from 'lucide-react';
+import { SeasonLeaderboards } from '../components/results/SeasonLeaderboards';
 import { useAllMatchesForResults } from '../hooks/useMatchQueries';
+import { useLeagues } from '../hooks/useQueries';
+import { sanitizeUrl } from '../lib/constants';
+import {
+  buildResultsUrl,
+  getMatchLeagueInfo,
+  type MatchLeagueInfo,
+} from '../lib/resultsLeague';
 import type { CricketFormat, CricketMatch, MatchStatus } from '../types/database';
 
 function getMatchYear(m: CricketMatch): string {
@@ -40,9 +48,19 @@ function formatFullDate(dateStr?: string | null): string {
   });
 }
 
+interface YearLeagueBucket {
+  info: MatchLeagueInfo;
+  matches: CricketMatch[];
+  completedCount: number;
+  formats: string[];
+  firstDate: string | null;
+  lastDate: string | null;
+}
+
 interface YearSummary {
   year: string;
   matches: CricketMatch[];
+  leagues: YearLeagueBucket[];
   completedCount: number;
   formats: string[];
   tournaments: string[];
@@ -53,8 +71,10 @@ interface YearSummary {
 
 export function ResultsPage() {
   const { year } = useParams<{ year?: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { data: matches = [], isLoading, error } = useAllMatchesForResults();
+  const { data: dbLeagues = [] } = useLeagues(false);
 
   const [search, setSearch] = useState('');
   const [formatFilter, setFormatFilter] = useState<CricketFormat | ''>('');
@@ -94,9 +114,38 @@ export function ResultsPage() {
           if (winner) wins.set(winner, (wins.get(winner) ?? 0) + 1);
         }
         const topEntry = [...wins.entries()].sort((a, b) => b[1] - a[1])[0] ?? null;
+
+        const leagueMap = new Map<string, { info: MatchLeagueInfo; matches: CricketMatch[] }>();
+        for (const m of list) {
+          const info = getMatchLeagueInfo(m);
+          const existing = leagueMap.get(info.key);
+          if (existing) {
+            existing.matches.push(m);
+          } else {
+            leagueMap.set(info.key, { info, matches: [m] });
+          }
+        }
+        const leagues: YearLeagueBucket[] = [...leagueMap.values()]
+          .map(({ info, matches: lMatches }) => {
+            const lDates = lMatches
+              .map((m) => m.match_date)
+              .filter((d): d is string => Boolean(d))
+              .sort();
+            return {
+              info,
+              matches: lMatches,
+              completedCount: lMatches.filter((m) => m.status === 'Completed').length,
+              formats: [...new Set(lMatches.map((m) => m.format).filter(Boolean))],
+              firstDate: lDates[0] ?? null,
+              lastDate: lDates[lDates.length - 1] ?? null,
+            };
+          })
+          .sort((a, b) => b.matches.length - a.matches.length || a.info.label.localeCompare(b.info.label));
+
         return {
           year: yr,
           matches: list,
+          leagues,
           completedCount,
           formats,
           tournaments,
@@ -112,14 +161,117 @@ export function ResultsPage() {
       });
   }, [matches]);
 
+  const requestedLeagueKey = (searchParams.get('league') ?? '').trim().toLowerCase();
+
+  const leagueLogosByKey = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const lg of dbLeagues) {
+      const logo = sanitizeUrl(lg.logo_url);
+      if (!logo) continue;
+      const codeKey = lg.code.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      const nameKey = lg.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      if (codeKey) map.set(codeKey, logo);
+      if (nameKey) map.set(nameKey, logo);
+    }
+    return map;
+  }, [dbLeagues]);
+
+  const overviewLeagues = useMemo(() => {
+    const map = new Map<string, { info: MatchLeagueInfo; matches: CricketMatch[]; completedCount: number }>();
+    for (const m of matches) {
+      const info = getMatchLeagueInfo(m);
+      let entry = map.get(info.key);
+      if (!entry) {
+        entry = { info, matches: [], completedCount: 0 };
+        map.set(info.key, entry);
+      }
+      entry.matches.push(m);
+      if (m.status === 'Completed') entry.completedCount += 1;
+    }
+    return [...map.values()].sort(
+      (a, b) => b.matches.length - a.matches.length || a.info.label.localeCompare(b.info.label)
+    );
+  }, [matches]);
+
+  const activeOverviewLeague = useMemo(() => {
+    if (overviewLeagues.length === 0) return null;
+    if (requestedLeagueKey) {
+      const exact = overviewLeagues.find((l) => l.info.key === requestedLeagueKey);
+      if (exact) return exact;
+      const byCodeOrLabel = overviewLeagues.find(
+        (l) =>
+          l.info.shortCode.toLowerCase() === requestedLeagueKey ||
+          l.info.label.toLowerCase() === requestedLeagueKey
+      );
+      if (byCodeOrLabel) return byCodeOrLabel;
+    }
+    return overviewLeagues[0];
+  }, [overviewLeagues, requestedLeagueKey]);
+
+  const overviewYearSummaries = useMemo(() => {
+    if (!activeOverviewLeague) return [];
+    const groups = new Map<string, CricketMatch[]>();
+    for (const m of activeOverviewLeague.matches) {
+      const yr = getMatchYear(m);
+      const list = groups.get(yr) ?? [];
+      list.push(m);
+      groups.set(yr, list);
+    }
+    return [...groups.entries()]
+      .map(([yr, list]) => {
+        const sortedDates = list
+          .map((m) => m.match_date)
+          .filter((d): d is string => Boolean(d))
+          .sort();
+        const formats = [...new Set(list.map((m) => m.format).filter(Boolean))];
+        const wins = new Map<string, number>();
+        let completedCount = 0;
+        for (const m of list) {
+          if (m.status === 'Completed') completedCount += 1;
+          const winner = m.winning_team?.trim();
+          if (winner) wins.set(winner, (wins.get(winner) ?? 0) + 1);
+        }
+        const topEntry = [...wins.entries()].sort((a, b) => b[1] - a[1])[0] ?? null;
+        return {
+          year: yr,
+          matches: list,
+          completedCount,
+          formats,
+          firstDate: sortedDates[0] ?? null,
+          lastDate: sortedDates[sortedDates.length - 1] ?? null,
+          topTeam: topEntry ? { name: topEntry[0], wins: topEntry[1] } : null,
+        };
+      })
+      .sort((a, b) => {
+        if (a.year === 'Unknown') return 1;
+        if (b.year === 'Unknown') return -1;
+        return b.year.localeCompare(a.year);
+      });
+  }, [activeOverviewLeague]);
+
   const activeYearSummary = useMemo(
     () => (year ? yearSummaries.find((s) => s.year === year) ?? null : null),
     [year, yearSummaries]
   );
 
+  const activeLeague = useMemo<YearLeagueBucket | null>(() => {
+    if (!activeYearSummary || activeYearSummary.leagues.length === 0) return null;
+    if (requestedLeagueKey) {
+      const exact = activeYearSummary.leagues.find((l) => l.info.key === requestedLeagueKey);
+      if (exact) return exact;
+      const byCodeOrLabel = activeYearSummary.leagues.find(
+        (l) =>
+          l.info.shortCode.toLowerCase() === requestedLeagueKey ||
+          l.info.label.toLowerCase() === requestedLeagueKey
+      );
+      if (byCodeOrLabel) return byCodeOrLabel;
+    }
+    return activeYearSummary.leagues[0];
+  }, [activeYearSummary, requestedLeagueKey]);
+
   const yearAnalytics = useMemo(() => {
-    if (!activeYearSummary) return null;
-    const list = activeYearSummary.matches;
+    if (!activeLeague) return null;
+    const list = activeLeague.matches;
 
     const winsMap = new Map<string, { played: number; wins: number; losses: number }>();
     const ensureTeam = (name: string) => {
@@ -209,12 +361,12 @@ export function ResultsPage() {
       availableTeams,
       availableFormats,
     };
-  }, [activeYearSummary]);
+  }, [activeLeague]);
 
   const filteredYearMatches = useMemo(() => {
-    if (!activeYearSummary) return [];
+    if (!activeLeague) return [];
     const term = search.trim().toLowerCase();
-    return activeYearSummary.matches
+    return activeLeague.matches
       .filter((m) => {
         if (formatFilter && m.format !== formatFilter) return false;
         if (statusFilter && m.status !== statusFilter) return false;
@@ -238,7 +390,7 @@ export function ResultsPage() {
         const numB = parseInt(b.match_number || '0', 10) || 0;
         return sortOrder === 'desc' ? numB - numA : numA - numB;
       });
-  }, [activeYearSummary, search, formatFilter, teamFilter, statusFilter, sortOrder]);
+  }, [activeLeague, search, formatFilter, teamFilter, statusFilter, sortOrder]);
 
   if (isLoading) {
     return (
@@ -267,40 +419,93 @@ export function ResultsPage() {
   // YEAR OVERVIEW (/results)
   // ---------------------------------------------------------------------------
   if (!year) {
-    const totalMatches = matches.length;
-    const totalSeasons = yearSummaries.filter((y) => y.year !== 'Unknown').length;
-    const totalCompleted = matches.filter((m) => m.status === 'Completed').length;
+    const activeLeagueMatches = activeOverviewLeague?.matches ?? [];
+    const totalMatches = activeLeagueMatches.length;
+    const totalSeasons = overviewYearSummaries.filter((y) => y.year !== 'Unknown').length;
+    const totalCompleted = activeOverviewLeague?.completedCount ?? 0;
 
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black/[0.06] dark:border-white/10 pb-5">
-          <div className="space-y-1">
-            <div className="text-xs font-semibold text-[#007AFF]">Match Archive</div>
-            <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white">
-              Results by Year
-            </h1>
-            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-              Select a year to explore detailed season standings, top performers, and full match scorecards.
-            </p>
+        <div className="space-y-4 border-b border-black/[0.06] dark:border-white/10 pb-5">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-xs font-semibold text-[#007AFF]">Match Archive</div>
+              <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white">
+                {activeOverviewLeague ? `${activeOverviewLeague.info.shortCode} Results by Year` : 'Results by Year'}
+              </h1>
+              <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                {activeOverviewLeague
+                  ? `${activeOverviewLeague.info.label} seasons — select a year for standings, Top 10 leaderboards, and scorecards.`
+                  : 'Select a year to explore detailed season standings, top performers, and full match scorecards.'}
+              </p>
+            </div>
+            {totalMatches > 0 && (
+              <div className="flex items-center gap-4 text-xs text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
+                <span>
+                  <strong className="text-[#1D1D1F] dark:text-white">{totalMatches}</strong> matches
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <strong className="text-[#1D1D1F] dark:text-white">{totalSeasons}</strong>{' '}
+                  {totalSeasons === 1 ? 'year' : 'years'}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <strong className="text-[#1D1D1F] dark:text-white">{totalCompleted}</strong> completed
+                </span>
+              </div>
+            )}
           </div>
-          {totalMatches > 0 && (
-            <div className="flex items-center gap-4 text-xs text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
-              <span>
-                <strong className="text-[#1D1D1F] dark:text-white">{totalMatches}</strong> matches
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                <strong className="text-[#1D1D1F] dark:text-white">{totalSeasons}</strong> years
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                <strong className="text-[#1D1D1F] dark:text-white">{totalCompleted}</strong> completed
-              </span>
+
+          {/* League Switcher Tabs */}
+          {overviewLeagues.length > 0 && (
+            <div
+              role="tablist"
+              aria-label="Filter results by league"
+              className="apple-segmented inline-flex flex-wrap items-center gap-1"
+            >
+              {overviewLeagues.map((l) => {
+                const selected = activeOverviewLeague?.info.key === l.info.key;
+                const logoUrl = leagueLogosByKey.get(l.info.key);
+                return (
+                  <button
+                    key={l.info.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setSearchParams({ league: l.info.key }, { replace: true })}
+                    className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      selected
+                        ? 'apple-segment-active'
+                        : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                    }`}
+                  >
+                    {logoUrl && (
+                      <img
+                        src={logoUrl}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="w-4 h-4 object-contain shrink-0 select-none"
+                      />
+                    )}
+                    <span>{l.info.shortCode}</span>
+                    <span
+                      className={`tabular-nums text-[11px] ${
+                        selected
+                          ? 'text-[#6E6E73] dark:text-[#A1A1AA]'
+                          : 'text-[#8E8E93] dark:text-[#71717A]'
+                      }`}
+                    >
+                      {l.matches.length}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
 
-        {yearSummaries.length === 0 ? (
+        {overviewYearSummaries.length === 0 ? (
           <div className="apple-card p-10 text-center space-y-3">
             <Trophy className="w-8 h-8 text-[#6E6E73] mx-auto" />
             <h2 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">
@@ -318,10 +523,10 @@ export function ResultsPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {yearSummaries.map((summary) => (
+            {overviewYearSummaries.map((summary) => (
               <Link
-                key={summary.year}
-                to={`/results/${encodeURIComponent(summary.year)}`}
+                key={`${activeOverviewLeague?.info.key ?? 'league'}-${summary.year}`}
+                to={buildResultsUrl(summary.year, activeOverviewLeague?.info.key)}
                 className="apple-card group p-5 flex flex-col justify-between gap-4 hover:border-[#007AFF]/40 dark:hover:border-[#0A84FF]/50 transition-colors"
               >
                 <div className="flex items-start justify-between gap-3">
@@ -361,11 +566,9 @@ export function ResultsPage() {
                       </span>
                     </div>
                   )}
-                  {summary.tournaments.length > 0 && (
+                  {activeOverviewLeague && (
                     <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] truncate">
-                      {summary.tournaments.length === 1
-                        ? summary.tournaments[0]
-                        : `${summary.tournaments.length} competitions`}
+                      {activeOverviewLeague.info.label}
                     </div>
                   )}
                 </div>
@@ -385,7 +588,7 @@ export function ResultsPage() {
   // ---------------------------------------------------------------------------
   // DETAILED YEAR RESULTS (/results/:year)
   // ---------------------------------------------------------------------------
-  if (!activeYearSummary || !yearAnalytics) {
+  if (!activeYearSummary || !activeLeague || !yearAnalytics) {
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-5">
         <Link
@@ -414,11 +617,11 @@ export function ResultsPage() {
       {/* Top Breadcrumb + Quick Year Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          to="/results"
+          to={`/results?league=${encodeURIComponent(activeLeague.info.key)}`}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>All Years</span>
+          <span>All {activeLeague.info.shortCode} Years</span>
         </Link>
 
         <div className="flex items-center gap-2 text-xs">
@@ -429,38 +632,94 @@ export function ResultsPage() {
             id="results-year-switcher"
             value={activeYearSummary.year}
             onChange={(e) => {
+              const nextYear = e.target.value;
+              const nextSummary = yearSummaries.find((s) => s.year === nextYear);
+              const matchingLeague = nextSummary?.leagues.find(
+                (l) => l.info.key === activeLeague.info.key
+              );
+              const nextLeagueKey =
+                matchingLeague?.info.key ?? nextSummary?.leagues[0]?.info.key;
               setTeamFilter('');
               setFormatFilter('');
               setStatusFilter('');
               setSearch('');
               setVisibleLimit(50);
-              navigate(`/results/${encodeURIComponent(e.target.value)}`);
+              navigate(buildResultsUrl(nextYear, nextLeagueKey));
             }}
             className="rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#141418] px-3 py-1.5 font-semibold text-[#1D1D1F] dark:text-white"
           >
-            {yearSummaries.map((s) => (
-              <option key={s.year} value={s.year}>
-                {s.year} ({s.matches.length})
-              </option>
-            ))}
+            {yearSummaries
+              .filter((s) => s.leagues.some((l) => l.info.key === activeLeague.info.key))
+              .map((s) => {
+                const leagueCount =
+                  s.leagues.find((l) => l.info.key === activeLeague.info.key)?.matches.length ?? 0;
+                return (
+                  <option key={s.year} value={s.year}>
+                    {s.year} ({leagueCount})
+                  </option>
+                );
+              })}
           </select>
         </div>
       </div>
 
-      {/* Year Header */}
-      <div className="space-y-1">
-        <div className="text-xs font-semibold text-[#007AFF]">
-          {activeYearSummary.tournaments.length === 1
-            ? activeYearSummary.tournaments[0]
-            : activeYearSummary.formats.join(' · ')}
+      {/* Year & League Header */}
+      <div className="space-y-3">
+        <div className="space-y-1">
+          <div className="text-xs font-semibold text-[#007AFF]">
+            {activeLeague.info.label}
+            {activeLeague.formats.length > 0 ? ` · ${activeLeague.formats.join(', ')}` : ''}
+          </div>
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white">
+            {activeLeague.info.shortCode} {activeYearSummary.year} Results
+          </h1>
+          {activeLeague.firstDate && activeLeague.lastDate && (
+            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
+              {formatFullDate(activeLeague.firstDate)} – {formatFullDate(activeLeague.lastDate)}
+            </p>
+          )}
         </div>
-        <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white">
-          {activeYearSummary.year} Results
-        </h1>
-        {activeYearSummary.firstDate && activeYearSummary.lastDate && (
-          <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
-            {formatFullDate(activeYearSummary.firstDate)} – {formatFullDate(activeYearSummary.lastDate)}
-          </p>
+
+        {activeYearSummary.leagues.length > 1 && (
+          <div
+            role="tablist"
+            aria-label="Select league"
+            className="inline-flex flex-wrap items-center gap-1.5"
+          >
+            {activeYearSummary.leagues.map((l) => {
+              const selected = l.info.key === activeLeague.info.key;
+              return (
+                <button
+                  key={l.info.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setTeamFilter('');
+                    setFormatFilter('');
+                    setStatusFilter('');
+                    setSearch('');
+                    setVisibleLimit(50);
+                    setSearchParams({ league: l.info.key }, { replace: true });
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                    selected
+                      ? 'bg-[#007AFF] border-[#007AFF] text-white'
+                      : 'bg-white dark:bg-[#141418] border-black/10 dark:border-white/12 text-[#1D1D1F] dark:text-[#E5E5EA] hover:border-[#007AFF]/50'
+                  }`}
+                >
+                  <span>{l.info.shortCode}</span>
+                  <span
+                    className={`tabular-nums ${
+                      selected ? 'text-white/80' : 'text-[#6E6E73] dark:text-[#A1A1AA]'
+                    }`}
+                  >
+                    {l.matches.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
 
@@ -471,10 +730,10 @@ export function ResultsPage() {
             Total Matches
           </div>
           <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white tabular-nums mt-1">
-            {activeYearSummary.matches.length}
+            {activeLeague.matches.length}
           </div>
           <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 tabular-nums">
-            {activeYearSummary.completedCount} completed
+            {activeLeague.completedCount} completed
           </div>
         </div>
 
@@ -533,7 +792,7 @@ export function ResultsPage() {
         <div className="apple-card lg:col-span-2 p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-white">
-              Team Performance ({activeYearSummary.year})
+              Team Performance ({activeLeague.info.shortCode} {activeYearSummary.year})
             </h2>
             {teamFilter && (
               <button
@@ -606,7 +865,7 @@ export function ResultsPage() {
           </div>
           {yearAnalytics.topPotm.length === 0 ? (
             <div className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] py-4">
-              No Player of the Match awards recorded for {activeYearSummary.year}.
+              No Player of the Match awards recorded for {activeLeague.info.shortCode} {activeYearSummary.year}.
             </div>
           ) : (
             <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-xs">
@@ -631,6 +890,14 @@ export function ResultsPage() {
           )}
         </div>
       </div>
+
+      {/* Season Top 10 Leaderboards */}
+      <SeasonLeaderboards
+        year={activeYearSummary.year}
+        matches={activeLeague.matches}
+        leagueKey={activeLeague.info.key}
+        leagueLabel={activeLeague.info.shortCode}
+      />
 
       {/* Filters & Match Results List */}
       <div className="space-y-4">
