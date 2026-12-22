@@ -223,8 +223,8 @@ function LeaderboardCard<T extends { key: string }>({
                       } ${
                         col.highlight
                           ? accent === 'emerald'
-                            ? 'font-semibold text-[#157347] dark:text-[#30D158]'
-                            : 'font-semibold text-[#007AFF] dark:text-[#409CFF]'
+                            ? 'font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]'
+                            : 'font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]'
                           : 'text-[#1D1D1F] dark:text-[#E5E5EA]'
                       } ${col.className ?? ''}`}
                     >
@@ -276,7 +276,7 @@ function PlayerCell({
       {playerId ? (
         <Link
           to={`/players/${playerId}`}
-          className="font-medium text-[#1D1D1F] dark:text-white hover:text-[#007AFF] dark:hover:text-[#409CFF] hover:underline truncate"
+          className="font-medium text-[#1D1D1F] dark:text-white hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:underline truncate"
         >
           {name}
         </Link>
@@ -1151,7 +1151,7 @@ export function SeasonLeaderboards({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Award className="w-5 h-5 text-[#007AFF] dark:text-[#409CFF]" />
+          <Award className="w-5 h-5 text-[#1D1D1F] dark:text-[#F5F5F7]" />
           <div>
             <h2 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white leading-tight">
               Season Leaderboards ({scopeTitle})
@@ -1179,7 +1179,7 @@ export function SeasonLeaderboards({
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
             }`}
           >
-            <Flame className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#409CFF]" />
+            <Flame className="w-3.5 h-3.5 text-[#1D1D1F] dark:text-[#F5F5F7]" />
             <span>Batting</span>
           </button>
           <button
@@ -1193,7 +1193,7 @@ export function SeasonLeaderboards({
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
             }`}
           >
-            <Target className="w-3.5 h-3.5 text-[#157347] dark:text-[#30D158]" />
+            <Target className="w-3.5 h-3.5 text-[#1D1D1F] dark:text-[#F5F5F7]" />
             <span>Bowling</span>
           </button>
         </div>
@@ -1202,7 +1202,7 @@ export function SeasonLeaderboards({
       {isLoading ? (
         <div className="apple-card h-80 animate-pulse" />
       ) : isError ? (
-        <div className="apple-card p-6 text-xs text-[#B42318] dark:text-rose-400">
+        <div className="apple-card p-6 text-xs text-[#1D1D1F] dark:text-[#F5F5F7]">
           Unable to load season leaderboards:{' '}
           {error instanceof Error ? error.message : 'Unknown error'}
         </div>
@@ -1237,8 +1237,8 @@ export function SeasonLeaderboards({
                   className={`whitespace-nowrap shrink-0 px-3.5 py-2.5 text-xs font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
                     selected
                       ? category === 'bowling'
-                        ? 'border-[#157347] dark:border-[#30D158] text-[#157347] dark:text-[#30D158]'
-                        : 'border-[#007AFF] dark:border-[#409CFF] text-[#007AFF] dark:text-[#409CFF]'
+                        ? 'border-[#157347] dark:border-[#30D158] text-[#1D1D1F] dark:text-[#F5F5F7]'
+                        : 'border-[#007AFF] dark:border-[#409CFF] text-[#1D1D1F] dark:text-[#F5F5F7]'
                       : 'border-transparent text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
                   }`}
                 >

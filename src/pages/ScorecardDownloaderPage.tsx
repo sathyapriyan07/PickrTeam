@@ -452,7 +452,7 @@ export function ScorecardDownloaderPage() {
                     onClick={() => setSection(item.id)}
                     className={`w-full px-3 py-2 rounded-lg text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap ${
                       active
-                        ? 'bg-[#16A34A]/15 text-[#4ADE80]'
+                        ? 'bg-[#16A34A]/15 text-zinc-100'
                         : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]'
                     }`}
                   >

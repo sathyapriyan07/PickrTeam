@@ -178,7 +178,7 @@ export function DataExporter() {
       {/* Header */}
       <div className="apple-card rounded-3xl bg-white p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="text-[11px] font-semibold text-[#007AFF]">
+          <div className="text-[11px] font-semibold text-[#1D1D1F]">
             Data Exporter
           </div>
           <h2 className="font-display text-2xl font-semibold text-[#1D1D1F]">
@@ -371,7 +371,7 @@ export function DataExporter() {
                 onClick={() =>
                   setSelectedMatchIds(new Set(filteredMatches.map((m) => m.id)))
                 }
-                className="text-[#007AFF] font-semibold"
+                className="text-[#1D1D1F] font-semibold"
               >
                 Select All ({filteredMatches.length})
               </button>
@@ -408,7 +408,7 @@ export function DataExporter() {
             <button
               type="button"
               onClick={() => setSelectedColumns(availableColumns)}
-              className="text-[#007AFF] font-semibold"
+              className="text-[#1D1D1F] font-semibold"
             >
               All
             </button>
@@ -439,7 +439,7 @@ export function DataExporter() {
                   }
                   className={`px-2.5 py-1 rounded-lg border font-medium transition-colors cursor-pointer ${
                     checked
-                      ? 'bg-[#EEF5FF] border-[#007AFF]/40 text-[#007AFF]'
+                      ? 'bg-[#EEF5FF] border-[#007AFF]/40 text-[#1D1D1F]'
                       : 'bg-[#F5F5F7] border-black/10 text-[#6E6E73]'
                   }`}
                 >

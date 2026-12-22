@@ -194,7 +194,7 @@ export function LeaguesManager() {
       {isLoading ? (
         <div className="apple-card bg-white h-60" />
       ) : isError ? (
-        <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-4 text-xs font-medium text-[#B42318]">
+        <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-4 text-xs font-medium text-[#1D1D1F]">
           {error instanceof Error ? error.message : 'Failed to load leagues'}
         </div>
       ) : (
@@ -279,8 +279,8 @@ export function LeaguesManager() {
                           }
                           className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                             league.is_active
-                              ? 'bg-[#E8F8EE] text-[#136B36] hover:bg-[#D4F3DF]'
-                              : 'bg-[#FEECEE] text-[#B42318] hover:bg-[#FDD8DD]'
+                              ? 'bg-[#E8F8EE] text-[#1D1D1F] hover:bg-[#D4F3DF]'
+                              : 'bg-[#FEECEE] text-[#1D1D1F] hover:bg-[#FDD8DD]'
                           }`}
                         >
                           {league.is_active ? 'Active' : 'Inactive'}
@@ -290,7 +290,7 @@ export function LeaguesManager() {
                         <button
                           type="button"
                           onClick={() => openEdit(league)}
-                          className="p-1 rounded-lg text-[#6E6E73] hover:text-[#007AFF] hover:bg-[#EEF5FF] inline-flex transition-colors"
+                          className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#EEF5FF] inline-flex transition-colors"
                           aria-label={`Edit ${league.code}`}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -298,7 +298,7 @@ export function LeaguesManager() {
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(league)}
-                          className="p-1 rounded-lg text-[#6E6E73] hover:text-[#FF3B30] hover:bg-[#FEECEE] inline-flex transition-colors"
+                          className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#FEECEE] inline-flex transition-colors"
                           aria-label={`Delete ${league.code}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -448,7 +448,7 @@ export function LeaguesManager() {
               </label>
 
               {formError && (
-                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2.5 text-xs font-medium text-[#B42318]">
+                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2.5 text-xs font-medium text-[#1D1D1F]">
                   {formError}
                 </div>
               )}

@@ -62,7 +62,7 @@ export function Navbar() {
             title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
             className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#18181D] text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#E8E8ED] dark:hover:bg-[#24242C] transition-colors cursor-pointer"
           >
-            {isDark ? <Sun className="w-4 h-4 text-[#FF9F0A]" /> : <Moon className="w-4 h-4" />}
+            {isDark ? <Sun className="w-4 h-4 text-[#1D1D1F]" /> : <Moon className="w-4 h-4" />}
           </button>
 
           {user ? (

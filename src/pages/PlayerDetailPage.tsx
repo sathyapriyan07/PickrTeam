@@ -2,11 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Award, ChevronDown, ChevronRight, ExternalLink, Shield } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
-import { PlayerAvatar } from '../components/PlayerAvatar';
 import { SetupBanner } from '../components/SetupBanner';
 import { usePlayerMatchScores, type PlayerMatchScoreEntry } from '../hooks/useMatchQueries';
 import { useLeagues, usePlayerById } from '../hooks/useQueries';
-import { ROLE_META, sanitizeUrl } from '../lib/constants';
+import { DEFAULT_PLAYER_CARD_IMAGE, ROLE_META, sanitizeUrl } from '../lib/constants';
 import { getAvailablePlayerFormats, getPlayerFormatStats } from '../lib/formatStats';
 import { buildResultsUrl, getMatchLeagueInfo } from '../lib/resultsLeague';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -241,6 +240,31 @@ interface SeriesMatchGroup {
   showBowlingSummary: boolean;
 }
 
+interface LeagueCareerGroup {
+  key: string;
+  label: string;
+  shortCode: string;
+  logoUrl: string | null;
+  matches: number;
+  innings: number;
+  runs: number;
+  notOuts: number;
+  highest: string;
+  avg: number;
+  strikeRate: number;
+  fifties: number;
+  hundreds: number;
+  fours: number;
+  sixes: number;
+  wickets: number;
+  ballsBowled: number;
+  runsConceded: number;
+  bestBowling: string;
+  economy: number;
+  bowlingAvg: number;
+  hasBowling: boolean;
+}
+
 export function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: player, isLoading, isError, error } = usePlayerById(id);
@@ -410,6 +434,129 @@ export function PlayerDetailPage() {
     return groups.sort((a, b) => b.latestDate.localeCompare(a.latestDate));
   }, [formatMatchScores, leagues, player?.role]);
 
+  const leagueCareerGroups = useMemo<LeagueCareerGroup[]>(() => {
+    const map = new Map<
+      string,
+      {
+        label: string;
+        shortCode: string;
+        entries: PlayerMatchScoreEntry[];
+      }
+    >();
+
+    for (const entry of formatMatchScores) {
+      const info = getMatchLeagueInfo(entry.match);
+      const existing = map.get(info.key);
+      if (existing) {
+        existing.entries.push(entry);
+      } else {
+        map.set(info.key, {
+          label: info.label,
+          shortCode: info.shortCode,
+          entries: [entry],
+        });
+      }
+    }
+
+    const result: LeagueCareerGroup[] = [];
+    for (const [key, group] of map.entries()) {
+      const uniqueMatchIds = new Set<string>();
+      let innings = 0;
+      let notOuts = 0;
+      let runs = 0;
+      let ballsFaced = 0;
+      let fours = 0;
+      let sixes = 0;
+      let fifties = 0;
+      let hundreds = 0;
+      let highestRuns = -1;
+      let highestNotOut = false;
+
+      let wickets = 0;
+      let runsConceded = 0;
+      let ballsBowled = 0;
+      let bestWickets = -1;
+      let bestRuns = Number.POSITIVE_INFINITY;
+
+      for (const entry of group.entries) {
+        uniqueMatchIds.add(entry.match.id);
+
+        for (const b of entry.battingEntries) {
+          if (b.did_not_bat || b.innings?.super_over) continue;
+          const r = Number(b.runs) || 0;
+          innings += 1;
+          runs += r;
+          ballsFaced += Number(b.balls) || 0;
+          fours += Number(b.fours) || 0;
+          sixes += Number(b.sixes) || 0;
+          if (b.is_not_out) notOuts += 1;
+          if (r >= 100) hundreds += 1;
+          else if (r >= 50) fifties += 1;
+          if (r > highestRuns || (r === highestRuns && b.is_not_out && !highestNotOut)) {
+            highestRuns = r;
+            highestNotOut = Boolean(b.is_not_out);
+          }
+        }
+
+        for (const bw of entry.bowlingEntries) {
+          if (bw.innings?.super_over) continue;
+          const w = Number(bw.wickets) || 0;
+          const rc = Number(bw.runs_conceded) || 0;
+          wickets += w;
+          runsConceded += rc;
+          ballsBowled += parseOversToBalls(bw.overs, bw.balls_bowled);
+          if (w > bestWickets || (w === bestWickets && rc < bestRuns)) {
+            bestWickets = w;
+            bestRuns = rc;
+          }
+        }
+      }
+
+      const dismissals = innings - notOuts;
+      const avg = dismissals > 0 ? runs / dismissals : innings > 0 ? runs : 0;
+      const strikeRate = ballsFaced > 0 ? (runs / ballsFaced) * 100 : 0;
+      const highest = highestRuns >= 0 ? `${highestRuns}${highestNotOut ? '*' : ''}` : '0';
+      const bestBowling = bestWickets >= 0 && Number.isFinite(bestRuns) ? `${bestWickets}/${bestRuns}` : '0/0';
+      const economy = ballsBowled > 0 ? runsConceded / (ballsBowled / 6) : 0;
+      const bowlingAvg = wickets > 0 ? runsConceded / wickets : 0;
+      const hasBowling = wickets > 0 || ballsBowled > 0;
+      const logoUrl = findLeagueLogoUrl(
+        leagues,
+        group.shortCode,
+        group.label,
+        group.label,
+        group.shortCode
+      );
+
+      result.push({
+        key,
+        label: group.label,
+        shortCode: group.shortCode,
+        logoUrl,
+        matches: uniqueMatchIds.size,
+        innings,
+        runs,
+        notOuts,
+        highest,
+        avg,
+        strikeRate,
+        fifties,
+        hundreds,
+        fours,
+        sixes,
+        wickets,
+        ballsBowled,
+        runsConceded,
+        bestBowling,
+        economy,
+        bowlingAvg,
+        hasBowling,
+      });
+    }
+
+    return result.sort((a, b) => b.matches - a.matches);
+  }, [formatMatchScores, leagues]);
+
   if (!isSupabaseConfigured) {
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
@@ -432,8 +579,8 @@ export function PlayerDetailPage() {
     return (
       <main className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
         <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-8 space-y-4">
-          <h1 className="font-display text-2xl text-[#B42318]">Player Not Found</h1>
-          <p className="text-sm text-[#B42318]">
+          <h1 className="font-display text-2xl text-[#1D1D1F]">Player Not Found</h1>
+          <p className="text-sm text-[#1D1D1F]">
             {isError && error instanceof Error
               ? error.message
               : 'This player record does not exist or could not be loaded.'}
@@ -652,25 +799,19 @@ export function PlayerDetailPage() {
 
           {/* Right: Flush Bottom Player Cutout */}
           <div className="relative shrink-0 self-end flex items-end justify-end">
-            {photoUrl ? (
-              <img
-                src={photoUrl}
-                alt={player.name}
-                loading="eager"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="w-36 h-40 sm:w-48 sm:h-52 md:w-52 md:h-56 object-contain object-bottom block select-none"
-              />
-            ) : (
-              <div className="pb-5 sm:pb-6">
-                <PlayerAvatar
-                  name={player.name}
-                  imageUrl={null}
-                  accentHex={player.team?.color_hex ?? '#2563EB'}
-                  size="lg"
-                />
-              </div>
-            )}
+            <img
+              src={photoUrl || DEFAULT_PLAYER_CARD_IMAGE}
+              alt={player.name}
+              loading="eager"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={(e) => {
+                if (!e.currentTarget.src.endsWith(DEFAULT_PLAYER_CARD_IMAGE)) {
+                  e.currentTarget.src = DEFAULT_PLAYER_CARD_IMAGE;
+                }
+              }}
+              className="w-36 h-40 sm:w-48 sm:h-52 md:w-52 md:h-56 object-contain object-bottom block select-none"
+            />
           </div>
         </div>
 
@@ -724,7 +865,7 @@ export function PlayerDetailPage() {
               <span>{roleChipLabel}</span>
             </span>
 
-            <span className="inline-flex items-center rounded-full border border-[#0066CC]/25 dark:border-[#4DA3FF]/25 bg-[#EEF5FF] dark:bg-[#111922] px-3.5 py-1.5 text-[12px] sm:text-[13px] font-medium text-[#0066CC] dark:text-[#4DA3FF] tabular-nums">
+            <span className="inline-flex items-center rounded-full border border-[#0066CC]/25 dark:border-[#4DA3FF]/25 bg-[#EEF5FF] dark:bg-[#111922] px-3.5 py-1.5 text-[12px] sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
               {secondChipLabel}
             </span>
           </div>
@@ -747,7 +888,7 @@ export function PlayerDetailPage() {
                 <button
                   type="button"
                   onClick={() => setActivePageTab('matches')}
-                  className="text-[12px] sm:text-[13px] font-medium text-[#0066CC] dark:text-[#4DA3FF] hover:underline shrink-0 cursor-pointer"
+                  className="text-[12px] sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline shrink-0 cursor-pointer"
                 >
                   See More
                 </button>
@@ -777,7 +918,7 @@ export function PlayerDetailPage() {
                       to={`/matches/${entry.match.id}`}
                       className="min-w-[126px] sm:min-w-[144px] flex-1 max-w-[180px] rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-[#EDF2F8] dark:bg-[#14202D] hover:bg-[#E2EBF5] dark:hover:bg-[#1A2A3B] px-3.5 py-4 text-center transition-colors shrink-0"
                     >
-                      <div className="text-[16px] sm:text-[18px] font-semibold tabular-nums text-[#0066CC] dark:text-[#4DA3FF] leading-tight whitespace-nowrap">
+                      <div className="text-[16px] sm:text-[18px] font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight whitespace-nowrap">
                         {figureText}
                       </div>
                       <div className="text-[11px] sm:text-[12px] font-normal text-[#64748B] dark:text-[#8E9EAE] mt-1.5 whitespace-nowrap">
@@ -790,44 +931,260 @@ export function PlayerDetailPage() {
             </section>
           )}
 
-          {/* Headline Format Summary */}
-          <section className="apple-card bg-white overflow-hidden">
-            <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
-                {activeFormat} Overview
-              </h2>
-              {FormatSelector}
-        </div>
-        <dl className="divide-y divide-black/[0.06]">
-          {overviewRows.map((item) => (
-            <div
-              key={item.label}
-              className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
-            >
-              <dt className="text-[11px] font-normal text-[#6E6E73]">{item.label}</dt>
-              <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
-                {item.value}
-              </dd>
+          {/* Career Stats by League (or combined fallback when no match scorecards exist) */}
+          {leagueCareerGroups.length > 0 ? (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <h2 className="font-display text-[14px] sm:text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
+                    {activeFormat} Career by League
+                  </h2>
+                  <span className="text-[11px] sm:text-[12px] font-normal text-[#6E6E73] dark:text-[#8E9EAE] tabular-nums">
+                    {leagueCareerGroups.length}{' '}
+                    {leagueCareerGroups.length === 1 ? 'League' : 'Leagues'}
+                  </span>
+                </div>
+                {FormatSelector}
+              </div>
+
+              {leagueCareerGroups.map((lg) => {
+                const leagueBattingStats = [
+                  { label: 'Innings', value: lg.innings },
+                  { label: 'Runs', value: lg.runs },
+                  { label: 'Not Outs', value: lg.notOuts },
+                  { label: 'Highest Score', value: lg.highest },
+                  { label: 'Batting Avg', value: lg.avg.toFixed(2) },
+                  { label: 'Strike Rate', value: lg.strikeRate.toFixed(2) },
+                  { label: '50s', value: lg.fifties },
+                  { label: '100s', value: lg.hundreds },
+                  { label: '4s', value: lg.fours },
+                  { label: '6s', value: lg.sixes },
+                ];
+
+                const leagueBowlingStats = [
+                  { label: 'Wickets', value: lg.wickets },
+                  { label: 'Best Bowling', value: lg.bestBowling },
+                  { label: 'Economy', value: lg.economy.toFixed(2) },
+                  { label: 'Bowling Avg', value: lg.bowlingAvg.toFixed(2) },
+                ];
+
+                const leagueOverviewRows: Array<{ label: string; value: string | number }> =
+                  isBowler
+                    ? [
+                        { label: 'Wickets', value: lg.wickets },
+                        { label: 'Economy', value: lg.economy.toFixed(2) },
+                        { label: 'Total Runs', value: lg.runs },
+                        { label: 'Strike Rate', value: lg.strikeRate.toFixed(2) },
+                      ]
+                    : lg.hasBowling
+                    ? [
+                        { label: 'Total Runs', value: lg.runs },
+                        { label: 'Strike Rate', value: lg.strikeRate.toFixed(2) },
+                        { label: 'Wickets', value: lg.wickets },
+                        { label: 'Economy', value: lg.economy.toFixed(2) },
+                      ]
+                    : [
+                        { label: 'Total Runs', value: lg.runs },
+                        { label: 'Batting Avg', value: lg.avg.toFixed(2) },
+                        { label: 'Strike Rate', value: lg.strikeRate.toFixed(2) },
+                        { label: 'Highest Score', value: lg.highest },
+                      ];
+
+                const showBowlingCard = lg.hasBowling || isBowler;
+                const headingPrefix =
+                  lg.shortCode && lg.shortCode !== activeFormat
+                    ? `${lg.shortCode} ${activeFormat}`
+                    : `${lg.label}`;
+
+                const LeagueBattingCard = (
+                  <section
+                    key={`${lg.key}-batting`}
+                    className={`${
+                      showBowlingCard ? 'lg:col-span-7' : 'lg:col-span-12'
+                    } apple-card bg-white overflow-hidden`}
+                  >
+                    <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex items-center justify-between gap-2">
+                      <h3 className="font-display text-xs font-medium text-[#1D1D1F]">
+                        {headingPrefix} Batting Career
+                      </h3>
+                      {!isBowler && (
+                        <span className="text-[10px] font-medium text-[#6E6E73]">
+                          Primary Craft
+                        </span>
+                      )}
+                    </div>
+                    <dl className="divide-y divide-black/[0.06]">
+                      {leagueBattingStats.map((stat) => (
+                        <div
+                          key={stat.label}
+                          className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+                        >
+                          <dt className="text-[11px] font-normal text-[#6E6E73]">
+                            {stat.label}
+                          </dt>
+                          <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
+                            {stat.value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
+                );
+
+                const LeagueBowlingCard = (
+                  <section
+                    key={`${lg.key}-bowling`}
+                    className="lg:col-span-5 apple-card bg-white overflow-hidden"
+                  >
+                    <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex items-center justify-between gap-2">
+                      <h3 className="font-display text-xs font-medium text-[#1D1D1F]">
+                        {headingPrefix} Bowling Career
+                      </h3>
+                      {isBowler && (
+                        <span className="text-[10px] font-medium text-[#6E6E73]">
+                          Primary Craft
+                        </span>
+                      )}
+                    </div>
+                    <dl className="divide-y divide-black/[0.06]">
+                      {leagueBowlingStats.map((stat) => (
+                        <div
+                          key={stat.label}
+                          className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+                        >
+                          <dt className="text-[11px] font-normal text-[#6E6E73]">
+                            {stat.label}
+                          </dt>
+                          <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
+                            {stat.value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
+                );
+
+                return (
+                  <div key={lg.key} className="space-y-4">
+                    {/* League Header */}
+                    <div className="flex items-center justify-between gap-3 px-0.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {lg.logoUrl && (
+                          <img
+                            src={lg.logoUrl}
+                            alt={lg.label}
+                            referrerPolicy="no-referrer"
+                            className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 object-contain select-none"
+                          />
+                        )}
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+                          <h3 className="font-display text-[13px] sm:text-[14px] font-semibold text-[#1D1D1F] dark:text-white truncate">
+                            {lg.label}
+                          </h3>
+                          <span className="text-[11px] font-normal text-[#6E6E73] dark:text-[#8E9EAE] tabular-nums shrink-0">
+                            {lg.matches} {lg.matches === 1 ? 'Match' : 'Matches'}
+                          </span>
+                        </div>
+                      </div>
+                      <Link
+                        to={`/results?league=${encodeURIComponent(lg.key)}`}
+                        className="text-[11px] sm:text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline shrink-0 inline-flex items-center gap-0.5"
+                      >
+                        <span>Results</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+
+                    {/* League Overview Card */}
+                    <section className="apple-card bg-white overflow-hidden">
+                      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex items-center justify-between gap-2">
+                        <h4 className="font-display text-xs font-medium text-[#1D1D1F]">
+                          {headingPrefix} Overview
+                        </h4>
+                        <span className="text-[10px] font-normal text-[#6E6E73] tabular-nums">
+                          {lg.matches} {lg.matches === 1 ? 'Match' : 'Matches'}
+                        </span>
+                      </div>
+                      <dl className="divide-y divide-black/[0.06]">
+                        {leagueOverviewRows.map((item) => (
+                          <div
+                            key={item.label}
+                            className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+                          >
+                            <dt className="text-[11px] font-normal text-[#6E6E73]">
+                              {item.label}
+                            </dt>
+                            <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
+                              {item.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </section>
+
+                    {/* League Career Breakdown Lists (role-prioritized order) */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                      {showBowlingCard ? (
+                        isBowler ? (
+                          <>
+                            {LeagueBowlingCard}
+                            {LeagueBattingCard}
+                          </>
+                        ) : (
+                          <>
+                            {LeagueBattingCard}
+                            {LeagueBowlingCard}
+                          </>
+                        )
+                      ) : (
+                        LeagueBattingCard
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          ))}
-        </dl>
-      </section>
+          ) : (
+            <>
+              {/* Headline Format Summary */}
+              <section className="apple-card bg-white overflow-hidden">
+                <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
+                    {activeFormat} Overview
+                  </h2>
+                  {FormatSelector}
+                </div>
+                <dl className="divide-y divide-black/[0.06]">
+                  {overviewRows.map((item) => (
+                    <div
+                      key={item.label}
+                      className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+                    >
+                      <dt className="text-[11px] font-normal text-[#6E6E73]">{item.label}</dt>
+                      <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
+                        {item.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
 
-
-      {/* Full Career Breakdown Lists (role-prioritized order) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {isBowler ? (
-          <>
-            {BowlingBreakdownCard}
-            {BattingBreakdownCard}
-          </>
-        ) : (
-          <>
-            {BattingBreakdownCard}
-            {BowlingBreakdownCard}
-          </>
-        )}
-      </div>
+              {/* Full Career Breakdown Lists (role-prioritized order) */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {isBowler ? (
+                  <>
+                    {BowlingBreakdownCard}
+                    {BattingBreakdownCard}
+                  </>
+                ) : (
+                  <>
+                    {BattingBreakdownCard}
+                    {BowlingBreakdownCard}
+                  </>
+                )}
+              </div>
+            </>
+          )}
 
       {/* Recent Tournaments for Active Format */}
       {recentTournamentsForFormat.length > 0 && (
@@ -1009,13 +1366,13 @@ export function PlayerDetailPage() {
                               to={`/matches/${ms.match.id}`}
                               className="flex-1 min-w-[120px] px-3 py-2 flex flex-col items-center justify-center text-center gap-0.5 hover:bg-[#F5F5F7] dark:hover:bg-white/[0.04] transition-colors group"
                             >
-                              <div className="text-[12px] font-medium tabular-nums text-[#1D1D1F] group-hover:text-[#007AFF] whitespace-nowrap">
+                              <div className="text-[12px] font-medium tabular-nums text-[#1D1D1F] group-hover:text-[#1D1D1F] whitespace-nowrap">
                                 {primaryFigure}
                               </div>
                               <div className="text-[10px] font-normal text-[#6E6E73] whitespace-nowrap">
                                 vs {ms.opponentName}
                               </div>
-                              <div className="inline-flex items-center gap-1 text-[10px] font-medium text-[#007AFF] mt-0.5">
+                              <div className="inline-flex items-center gap-1 text-[10px] font-medium text-[#1D1D1F] mt-0.5">
                                 <span>Scorecard</span>
                                 <ExternalLink className="w-2.5 h-2.5" />
                               </div>
@@ -1110,7 +1467,7 @@ export function PlayerDetailPage() {
                       <div className="min-w-0">
                         <Link
                           to={resultsHref}
-                          className="block text-[15px] sm:text-[16px] font-medium text-[#0066CC] dark:text-[#4DA3FF] hover:underline truncate leading-snug"
+                          className="block text-[15px] sm:text-[16px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline truncate leading-snug"
                         >
                           {group.title}
                         </Link>
@@ -1272,7 +1629,7 @@ export function PlayerDetailPage() {
                                     </span>
                                     {entry.isPotm && (
                                       <Award
-                                        className="w-3.5 h-3.5 text-[#B45309] dark:text-[#FBBF24] shrink-0"
+                                        className="w-3.5 h-3.5 text-[#1D1D1F] dark:text-[#F5F5F7] shrink-0"
                                         aria-label="Player of the Match"
                                       />
                                     )}
@@ -1322,7 +1679,7 @@ export function PlayerDetailPage() {
                                 <td className="py-3 px-3 sm:px-4 whitespace-nowrap">
                                   <Link
                                     to={`/matches/${entry.match.id}`}
-                                    className="inline-flex items-center justify-center gap-0.5 text-[13px] font-medium text-[#64748B] dark:text-[#A1A1AA] hover:text-[#0066CC] dark:hover:text-[#4DA3FF] transition-colors"
+                                    className="inline-flex items-center justify-center gap-0.5 text-[13px] font-medium text-[#64748B] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] transition-colors"
                                   >
                                     <span>View</span>
                                     <ChevronRight className="w-3.5 h-3.5" />

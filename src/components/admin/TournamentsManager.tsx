@@ -350,7 +350,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
       {isLoading ? (
         <div className="apple-card bg-white h-60" />
       ) : isError ? (
-        <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-4 text-xs font-medium text-[#B42318]">
+        <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-4 text-xs font-medium text-[#1D1D1F]">
           {error instanceof Error ? error.message : 'Failed to load tournaments'}
         </div>
       ) : (
@@ -409,7 +409,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                           {tournament.short_code}
                         </td>
                         <td className="px-3 py-2">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#EEF5FF] text-[#0056B3] text-[11px] font-medium">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#EEF5FF] text-[#1D1D1F] text-[11px] font-medium">
                             {tournament.format}
                           </span>
                         </td>
@@ -432,7 +432,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                               onClick={() => openTeamsModal(tournament)}
                               className="apple-btn-white px-2.5 py-0.5 text-[11px] inline-flex items-center gap-1"
                             >
-                              <Shield className="w-3 h-3 text-[#007AFF]" />
+                              <Shield className="w-3 h-3 text-[#1D1D1F]" />
                               <span>Teams</span>
                             </button>
                             {onOpenTournamentMatches && (
@@ -441,7 +441,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                                 onClick={() => onOpenTournamentMatches(tournament.id)}
                                 className="apple-btn-white px-2.5 py-0.5 text-[11px] inline-flex items-center gap-1"
                               >
-                                <ClipboardList className="w-3 h-3 text-[#007AFF]" />
+                                <ClipboardList className="w-3 h-3 text-[#1D1D1F]" />
                                 <span className="tabular-nums">
                                   Matches ({matchCountByTournament.get(tournament.id) ?? 0})
                                 </span>
@@ -460,8 +460,8 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                             }
                             className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                               tournament.is_active
-                                ? 'bg-[#E8F8EE] text-[#136B36] hover:bg-[#D4F3DF]'
-                                : 'bg-[#FEECEE] text-[#B42318] hover:bg-[#FDD8DD]'
+                                ? 'bg-[#E8F8EE] text-[#1D1D1F] hover:bg-[#D4F3DF]'
+                                : 'bg-[#FEECEE] text-[#1D1D1F] hover:bg-[#FDD8DD]'
                             }`}
                           >
                             {tournament.is_active ? 'Active' : 'Inactive'}
@@ -471,7 +471,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                           <button
                             type="button"
                             onClick={() => openEdit(tournament)}
-                            className="p-1 rounded-lg text-[#6E6E73] hover:text-[#007AFF] hover:bg-[#EEF5FF] inline-flex transition-colors"
+                            className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#EEF5FF] inline-flex transition-colors"
                             aria-label={`Edit ${tournament.name}`}
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -479,7 +479,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(tournament)}
-                            className="p-1 rounded-lg text-[#6E6E73] hover:text-[#FF3B30] hover:bg-[#FEECEE] inline-flex transition-colors"
+                            className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#FEECEE] inline-flex transition-colors"
                             aria-label={`Delete ${tournament.name}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -608,7 +608,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
               </label>
 
               {formError && (
-                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2.5 text-xs font-medium text-[#B42318]">
+                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2.5 text-xs font-medium text-[#1D1D1F]">
                   {formError}
                 </div>
               )}
@@ -644,7 +644,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                   <h3 className="font-display text-base font-medium text-[#1D1D1F]">
                     Teams in {activeTeamsTournament.name}
                   </h3>
-                  <span className="px-2 py-0.5 rounded-md bg-[#EEF5FF] text-[#0056B3] text-[10px] font-medium">
+                  <span className="px-2 py-0.5 rounded-md bg-[#EEF5FF] text-[#1D1D1F] text-[10px] font-medium">
                     {activeTeamsTournament.format}
                   </span>
                 </div>
@@ -686,7 +686,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                     onClick={handleCopyLeagueTeams}
                     className="apple-btn-white px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1.5"
                   >
-                    <Copy className="w-3 h-3 text-[#007AFF]" />
+                    <Copy className="w-3 h-3 text-[#1D1D1F]" />
                     <span>{bulkTeamsMutation.isPending ? 'Copying' : 'Copy Teams'}</span>
                   </button>
                 </div>
@@ -793,12 +793,12 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
               </div>
 
               {teamError && (
-                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2 text-[11px] font-medium text-[#B42318]">
+                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2 text-[11px] font-medium text-[#1D1D1F]">
                   {teamError}
                 </div>
               )}
               {teamNotice && (
-                <div className="rounded-xl bg-[#E8F8EE] border border-[#28A745]/20 p-2 text-[11px] font-medium text-[#136B36]">
+                <div className="rounded-xl bg-[#E8F8EE] border border-[#28A745]/20 p-2 text-[11px] font-medium text-[#1D1D1F]">
                   {teamNotice}
                 </div>
               )}
@@ -850,7 +850,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                           <button
                             type="button"
                             onClick={() => startEditTeam(tm)}
-                            className="p-1 rounded-lg text-[#6E6E73] hover:text-[#007AFF] hover:bg-[#EEF5FF] transition-colors"
+                            className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#EEF5FF] transition-colors"
                             aria-label={`Edit ${tm.name}`}
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -858,7 +858,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                           <button
                             type="button"
                             onClick={() => setDeleteTeamTarget(tm)}
-                            className="p-1 rounded-lg text-[#6E6E73] hover:text-[#FF3B30] hover:bg-[#FEECEE] transition-colors"
+                            className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#FEECEE] transition-colors"
                             aria-label={`Delete ${tm.name}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />

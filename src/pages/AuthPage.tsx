@@ -155,13 +155,13 @@ export function AuthPage() {
           </div>
 
           {errorMsg && (
-            <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-3 text-xs font-medium text-[#B42318]">
+            <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-3 text-xs font-medium text-[#1D1D1F]">
               {errorMsg}
             </div>
           )}
 
           {infoMsg && (
-            <div className="rounded-xl bg-[#E8F8EE] border border-[#28A745]/20 p-3 text-xs font-medium text-[#157347]">
+            <div className="rounded-xl bg-[#E8F8EE] border border-[#28A745]/20 p-3 text-xs font-medium text-[#1D1D1F]">
               {infoMsg}
             </div>
           )}

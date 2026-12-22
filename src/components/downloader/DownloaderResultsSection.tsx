@@ -143,7 +143,7 @@ export function DownloaderResultsSection({
             onClick={() => runExport('csv-zip', () => onDownloadCsvZip())}
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] hover:border-white/[0.24] bg-[#141916] text-zinc-200 px-3 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5 text-[#22C55E]" />
+            <Download className="w-3.5 h-3.5 text-zinc-100" />
             <span>
               {busyAction === 'csv-zip'
                 ? 'Archiving…'
@@ -154,7 +154,7 @@ export function DownloaderResultsSection({
       </div>
 
       {exportError && (
-        <div className="border border-rose-500/30 bg-rose-950/30 rounded-xl px-4 py-3 text-xs text-rose-200">
+        <div className="border border-rose-500/30 bg-rose-950/30 rounded-xl px-4 py-3 text-xs text-zinc-200">
           {exportError}
         </div>
       )}
@@ -174,7 +174,7 @@ export function DownloaderResultsSection({
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#16A34A]/20 text-[#4ADE80] border border-[#22C55E]/40'
+                    ? 'bg-[#16A34A]/20 text-zinc-100 border border-[#22C55E]/40'
                     : 'bg-[#0E1210] text-zinc-400 border border-white/[0.08] hover:text-zinc-200'
                 }`}
               >
@@ -214,7 +214,7 @@ export function DownloaderResultsSection({
               {m.match_title || m.match_id}
             </h2>
             {m.result_description && (
-              <p className="text-sm font-medium text-[#4ADE80]">{m.result_description}</p>
+              <p className="text-sm font-medium text-zinc-100">{m.result_description}</p>
             )}
           </div>
 
@@ -240,7 +240,7 @@ export function DownloaderResultsSection({
               }
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] hover:border-white/[0.24] bg-[#141916] px-3 py-1.5 text-xs font-medium text-zinc-100 cursor-pointer whitespace-nowrap"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-[#22C55E]" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-zinc-100" />
               <span>Download XLSX</span>
             </button>
             <button
@@ -289,7 +289,7 @@ export function DownloaderResultsSection({
         {showAudit && (
           <div className="border-t border-white/[0.08] pt-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div className="space-y-1">
-              <div className="font-medium text-[#22C55E]">
+              <div className="font-medium text-zinc-100">
                 Extracted fields ({activeScorecard.validation.extracted_fields.length})
               </div>
               <div className="text-zinc-400 leading-relaxed">
@@ -297,7 +297,7 @@ export function DownloaderResultsSection({
               </div>
             </div>
             <div className="space-y-1">
-              <div className="font-medium text-amber-400">
+              <div className="font-medium text-zinc-100">
                 Missing / unavailable ({activeScorecard.validation.missing_fields.length})
               </div>
               <div className="text-zinc-400 leading-relaxed">
@@ -305,7 +305,7 @@ export function DownloaderResultsSection({
               </div>
             </div>
             {activeScorecard.validation.warnings.length > 0 && (
-              <div className="md:col-span-2 text-amber-300">
+              <div className="md:col-span-2 text-zinc-200">
                 Notes: {activeScorecard.validation.warnings.join(' · ')}
               </div>
             )}
@@ -322,7 +322,7 @@ export function DownloaderResultsSection({
             type="button"
             disabled={busyAction !== null}
             onClick={() => runExport(`csv-${ds.key}`, () => onDownloadCsv(ds.key, activeScorecard))}
-            className="text-zinc-300 hover:text-[#22C55E] underline-offset-4 hover:underline transition-colors cursor-pointer whitespace-nowrap"
+            className="text-zinc-300 hover:text-white underline-offset-4 hover:underline transition-colors cursor-pointer whitespace-nowrap"
           >
             {ds.label}
           </button>
@@ -390,7 +390,7 @@ export function DownloaderResultsSection({
                     <tr key={`${b.batter_name}-${i}`} className="hover:bg-white/[0.02]">
                       <td className="py-2.5 px-5 font-medium text-zinc-100 whitespace-nowrap">
                         {b.batter_name}
-                        {b.is_not_out ? <span className="text-[#22C55E] ml-0.5">*</span> : null}
+                        {b.is_not_out ? <span className="text-zinc-100 ml-0.5">*</span> : null}
                       </td>
                       <td className="py-2.5 px-3 text-zinc-400">
                         {b.dismissal_description || '—'}
@@ -474,7 +474,7 @@ export function DownloaderResultsSection({
                         <td className="py-2.5 px-3 text-right text-zinc-300 csd-tabular">
                           {bw.runs_conceded ?? '—'}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-semibold text-[#4ADE80] csd-tabular">
+                        <td className="py-2.5 px-3 text-right font-semibold text-zinc-100 csd-tabular">
                           {bw.wickets ?? '—'}
                         </td>
                         <td className="py-2.5 px-3 text-right text-zinc-300 csd-tabular">

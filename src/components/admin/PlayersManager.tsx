@@ -1166,7 +1166,7 @@ export function PlayersManager() {
               className="apple-btn-white px-3 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               {allPageSelected ? (
-                <CheckSquare className="w-4 h-4 text-[#007AFF]" />
+                <CheckSquare className="w-4 h-4 text-[#1D1D1F]" />
               ) : (
                 <Square className="w-4 h-4 text-[#6E6E73]" />
               )}
@@ -1179,7 +1179,7 @@ export function PlayersManager() {
               className="apple-btn-white px-3 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               {allFilteredSelected ? (
-                <CheckSquare className="w-4 h-4 text-[#007AFF]" />
+                <CheckSquare className="w-4 h-4 text-[#1D1D1F]" />
               ) : (
                 <Square className="w-4 h-4 text-[#6E6E73]" />
               )}
@@ -1207,7 +1207,7 @@ export function PlayersManager() {
               }}
               className="apple-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <FileSpreadsheet className="w-4 h-4 text-[#157347]" />
+              <FileSpreadsheet className="w-4 h-4 text-[#1D1D1F]" />
               <span>Upload Excel / CSV</span>
             </button>
             <button
@@ -1316,8 +1316,8 @@ export function PlayersManager() {
                 <span
                   className={`text-xs font-medium ${
                     bulkStatusMsg.type === 'ok'
-                      ? 'text-[#157347] dark:text-[#4ADE80]'
-                      : 'text-[#B42318] dark:text-[#F87171]'
+                      ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
+                      : 'text-[#1D1D1F] dark:text-[#F5F5F7]'
                   }`}
                 >
                   {bulkStatusMsg.text}
@@ -1332,7 +1332,7 @@ export function PlayersManager() {
       {isLoading ? (
         <div className="apple-card bg-white h-72" />
       ) : isError ? (
-        <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-4 text-xs font-medium text-[#B42318]">
+        <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-4 text-xs font-medium text-[#1D1D1F]">
           {error instanceof Error ? error.message : 'Failed to load players'}
         </div>
       ) : (
@@ -1455,13 +1455,13 @@ export function PlayersManager() {
                           <span>{player.nationality}</span>
                         </span>
                         {player.is_overseas && (
-                          <span className="ml-1.5 text-[11px] font-medium text-[#007AFF]">
+                          <span className="ml-1.5 text-[11px] font-medium text-[#1D1D1F]">
                             · OS
                           </span>
                         )}
                       </td>
                       <td className="px-3 py-2">
-                        <span className="inline-flex items-center justify-center min-w-[28px] px-1.5 py-0.5 rounded-md bg-[#F5F5F7] text-[#052E5C] text-xs font-medium tabular-nums">
+                        <span className="inline-flex items-center justify-center min-w-[28px] px-1.5 py-0.5 rounded-md bg-[#F5F5F7] text-[#1D1D1F] text-xs font-medium tabular-nums">
                           {player.overall_rating !== null && player.overall_rating !== undefined
                             ? player.overall_rating
                             : '—'}
@@ -1478,8 +1478,8 @@ export function PlayersManager() {
                           }
                           className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                             player.is_active
-                              ? 'bg-[#E8F8EE] text-[#136B36] hover:bg-[#D4F3DF]'
-                              : 'bg-[#FEECEE] text-[#B42318] hover:bg-[#FDD8DD]'
+                              ? 'bg-[#E8F8EE] text-[#1D1D1F] hover:bg-[#D4F3DF]'
+                              : 'bg-[#FEECEE] text-[#1D1D1F] hover:bg-[#FDD8DD]'
                           }`}
                         >
                           {player.is_active ? 'Active' : 'Inactive'}
@@ -1496,7 +1496,7 @@ export function PlayersManager() {
                         <button
                           type="button"
                           onClick={() => openEdit(player)}
-                          className="p-1 rounded-lg text-[#6E6E73] hover:text-[#007AFF] hover:bg-[#EEF5FF] inline-flex transition-colors"
+                          className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#EEF5FF] inline-flex transition-colors"
                           aria-label={`Edit ${player.name}`}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -1504,7 +1504,7 @@ export function PlayersManager() {
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(player)}
-                          className="p-1 rounded-lg text-[#6E6E73] hover:text-[#FF3B30] hover:bg-[#FEECEE] inline-flex transition-colors"
+                          className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#FEECEE] inline-flex transition-colors"
                           aria-label={`Delete ${player.name}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1633,7 +1633,7 @@ export function PlayersManager() {
                             type="button"
                             onClick={() => handleRemoveTeam(t.id)}
                             aria-label={`Remove ${t.name}`}
-                            className="text-[#6E6E73] hover:text-[#FF3B30] transition-colors cursor-pointer"
+                            className="text-[#6E6E73] hover:text-[#1D1D1F] transition-colors cursor-pointer"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -1696,7 +1696,7 @@ export function PlayersManager() {
                       <NationalityFlag nationality={formNationality} size="sm" />
                     </label>
                     {formNationality.trim() && (
-                      <label className="text-[11px] font-semibold text-[#007AFF] hover:text-[#0066D6] inline-flex items-center gap-1 cursor-pointer">
+                      <label className="text-[11px] font-semibold text-[#1D1D1F] hover:text-[#1D1D1F] inline-flex items-center gap-1 cursor-pointer">
                         <Upload className="w-3 h-3" />
                         <span>{uploadingFlag ? 'Uploading' : 'Upload Flag'}</span>
                         <input
@@ -1838,13 +1838,13 @@ export function PlayersManager() {
                       <button
                         type="button"
                         onClick={clearActiveFormatStats}
-                        className="apple-btn-white px-2.5 py-1 text-[11px] text-[#6E6E73] hover:text-[#FF3B30]"
+                        className="apple-btn-white px-2.5 py-1 text-[11px] text-[#6E6E73] hover:text-[#1D1D1F]"
                       >
                         Clear {activeStatFormat}
                       </button>
                     )}
                     <label className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
-                      <FileSpreadsheet className="w-3.5 h-3.5 text-[#157347]" />
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-[#1D1D1F]" />
                       <span>
                         {importingSingleStats
                           ? 'Reading'
@@ -1862,7 +1862,7 @@ export function PlayersManager() {
                   </div>
                 </div>
                 {statsUploadNotice && (
-                  <div className="rounded-xl bg-[#E8F8EE] border border-[#28A745]/20 px-3 py-2 text-[11px] font-medium text-[#136B36]">
+                  <div className="rounded-xl bg-[#E8F8EE] border border-[#28A745]/20 px-3 py-2 text-[11px] font-medium text-[#1D1D1F]">
                     {statsUploadNotice}
                   </div>
                 )}
@@ -2051,7 +2051,7 @@ export function PlayersManager() {
               <div className="apple-surface p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-2.5">
                   <div className="flex items-center gap-2">
-                    <Award className="w-3.5 h-3.5 text-[#007AFF]" />
+                    <Award className="w-3.5 h-3.5 text-[#1D1D1F]" />
                     <span className="text-xs font-medium text-[#1D1D1F]">
                       Recent Tournaments ({activeStatFormat})
                     </span>
@@ -2120,14 +2120,14 @@ export function PlayersManager() {
                                   {tMeta.season}
                                 </span>
                               )}
-                              <span className="px-1.5 py-0.5 rounded bg-[#EEF5FF] text-[#0056B3] text-[10px] font-medium">
+                              <span className="px-1.5 py-0.5 rounded bg-[#EEF5FF] text-[#1D1D1F] text-[10px] font-medium">
                                 {entry.format}
                               </span>
                             </div>
                             <button
                               type="button"
                               onClick={() => handleRemoveRecentTournament(entry.tournament_id)}
-                              className="text-[11px] font-medium text-[#6E6E73] hover:text-[#FF3B30] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                              className="text-[11px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] inline-flex items-center gap-1 cursor-pointer shrink-0"
                             >
                               <Trash2 className="w-3 h-3" />
                               <span>Remove</span>
@@ -2432,13 +2432,13 @@ export function PlayersManager() {
                                 onClick={() => handleAddTournamentPerformance(entry.tournament_id)}
                                 className="apple-btn-white px-2.5 py-1 text-[10px] inline-flex items-center gap-1"
                               >
-                                <Plus className="w-3 h-3 text-[#007AFF]" />
+                                <Plus className="w-3 h-3 text-[#1D1D1F]" />
                                 <span>Add Team Figure</span>
                               </button>
                             </div>
 
                             {tournamentTeams.length === 0 ? (
-                              <div className="text-[10px] text-[#B42318]">
+                              <div className="text-[10px] text-[#1D1D1F]">
                                 No teams created under {tMeta?.short_code ?? 'this tournament'} yet. Add teams in Admin → Tournaments first.
                               </div>
                             ) : entry.performances.length === 0 ? (
@@ -2515,7 +2515,7 @@ export function PlayersManager() {
                                           )
                                         }
                                         aria-label="Remove team figure"
-                                        className="p-1 text-[#6E6E73] hover:text-[#FF3B30] cursor-pointer"
+                                        className="p-1 text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
                                       >
                                         <X className="w-3.5 h-3.5" />
                                       </button>
@@ -2566,7 +2566,7 @@ export function PlayersManager() {
                       <button
                         type="button"
                         onClick={() => setFormImageUrl('')}
-                        className="text-[11px] font-medium text-[#6E6E73] hover:text-[#FF3B30] px-1.5 py-1"
+                        className="text-[11px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] px-1.5 py-1"
                       >
                         Clear
                       </button>
@@ -2615,7 +2615,7 @@ export function PlayersManager() {
                       <button
                         type="button"
                         onClick={() => setFormCardImageUrl('')}
-                        className="text-[11px] font-medium text-[#6E6E73] hover:text-[#FF3B30] px-1.5 py-1"
+                        className="text-[11px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] px-1.5 py-1"
                       >
                         Clear
                       </button>
@@ -2654,7 +2654,7 @@ export function PlayersManager() {
               </div>
 
               {formError && (
-                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2.5 text-xs font-medium text-[#B42318]">
+                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2.5 text-xs font-medium text-[#1D1D1F]">
                   {formError}
                 </div>
               )}
@@ -2731,7 +2731,7 @@ export function PlayersManager() {
                   onClick={downloadSamplePlayersExcel}
                   className="apple-btn-white px-3 py-2 text-xs inline-flex items-center gap-1.5"
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-[#157347]" />
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-[#1D1D1F]" />
                   <span>Sample Excel (.xlsx)</span>
                 </button>
               </div>
@@ -2740,7 +2740,7 @@ export function PlayersManager() {
             {workbook ? (
               <div className="apple-surface p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <FileSpreadsheet className="w-5 h-5 text-[#157347] shrink-0" />
+                  <FileSpreadsheet className="w-5 h-5 text-[#1D1D1F] shrink-0" />
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-[#1D1D1F] truncate">
                       {workbook.fileName}
@@ -2805,7 +2805,7 @@ export function PlayersManager() {
                 {importPreview.errors.map((err, i) => (
                   <div
                     key={`err-${i}`}
-                    className="text-xs font-medium text-[#B42318] bg-[#FEECEE] rounded-lg px-2.5 py-1"
+                    className="text-xs font-medium text-[#1D1D1F] bg-[#FEECEE] rounded-lg px-2.5 py-1"
                   >
                     {err}
                   </div>
@@ -2813,7 +2813,7 @@ export function PlayersManager() {
                 {importPreview.updates.slice(0, 8).map((row, i) => (
                   <div
                     key={`upd-${i}`}
-                    className="text-xs font-medium text-[#0056B3] bg-[#EEF5FF] rounded-lg px-2.5 py-1 flex items-center gap-2"
+                    className="text-xs font-medium text-[#1D1D1F] bg-[#EEF5FF] rounded-lg px-2.5 py-1 flex items-center gap-2"
                   >
                     <span className="text-[10px] font-bold">UPDATE</span>
                     <span className="truncate">{row.label}</span>
@@ -2822,7 +2822,7 @@ export function PlayersManager() {
                 {importPreview.inserts.slice(0, 8).map((row, i) => (
                   <div
                     key={`ins-${i}`}
-                    className="text-xs font-medium text-[#136B36] bg-[#E8F8EE] rounded-lg px-2.5 py-1 flex items-center gap-2"
+                    className="text-xs font-medium text-[#1D1D1F] bg-[#E8F8EE] rounded-lg px-2.5 py-1 flex items-center gap-2"
                   >
                     <span className="text-[10px] font-bold">NEW</span>
                     <span className="truncate">{row.label}</span>
@@ -2832,13 +2832,13 @@ export function PlayersManager() {
             )}
 
             {importError && (
-              <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2.5 text-xs font-medium text-[#B42318]">
+              <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2.5 text-xs font-medium text-[#1D1D1F]">
                 {importError}
               </div>
             )}
 
             {importSuccessMsg && (
-              <div className="rounded-xl bg-[#E8F8EE] border border-[#28A745]/20 p-2.5 text-xs font-medium text-[#136B36]">
+              <div className="rounded-xl bg-[#E8F8EE] border border-[#28A745]/20 p-2.5 text-xs font-medium text-[#1D1D1F]">
                 {importSuccessMsg}
               </div>
             )}

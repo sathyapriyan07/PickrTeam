@@ -42,7 +42,7 @@ export function HomePage() {
       <section className="apple-card rounded-3xl bg-white p-6 sm:p-10 lg:p-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           <div className="lg:col-span-7 space-y-4">
-            <div className="text-xs font-semibold text-[#007AFF]">
+            <div className="text-xs font-semibold text-[#1D1D1F]">
               T20 Cricket Database
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight leading-[1.12] text-[#1D1D1F] [text-wrap:balance]">
@@ -85,11 +85,11 @@ export function HomePage() {
               <div className="text-[11px] text-[#86868B] mt-0.5">Indexed Profiles</div>
             </div>
             <div className="rounded-xl bg-[#EEF5FF] border border-[#007AFF]/15 p-3.5 sm:p-4">
-              <div className="text-[11px] font-normal text-[#0056B3]">Matches</div>
-              <div className="text-xl font-semibold text-[#0056B3] tabular-nums mt-1">
+              <div className="text-[11px] font-normal text-[#1D1D1F]">Matches</div>
+              <div className="text-xl font-semibold text-[#1D1D1F] tabular-nums mt-1">
                 {isSupabaseConfigured ? matches.length : '—'}
               </div>
-              <div className="text-[11px] text-[#0056B3]/75 mt-0.5">Full Scorecards</div>
+              <div className="text-[11px] text-[#6E6E73] mt-0.5">Full Scorecards</div>
             </div>
             <div className="apple-surface rounded-xl p-3.5 sm:p-4">
               <div className="text-[11px] font-normal text-[#6E6E73]">Seasons</div>
@@ -139,10 +139,10 @@ export function HomePage() {
 
         {isSupabaseConfigured && isError && (
           <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-6 space-y-4">
-            <h3 className="font-display text-xl text-[#B42318]">
+            <h3 className="font-display text-xl text-[#1D1D1F]">
               Could Not Load Leagues
             </h3>
-            <p className="text-xs font-medium text-[#B42318]">
+            <p className="text-xs font-medium text-[#1D1D1F]">
               {error instanceof Error ? error.message : 'Unexpected database error'}
             </p>
             <button

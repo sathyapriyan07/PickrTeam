@@ -260,7 +260,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
       {/* Header */}
       <div className="apple-card rounded-3xl bg-white p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="text-[11px] font-semibold text-[#007AFF]">
+          <div className="text-[11px] font-semibold text-[#1D1D1F]">
             Match Data Centre
           </div>
           <h2 className="font-display text-2xl font-semibold text-[#1D1D1F]">
@@ -313,7 +313,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
       </div>
 
       {toastMsg && (
-        <div className="rounded-2xl bg-[#EAF8EE] border border-[#157347]/20 px-4 py-3 text-xs font-medium text-[#157347] flex items-center justify-between gap-2">
+        <div className="rounded-2xl bg-[#EAF8EE] border border-[#157347]/20 px-4 py-3 text-xs font-medium text-[#1D1D1F] flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             {toastMsg}
@@ -325,7 +325,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
       )}
 
       {errorMsg && (
-        <div className="rounded-2xl bg-[#FEECEE] border border-[#B42318]/20 px-4 py-3 text-xs font-medium text-[#B42318] flex items-center justify-between gap-2">
+        <div className="rounded-2xl bg-[#FEECEE] border border-[#B42318]/20 px-4 py-3 text-xs font-medium text-[#1D1D1F] flex items-center justify-between gap-2">
           <span>{errorMsg}</span>
           <button type="button" onClick={() => setErrorMsg(null)}>
             <X className="w-3.5 h-3.5" />
@@ -512,12 +512,12 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                         <span
                           className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${
                             m.status === 'Completed'
-                              ? 'bg-[#EAF8EE] text-[#157347]'
+                              ? 'bg-[#EAF8EE] text-[#1D1D1F]'
                               : m.status === 'Live'
-                              ? 'bg-[#FEECEE] text-[#B42318]'
+                              ? 'bg-[#FEECEE] text-[#1D1D1F]'
                               : m.status === 'Abandoned'
                               ? 'bg-[#F5F5F7] text-[#6E6E73]'
-                              : 'bg-[#EEF5FF] text-[#007AFF]'
+                              : 'bg-[#EEF5FF] text-[#1D1D1F]'
                           }`}
                         >
                           {m.status}
@@ -540,7 +540,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                             className={`px-2 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
                               hasScorecard
                                 ? 'text-[#1D1D1F] bg-[#F5F5F7] hover:bg-[#E8E8ED]'
-                                : 'text-[#007AFF] bg-[#EEF5FF] hover:bg-[#DCEBFF]'
+                                : 'text-[#1D1D1F] bg-[#EEF5FF] hover:bg-[#DCEBFF]'
                             }`}
                           >
                             <ClipboardEdit className="w-3.5 h-3.5" />
@@ -550,7 +550,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                             type="button"
                             onClick={() => setSelectedMatchId(m.id)}
                             title="View Full Scorecard"
-                            className="p-1.5 rounded-lg text-[#007AFF] hover:bg-[#EEF5FF]"
+                            className="p-1.5 rounded-lg text-[#1D1D1F] hover:bg-[#EEF5FF]"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
@@ -566,7 +566,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                             type="button"
                             onClick={() => setConfirmDeleteMatch(m)}
                             title="Delete Match"
-                            className="p-1.5 rounded-lg text-[#B42318] hover:bg-[#FEECEE]"
+                            className="p-1.5 rounded-lg text-[#1D1D1F] hover:bg-[#FEECEE]"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -990,7 +990,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                   onClick={() => saveMatchForm(true)}
                   className="apple-btn-secondary rounded-xl px-4 py-2 text-xs inline-flex items-center gap-1.5"
                 >
-                  <ClipboardEdit className="w-3.5 h-3.5 text-[#007AFF]" />
+                  <ClipboardEdit className="w-3.5 h-3.5 text-[#1D1D1F]" />
                   <span>{upsertMatch.isPending ? 'Saving…' : 'Save & Add Scorecard'}</span>
                 </button>
               )}

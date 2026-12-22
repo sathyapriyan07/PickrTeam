@@ -671,7 +671,7 @@ export function MatchScorecardEditorModal({
         <div className="px-4 sm:px-6 py-3.5 bg-white dark:bg-[#111114] border-b border-black/[0.06] dark:border-white/10 flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#6E6E73]">
-              <span className="text-[#007AFF] font-semibold">{match.format}</span>
+              <span className="text-[#1D1D1F] font-semibold">{match.format}</span>
               {match.tournament?.name && (
                 <>
                   <span>·</span>
@@ -704,7 +704,7 @@ export function MatchScorecardEditorModal({
           ) : (
             <>
               {errorMsg && (
-                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 px-4 py-2.5 text-xs font-medium text-[#B42318]">
+                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 px-4 py-2.5 text-xs font-medium text-[#1D1D1F]">
                   {errorMsg}
                 </div>
               )}
@@ -837,7 +837,7 @@ export function MatchScorecardEditorModal({
                           type="button"
                           onClick={() => handleRemoveInnings(idx)}
                           title="Remove this innings"
-                          className="ml-1 p-1 rounded-md text-[#B42318] hover:bg-[#FEECEE] cursor-pointer"
+                          className="ml-1 p-1 rounded-md text-[#1D1D1F] hover:bg-[#FEECEE] cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -849,7 +849,7 @@ export function MatchScorecardEditorModal({
                     onClick={handleAddInnings}
                     className="apple-btn-white px-2.5 py-1.5 text-xs inline-flex items-center gap-1"
                   >
-                    <Plus className="w-3.5 h-3.5 text-[#007AFF]" />
+                    <Plus className="w-3.5 h-3.5 text-[#1D1D1F]" />
                     <span>Add Innings</span>
                   </button>
                 </div>
@@ -1061,8 +1061,8 @@ export function MatchScorecardEditorModal({
                         <span
                           className={`font-semibold ${
                             activeComputedRuns === toInt(activeInn.total_runs)
-                              ? 'text-[#157347]'
-                              : 'text-[#B45309]'
+                              ? 'text-[#1D1D1F]'
+                              : 'text-[#1D1D1F]'
                           }`}
                         >
                           {activeComputedRuns}/{activeComputedWickets}
@@ -1169,7 +1169,7 @@ export function MatchScorecardEditorModal({
                                       />
                                       {linked && (
                                         <Link2
-                                          className="w-3 h-3 text-[#007AFF] absolute right-2 pointer-events-none"
+                                          className="w-3 h-3 text-[#1D1D1F] absolute right-2 pointer-events-none"
                                           aria-label="Linked to Team11Squad player"
                                         />
                                       )}
@@ -1301,7 +1301,7 @@ export function MatchScorecardEditorModal({
                                           ),
                                         }))
                                       }
-                                      className="p-1 rounded text-[#86868B] hover:text-[#B42318] hover:bg-[#FEECEE] cursor-pointer"
+                                      className="p-1 rounded text-[#86868B] hover:text-[#1D1D1F] hover:bg-[#FEECEE] cursor-pointer"
                                       aria-label="Remove batter"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
@@ -1435,7 +1435,7 @@ export function MatchScorecardEditorModal({
                                         />
                                         {linked && (
                                           <Link2
-                                            className="w-3 h-3 text-[#007AFF] absolute right-2 pointer-events-none"
+                                            className="w-3 h-3 text-[#1D1D1F] absolute right-2 pointer-events-none"
                                             aria-label="Linked to Team11Squad player"
                                           />
                                         )}
@@ -1532,7 +1532,7 @@ export function MatchScorecardEditorModal({
                                             ),
                                           }))
                                         }
-                                        className="p-1 rounded text-[#86868B] hover:text-[#B42318] hover:bg-[#FEECEE] cursor-pointer"
+                                        className="p-1 rounded text-[#86868B] hover:text-[#1D1D1F] hover:bg-[#FEECEE] cursor-pointer"
                                         aria-label="Remove bowler"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
@@ -1579,7 +1579,7 @@ export function MatchScorecardEditorModal({
                             }
                             className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1"
                           >
-                            <Plus className="w-3 h-3 text-[#007AFF]" />
+                            <Plus className="w-3 h-3 text-[#1D1D1F]" />
                             <span>Add Wicket</span>
                           </button>
                         </div>
@@ -1683,7 +1683,7 @@ export function MatchScorecardEditorModal({
                                       ),
                                     }))
                                   }
-                                  className="col-span-1 flex justify-end p-1 text-[#86868B] hover:text-[#B42318] cursor-pointer"
+                                  className="col-span-1 flex justify-end p-1 text-[#86868B] hover:text-[#1D1D1F] cursor-pointer"
                                   aria-label="Remove fall of wicket"
                                 >
                                   <X className="w-3.5 h-3.5" />
@@ -1726,7 +1726,7 @@ export function MatchScorecardEditorModal({
                             }
                             className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1"
                           >
-                            <Plus className="w-3 h-3 text-[#007AFF]" />
+                            <Plus className="w-3 h-3 text-[#1D1D1F]" />
                             <span>Add Partnership</span>
                           </button>
                         </div>
@@ -1756,7 +1756,7 @@ export function MatchScorecardEditorModal({
                                         ),
                                       }))
                                     }
-                                    className="text-[#86868B] hover:text-[#B42318] cursor-pointer"
+                                    className="text-[#86868B] hover:text-[#1D1D1F] cursor-pointer"
                                     aria-label="Remove partnership"
                                   >
                                     <X className="w-3.5 h-3.5" />

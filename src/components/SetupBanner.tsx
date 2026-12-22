@@ -4,7 +4,7 @@ export function SetupBanner() {
   return (
     <div className="apple-card p-6 sm:p-8 bg-white">
       <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-        <div className="w-11 h-11 rounded-2xl bg-[#EEF5FF] text-[#007AFF] flex items-center justify-center shrink-0">
+        <div className="w-11 h-11 rounded-2xl bg-[#EEF5FF] text-[#1D1D1F] flex items-center justify-center shrink-0">
           <Database className="w-5 h-5" />
         </div>
         <div className="space-y-3">

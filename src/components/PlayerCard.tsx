@@ -1,11 +1,9 @@
 import { memo, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart3, Lock, Plane, X } from 'lucide-react';
-import { ROLE_META, sanitizeUrl } from '../lib/constants';
+import { DEFAULT_PLAYER_CARD_IMAGE, ROLE_META, sanitizeUrl } from '../lib/constants';
 import {
   getBattingHandTag,
-  getFranchiseWedgeAppearance,
-  getInitials,
   getRatingBadgeClasses,
   getRatingTier,
   splitPlayerName,
@@ -85,7 +83,6 @@ function PlayerCardComponent(props: PlayerCardProps) {
   const roleMeta = ROLE_META[player.role];
   const { first, last } = splitPlayerName(player.name);
   const handTag = getBattingHandTag(player.batting_style);
-  const wedge = getFranchiseWedgeAppearance(player.team);
   const ratingTier = getRatingTier(player.overall_rating);
   const ratingBadgeClasses = getRatingBadgeClasses(ratingTier, isCaptain, isViceCaptain);
   const assignedTeams =
@@ -309,7 +306,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
           }}
           aria-label={`Remove ${player.name}`}
           title={`Remove ${player.name}`}
-          className="min-w-8 min-h-8 rounded-md bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#86868B] dark:text-[#A1A1AA] hover:text-[#FF3B30] hover:border-[#FF3B30]/30 hover:bg-[#FEECEE] dark:hover:bg-[#3A161C] transition-colors cursor-pointer inline-flex items-center justify-center shrink-0"
+          className="min-w-8 min-h-8 rounded-md bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#86868B] dark:text-[#A1A1AA] hover:text-[#1D1D1F] hover:border-[#FF3B30]/30 hover:bg-[#FEECEE] dark:hover:bg-[#3A161C] transition-colors cursor-pointer inline-flex items-center justify-center shrink-0"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -339,26 +336,15 @@ function PlayerCardComponent(props: PlayerCardProps) {
               compact ? 'w-14 h-16 sm:w-16 sm:h-20' : 'w-24 h-28 sm:w-28 sm:h-32'
             } group`}
           >
-            {photoUrl && !imgFailed ? (
-              <img
-                src={photoUrl}
-                alt={player.name}
-                referrerPolicy="no-referrer"
-                onError={() => setFailedPhotoUrl(photoUrl)}
-                className="h-full w-full object-contain object-bottom block transition-opacity duration-150 group-hover:opacity-90 select-none"
-              />
-            ) : (
-              <div
-                className={`${
-                  compact
-                    ? 'w-11 h-11 text-xs rounded-t-xl'
-                    : 'w-16 h-16 sm:w-20 sm:h-20 text-lg sm:text-xl rounded-t-2xl'
-                } text-white font-display flex items-center justify-center shadow-sm select-none`}
-                style={{ backgroundColor: wedge.backgroundColor }}
-              >
-                {getInitials(player.name)}
-              </div>
-            )}
+            <img
+              src={photoUrl && !imgFailed ? photoUrl : DEFAULT_PLAYER_CARD_IMAGE}
+              alt={player.name}
+              referrerPolicy="no-referrer"
+              onError={() => {
+                if (photoUrl) setFailedPhotoUrl(photoUrl);
+              }}
+              className="h-full w-full object-contain object-bottom block transition-opacity duration-150 group-hover:opacity-90 select-none"
+            />
           </Link>
 
           {/* Right: Role/Team, OVR Badge, Name, Nationality / Style / OS Pill */}

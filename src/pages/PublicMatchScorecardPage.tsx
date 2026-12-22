@@ -34,7 +34,7 @@ export function PublicMatchScorecardPage() {
       {isLoading ? (
         <div className="apple-card rounded-3xl bg-white h-64" />
       ) : error ? (
-        <div className="apple-card rounded-3xl bg-white p-8 text-sm text-[#B42318]">
+        <div className="apple-card rounded-3xl bg-white p-8 text-sm text-[#1D1D1F]">
           Unable to load match scorecard: {error instanceof Error ? error.message : 'Unknown error'}
         </div>
       ) : !scorecard ? (

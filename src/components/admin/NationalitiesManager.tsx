@@ -211,7 +211,7 @@ export function NationalitiesManager() {
       {isLoading ? (
         <div className="apple-card bg-white h-60" />
       ) : isError ? (
-        <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-4 text-xs font-medium text-[#B42318]">
+        <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-4 text-xs font-medium text-[#1D1D1F]">
           {error instanceof Error ? error.message : 'Failed to load nationality flags'}
         </div>
       ) : (
@@ -257,7 +257,7 @@ export function NationalitiesManager() {
                         </td>
                         <td className="px-3 py-2">
                           {row.flagRecord ? (
-                            <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#E8F8EE] text-[#136B36]">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#E8F8EE] text-[#1D1D1F]">
                               Uploaded
                             </span>
                           ) : (
@@ -272,7 +272,7 @@ export function NationalitiesManager() {
                               <button
                                 type="button"
                                 onClick={() => openEdit(row.flagRecord as NationalityFlagRecord)}
-                                className="p-1 rounded-lg text-[#6E6E73] hover:text-[#007AFF] hover:bg-[#EEF5FF] inline-flex transition-colors"
+                                className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#EEF5FF] inline-flex transition-colors"
                                 aria-label={`Edit flag for ${row.nationality}`}
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -282,7 +282,7 @@ export function NationalitiesManager() {
                                 onClick={() =>
                                   setDeleteTarget(row.flagRecord as NationalityFlagRecord)
                                 }
-                                className="p-1 rounded-lg text-[#6E6E73] hover:text-[#FF3B30] hover:bg-[#FEECEE] inline-flex transition-colors"
+                                className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#FEECEE] inline-flex transition-colors"
                                 aria-label={`Delete flag for ${row.nationality}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -440,7 +440,7 @@ export function NationalitiesManager() {
               </div>
 
               {formError && (
-                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2.5 text-xs font-medium text-[#B42318]">
+                <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-2.5 text-xs font-medium text-[#1D1D1F]">
                   {formError}
                 </div>
               )}

@@ -136,10 +136,10 @@ export function DownloaderHistorySection({
                       <span
                         className={
                           entry.validationStatus === 'complete'
-                            ? 'text-[#22C55E]'
+                            ? 'text-zinc-100'
                             : entry.validationStatus === 'partial'
-                            ? 'text-amber-400'
-                            : 'text-rose-400'
+                            ? 'text-zinc-100'
+                            : 'text-zinc-100'
                         }
                       >
                         {entry.validationStatus === 'complete'
@@ -162,7 +162,7 @@ export function DownloaderHistorySection({
                           <button
                             type="button"
                             onClick={() => onDownloadItemXlsx(entry)}
-                            className="inline-flex items-center gap-1 text-[#22C55E] hover:text-[#4ADE80] cursor-pointer"
+                            className="inline-flex items-center gap-1 text-zinc-100 hover:text-white cursor-pointer"
                           >
                             <Download className="w-3 h-3" />
                             <span>XLSX</span>
@@ -172,7 +172,7 @@ export function DownloaderHistorySection({
                       <button
                         type="button"
                         onClick={() => onDeleteItem(entry.id)}
-                        className="text-zinc-500 hover:text-rose-400 cursor-pointer"
+                        className="text-zinc-500 hover:text-white cursor-pointer"
                         aria-label="Delete history item"
                       >
                         <Trash2 className="w-3.5 h-3.5 inline" />

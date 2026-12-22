@@ -125,7 +125,7 @@ export function DownloaderDashboardSection({
               onClick={onGoToDownloader}
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] hover:border-white/[0.22] bg-[#141916] px-4 py-2 text-xs font-medium text-zinc-100 transition-colors cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-[#22C55E]" />
+              <Download className="w-3.5 h-3.5 text-zinc-100" />
               <span>Open Downloader</span>
             </button>
           </div>
@@ -165,10 +165,10 @@ export function DownloaderDashboardSection({
                       <span
                         className={
                           entry.validationStatus === 'complete'
-                            ? 'text-[#22C55E]'
+                            ? 'text-zinc-100'
                             : entry.validationStatus === 'partial'
-                            ? 'text-amber-400'
-                            : 'text-rose-400'
+                            ? 'text-zinc-100'
+                            : 'text-zinc-100'
                         }
                       >
                         {entry.validationStatus === 'complete'

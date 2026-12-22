@@ -41,11 +41,11 @@ const STATUS_LABEL: Record<QueueItem['status'], string> = {
 
 const STATUS_CLASS: Record<QueueItem['status'], string> = {
   pending: 'text-zinc-400',
-  detecting: 'text-sky-400',
-  extracting: 'text-amber-400',
-  processing: 'text-amber-300',
-  completed: 'text-[#22C55E]',
-  failed: 'text-rose-400',
+  detecting: 'text-zinc-100',
+  extracting: 'text-zinc-100',
+  processing: 'text-zinc-200',
+  completed: 'text-zinc-100',
+  failed: 'text-zinc-100',
 };
 
 export function DownloaderQueueSection({
@@ -138,22 +138,22 @@ export function DownloaderQueueSection({
           {duplicateCount > 0 && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="text-amber-400">{duplicateCount} duplicates flagged</span>
+              <span className="text-zinc-100">{duplicateCount} duplicates flagged</span>
             </>
           )}
         </div>
       </div>
 
       {errorBanner && (
-        <div className="border border-rose-500/30 bg-rose-950/30 rounded-xl px-4 py-3 text-xs text-rose-200 flex items-start justify-between gap-3">
+        <div className="border border-rose-500/30 bg-rose-950/30 rounded-xl px-4 py-3 text-xs text-zinc-200 flex items-start justify-between gap-3">
           <div className="flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-zinc-100 shrink-0 mt-0.5" />
             <span>{errorBanner}</span>
           </div>
           <button
             type="button"
             onClick={onDismissError}
-            className="text-rose-300 hover:text-white cursor-pointer"
+            className="text-zinc-200 hover:text-white cursor-pointer"
             aria-label="Dismiss error"
           >
             <X className="w-4 h-4" />
@@ -218,7 +218,7 @@ export function DownloaderQueueSection({
               onClick={() => scorecardFileRef.current?.click()}
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] hover:border-white/[0.24] bg-[#141916] text-zinc-200 px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
             >
-              <FileJson className="w-3.5 h-3.5 text-[#22C55E]" />
+              <FileJson className="w-3.5 h-3.5 text-zinc-100" />
               <span>Upload JSON / HTML Scorecards</span>
             </button>
           </div>
@@ -296,15 +296,15 @@ export function DownloaderQueueSection({
         )}
 
         {hasBlockedItems && (
-          <div className="px-5 py-3 border-b border-amber-500/20 bg-amber-950/20 text-[11px] text-amber-200/90 flex flex-wrap items-center justify-between gap-2">
+          <div className="px-5 py-3 border-b border-amber-500/20 bg-amber-950/20 text-[11px] text-zinc-300 flex flex-wrap items-center justify-between gap-2">
             <span>
-              <strong className="font-semibold text-amber-300">Why HTTP 403 happens:</strong>{' '}
+              <strong className="font-semibold text-zinc-200">Why HTTP 403 happens:</strong>{' '}
               ESPNcricinfo and Cricbuzz block direct server-side requests. This tool does not bypass site protections — instead, save the match page in your browser (Ctrl+S / Cmd+S as HTML) and upload it, or use open JSON files from{' '}
               <a
                 href="https://cricsheet.org/matches/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline text-[#4ADE80] hover:text-[#86EFAC]"
+                className="underline text-zinc-100 hover:text-white"
               >
                 cricsheet.org/matches
               </a>
@@ -314,7 +314,7 @@ export function DownloaderQueueSection({
               type="button"
               disabled={adding}
               onClick={() => scorecardFileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200 px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/30 bg-amber-500/10 hover:bg-amber-500/20 text-zinc-200 px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
             >
               <FileJson className="w-3 h-3" />
               <span>Upload Saved HTML / JSON</span>
@@ -351,12 +351,12 @@ export function DownloaderQueueSection({
                         </div>
                       )}
                       {item.isDuplicate && (
-                        <div className="text-[11px] text-amber-400 mt-0.5">
+                        <div className="text-[11px] text-zinc-100 mt-0.5">
                           Duplicate URL detected
                         </div>
                       )}
                       {item.error && (
-                        <div className="text-[11px] text-rose-400 mt-1 break-words">
+                        <div className="text-[11px] text-zinc-100 mt-1 break-words">
                           {item.error}
                         </div>
                       )}
@@ -369,7 +369,7 @@ export function DownloaderQueueSection({
                         {STATUS_LABEL[item.status]}
                       </span>
                       {item.scorecard?.validation.status === 'partial' && (
-                        <span className="text-amber-400/80 ml-1.5">(partial)</span>
+                        <span className="text-zinc-300 ml-1.5">(partial)</span>
                       )}
                     </td>
                     <td className="py-3 px-3 text-right text-zinc-400 csd-tabular whitespace-nowrap">
@@ -380,7 +380,7 @@ export function DownloaderQueueSection({
                         <button
                           type="button"
                           onClick={() => onOpenScorecard(item.scorecard!.match.match_id)}
-                          className="text-[#22C55E] hover:text-[#4ADE80] font-medium cursor-pointer"
+                          className="text-zinc-100 hover:text-white font-medium cursor-pointer"
                         >
                           Inspect
                         </button>
@@ -389,7 +389,7 @@ export function DownloaderQueueSection({
                         type="button"
                         disabled={isRunning && item.status === 'extracting'}
                         onClick={() => onRemoveItem(item.id)}
-                        className="text-zinc-500 hover:text-rose-400 disabled:opacity-40 cursor-pointer"
+                        className="text-zinc-500 hover:text-white disabled:opacity-40 cursor-pointer"
                         aria-label="Remove item"
                       >
                         <Trash2 className="w-3.5 h-3.5 inline" />

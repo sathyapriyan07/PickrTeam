@@ -30,7 +30,7 @@ export function AdminDashboard() {
           <div className="text-xl font-medium text-[#1D1D1F] tabular-nums mt-1">
             {leagues.length}
           </div>
-          <div className="text-[10px] font-medium text-[#007AFF] mt-1 tabular-nums">
+          <div className="text-[10px] font-medium text-[#1D1D1F] mt-1 tabular-nums">
             {leagues.filter((l) => l.is_active).length} active
           </div>
         </div>
@@ -40,7 +40,7 @@ export function AdminDashboard() {
           <div className="text-xl font-medium text-[#1D1D1F] tabular-nums mt-1">
             {teams.length}
           </div>
-          <div className="text-[10px] font-medium text-[#157347] mt-1 tabular-nums">
+          <div className="text-[10px] font-medium text-[#1D1D1F] mt-1 tabular-nums">
             {teams.filter((t) => t.is_active).length} active
           </div>
         </div>
@@ -50,7 +50,7 @@ export function AdminDashboard() {
           <div className="text-xl font-medium text-[#1D1D1F] tabular-nums mt-1">
             {players.length}
           </div>
-          <div className="text-[10px] font-medium text-[#0E7490] mt-1 tabular-nums">
+          <div className="text-[10px] font-medium text-[#1D1D1F] mt-1 tabular-nums">
             {players.filter((p) => p.is_active).length} active
           </div>
         </div>

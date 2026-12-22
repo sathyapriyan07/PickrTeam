@@ -79,7 +79,7 @@ export function AdminPage() {
       <main className="max-w-xl mx-auto px-4 sm:px-6 py-12">
         <div className="apple-card rounded-3xl bg-white p-8 space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#EEF5FF] text-[#007AFF] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#EEF5FF] text-[#1D1D1F] flex items-center justify-center shrink-0">
               <Lock className="w-5 h-5" />
             </div>
             <h1 className="font-display text-2xl text-[#1D1D1F]">Admin Sign In Required</h1>
@@ -106,7 +106,7 @@ export function AdminPage() {
     return (
       <main className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
         <div className="apple-card rounded-3xl bg-white p-8 space-y-4">
-          <h1 className="font-display text-2xl sm:text-3xl text-[#B42318]">
+          <h1 className="font-display text-2xl sm:text-3xl text-[#1D1D1F]">
             403 — Admin Access Required
           </h1>
           <p className="text-sm text-[#6E6E73]">
@@ -117,7 +117,7 @@ export function AdminPage() {
             .
           </p>
           {profileError && (
-            <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-3 text-xs font-medium text-[#B42318]">
+            <div className="rounded-xl bg-[#FEECEE] border border-[#FF3B30]/20 p-3 text-xs font-medium text-[#1D1D1F]">
               Supabase Error: {profileError}
             </div>
           )}
@@ -178,7 +178,7 @@ where id = '${user.id}';`}
         {/* Sidebar */}
         <aside className="lg:col-span-3 apple-card rounded-3xl bg-white p-4 space-y-2">
           <div className="border-b border-black/[0.06] pb-3 mb-2 px-1">
-            <div className="text-[11px] font-semibold text-[#007AFF]">
+            <div className="text-[11px] font-semibold text-[#1D1D1F]">
               Admin Console
             </div>
             <h1 className="font-display text-xl text-[#1D1D1F] mt-0.5">League Control</h1>
@@ -195,7 +195,7 @@ where id = '${user.id}';`}
                   onClick={() => setActiveTab(item.id)}
                   className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#EEF5FF] text-[#007AFF]'
+                      ? 'bg-[#EEF5FF] text-[#1D1D1F]'
                       : 'text-[#6E6E73] hover:bg-[#F5F5F7] hover:text-[#1D1D1F]'
                   }`}
                 >

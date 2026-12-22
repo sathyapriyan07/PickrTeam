@@ -146,7 +146,7 @@ export function PlayersPage() {
       {/* Page Header */}
       <section className="apple-card rounded-3xl bg-white p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-[11px] font-medium text-[#007AFF]">
+          <div className="text-[11px] font-medium text-[#1D1D1F]">
             T20 Player Database
           </div>
           <h1 className="font-display text-lg sm:text-xl font-medium tracking-tight text-[#1D1D1F]">
@@ -303,8 +303,8 @@ export function PlayersPage() {
         </div>
       ) : isError ? (
         <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-6 space-y-3">
-          <h2 className="font-display text-lg text-[#B42318]">Could Not Load Players</h2>
-          <p className="text-xs font-medium text-[#B42318]">
+          <h2 className="font-display text-lg text-[#1D1D1F]">Could Not Load Players</h2>
+          <p className="text-xs font-medium text-[#1D1D1F]">
             {error instanceof Error ? error.message : 'Unexpected database error'}
           </p>
           <button

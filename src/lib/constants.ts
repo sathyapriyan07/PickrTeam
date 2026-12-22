@@ -1,5 +1,8 @@
 import type { PlayerRole } from '../types/database';
 
+export const DEFAULT_PLAYER_CARD_IMAGE =
+  '/assets/aistudio/cricket-player-3d-icon-png-download-8083972_b33569f8.png';
+
 export interface LeagueTheme {
   accent: string;
   tintBg: string;

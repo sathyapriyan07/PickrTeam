@@ -408,7 +408,7 @@ export function ResultsPage() {
   if (error) {
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        <div className="apple-card p-8 text-sm text-[#B42318] dark:text-rose-400">
+        <div className="apple-card p-8 text-sm text-[#1D1D1F] dark:text-[#F5F5F7]">
           Unable to load match results: {error instanceof Error ? error.message : 'Unknown error'}
         </div>
       </main>
@@ -429,7 +429,7 @@ export function ResultsPage() {
         <div className="space-y-4 border-b border-black/[0.06] dark:border-white/10 pb-5">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-1">
-              <div className="text-xs font-semibold text-[#007AFF]">Match Archive</div>
+              <div className="text-xs font-semibold text-[#1D1D1F]">Match Archive</div>
               <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white">
                 {activeOverviewLeague ? `${activeOverviewLeague.info.shortCode} Results by Year` : 'Results by Year'}
               </h1>
@@ -541,7 +541,7 @@ export function ResultsPage() {
                         : ''}
                     </div>
                   </div>
-                  <span className="text-[11px] font-semibold text-[#007AFF] dark:text-[#409CFF]">
+                  <span className="text-[11px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {summary.formats.join(', ')}
                   </span>
                 </div>
@@ -557,7 +557,7 @@ export function ResultsPage() {
                   )}
                   {summary.topTeam && (
                     <div className="flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#E5E5EA]">
-                      <Trophy className="w-3.5 h-3.5 text-[#FF9F0A] shrink-0" />
+                      <Trophy className="w-3.5 h-3.5 text-[#1D1D1F] shrink-0" />
                       <span className="truncate">
                         Most wins: <strong className="font-semibold">{summary.topTeam.name}</strong>{' '}
                         <span className="text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
@@ -573,7 +573,7 @@ export function ResultsPage() {
                   )}
                 </div>
 
-                <div className="flex items-center justify-between text-xs font-semibold text-[#007AFF] dark:text-[#409CFF]">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                   <span>View detailed results</span>
                   <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
@@ -666,7 +666,7 @@ export function ResultsPage() {
       {/* Year & League Header */}
       <div className="space-y-3">
         <div className="space-y-1">
-          <div className="text-xs font-semibold text-[#007AFF]">
+          <div className="text-xs font-semibold text-[#1D1D1F]">
             {activeLeague.info.label}
             {activeLeague.formats.length > 0 ? ` · ${activeLeague.formats.join(', ')}` : ''}
           </div>
@@ -757,7 +757,7 @@ export function ResultsPage() {
             <>
               <Link
                 to={`/matches/${yearAnalytics.highestTotal.matchId}`}
-                className="font-display text-2xl sm:text-3xl font-semibold text-[#007AFF] dark:text-[#409CFF] hover:underline tabular-nums mt-1 inline-block"
+                className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline tabular-nums mt-1 inline-block"
               >
                 {yearAnalytics.highestTotal.runs}/{yearAnalytics.highestTotal.wickets}
               </Link>
@@ -798,7 +798,7 @@ export function ResultsPage() {
               <button
                 type="button"
                 onClick={() => setTeamFilter('')}
-                className="text-xs font-semibold text-[#007AFF] hover:underline cursor-pointer"
+                className="text-xs font-semibold text-[#1D1D1F] hover:underline cursor-pointer"
               >
                 Clear team filter
               </button>
@@ -834,7 +834,7 @@ export function ResultsPage() {
                       <td className="py-2 px-2 text-right tabular-nums text-[#6E6E73] dark:text-[#A1A1AA]">
                         {row.played}
                       </td>
-                      <td className="py-2 px-2 text-right tabular-nums font-semibold text-[#157347] dark:text-[#30D158]">
+                      <td className="py-2 px-2 text-right tabular-nums font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {row.wins}
                       </td>
                       <td className="py-2 px-2 text-right tabular-nums text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -858,7 +858,7 @@ export function ResultsPage() {
 
         <div className="apple-card p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Award className="w-4 h-4 text-[#FF9F0A]" />
+            <Award className="w-4 h-4 text-[#1D1D1F]" />
             <h2 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-white">
               Most POTM Awards
             </h2>
@@ -877,11 +877,11 @@ export function ResultsPage() {
                   <button
                     type="button"
                     onClick={() => setSearch(item.name)}
-                    className="font-medium text-[#1D1D1F] dark:text-white hover:text-[#007AFF] dark:hover:text-[#409CFF] text-left cursor-pointer truncate"
+                    className="font-medium text-[#1D1D1F] dark:text-white hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] text-left cursor-pointer truncate"
                   >
                     {item.name}
                   </button>
-                  <span className="font-semibold text-[#007AFF] dark:text-[#409CFF] tabular-nums shrink-0">
+                  <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums shrink-0">
                     {item.count} {item.count === 1 ? 'award' : 'awards'}
                   </span>
                 </li>
@@ -1018,7 +1018,7 @@ export function ResultsPage() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-semibold text-[#007AFF] dark:text-[#409CFF]">
+                      <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {m.format}
                       </span>
                       {m.match_number && (
@@ -1033,9 +1033,9 @@ export function ResultsPage() {
                     <span
                       className={`font-semibold ${
                         m.status === 'Completed'
-                          ? 'text-[#157347] dark:text-[#30D158]'
+                          ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
                           : m.status === 'Live'
-                          ? 'text-[#B42318] dark:text-rose-400'
+                          ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
                           : 'text-[#6E6E73] dark:text-[#A1A1AA]'
                       }`}
                     >
@@ -1083,7 +1083,7 @@ export function ResultsPage() {
                   {/* Result & Footer */}
                   <div className="border-t border-black/[0.06] dark:border-white/[0.08] pt-3 space-y-1.5 text-xs">
                     {m.match_result && (
-                      <div className="font-medium text-[#157347] dark:text-[#30D158]">
+                      <div className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {m.match_result}
                       </div>
                     )}
@@ -1097,12 +1097,12 @@ export function ResultsPage() {
                         )}
                         {m.player_of_match_name && (
                           <span className="inline-flex items-center gap-1 shrink-0">
-                            <Award className="w-3 h-3 text-[#FF9F0A] shrink-0" />
+                            <Award className="w-3 h-3 text-[#1D1D1F] shrink-0" />
                             <span>{m.player_of_match_name}</span>
                           </span>
                         )}
                       </div>
-                      <span className="font-semibold text-[#007AFF] dark:text-[#409CFF] inline-flex items-center gap-1 shrink-0">
+                      <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] inline-flex items-center gap-1 shrink-0">
                         <span>Scorecard</span>
                         <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
                       </span>

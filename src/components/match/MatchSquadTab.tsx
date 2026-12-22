@@ -6,7 +6,7 @@ import {
   useMatchSquadPlayers,
   type SquadPlayerInfo,
 } from '../../hooks/useMatchQueries';
-import { sanitizeUrl } from '../../lib/constants';
+import { DEFAULT_PLAYER_CARD_IMAGE, sanitizeUrl } from '../../lib/constants';
 import type { CricketMatch, MatchInnings, Team } from '../../types/database';
 
 interface SquadTeamMeta {
@@ -82,8 +82,7 @@ function SmallTeamLogo({ meta }: { meta: SquadTeamMeta }) {
 }
 
 function SquadCardImage({ player }: { player: SquadRowPlayer }) {
-  const src = sanitizeUrl(player.imageUrl);
-  if (!src) return null;
+  const src = sanitizeUrl(player.imageUrl) || DEFAULT_PLAYER_CARD_IMAGE;
   return (
     <div className="w-9 h-10 sm:w-10 sm:h-11 shrink-0 self-end flex items-end justify-center overflow-hidden">
       <img
@@ -92,6 +91,11 @@ function SquadCardImage({ player }: { player: SquadRowPlayer }) {
         loading="eager"
         decoding="async"
         referrerPolicy="no-referrer"
+        onError={(e) => {
+          if (!e.currentTarget.src.endsWith(DEFAULT_PLAYER_CARD_IMAGE)) {
+            e.currentTarget.src = DEFAULT_PLAYER_CARD_IMAGE;
+          }
+        }}
         className="w-full h-full object-contain object-bottom block select-none"
       />
     </div>
@@ -115,7 +119,7 @@ function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'l
   const nameNode = player.playerId ? (
     <Link
       to={`/players/${player.playerId}`}
-      className="block text-[11px] sm:text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:text-[#0066CC] dark:hover:text-[#4DA3FF] truncate leading-tight transition-colors"
+      className="block text-[11px] sm:text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] truncate leading-tight transition-colors"
     >
       {displayName}
     </Link>

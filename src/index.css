@@ -4,9 +4,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Instrument Sans", sans-serif;
-  --font-sans: "Instrument Sans", sans-serif;
-  --font-mono: "Instrument Sans", sans-serif;
+  --font-display: "Geist", sans-serif;
+  --font-sans: "Geist", sans-serif;
+  --font-mono: "Geist", sans-serif;
 }
 
 @layer base {
@@ -448,36 +448,36 @@ html.dark [class~="text-[#86868B]"]:not([class*="dark:text-"]) {
 }
 
 html.dark [class~="text-[#052E5C]"]:not([class*="dark:text-"]) {
-  color: #e4eaf5;
+  color: #f5f5f7;
 }
 
 html.dark [class~="text-[#052E5C]/85"]:not([class*="dark:text-"]) {
-  color: #b8c4d9;
+  color: #d4d4d8;
 }
 
 html.dark [class~="text-[#0056B3]"]:not([class*="dark:text-"]) {
-  color: #60a5fa;
+  color: #f5f5f7;
 }
 
 html.dark [class~="text-[#0056B3]/75"]:not([class*="dark:text-"]) {
-  color: rgba(96, 165, 250, 0.8);
+  color: #a1a1aa;
 }
 
 html.dark [class~="text-[#136B36]"]:not([class*="dark:text-"]),
 html.dark [class~="text-[#157347]"]:not([class*="dark:text-"]) {
-  color: #4ade80;
+  color: #f5f5f7;
 }
 
 html.dark [class~="text-[#5841C0]"]:not([class*="dark:text-"]) {
-  color: #a78bfa;
+  color: #f5f5f7;
 }
 
 html.dark [class~="text-[#5841C0]/75"]:not([class*="dark:text-"]) {
-  color: rgba(167, 139, 250, 0.8);
+  color: #a1a1aa;
 }
 
 html.dark [class~="text-[#B42318]"]:not([class*="dark:text-"]) {
-  color: #fda4af;
+  color: #f5f5f7;
 }
 
 html.dark [class~="hover:text-[#1D1D1F]"]:hover {
@@ -528,7 +528,7 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
 
 @theme inline {
   --font-heading: var(--font-display);
-  --font-sans: "Instrument Sans", sans-serif;
+  --font-sans: "Geist", sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -583,7 +583,7 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
   --muted: #e8e8ed;
   --muted-foreground: #6e6e73;
   --accent: #eef5ff;
-  --accent-foreground: #0056b3;
+  --accent-foreground: #1d1d1f;
   --destructive: #ff3b30;
   --border: rgba(0, 0, 0, 0.08);
   --input: rgba(0, 0, 0, 0.09);
@@ -599,7 +599,7 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
   --sidebar-primary: #007aff;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #eef5ff;
-  --sidebar-accent-foreground: #007aff;
+  --sidebar-accent-foreground: #1d1d1f;
   --sidebar-border: rgba(0, 0, 0, 0.08);
   --sidebar-ring: #007aff;
 }
@@ -618,7 +618,7 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
   --muted: #18181d;
   --muted-foreground: #a1a1aa;
   --accent: #0d1d33;
-  --accent-foreground: #60a5fa;
+  --accent-foreground: #f5f5f7;
   --destructive: #ff453a;
   --border: rgba(255, 255, 255, 0.1);
   --input: rgba(255, 255, 255, 0.12);
@@ -633,7 +633,7 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
   --sidebar-primary: #0a84ff;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #0d1d33;
-  --sidebar-accent-foreground: #60a5fa;
+  --sidebar-accent-foreground: #f5f5f7;
   --sidebar-border: rgba(255, 255, 255, 0.1);
   --sidebar-ring: #0a84ff;
 }

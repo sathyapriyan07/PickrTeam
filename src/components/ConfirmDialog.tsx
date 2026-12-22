@@ -31,7 +31,7 @@ export function ConfirmDialog({
       <div className="apple-sheet w-full max-w-md p-6">
         <div className="flex items-start justify-between gap-4 border-b border-black/[0.08] pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FEECEE] text-[#FF3B30] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#FEECEE] text-[#1D1D1F] flex items-center justify-center shrink-0">
               <AlertTriangle className="w-5 h-5" strokeWidth={2.2} />
             </div>
             <h2
