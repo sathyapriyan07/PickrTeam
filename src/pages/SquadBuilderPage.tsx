@@ -756,7 +756,7 @@ export function SquadBuilderPage() {
                       src={logoUrl}
                       alt={team.name}
                       referrerPolicy="no-referrer"
-                      className="w-8 h-8 rounded-xl object-cover border border-black/[0.08] bg-white shrink-0"
+                      className="w-8 h-8 object-contain shrink-0 select-none"
                     />
                   ) : (
                     <span

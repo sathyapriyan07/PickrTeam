@@ -5,11 +5,11 @@ import { NationalityFlag } from '../components/NationalityFlag';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { SetupBanner } from '../components/SetupBanner';
 import { usePlayerMatchScores, type PlayerMatchScoreEntry } from '../hooks/useMatchQueries';
-import { usePlayerById } from '../hooks/useQueries';
+import { useLeagues, usePlayerById } from '../hooks/useQueries';
 import { ROLE_META, sanitizeUrl } from '../lib/constants';
 import { getAvailablePlayerFormats, getPlayerFormatStats } from '../lib/formatStats';
 import { isSupabaseConfigured } from '../lib/supabase';
-import type { CricketFormat, CricketMatch, PlayerTeamSummary } from '../types/database';
+import type { CricketFormat, CricketMatch, League, PlayerTeamSummary } from '../types/database';
 
 const TEAM_SHORT_CODES: Record<string, string> = {
   'chennai super kings': 'CSK',
@@ -158,12 +158,71 @@ function getSeriesBadgeMeta(shortCode: string | null | undefined, title: string)
   return { label: label.slice(0, 4), theme };
 }
 
+function findLeagueLogoUrl(
+  leagues: League[],
+  shortCode: string | null | undefined,
+  baseName: string,
+  title: string,
+  badgeLabel: string
+): string | null {
+  const leaguesWithLogo = leagues
+    .map((league) => ({ league, logo: sanitizeUrl(league.logo_url) }))
+    .filter((item): item is { league: League; logo: string } => Boolean(item.logo));
+
+  if (leaguesWithLogo.length === 0) return null;
+
+  const stripYear = (s: string) =>
+    s.replace(/\b\d{4}(?:-\d{2,4})?\b/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+  const cleanCode = stripYear(shortCode || '');
+  const cleanBase = stripYear(baseName);
+  const cleanTitle = stripYear(title);
+  const cleanBadge = badgeLabel.trim().toLowerCase();
+
+  // 1. Exact code match
+  for (const { league, logo } of leaguesWithLogo) {
+    const code = league.code.trim().toLowerCase();
+    if (!code) continue;
+    if ((cleanCode && code === cleanCode) || (cleanBadge && code === cleanBadge)) {
+      return logo;
+    }
+  }
+
+  // 2. Exact name match
+  for (const { league, logo } of leaguesWithLogo) {
+    const name = stripYear(league.name);
+    if (!name) continue;
+    if (name === cleanBase || name === cleanTitle) {
+      return logo;
+    }
+  }
+
+  // 3. Name contains / word-boundary code match
+  for (const { league, logo } of leaguesWithLogo) {
+    const name = stripYear(league.name);
+    const code = league.code.trim().toLowerCase();
+    if (name.length >= 3 && (cleanBase.includes(name) || cleanTitle.includes(name))) {
+      return logo;
+    }
+    if (code.length >= 2) {
+      const escaped = code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`\\b${escaped}\\b`, 'i');
+      if (re.test(shortCode || '') || re.test(title)) {
+        return logo;
+      }
+    }
+  }
+
+  return null;
+}
+
 interface SeriesMatchGroup {
   key: string;
   title: string;
   year: string;
   dateSpan: string;
   teamPlayedFor: string;
+  logoUrl: string | null;
   badgeLabel: string;
   badgeTheme: string;
   latestDate: string;
@@ -184,6 +243,7 @@ export function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: player, isLoading, isError, error } = usePlayerById(id);
   const { data: matchScores = [] } = usePlayerMatchScores(id);
+  const { data: leagues = [] } = useLeagues(false);
   const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('T20');
   const [activePageTab, setActivePageTab] = useState<'overview' | 'matches' | 'info'>('overview');
   const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
@@ -251,6 +311,13 @@ export function PlayerDetailPage() {
       const year = getMatchYear(sample);
       const title = buildSeriesTitle(baseName, season, year);
       const badge = getSeriesBadgeMeta(sample.tournament?.short_code, title);
+      const logoUrl = findLeagueLogoUrl(
+        leagues,
+        sample.tournament?.short_code,
+        baseName,
+        title,
+        badge.label
+      );
 
       const dated = sorted
         .map((e) => e.match.match_date)
@@ -317,6 +384,7 @@ export function PlayerDetailPage() {
         year,
         dateSpan,
         teamPlayedFor,
+        logoUrl,
         badgeLabel: badge.label,
         badgeTheme: badge.theme,
         latestDate: maxDate,
@@ -335,7 +403,7 @@ export function PlayerDetailPage() {
     }
 
     return groups.sort((a, b) => b.latestDate.localeCompare(a.latestDate));
-  }, [formatMatchScores, player?.role]);
+  }, [formatMatchScores, leagues, player?.role]);
 
   if (!isSupabaseConfigured) {
     return (
@@ -1025,14 +1093,23 @@ export function PlayerDetailPage() {
                   {/* Series Header */}
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={`w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-gradient-to-br ${group.badgeTheme} flex items-center justify-center shadow-xs select-none`}
-                        aria-hidden="true"
-                      >
-                        <span className="text-[11px] sm:text-xs font-semibold tracking-tight">
-                          {group.badgeLabel}
-                        </span>
-                      </div>
+                      {group.logoUrl ? (
+                        <img
+                          src={group.logoUrl}
+                          alt={group.title}
+                          referrerPolicy="no-referrer"
+                          className="w-11 h-11 sm:w-12 sm:h-12 shrink-0 object-contain select-none"
+                        />
+                      ) : (
+                        <div
+                          className={`w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-gradient-to-br ${group.badgeTheme} flex items-center justify-center shadow-xs select-none`}
+                          aria-hidden="true"
+                        >
+                          <span className="text-[11px] sm:text-xs font-semibold tracking-tight">
+                            {group.badgeLabel}
+                          </span>
+                        </div>
+                      )}
 
                       <div className="min-w-0">
                         <Link
@@ -1154,7 +1231,7 @@ export function PlayerDetailPage() {
                       <table className="w-full text-center border-collapse">
                         <thead>
                           <tr className="bg-[#ECECEE] dark:bg-white/[0.06] text-[12px] font-medium text-[#64748B] dark:text-[#A1A1AA]">
-                            <th className="py-2 px-3 sm:px-4 font-medium">Match</th>
+                            <th className="py-2 pl-4 sm:pl-5 pr-3 sm:pr-4 text-left font-medium">Match</th>
                             <th className="py-2 px-3 sm:px-4 font-medium">Date</th>
                             <th className="py-2 px-3 sm:px-4 font-medium">
                               {activeCraft === 'bowling' ? 'Figures' : 'Score'}
@@ -1192,8 +1269,8 @@ export function PlayerDetailPage() {
                                 key={entry.match.id}
                                 className="hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
                               >
-                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap font-medium">
-                                  <span className="inline-flex items-center justify-center gap-1.5">
+                                <td className="py-3 pl-4 sm:pl-5 pr-3 sm:pr-4 text-left whitespace-nowrap font-medium">
+                                  <span className="inline-flex items-center gap-1.5">
                                     <span>
                                       {matchOrdinal} vs {opponentShort}
                                     </span>
