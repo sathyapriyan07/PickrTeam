@@ -42,6 +42,7 @@ export const matchQueryKeys = {
   playerScores: (playerId?: string) => ['player-match-scores', playerId] as const,
   yearMatchStats: (year?: string, signature?: string) =>
     ['year-match-stats', year ?? '', signature ?? ''] as const,
+  playerMatchActivity: ['player-match-activity'] as const,
 };
 
 export interface MatchFilters {
@@ -330,6 +331,159 @@ export function useYearMatchStats(year: string | undefined, matchIds: string[]) 
       for (const batch of bowlResults) bowling.push(...batch);
 
       return { batting, bowling };
+    },
+  });
+}
+
+export interface PlayerMatchActivityEntry {
+  lastDate: string;
+  lastTeam: string;
+  byYear: Record<string, { lastDate: string; lastTeam: string; teams: Record<string, string> }>;
+}
+
+export interface PlayerMatchActivity {
+  byPlayer: Record<string, PlayerMatchActivityEntry>;
+  years: string[];
+  teamsByYear: Record<string, string[]>;
+  allTeams: string[];
+}
+
+export function usePlayerMatchActivity() {
+  return useQuery<PlayerMatchActivity>({
+    queryKey: matchQueryKeys.playerMatchActivity,
+    enabled: isSupabaseConfigured,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const empty: PlayerMatchActivity = {
+        byPlayer: {},
+        years: [],
+        teamsByYear: {},
+        allTeams: [],
+      };
+      try {
+        const [matches, inningsRows, batRows, bowlRows] = await Promise.all([
+          fetchAllTableRows<{ id: string; match_date: string | null; season: string | null }>(
+            'matches',
+            'id, match_date, season',
+            { orderBy: 'id' }
+          ),
+          fetchAllTableRows<{
+            id: string;
+            batting_team_name: string | null;
+            bowling_team_name: string | null;
+          }>('match_innings', 'id, batting_team_name, bowling_team_name', { orderBy: 'id' }),
+          fetchAllTableRows<{
+            player_id: string | null;
+            match_id: string;
+            innings_id: string | null;
+          }>('match_batting', 'player_id, match_id, innings_id', { orderBy: 'id' }),
+          fetchAllTableRows<{
+            player_id: string | null;
+            match_id: string;
+            innings_id: string | null;
+          }>('match_bowling', 'player_id, match_id, innings_id', { orderBy: 'id' }),
+        ]);
+
+        const matchMetaById = new Map<string, { date: string; year: string }>();
+        const yearSet = new Set<string>();
+        for (const m of matches) {
+          const date = (m.match_date ?? '').slice(0, 10);
+          const yearMatch =
+            (m.match_date ?? '').match(/^(\d{4})/) ?? (m.season ?? '').match(/(\d{4})/);
+          const year = yearMatch ? yearMatch[1] : '';
+          if (year) yearSet.add(year);
+          if (date || year) {
+            matchMetaById.set(m.id, { date, year });
+          }
+        }
+
+        const inningsById = new Map<
+          string,
+          { battingTeam: string; bowlingTeam: string }
+        >();
+        for (const inn of inningsRows) {
+          inningsById.set(inn.id, {
+            battingTeam: (inn.batting_team_name ?? '').trim(),
+            bowlingTeam: (inn.bowling_team_name ?? '').trim(),
+          });
+        }
+
+        const byPlayer: Record<string, PlayerMatchActivityEntry> = {};
+        const teamsByYearSet = new Map<string, Set<string>>();
+        const allTeamSet = new Set<string>();
+
+        const record = (
+          row: { player_id: string | null; match_id: string; innings_id: string | null },
+          side: 'bat' | 'bowl'
+        ) => {
+          if (!row.player_id) return;
+          const meta = matchMetaById.get(row.match_id);
+          if (!meta) return;
+          const inn = row.innings_id ? inningsById.get(row.innings_id) : undefined;
+          const teamName = inn ? (side === 'bat' ? inn.battingTeam : inn.bowlingTeam) : '';
+
+          let entry = byPlayer[row.player_id];
+          if (!entry) {
+            entry = { lastDate: '', lastTeam: '', byYear: {} };
+            byPlayer[row.player_id] = entry;
+          }
+
+          if (meta.date && (!entry.lastDate || meta.date >= entry.lastDate)) {
+            if (!entry.lastDate || meta.date > entry.lastDate || (!entry.lastTeam && teamName)) {
+              entry.lastDate = meta.date;
+              if (teamName) entry.lastTeam = teamName;
+            }
+          }
+
+          if (meta.year) {
+            let yEntry = entry.byYear[meta.year];
+            if (!yEntry) {
+              yEntry = { lastDate: '', lastTeam: '', teams: {} };
+              entry.byYear[meta.year] = yEntry;
+            }
+            if (meta.date && (!yEntry.lastDate || meta.date > yEntry.lastDate)) {
+              yEntry.lastDate = meta.date;
+              if (teamName) yEntry.lastTeam = teamName;
+            } else if (!yEntry.lastTeam && teamName) {
+              yEntry.lastTeam = teamName;
+            }
+
+            if (teamName) {
+              allTeamSet.add(teamName);
+              let tSet = teamsByYearSet.get(meta.year);
+              if (!tSet) {
+                tSet = new Set<string>();
+                teamsByYearSet.set(meta.year, tSet);
+              }
+              tSet.add(teamName);
+              const prevTeamDate = yEntry.teams[teamName] ?? '';
+              if (!prevTeamDate || meta.date > prevTeamDate) {
+                yEntry.teams[teamName] = meta.date;
+              }
+            }
+          }
+        };
+
+        for (const row of batRows) record(row, 'bat');
+        for (const row of bowlRows) record(row, 'bowl');
+
+        const years = [...yearSet].sort((a, b) => b.localeCompare(a));
+        const teamsByYear: Record<string, string[]> = {};
+        for (const [y, tSet] of teamsByYearSet.entries()) {
+          teamsByYear[y] = [...tSet].sort((a, b) => a.localeCompare(b));
+        }
+
+        return {
+          byPlayer,
+          years,
+          teamsByYear,
+          allTeams: [...allTeamSet].sort((a, b) => a.localeCompare(b)),
+        };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (isMissingMatchSchema(msg)) return empty;
+        throw err;
+      }
     },
   });
 }
@@ -755,6 +909,220 @@ export function useMatchSquadPlayers(params: {
         playersByNormName,
         benchLeft: toCandidates(leftMap),
         benchRight: toCandidates(rightMap),
+      };
+    },
+  });
+}
+
+export interface PreviousTeamLineup {
+  matchId: string;
+  matchDate: string | null;
+  playerIds: string[];
+  playerNames: string[];
+}
+
+export interface MatchPreviousLineupsData {
+  left: PreviousTeamLineup | null;
+  right: PreviousTeamLineup | null;
+}
+
+export function useMatchPreviousLineups(params: {
+  matchId?: string;
+  matchDate?: string | null;
+  matchYear?: string;
+  tournamentId?: string | null;
+  format?: CricketFormat;
+  leftTeamName: string;
+  rightTeamName: string;
+  enabled: boolean;
+}) {
+  const {
+    matchId,
+    matchDate,
+    matchYear,
+    tournamentId,
+    format,
+    leftTeamName,
+    rightTeamName,
+    enabled,
+  } = params;
+  const leftNorm = normSquadText(leftTeamName);
+  const rightNorm = normSquadText(rightTeamName);
+  const dateKey = (matchDate ?? '').slice(0, 10);
+
+  return useQuery<MatchPreviousLineupsData>({
+    queryKey: [
+      ...matchQueryKeys.squad(matchId),
+      'prev-xi',
+      dateKey,
+      matchYear ?? '',
+      tournamentId ?? '',
+      format ?? '',
+      leftNorm,
+      rightNorm,
+    ],
+    enabled:
+      isSupabaseConfigured &&
+      Boolean(matchId) &&
+      Boolean(leftNorm || rightNorm) &&
+      enabled,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const sb = getSupabase();
+      let q = sb
+        .from('matches')
+        .select('id, match_date, season, format, tournament_id, home_team_name, away_team_name')
+        .neq('id', matchId!)
+        .order('match_date', { ascending: false })
+        .limit(300);
+
+      if (tournamentId) {
+        q = q.eq('tournament_id', tournamentId);
+      } else if (format) {
+        q = q.eq('format', format);
+      }
+
+      if (dateKey) {
+        q = q.lte('match_date', dateKey);
+      }
+
+      const { data: matchRows, error: mErr } = await q;
+      if (mErr || !matchRows) {
+        return { left: null, right: null };
+      }
+
+      type CandidateMatch = {
+        id: string;
+        match_date: string | null;
+        season: string | null;
+        home_team_name: string | null;
+        away_team_name: string | null;
+      };
+
+      const candidates = (matchRows as CandidateMatch[]).filter((m) => {
+        if (dateKey && m.match_date && m.match_date.slice(0, 10) >= dateKey) {
+          return false;
+        }
+        if (!tournamentId && matchYear) {
+          const yMatch =
+            (m.match_date ?? '').match(/^(\d{4})/) ?? (m.season ?? '').match(/(\d{4})/);
+          if (yMatch && yMatch[1] !== matchYear) return false;
+        }
+        return true;
+      });
+
+      const findPrevForTeam = (teamNorm: string): CandidateMatch | null => {
+        if (!teamNorm) return null;
+        for (const m of candidates) {
+          if (
+            normSquadText(m.home_team_name) === teamNorm ||
+            normSquadText(m.away_team_name) === teamNorm
+          ) {
+            return m;
+          }
+        }
+        return null;
+      };
+
+      const prevLeftMatch = findPrevForTeam(leftNorm);
+      const prevRightMatch = findPrevForTeam(rightNorm);
+
+      const targetMatchIds = [
+        ...new Set(
+          [prevLeftMatch?.id, prevRightMatch?.id].filter((id): id is string => Boolean(id))
+        ),
+      ];
+      if (targetMatchIds.length === 0) {
+        return { left: null, right: null };
+      }
+
+      const [innRes, batRes, bowlRes] = await Promise.all([
+        sb
+          .from('match_innings')
+          .select('id, match_id, batting_team_name, bowling_team_name, super_over')
+          .in('match_id', targetMatchIds),
+        sb
+          .from('match_batting')
+          .select('match_id, innings_id, player_id, player_name')
+          .in('match_id', targetMatchIds),
+        sb
+          .from('match_bowling')
+          .select('match_id, innings_id, player_id, player_name')
+          .in('match_id', targetMatchIds),
+      ]);
+
+      const regInnings = (
+        (innRes.data ?? []) as Array<{
+          id: string;
+          match_id: string;
+          batting_team_name: string | null;
+          bowling_team_name: string | null;
+          super_over: boolean | null;
+        }>
+      ).filter((i) => !i.super_over);
+
+      const batRows = (batRes.data ?? []) as Array<{
+        match_id: string;
+        innings_id: string;
+        player_id: string | null;
+        player_name: string;
+      }>;
+      const bowlRows = (bowlRes.data ?? []) as Array<{
+        match_id: string;
+        innings_id: string;
+        player_id: string | null;
+        player_name: string;
+      }>;
+
+      const buildLineup = (
+        prevMatch: CandidateMatch | null,
+        teamNorm: string
+      ): PreviousTeamLineup | null => {
+        if (!prevMatch || !teamNorm) return null;
+        const mInnings = regInnings.filter((i) => i.match_id === prevMatch.id);
+        const batInnIds = new Set(
+          mInnings
+            .filter((i) => normSquadText(i.batting_team_name) === teamNorm)
+            .map((i) => i.id)
+        );
+        const bowlInnIds = new Set(
+          mInnings
+            .filter((i) => normSquadText(i.bowling_team_name) === teamNorm)
+            .map((i) => i.id)
+        );
+
+        const idSet = new Set<string>();
+        const nameSet = new Set<string>();
+        const add = (playerId: string | null, name: string) => {
+          if (playerId) idSet.add(playerId);
+          const n = normSquadText(name);
+          if (n) nameSet.add(n);
+        };
+
+        for (const r of batRows) {
+          if (r.match_id === prevMatch.id && batInnIds.has(r.innings_id)) {
+            add(r.player_id, r.player_name);
+          }
+        }
+        for (const r of bowlRows) {
+          if (r.match_id === prevMatch.id && bowlInnIds.has(r.innings_id)) {
+            add(r.player_id, r.player_name);
+          }
+        }
+
+        if (idSet.size === 0 && nameSet.size === 0) return null;
+
+        return {
+          matchId: prevMatch.id,
+          matchDate: prevMatch.match_date,
+          playerIds: [...idSet],
+          playerNames: [...nameSet],
+        };
+      };
+
+      return {
+        left: buildLineup(prevLeftMatch, leftNorm),
+        right: buildLineup(prevRightMatch, rightNorm),
       };
     },
   });

@@ -30,6 +30,7 @@ import {
   useUpsertNationalityFlagMutation,
   useUpsertPlayerMutation,
 } from '../../hooks/useQueries';
+import { usePlayerMatchActivity } from '../../hooks/useMatchQueries';
 import {
   BATTING_STYLES,
   BOWLING_STYLES,
@@ -226,6 +227,7 @@ export function PlayersManager() {
   const { data: players = [], isLoading, isError, error } = usePlayers(undefined, false);
   const { data: tournaments = [] } = useTournaments(false);
   const { data: nationalityFlags = [] } = useNationalityFlags();
+  const { data: matchActivity } = usePlayerMatchActivity();
 
   const upsertMutation = useUpsertPlayerMutation();
   const upsertFlagMutation = useUpsertNationalityFlagMutation();
@@ -240,8 +242,12 @@ export function PlayersManager() {
   const [teamFilter, setTeamFilter] = useState('ALL');
   const [roleFilter, setRoleFilter] = useState<PlayerRole | 'ALL'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
-  const [sortField, setSortField] = useState<'name' | 'role' | 'overall_rating'>('name');
-  const [sortAsc, setSortAsc] = useState(true);
+  const [yearFilter, setYearFilter] = useState('ALL');
+  const [matchTeamFilter, setMatchTeamFilter] = useState('ALL');
+  const [sortField, setSortField] = useState<'recent' | 'name' | 'role' | 'overall_rating'>(
+    'recent'
+  );
+  const [sortAsc, setSortAsc] = useState(false);
   const [page, setPage] = useState(1);
 
   // Bulk selection & actions
@@ -367,6 +373,40 @@ export function PlayersManager() {
       .filter((t): t is NonNullable<typeof t> => Boolean(t));
   }, [teams, formTeamIds]);
 
+  const availableMatchYears = matchActivity?.years ?? [];
+  const availableMatchTeams = useMemo(() => {
+    if (!matchActivity) return [];
+    if (yearFilter !== 'ALL') {
+      return matchActivity.teamsByYear[yearFilter] ?? [];
+    }
+    return matchActivity.allTeams;
+  }, [matchActivity, yearFilter]);
+
+  const getPlayerActivitySnapshot = (playerId: string): { date: string; team: string } => {
+    const entry = matchActivity?.byPlayer[playerId];
+    if (!entry) return { date: '', team: '' };
+    if (yearFilter !== 'ALL') {
+      const yEntry = entry.byYear[yearFilter];
+      if (!yEntry) return { date: '', team: '' };
+      if (matchTeamFilter !== 'ALL') {
+        const d = yEntry.teams[matchTeamFilter];
+        return d !== undefined ? { date: d, team: matchTeamFilter } : { date: '', team: '' };
+      }
+      return { date: yEntry.lastDate, team: yEntry.lastTeam };
+    }
+    if (matchTeamFilter !== 'ALL') {
+      let latest = '';
+      for (const yEntry of Object.values(entry.byYear)) {
+        const d = yEntry.teams[matchTeamFilter];
+        if (d !== undefined && (!latest || d > latest)) {
+          latest = d;
+        }
+      }
+      return latest ? { date: latest, team: matchTeamFilter } : { date: '', team: '' };
+    }
+    return { date: entry.lastDate, team: entry.lastTeam };
+  };
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return players
@@ -398,6 +438,22 @@ export function PlayersManager() {
         if (roleFilter !== 'ALL' && p.role !== roleFilter) return false;
         if (statusFilter === 'ACTIVE' && !p.is_active) return false;
         if (statusFilter === 'INACTIVE' && p.is_active) return false;
+        if (yearFilter !== 'ALL' || matchTeamFilter !== 'ALL') {
+          const entry = matchActivity?.byPlayer[p.id];
+          if (!entry) return false;
+          if (yearFilter !== 'ALL') {
+            const yEntry = entry.byYear[yearFilter];
+            if (!yEntry) return false;
+            if (matchTeamFilter !== 'ALL' && yEntry.teams[matchTeamFilter] === undefined) {
+              return false;
+            }
+          } else if (matchTeamFilter !== 'ALL') {
+            const played = Object.values(entry.byYear).some(
+              (yEntry) => yEntry.teams[matchTeamFilter] !== undefined
+            );
+            if (!played) return false;
+          }
+        }
         if (
           q &&
           !p.name.toLowerCase().includes(q) &&
@@ -413,6 +469,14 @@ export function PlayersManager() {
       })
       .sort((a, b) => {
         const dir = sortAsc ? 1 : -1;
+        if (sortField === 'recent') {
+          const ad = getPlayerActivitySnapshot(a.id).date;
+          const bd = getPlayerActivitySnapshot(b.id).date;
+          if (ad && !bd) return -1;
+          if (!ad && bd) return 1;
+          if (ad !== bd) return ad.localeCompare(bd) * dir;
+          return a.name.localeCompare(b.name);
+        }
         if (sortField === 'overall_rating') {
           const av = a.overall_rating ?? -1;
           const bv = b.overall_rating ?? -1;
@@ -421,7 +485,19 @@ export function PlayersManager() {
         }
         return a[sortField].localeCompare(b[sortField]) * dir;
       });
-  }, [players, search, leagueFilter, teamFilter, roleFilter, statusFilter, sortField, sortAsc]);
+  }, [
+    players,
+    matchActivity,
+    search,
+    leagueFilter,
+    teamFilter,
+    roleFilter,
+    statusFilter,
+    yearFilter,
+    matchTeamFilter,
+    sortField,
+    sortAsc,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -999,12 +1075,12 @@ export function PlayersManager() {
     }
   };
 
-  const handleSort = (field: 'name' | 'role' | 'overall_rating') => {
+  const handleSort = (field: 'recent' | 'name' | 'role' | 'overall_rating') => {
     if (sortField === field) {
       setSortAsc((prev) => !prev);
     } else {
       setSortField(field);
-      setSortAsc(field === 'overall_rating' ? false : true);
+      setSortAsc(field === 'overall_rating' || field === 'recent' ? false : true);
     }
   };
 
@@ -1210,6 +1286,47 @@ export function PlayersManager() {
               <option value="ACTIVE">Active</option>
               <option value="INACTIVE">Inactive</option>
             </select>
+
+            {availableMatchYears.length > 0 && (
+              <>
+                <select
+                  value={yearFilter}
+                  onChange={(e) => {
+                    setYearFilter(e.target.value);
+                    setMatchTeamFilter('ALL');
+                    setPage(1);
+                  }}
+                  aria-label="Filter by match year"
+                  className="apple-input px-3 py-2 text-xs font-semibold"
+                >
+                  <option value="ALL">All Years</option>
+                  {availableMatchYears.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={matchTeamFilter}
+                  onChange={(e) => {
+                    setMatchTeamFilter(e.target.value);
+                    setPage(1);
+                  }}
+                  aria-label="Filter by team played for"
+                  className="apple-input px-3 py-2 text-xs font-semibold max-w-[180px]"
+                >
+                  <option value="ALL">
+                    {yearFilter !== 'ALL' ? `All Teams (${yearFilter})` : 'All Played Teams'}
+                  </option>
+                  {availableMatchTeams.map((teamName) => (
+                    <option key={teamName} value={teamName}>
+                      {teamName}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1562,6 +1679,15 @@ export function PlayersManager() {
                       OVR <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
+                  <th className="px-3 py-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSort('recent')}
+                      className="inline-flex items-center gap-1 font-medium hover:text-[#1D1D1F] whitespace-nowrap"
+                    >
+                      Last Match <ArrowUpDown className="w-3 h-3" />
+                    </button>
+                  </th>
                   <th className="px-3 py-2">Status</th>
                   <th className="px-3 py-2 text-right">Actions</th>
                 </tr>
@@ -1569,7 +1695,7 @@ export function PlayersManager() {
               <tbody className="divide-y divide-black/[0.05] text-xs text-[#1D1D1F]">
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="p-6 text-center text-[#6E6E73]">
+                    <td colSpan={9} className="p-6 text-center text-[#6E6E73]">
                       No players match your filters.
                     </td>
                   </tr>
@@ -1649,6 +1775,30 @@ export function PlayersManager() {
                             ? player.overall_rating
                             : '—'}
                         </span>
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap text-[#6E6E73] tabular-nums">
+                        {(() => {
+                          const snap = getPlayerActivitySnapshot(player.id);
+                          if (!snap.date) return '—';
+                          const dateStr = new Date(`${snap.date}T00:00:00`).toLocaleDateString(
+                            'en-GB',
+                            { day: 'numeric', month: 'short', year: 'numeric' }
+                          );
+                          const teamObj = snap.team
+                            ? teams.find(
+                                (t) => t.name.toLowerCase() === snap.team.toLowerCase()
+                              )
+                            : undefined;
+                          const teamLabel = teamObj?.short_code || snap.team;
+                          return (
+                            <div className="flex flex-col leading-tight">
+                              <span className="text-[#1D1D1F]">{dateStr}</span>
+                              {teamLabel && (
+                                <span className="text-[10px] text-[#6E6E73]">{teamLabel}</span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="px-3 py-2">
                         <button
