@@ -565,23 +565,33 @@ export function MatchScorecardView({
         <div className="space-y-4">
           {/* Innings Sub-navigation */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {innings.map((inn, idx) => (
-                <button
-                  key={inn.id}
-                  type="button"
-                  onClick={() => setActiveInningsIdx(idx)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                    idx === activeInningsIdx
-                      ? 'bg-[#1D1D1F] text-white'
-                      : 'bg-white border border-black/[0.08] text-[#6E6E73] hover:text-[#1D1D1F]'
-                  }`}
-                >
-                  {inn.super_over
-                    ? `Super Over — ${inn.batting_team_name}`
-                    : `${inn.innings_number}. ${inn.batting_team_name}`}
-                </button>
-              ))}
+            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto w-full sm:flex-1">
+              {innings.map((inn, idx) => {
+                const batLower = (inn.batting_team_name || '').trim().toLowerCase();
+                const explicitCode =
+                  batLower && batLower === (match.home_team_name || '').trim().toLowerCase()
+                    ? match.home_team?.short_code
+                    : batLower && batLower === (match.away_team_name || '').trim().toLowerCase()
+                    ? match.away_team?.short_code
+                    : null;
+                const code = toShortTeamCode(inn.batting_team_name, explicitCode);
+                const scoreLabel = `${inn.total_runs}/${inn.total_wickets}`;
+
+                return (
+                  <button
+                    key={inn.id}
+                    type="button"
+                    onClick={() => setActiveInningsIdx(idx)}
+                    className={`flex-1 min-w-fit px-3 py-1.5 rounded-lg text-xs font-semibold text-center whitespace-nowrap tabular-nums transition-colors cursor-pointer ${
+                      idx === activeInningsIdx
+                        ? 'bg-[#1D1D1F] text-white dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
+                        : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]'
+                    }`}
+                  >
+                    {inn.super_over ? `SO ${code} ${scoreLabel}` : `${code} ${scoreLabel}`}
+                  </button>
+                );
+              })}
             </div>
 
             {deliveriesCount > 0 && (
