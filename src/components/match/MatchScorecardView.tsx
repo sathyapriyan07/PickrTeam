@@ -46,7 +46,7 @@ function ScorecardPlayerImage({
   return (
     <span
       aria-hidden="true"
-      className="inline-flex w-7 h-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E8EDF3] dark:bg-[#2B3038] text-[9px] font-semibold text-[#586474] dark:text-[#CBD5E1]"
+      className="inline-flex w-7 h-7 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#E8EDF3] dark:bg-[#2B3038] text-[9px] font-semibold text-[#586474] dark:text-[#CBD5E1]"
     >
       {safeImageUrl && !failed ? (
         <img
@@ -760,7 +760,7 @@ export function MatchScorecardView({
                                     )}
                                   </div>
                                   {b.dismissal_text && (
-                                    <div className="text-[11px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 leading-snug">
+                                    <div className="text-[10px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 leading-snug">
                                       {b.dismissal_text}
                                     </div>
                                   )}

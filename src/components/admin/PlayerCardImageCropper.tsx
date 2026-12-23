@@ -12,6 +12,8 @@ interface CropOffset {
   y: number;
 }
 
+type AdjustmentMode = 'image' | 'crop';
+
 interface CropMetrics {
   frameWidth: number;
   frameHeight: number;
@@ -30,6 +32,13 @@ function clampOffset(offset: CropOffset, metrics: CropMetrics): CropOffset {
       -(metrics.imageHeight - metrics.frameHeight) / 2,
       Math.min((metrics.imageHeight - metrics.frameHeight) / 2, offset.y)
     ),
+  };
+}
+
+function clampCropOffset(offset: CropOffset, limit: CropOffset): CropOffset {
+  return {
+    x: Math.max(-limit.x, Math.min(limit.x, offset.x)),
+    y: Math.max(-limit.y, Math.min(limit.y, offset.y)),
   };
 }
 
@@ -120,6 +129,7 @@ export function PlayerCardImageCropper({
 }: PlayerCardImageCropperProps) {
   const imageUrl = useMemo(() => URL.createObjectURL(file), [file]);
   const frameRef = useRef<HTMLDivElement>(null);
+  const cropFrameRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const dragRef = useRef<{
     pointerId: number;
@@ -127,12 +137,27 @@ export function PlayerCardImageCropper({
     startY: number;
     offset: CropOffset;
   } | null>(null);
+  const cropDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    offset: CropOffset;
+  } | null>(null);
+  const resizeDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    size: number;
+  } | null>(null);
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(
     null
   );
   const [frameSize, setFrameSize] = useState({ width: 0, height: 0 });
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState<CropOffset>({ x: 0, y: 0 });
+  const [cropSize, setCropSize] = useState(0.9);
+  const [cropOffset, setCropOffset] = useState<CropOffset>({ x: 0, y: 0 });
+  const [adjustmentMode, setAdjustmentMode] = useState<AdjustmentMode>('image');
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -170,9 +195,18 @@ export function PlayerCardImageCropper({
         }
       : null;
   const boundedOffset = metrics ? clampOffset(offset, metrics) : offset;
+  const cropLimits = {
+    x: (frameSize.width * (1 - cropSize)) / 2,
+    y: (frameSize.height * (1 - cropSize)) / 2,
+  };
+  const boundedCropOffset = clampCropOffset(cropOffset, cropLimits);
+  const cropFrameWidth = frameSize.width * cropSize;
+  const cropFrameHeight = frameSize.height * cropSize;
+  const cropFrameLeft = cropLimits.x + boundedCropOffset.x;
+  const cropFrameTop = cropLimits.y + boundedCropOffset.y;
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!metrics || processing) return;
+    if (!metrics || processing || adjustmentMode !== 'image') return;
     event.currentTarget.setPointerCapture(event.pointerId);
     dragRef.current = {
       pointerId: event.pointerId,
@@ -183,6 +217,16 @@ export function PlayerCardImageCropper({
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const resize = resizeDragRef.current;
+    if (resize && resize.pointerId === event.pointerId) {
+      if (frameSize.width === 0 || frameSize.height === 0) return;
+      const change =
+        (event.clientX - resize.startX) / frameSize.width +
+        (event.clientY - resize.startY) / frameSize.height;
+      setCropSize(Math.max(0.45, Math.min(1, resize.size + change)));
+      return;
+    }
+
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId || !metrics) return;
     setOffset(
@@ -196,12 +240,55 @@ export function PlayerCardImageCropper({
     );
   };
 
+  const handleCropPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (adjustmentMode !== 'crop' || processing) return;
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    cropDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      offset: boundedCropOffset,
+    };
+  };
+
+  const handleCropPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = cropDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    setCropOffset(
+      clampCropOffset(
+        {
+          x: drag.offset.x + event.clientX - drag.startX,
+          y: drag.offset.y + event.clientY - drag.startY,
+        },
+        cropLimits
+      )
+    );
+  };
+
+  const handleResizePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    if (processing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    resizeDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      size: cropSize,
+    };
+  };
+
   const handleApply = async () => {
-    if (!imageRef.current || !frameRef.current || !metrics) return;
+    if (!imageRef.current || !cropFrameRef.current || !metrics) return;
     setError(null);
     setProcessing(true);
     try {
-      const croppedFile = await createCroppedFile(imageRef.current, file, frameRef.current);
+      const croppedFile = await createCroppedFile(
+        imageRef.current,
+        file,
+        cropFrameRef.current
+      );
       await onApply(croppedFile);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not crop the image.');
@@ -227,7 +314,7 @@ export function PlayerCardImageCropper({
               Crop Card Image
             </h2>
             <p className="mt-1 text-xs text-[#6E6E73]">
-              Drag to reposition, then adjust the zoom.
+              Adjust the image or crop frame, then crop and upload.
             </p>
           </div>
           <button
@@ -249,9 +336,11 @@ export function PlayerCardImageCropper({
             onPointerMove={handlePointerMove}
             onPointerUp={() => {
               dragRef.current = null;
+              resizeDragRef.current = null;
             }}
             onPointerCancel={() => {
               dragRef.current = null;
+              resizeDragRef.current = null;
             }}
           >
             <img
@@ -277,12 +366,65 @@ export function PlayerCardImageCropper({
                   : { visibility: 'hidden' }
               }
             />
-            <div className="pointer-events-none absolute inset-0 border border-white/80" />
+            <div
+              ref={cropFrameRef}
+              className={`absolute outline outline-2 outline-white shadow-[0_0_0_999px_rgba(0,0,0,0.48)] ${
+                adjustmentMode === 'crop' ? 'cursor-move' : 'pointer-events-none'
+              }`}
+              style={{
+                left: cropFrameLeft,
+                top: cropFrameTop,
+                width: cropFrameWidth,
+                height: cropFrameHeight,
+              }}
+              onPointerDown={handleCropPointerDown}
+              onPointerMove={handleCropPointerMove}
+              onPointerUp={() => {
+                cropDragRef.current = null;
+              }}
+              onPointerCancel={() => {
+                cropDragRef.current = null;
+              }}
+            >
+              <button
+                type="button"
+                aria-label="Resize crop frame"
+                onPointerDown={handleResizePointerDown}
+                className="pointer-events-auto absolute -bottom-2.5 -right-2.5 w-5 h-5 rounded-full border-2 border-[#007AFF] bg-white cursor-nwse-resize"
+              />
+            </div>
           </div>
         </div>
 
-        <label className="mt-5 block text-xs font-medium text-[#1D1D1F]">
-          Zoom
+        <div
+          role="group"
+          aria-label="Crop adjustment mode"
+          className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-black/[0.05] dark:bg-white/[0.08] p-1"
+        >
+          {(
+            [
+              { id: 'image', label: 'Move image' },
+              { id: 'crop', label: 'Move crop frame' },
+            ] as const
+          ).map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              aria-pressed={adjustmentMode === mode.id}
+              onClick={() => setAdjustmentMode(mode.id)}
+              className={`rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
+                adjustmentMode === mode.id
+                  ? 'apple-segment-active'
+                  : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+              }`}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+
+        <label className="mt-4 block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+          Image zoom
           <input
             type="range"
             min="1"
@@ -291,6 +433,20 @@ export function PlayerCardImageCropper({
             value={zoom}
             onChange={(event) => setZoom(Number(event.target.value))}
             disabled={!metrics || processing}
+            className="mt-2 block w-full accent-[#007AFF]"
+          />
+        </label>
+
+        <label className="mt-3 block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+          Crop frame size
+          <input
+            type="range"
+            min="0.45"
+            max="1"
+            step="0.01"
+            value={cropSize}
+            onChange={(event) => setCropSize(Number(event.target.value))}
+            disabled={processing}
             className="mt-2 block w-full accent-[#007AFF]"
           />
         </label>
