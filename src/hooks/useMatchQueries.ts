@@ -33,6 +33,8 @@ import type {
 export const matchQueryKeys = {
   matches: (filters?: MatchFilters) => ['matches', filters ?? {}] as const,
   scorecard: (matchId?: string) => ['match-scorecard', matchId] as const,
+  scorecardPlayerImages: (playerIds: string[]) =>
+    ['scorecard-player-images', playerIds] as const,
   deliveries: (matchId?: string) => ['match-deliveries', matchId] as const,
   squad: (matchId?: string) => ['match-squad', matchId] as const,
   importJobs: ['match-import-jobs'] as const,
@@ -598,6 +600,48 @@ export function useMatchScorecard(matchId?: string) {
         innings: hydratedInnings,
         deliveriesCount: delCountRes.count ?? 0,
       };
+    },
+  });
+}
+
+export function useMatchPlayerImages(playerIds: string[]) {
+  const uniquePlayerIds = Array.from(new Set(playerIds.filter(Boolean))).sort();
+
+  return useQuery<Record<string, string | null>>({
+    queryKey: matchQueryKeys.scorecardPlayerImages(uniquePlayerIds),
+    enabled: isSupabaseConfigured && uniquePlayerIds.length > 0,
+    queryFn: async () => {
+      const sb = getSupabase();
+      const withCardImages = await sb
+        .from('players')
+        .select('id, image_url, card_image_url')
+        .in('id', uniquePlayerIds);
+      let players: Array<{
+        id: string;
+        image_url: string | null;
+        card_image_url?: string | null;
+      }>;
+
+      if (withCardImages.error) {
+        if (!withCardImages.error.message.toLowerCase().includes('card_image_url')) {
+          throw new Error(withCardImages.error.message);
+        }
+        const withoutCardImages = await sb
+          .from('players')
+          .select('id, image_url')
+          .in('id', uniquePlayerIds);
+        if (withoutCardImages.error) throw new Error(withoutCardImages.error.message);
+        players = withoutCardImages.data ?? [];
+      } else {
+        players = withCardImages.data ?? [];
+      }
+
+      return Object.fromEntries(
+        players.map((player) => [
+          player.id,
+          player.card_image_url || player.image_url || null,
+        ])
+      );
     },
   });
 }

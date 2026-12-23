@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Award,
@@ -12,7 +12,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import { useMatchDeliveries } from '../../hooks/useMatchQueries';
+import { useMatchDeliveries, useMatchPlayerImages } from '../../hooks/useMatchQueries';
 import { sanitizeUrl } from '../../lib/constants';
 import { MatchSquadTab } from './MatchSquadTab';
 import type { CricketMatch, MatchFullScorecard, MatchInnings, Team } from '../../types/database';
@@ -22,6 +22,45 @@ interface MatchScorecardViewProps {
   showSourceMetadata?: boolean;
   publicLinkTo?: string;
   onEditScorecard?: () => void;
+}
+
+function ScorecardPlayerImage({
+  name,
+  imageUrl,
+}: {
+  name: string;
+  imageUrl?: string | null;
+}) {
+  const [failed, setFailed] = useState(false);
+  const safeImageUrl = sanitizeUrl(imageUrl);
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || '?';
+
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex w-7 h-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E8EDF3] dark:bg-[#2B3038] text-[9px] font-semibold text-[#586474] dark:text-[#CBD5E1]"
+    >
+      {safeImageUrl && !failed ? (
+        <img
+          src={safeImageUrl}
+          alt=""
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        initials
+      )}
+    </span>
+  );
 }
 
 const TEAM_SHORT_CODES: Record<string, string> = {
@@ -190,6 +229,21 @@ export function MatchScorecardView({
   const [activeTab, setActiveTab] = useState<'scorecard' | 'squad' | 'info'>('scorecard');
   const [activeInningsIdx, setActiveInningsIdx] = useState(0);
   const [showDeliveries, setShowDeliveries] = useState(false);
+  const scorecardPlayerIds = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          innings.flatMap((inn) => [
+            ...(inn.batting ?? []).map((b) => b.player_id),
+            ...(inn.bowling ?? []).map((bw) => bw.player_id),
+          ])
+        )
+      )
+        .filter((id): id is string => Boolean(id))
+        .sort(),
+    [innings]
+  );
+  const { data: playerImages = {} } = useMatchPlayerImages(scorecardPlayerIds);
 
   const { data: deliveries = [], isLoading: delLoading } = useMatchDeliveries(
     match.id,
@@ -684,26 +738,34 @@ export function MatchScorecardView({
                         .map((b) => (
                           <tr key={b.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.03]">
                             <td className="py-2.5 pr-4 pl-0 font-medium text-[#1D1D1F] dark:text-[#F5F5F7] min-w-[180px]">
-                              <div className="whitespace-nowrap">
-                                {b.player_id ? (
-                                  <Link
-                                    to={`/players/${b.player_id}`}
-                                    className="text-[#1D1D1F] hover:underline font-semibold"
-                                  >
-                                    {b.player_name}
-                                  </Link>
-                                ) : (
-                                  <span>{b.player_name}</span>
-                                )}
-                                {b.is_not_out && (
-                                  <span className="ml-1 text-[#1D1D1F] font-semibold">*</span>
-                                )}
-                              </div>
-                              {b.dismissal_text && (
-                                <div className="text-[11px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 leading-snug">
-                                  {b.dismissal_text}
+                              <div className="flex items-start gap-2">
+                                <ScorecardPlayerImage
+                                  name={b.player_name}
+                                  imageUrl={b.player_id ? playerImages[b.player_id] : null}
+                                />
+                                <div className="min-w-0">
+                                  <div className="whitespace-nowrap">
+                                    {b.player_id ? (
+                                      <Link
+                                        to={`/players/${b.player_id}`}
+                                        className="text-[#1D1D1F] hover:underline font-semibold"
+                                      >
+                                        {b.player_name}
+                                      </Link>
+                                    ) : (
+                                      <span>{b.player_name}</span>
+                                    )}
+                                    {b.is_not_out && (
+                                      <span className="ml-1 text-[#1D1D1F] font-semibold">*</span>
+                                    )}
+                                  </div>
+                                  {b.dismissal_text && (
+                                    <div className="text-[11px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 leading-snug">
+                                      {b.dismissal_text}
+                                    </div>
+                                  )}
                                 </div>
-                              )}
+                              </div>
                             </td>
                             <td className="py-2.5 px-3 text-right align-top font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] ">
                               {b.runs}
@@ -799,16 +861,22 @@ export function MatchScorecardView({
                       {(activeInnings.bowling ?? []).map((bw) => (
                         <tr key={bw.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.03]">
                           <td className="py-2.5 pr-4 pl-0 font-medium text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-nowrap">
-                            {bw.player_id ? (
-                              <Link
-                                to={`/players/${bw.player_id}`}
-                                className="text-[#1D1D1F] hover:underline font-semibold"
-                              >
-                                {bw.player_name}
-                              </Link>
-                            ) : (
-                              <span>{bw.player_name}</span>
-                            )}
+                            <div className="inline-flex items-center gap-2">
+                              <ScorecardPlayerImage
+                                name={bw.player_name}
+                                imageUrl={bw.player_id ? playerImages[bw.player_id] : null}
+                              />
+                              {bw.player_id ? (
+                                <Link
+                                  to={`/players/${bw.player_id}`}
+                                  className="text-[#1D1D1F] hover:underline font-semibold"
+                                >
+                                  {bw.player_name}
+                                </Link>
+                              ) : (
+                                <span>{bw.player_name}</span>
+                              )}
+                            </div>
                           </td>
                           <td className="py-2.5 px-3 text-right text-[#1D1D1F] dark:text-[#F5F5F7] ">
                             {bw.overs}
