@@ -9,12 +9,20 @@ import {
 } from '../../hooks/useQueries';
 import { getLeagueTheme } from '../../lib/constants';
 import { leagueFormSchema } from '../../lib/validation';
-import type { LeagueWithCounts } from '../../types/database';
+import type { LeagueFormat, LeagueWithCounts } from '../../types/database';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { NationalityFlag } from '../NationalityFlag';
 import { PlayerAvatar } from '../PlayerAvatar';
 
 const PAGE_SIZE = 8;
+const LEAGUE_FORMATS: { value: LeagueFormat; label: string }[] = [
+  { value: 'test', label: 'Test' },
+  { value: 'odi', label: 'ODI' },
+  { value: 't20', label: 'T20' },
+  { value: 't20i', label: 'T20I' },
+  { value: 't10', label: 'T10' },
+  { value: '100 ball', label: '100 Ball' },
+];
 
 export function LeaguesManager() {
   const { data: leagues = [], isLoading, isError, error } = useLeagues(false);
@@ -34,6 +42,7 @@ export function LeaguesManager() {
   const [formName, setFormName] = useState('');
   const [formCountry, setFormCountry] = useState('');
   const [formSeason, setFormSeason] = useState('');
+  const [formFormat, setFormFormat] = useState<LeagueFormat>('t20');
   const [formLogoUrl, setFormLogoUrl] = useState('');
   const [formActive, setFormActive] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
@@ -74,6 +83,7 @@ export function LeaguesManager() {
     setFormName('');
     setFormCountry('');
     setFormSeason('2025');
+    setFormFormat('t20');
     setFormLogoUrl('');
     setFormActive(true);
     setFormError(null);
@@ -86,6 +96,7 @@ export function LeaguesManager() {
     setFormName(league.name);
     setFormCountry(league.country);
     setFormSeason(league.season);
+    setFormFormat(league.format ?? 't20');
     setFormLogoUrl(league.logo_url ?? '');
     setFormActive(league.is_active);
     setFormError(null);
@@ -101,6 +112,7 @@ export function LeaguesManager() {
       name: formName,
       country: formCountry,
       season: formSeason,
+      format: formFormat,
       logo_url: formLogoUrl || null,
       is_active: formActive,
     });
@@ -223,6 +235,7 @@ export function LeaguesManager() {
                   </th>
                   <th className="px-3 py-2">Country</th>
                   <th className="px-3 py-2">Season</th>
+                  <th className="px-3 py-2">Format</th>
                   <th className="px-3 py-2 text-right">
                     <button
                       type="button"
@@ -239,7 +252,7 @@ export function LeaguesManager() {
               <tbody className="divide-y divide-black/[0.05] text-xs text-[#1D1D1F]">
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-6 text-center text-[#6E6E73]">
+                    <td colSpan={8} className="p-6 text-center text-[#6E6E73]">
                       No leagues match your filter.
                     </td>
                   </tr>
@@ -265,6 +278,11 @@ export function LeaguesManager() {
                         </span>
                       </td>
                       <td className="px-3 py-2 tabular-nums">{league.season}</td>
+                      <td className="px-3 py-2">
+                        <span className="inline-flex px-2 py-0.5 rounded-md bg-[#EEF5FF] text-[11px] font-semibold uppercase">
+                          {league.format ?? 't20'}
+                        </span>
+                      </td>
                       <td className="px-3 py-2 text-right font-medium tabular-nums">
                         {league.team_count}
                       </td>
@@ -403,6 +421,22 @@ export function LeaguesManager() {
                   className="apple-input w-full px-3 py-2 text-sm"
                   required
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#6E6E73] mb-1">Format</label>
+                <select
+                  value={formFormat}
+                  onChange={(e) => setFormFormat(e.target.value as LeagueFormat)}
+                  className="apple-input w-full px-3 py-2 text-sm"
+                  required
+                >
+                  {LEAGUE_FORMATS.map((format) => (
+                    <option key={format.value} value={format.value}>
+                      {format.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="apple-surface p-3.5 space-y-2.5">

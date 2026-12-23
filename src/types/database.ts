@@ -1,6 +1,7 @@
 export type PlayerRole = 'WK' | 'BAT' | 'AR' | 'BOWL';
 export type UserRole = 'user' | 'admin';
 export type CricketFormat = 'T20' | 'T20I' | 'ODI' | 'TEST' | 'T10';
+export type LeagueFormat = 'test' | 'odi' | 't20' | 't20i' | 't10' | '100 ball';
 
 export interface FormatCareerStats {
   matches: number;
@@ -28,6 +29,7 @@ export interface League {
   name: string;
   country: string;
   season: string;
+  format: LeagueFormat;
   logo_url: string | null;
   is_active: boolean;
   created_at?: string;
