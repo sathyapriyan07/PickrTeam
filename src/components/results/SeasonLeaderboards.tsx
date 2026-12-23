@@ -172,7 +172,7 @@ function LeaderboardCard<T extends { key: string }>({
   accent?: 'blue' | 'emerald';
 }) {
   return (
-    <div className="apple-card overflow-hidden flex flex-col">
+    <div className="flex flex-col">
       <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
         <h3 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white truncate">
           {title}
@@ -1200,14 +1200,16 @@ export function SeasonLeaderboards({
       </div>
 
       {isLoading ? (
-        <div className="apple-card h-80 animate-pulse" />
+        <div className="h-80 flex items-center justify-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+          Loading season leaderboards…
+        </div>
       ) : isError ? (
-        <div className="apple-card p-6 text-xs text-[#1D1D1F] dark:text-[#F5F5F7]">
+        <div className="py-6 text-xs text-[#1D1D1F] dark:text-[#F5F5F7]">
           Unable to load season leaderboards:{' '}
           {error instanceof Error ? error.message : 'Unknown error'}
         </div>
       ) : !boards.hasAnyData ? (
-        <div className="apple-card p-6 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+        <div className="py-6 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
           No detailed batting or bowling scorecards recorded for {scopeTitle} yet.
         </div>
       ) : (
