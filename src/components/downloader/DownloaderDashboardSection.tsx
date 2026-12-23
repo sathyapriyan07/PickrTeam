@@ -57,7 +57,7 @@ export function DownloaderDashboardSection({
         {metrics.map((m) => (
           <div key={m.label} className="p-5 space-y-1.5">
             <div className="text-xs font-medium text-zinc-400">{m.label}</div>
-            <div className="text-3xl font-semibold text-zinc-100 csd-tabular tracking-tight">
+            <div className="text-3xl font-semibold text-zinc-100  tracking-tight">
               {m.value}
             </div>
             <div className="text-xs text-zinc-500">{m.hint}</div>
@@ -75,22 +75,22 @@ export function DownloaderDashboardSection({
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs text-zinc-300">
           <div className="space-y-1">
-            <div className="text-zinc-500 csd-tabular">01</div>
+            <div className="text-zinc-500 ">01</div>
             <div className="font-medium text-zinc-100">Validate &amp; detect</div>
             <div className="text-zinc-400">Checks URL safety, duplicates, and picks the right adapter automatically.</div>
           </div>
           <div className="space-y-1">
-            <div className="text-zinc-500 csd-tabular">02</div>
+            <div className="text-zinc-500 ">02</div>
             <div className="font-medium text-zinc-100">Extract politely</div>
             <div className="text-zinc-400">Supports Cricsheet JSON, ESPNcricinfo, Cricbuzz, and generic HTML tables.</div>
           </div>
           <div className="space-y-1">
-            <div className="text-zinc-500 csd-tabular">03</div>
+            <div className="text-zinc-500 ">03</div>
             <div className="font-medium text-zinc-100">Normalize &amp; audit</div>
             <div className="text-zinc-400">Preserves unavailable values as null and reports extracted vs missing fields.</div>
           </div>
           <div className="space-y-1">
-            <div className="text-zinc-500 csd-tabular">04</div>
+            <div className="text-zinc-500 ">04</div>
             <div className="font-medium text-zinc-100">Export XLSX &amp; CSV</div>
             <div className="text-zinc-400">Styled multi-sheet workbooks, per-match ZIPs, and 7 linked CSV datasets.</div>
           </div>
@@ -158,7 +158,7 @@ export function DownloaderDashboardSection({
                       {entry.source.replace('_', ' ')}
                     </td>
                     <td className="py-2.5 px-3 text-zinc-400">{entry.format || '—'}</td>
-                    <td className="py-2.5 px-3 text-right text-zinc-300 csd-tabular">
+                    <td className="py-2.5 px-3 text-right text-zinc-300 ">
                       {entry.inningsCount}
                     </td>
                     <td className="py-2.5 px-3">
@@ -178,7 +178,7 @@ export function DownloaderDashboardSection({
                           : 'Failed'}
                       </span>
                     </td>
-                    <td className="py-2.5 px-5 text-right text-zinc-500 csd-tabular whitespace-nowrap">
+                    <td className="py-2.5 px-5 text-right text-zinc-500  whitespace-nowrap">
                       {new Date(entry.processedAt).toLocaleString()}
                     </td>
                   </tr>

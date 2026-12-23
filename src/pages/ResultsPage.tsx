@@ -440,7 +440,7 @@ export function ResultsPage() {
               </p>
             </div>
             {totalMatches > 0 && (
-              <div className="flex items-center gap-4 text-xs text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
+              <div className="flex items-center gap-4 text-xs text-[#6E6E73] dark:text-[#A1A1AA] ">
                 <span>
                   <strong className="text-[#1D1D1F] dark:text-white">{totalMatches}</strong> matches
                 </span>
@@ -490,7 +490,7 @@ export function ResultsPage() {
                     )}
                     <span>{l.info.shortCode}</span>
                     <span
-                      className={`tabular-nums text-[11px] ${
+                      className={` text-[11px] ${
                         selected
                           ? 'text-[#6E6E73] dark:text-[#A1A1AA]'
                           : 'text-[#8E8E93] dark:text-[#71717A]'
@@ -531,10 +531,10 @@ export function ResultsPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="font-display text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white tabular-nums">
+                    <div className="font-display text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white ">
                       {summary.year}
                     </div>
-                    <div className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 tabular-nums">
+                    <div className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 ">
                       {summary.matches.length} {summary.matches.length === 1 ? 'match' : 'matches'}
                       {summary.completedCount !== summary.matches.length
                         ? ` · ${summary.completedCount} completed`
@@ -550,7 +550,7 @@ export function ResultsPage() {
                   {summary.firstDate && summary.lastDate && (
                     <div className="flex items-center gap-1.5 text-[#6E6E73] dark:text-[#A1A1AA]">
                       <Calendar className="w-3.5 h-3.5 shrink-0" />
-                      <span className="tabular-nums truncate">
+                      <span className=" truncate">
                         {formatShortDate(summary.firstDate)} – {formatShortDate(summary.lastDate)}
                       </span>
                     </div>
@@ -560,7 +560,7 @@ export function ResultsPage() {
                       <Trophy className="w-3.5 h-3.5 text-[#1D1D1F] shrink-0" />
                       <span className="truncate">
                         Most wins: <strong className="font-semibold">{summary.topTeam.name}</strong>{' '}
-                        <span className="text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
+                        <span className="text-[#6E6E73] dark:text-[#A1A1AA] ">
                           ({summary.topTeam.wins})
                         </span>
                       </span>
@@ -674,7 +674,7 @@ export function ResultsPage() {
             {activeLeague.info.shortCode} {activeYearSummary.year} Results
           </h1>
           {activeLeague.firstDate && activeLeague.lastDate && (
-            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
+            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA] ">
               {formatFullDate(activeLeague.firstDate)} – {formatFullDate(activeLeague.lastDate)}
             </p>
           )}
@@ -710,7 +710,7 @@ export function ResultsPage() {
                 >
                   <span>{l.info.shortCode}</span>
                   <span
-                    className={`tabular-nums ${
+                    className={` ${
                       selected ? 'text-white/80' : 'text-[#6E6E73] dark:text-[#A1A1AA]'
                     }`}
                   >
@@ -729,10 +729,10 @@ export function ResultsPage() {
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Total Matches
           </div>
-          <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white tabular-nums mt-1">
+          <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white  mt-1">
             {activeLeague.matches.length}
           </div>
-          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 tabular-nums">
+          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 ">
             {activeLeague.completedCount} completed
           </div>
         </div>
@@ -741,7 +741,7 @@ export function ResultsPage() {
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Avg 1st Innings Score
           </div>
-          <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white tabular-nums mt-1">
+          <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white  mt-1">
             {yearAnalytics.avgFirstInnings ?? '—'}
           </div>
           <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
@@ -757,7 +757,7 @@ export function ResultsPage() {
             <>
               <Link
                 to={`/matches/${yearAnalytics.highestTotal.matchId}`}
-                className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline tabular-nums mt-1 inline-block"
+                className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline  mt-1 inline-block"
               >
                 {yearAnalytics.highestTotal.runs}/{yearAnalytics.highestTotal.wickets}
               </Link>
@@ -779,7 +779,7 @@ export function ResultsPage() {
           <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white mt-1 truncate">
             {yearAnalytics.teamStandings[0]?.name ?? '—'}
           </div>
-          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 tabular-nums">
+          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 ">
             {yearAnalytics.teamStandings[0]
               ? `${yearAnalytics.teamStandings[0].wins}W · ${yearAnalytics.teamStandings[0].losses}L`
               : 'No results yet'}
@@ -831,13 +831,13 @@ export function ResultsPage() {
                       <td className="py-2 pr-3 font-semibold text-[#1D1D1F] dark:text-white">
                         {row.name}
                       </td>
-                      <td className="py-2 px-2 text-right tabular-nums text-[#6E6E73] dark:text-[#A1A1AA]">
+                      <td className="py-2 px-2 text-right  text-[#6E6E73] dark:text-[#A1A1AA]">
                         {row.played}
                       </td>
-                      <td className="py-2 px-2 text-right tabular-nums font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      <td className="py-2 px-2 text-right  font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {row.wins}
                       </td>
-                      <td className="py-2 px-2 text-right tabular-nums text-[#6E6E73] dark:text-[#A1A1AA]">
+                      <td className="py-2 px-2 text-right  text-[#6E6E73] dark:text-[#A1A1AA]">
                         {row.losses}
                       </td>
                       <td className="py-2 pl-3 hidden sm:table-cell">
@@ -881,7 +881,7 @@ export function ResultsPage() {
                   >
                     {item.name}
                   </button>
-                  <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums shrink-0">
+                  <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]  shrink-0">
                     {item.count} {item.count === 1 ? 'award' : 'awards'}
                   </span>
                 </li>
@@ -1028,7 +1028,7 @@ export function ResultsPage() {
                         </>
                       )}
                       <span>·</span>
-                      <span className="tabular-nums">{formatFullDate(m.match_date)}</span>
+                      <span className="">{formatFullDate(m.match_date)}</span>
                     </div>
                     <span
                       className={`font-semibold ${
@@ -1055,7 +1055,7 @@ export function ResultsPage() {
                       >
                         {m.home_team_name}
                       </span>
-                      <span className="text-sm font-semibold tabular-nums text-[#1D1D1F] dark:text-white whitespace-nowrap">
+                      <span className="text-sm font-semibold  text-[#1D1D1F] dark:text-white whitespace-nowrap">
                         {homeInn
                           ? `${homeInn.total_runs}/${homeInn.total_wickets} (${homeInn.overs})`
                           : '—'}
@@ -1072,7 +1072,7 @@ export function ResultsPage() {
                       >
                         {m.away_team_name}
                       </span>
-                      <span className="text-sm font-semibold tabular-nums text-[#1D1D1F] dark:text-white whitespace-nowrap">
+                      <span className="text-sm font-semibold  text-[#1D1D1F] dark:text-white whitespace-nowrap">
                         {awayInn
                           ? `${awayInn.total_runs}/${awayInn.total_wickets} (${awayInn.overs})`
                           : '—'}

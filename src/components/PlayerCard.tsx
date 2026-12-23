@@ -435,7 +435,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
                 <div
                   className={`font-display ${
                     compact ? 'text-xs' : 'text-sm sm:text-base'
-                  } font-semibold leading-tight tabular-nums mt-0.5`}
+                  } font-semibold leading-tight  mt-0.5`}
                 >
                   {isCaptain
                     ? 'C'

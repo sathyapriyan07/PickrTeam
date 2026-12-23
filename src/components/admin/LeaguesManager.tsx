@@ -277,13 +277,13 @@ export function LeaguesManager() {
                           <span>{league.country}</span>
                         </span>
                       </td>
-                      <td className="px-3 py-2 tabular-nums">{league.season}</td>
+                      <td className="px-3 py-2 ">{league.season}</td>
                       <td className="px-3 py-2">
                         <span className="inline-flex px-2 py-0.5 rounded-md bg-[#EEF5FF] text-[11px] font-semibold uppercase">
                           {league.format ?? 't20'}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-right font-medium tabular-nums">
+                      <td className="px-3 py-2 text-right font-medium ">
                         {league.team_count}
                       </td>
                       <td className="px-3 py-2">
@@ -331,7 +331,7 @@ export function LeaguesManager() {
 
           {/* Pagination */}
           <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-xs font-normal text-[#6E6E73]">
-            <span className="tabular-nums">
+            <span className="">
               Page {safePage} of {totalPages} ({filtered.length} total)
             </span>
             <div className="flex gap-1.5">
@@ -393,7 +393,7 @@ export function LeaguesManager() {
                     value={formSeason}
                     onChange={(e) => setFormSeason(e.target.value)}
                     placeholder="2025"
-                    className="apple-input w-full px-3 py-2 text-sm font-display tabular-nums"
+                    className="apple-input w-full px-3 py-2 text-sm font-display "
                     required
                   />
                 </div>

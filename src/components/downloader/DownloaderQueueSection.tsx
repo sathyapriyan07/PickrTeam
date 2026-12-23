@@ -131,7 +131,7 @@ export function DownloaderQueueSection({
           </p>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-zinc-400 csd-tabular">
+        <div className="flex items-center gap-3 text-xs text-zinc-400 ">
           <span>Concurrency {concurrency}</span>
           <span aria-hidden="true">·</span>
           <span>{queue.length} queued</span>
@@ -234,7 +234,7 @@ export function DownloaderQueueSection({
         <div className="px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <span className="font-semibold text-zinc-100">Processing queue</span>
-            <span className="text-zinc-500 csd-tabular">
+            <span className="text-zinc-500 ">
               {completedCount} completed · {pendingCount} pending · {failedCount} failed
             </span>
           </div>
@@ -372,7 +372,7 @@ export function DownloaderQueueSection({
                         <span className="text-zinc-300 ml-1.5">(partial)</span>
                       )}
                     </td>
-                    <td className="py-3 px-3 text-right text-zinc-400 csd-tabular whitespace-nowrap">
+                    <td className="py-3 px-3 text-right text-zinc-400  whitespace-nowrap">
                       {item.progress}%
                     </td>
                     <td className="py-3 px-5 text-right whitespace-nowrap space-x-2">

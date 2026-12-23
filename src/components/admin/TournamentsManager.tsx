@@ -405,7 +405,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                     return (
                       <tr key={tournament.id} className="hover:bg-[#F5F5F7]/70 transition-colors">
                         <td className="px-3 py-2 font-medium">{tournament.name}</td>
-                        <td className="px-3 py-2 font-medium text-[#6E6E73] tabular-nums">
+                        <td className="px-3 py-2 font-medium text-[#6E6E73] ">
                           {tournament.short_code}
                         </td>
                         <td className="px-3 py-2">
@@ -413,12 +413,12 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                             {tournament.format}
                           </span>
                         </td>
-                        <td className="px-3 py-2 font-normal text-[#6E6E73] tabular-nums">
+                        <td className="px-3 py-2 font-normal text-[#6E6E73] ">
                           {tournament.season || '—'}
                         </td>
                         <td className="px-3 py-2">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-xs font-normal text-[#6E6E73] tabular-nums">
+                            <span className="text-xs font-normal text-[#6E6E73] ">
                               {tTeams.length}
                             </span>
                             {tTeams.length > 0 && (
@@ -442,7 +442,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                                 className="apple-btn-white px-2.5 py-0.5 text-[11px] inline-flex items-center gap-1"
                               >
                                 <ClipboardList className="w-3 h-3 text-[#1D1D1F]" />
-                                <span className="tabular-nums">
+                                <span className="">
                                   Matches ({matchCountByTournament.get(tournament.id) ?? 0})
                                 </span>
                               </button>
@@ -494,7 +494,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
           </div>
 
           <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-xs font-normal text-[#6E6E73]">
-            <span className="tabular-nums">
+            <span className="">
               Page {safePage} of {totalPages} ({filtered.length} total)
             </span>
             <div className="flex gap-1.5">

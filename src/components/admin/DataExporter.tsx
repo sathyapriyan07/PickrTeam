@@ -389,7 +389,7 @@ export function DataExporter() {
                   }}
                 />
                 <span className="font-medium text-[#1D1D1F]">{m.title}</span>
-                <span className="text-[#6E6E73] tabular-nums">
+                <span className="text-[#6E6E73] ">
                   ({m.match_date} · {m.format})
                 </span>
               </label>
@@ -454,7 +454,7 @@ export function DataExporter() {
           <div className="rounded-xl border border-black/[0.08] bg-[#F5F5F7] p-3 space-y-1.5 text-xs">
             <div className="flex justify-between font-medium text-[#1D1D1F]">
               <span>{progress.label}</span>
-              <span className="tabular-nums">{progress.pct}%</span>
+              <span className="">{progress.pct}%</span>
             </div>
             <div className="h-1.5 rounded-full bg-black/10 overflow-hidden">
               <div
@@ -518,7 +518,7 @@ export function DataExporter() {
           <h3 className="font-display text-base font-semibold text-[#1D1D1F]">
             Export Preview
           </h3>
-          <span className="text-xs text-[#6E6E73] tabular-nums">
+          <span className="text-xs text-[#6E6E73] ">
             Showing {Math.min(50, filteredPreviewRows.length)} of{' '}
             {filteredPreviewRows.length} rows
           </span>
@@ -550,7 +550,7 @@ export function DataExporter() {
                     {selectedColumns.map((col) => (
                       <td
                         key={col}
-                        className="py-2 px-3 whitespace-nowrap tabular-nums text-[#1D1D1F]"
+                        className="py-2 px-3 whitespace-nowrap  text-[#1D1D1F]"
                       >
                         {String(row[col] ?? '')}
                       </td>

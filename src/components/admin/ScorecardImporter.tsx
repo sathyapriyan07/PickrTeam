@@ -950,7 +950,7 @@ export function ScorecardImporter() {
                   value={rawJsonInput}
                   onChange={(e) => setRawJsonInput(e.target.value)}
                   placeholder='{"info": {"teams": [...], "dates": [...]}, "innings": [...]}'
-                  className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] p-3 text-xs font-mono text-[#1D1D1F]"
+                  className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] p-3 text-xs text-[#1D1D1F]"
                 />
                 <button
                   type="button"
@@ -974,7 +974,7 @@ export function ScorecardImporter() {
               <h3 className="font-display text-lg font-semibold text-[#1D1D1F]">
                 Select Matches to Import
               </h3>
-              <p className="text-xs text-[#6E6E73] tabular-nums">
+              <p className="text-xs text-[#6E6E73] ">
                 {selectedMatchKeys.size} of {parsedMatches.length} retrieved matches selected
                 {filteredMatches.length !== parsedMatches.length
                   ? ` · Showing ${filteredMatches.length} matching filter`
@@ -1129,11 +1129,11 @@ export function ScorecardImporter() {
                         </td>
                         <td className="py-2.5 px-3">
                           <div className="font-semibold text-[#1D1D1F]">{m.title}</div>
-                          <div className="text-[11px] text-[#6E6E73] tabular-nums">
+                          <div className="text-[11px] text-[#6E6E73] ">
                             {m.match_date} {m.venue ? `· ${m.venue}` : ''}
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 tabular-nums">
+                        <td className="py-2.5 px-3 ">
                           <div className="font-semibold text-[#1D1D1F]">
                             {m.format} · {m.season}
                           </div>
@@ -1242,7 +1242,7 @@ export function ScorecardImporter() {
           </div>
 
           <div className="rounded-xl bg-[#F5F5F7] px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[#6E6E73] tabular-nums">
+            <span className="text-[#6E6E73] ">
               Total identities: <strong className="text-[#1D1D1F]">{identityPlan.length}</strong> ·{' '}
               Mapped: <strong className="text-[#1D1D1F]">{identityPlan.length - unresolvedIdentityCount}</strong> ·{' '}
               {autoCreateMissingPlayers ? (
@@ -1294,7 +1294,7 @@ export function ScorecardImporter() {
                       <div className="font-semibold text-[#1D1D1F]">
                         {row.externalName}
                       </div>
-                      <div className="text-[11px] text-[#6E6E73] tabular-nums">
+                      <div className="text-[11px] text-[#6E6E73] ">
                         ID: {row.externalPlayerId}
                         {row.teamNames.length > 0 ? ` · ${row.teamNames.join(', ')}` : ''}
                       </div>
@@ -1495,7 +1495,7 @@ export function ScorecardImporter() {
                   <span className="font-semibold text-[#1D1D1F]">
                     Processing: {batchProgress.currentTitle}
                   </span>
-                  <span className="tabular-nums text-[#6E6E73]">
+                  <span className=" text-[#6E6E73]">
                     {batchProgress.processed} / {batchProgress.total}
                   </span>
                 </div>
@@ -1599,7 +1599,7 @@ export function ScorecardImporter() {
                       Innings {inn.innings_number}: {inn.batting_team_name} vs{' '}
                       {inn.bowling_team_name}
                     </span>
-                    <span className="tabular-nums">
+                    <span className="">
                       {inn.total_runs}/{inn.total_wickets} ({inn.overs} ov · {inn.deliveries.length} deliveries)
                     </span>
                   </div>
@@ -1618,9 +1618,9 @@ export function ScorecardImporter() {
                           {inn.batting.slice(0, 6).map((b, bi) => (
                             <tr key={bi}>
                               <td className="p-2 font-medium">{b.player_name}</td>
-                              <td className="p-2 text-right tabular-nums">{b.runs}</td>
-                              <td className="p-2 text-right tabular-nums">{b.balls}</td>
-                              <td className="p-2 text-right tabular-nums">
+                              <td className="p-2 text-right ">{b.runs}</td>
+                              <td className="p-2 text-right ">{b.balls}</td>
+                              <td className="p-2 text-right ">
                                 {b.fours}/{b.sixes}
                               </td>
                             </tr>
@@ -1642,11 +1642,11 @@ export function ScorecardImporter() {
                           {inn.bowling.slice(0, 6).map((bw, bwi) => (
                             <tr key={bwi}>
                               <td className="p-2 font-medium">{bw.player_name}</td>
-                              <td className="p-2 text-right tabular-nums">{bw.overs}</td>
-                              <td className="p-2 text-right tabular-nums">
+                              <td className="p-2 text-right ">{bw.overs}</td>
+                              <td className="p-2 text-right ">
                                 {bw.runs_conceded}
                               </td>
-                              <td className="p-2 text-right tabular-nums">
+                              <td className="p-2 text-right ">
                                 {bw.wickets}
                               </td>
                             </tr>
@@ -1667,7 +1667,7 @@ export function ScorecardImporter() {
         <div className="flex items-center gap-2 border-b border-black/[0.06] pb-2.5">
           <History className="w-4 h-4 text-[#1D1D1F]" />
           <h3 className="font-display text-base font-semibold text-[#1D1D1F]">
-            Recent Import Jobs
+            Import Job History
           </h3>
         </div>
         {importJobs.length === 0 ? (
@@ -1685,7 +1685,7 @@ export function ScorecardImporter() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/[0.05]">
-                {importJobs.slice(0, 10).map((job) => (
+                {importJobs.map((job) => (
                   <tr key={job.id}>
                     <td className="py-2 pr-3 font-medium text-[#1D1D1F]">
                       {job.job_name}
@@ -1693,7 +1693,7 @@ export function ScorecardImporter() {
                     <td className="py-2 px-3 text-[#6E6E73]">
                       {job.data_source} · {job.scope}
                     </td>
-                    <td className="py-2 px-3 tabular-nums text-[#1D1D1F]">
+                    <td className="py-2 px-3  text-[#1D1D1F]">
                       +{job.imported_matches} new · {job.updated_matches} upd ·{' '}
                       {job.skipped_matches} skip · {job.failed_matches} fail
                     </td>
@@ -1710,7 +1710,7 @@ export function ScorecardImporter() {
                         {job.status}
                       </span>
                     </td>
-                    <td className="py-2 pl-3 text-right text-[#6E6E73] tabular-nums">
+                    <td className="py-2 pl-3 text-right text-[#6E6E73] ">
                       {new Date(job.created_at).toLocaleDateString()}
                     </td>
                   </tr>

@@ -1,7 +1,10 @@
 node_modules/
+**/.venv/
+.aistudio/
 build/
 dist/
 coverage/
+package-lock.json
 .DS_Store
 *.log
 .env*

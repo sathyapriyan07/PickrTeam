@@ -461,7 +461,7 @@ export function ScorecardDownloaderPage() {
                       <span>{item.label}</span>
                     </span>
                     {item.count !== undefined && (
-                      <span className="text-[11px] text-zinc-500 csd-tabular">
+                      <span className="text-[11px] text-zinc-500">
                         {item.count}
                       </span>
                     )}

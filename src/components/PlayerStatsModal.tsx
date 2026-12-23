@@ -73,7 +73,7 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
               <div className="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] text-[#6E6E73]">
                 <RoleBadge role={player.role} size="sm" />
                 {player.overall_rating !== null && player.overall_rating !== undefined && (
-                  <span className="inline-flex items-center gap-1 rounded-lg border border-black/[0.06] dark:border-white/[0.1] bg-[#F5F5F7] dark:bg-[#18181D] text-[#1D1D1F] dark:text-[#F5F5F7] px-2 py-0.5 text-[10px] font-semibold tabular-nums">
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-black/[0.06] dark:border-white/[0.1] bg-[#F5F5F7] dark:bg-[#18181D] text-[#1D1D1F] dark:text-[#F5F5F7] px-2 py-0.5 text-[10px] font-semibold ">
                     OVR {player.overall_rating}
                   </span>
                 )}
@@ -164,7 +164,7 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
                 <div className="text-[11px] font-normal text-[#6E6E73] truncate">
                   {stat.label}
                 </div>
-                <div className="text-sm font-medium text-[#1D1D1F] tabular-nums mt-0.5">
+                <div className="text-sm font-medium text-[#1D1D1F]  mt-0.5">
                   {stat.value}
                 </div>
               </div>

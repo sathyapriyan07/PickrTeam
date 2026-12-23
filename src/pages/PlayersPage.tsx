@@ -158,7 +158,7 @@ export function PlayersPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <div className="apple-surface px-4 py-2 text-xs font-semibold text-[#1D1D1F] tabular-nums">
+          <div className="apple-surface px-4 py-2 text-xs font-semibold text-[#1D1D1F] ">
             {filteredPlayers.length} / {players.length} Players
           </div>
           <Link
@@ -247,7 +247,7 @@ export function PlayersPage() {
             <button
               type="button"
               onClick={() => setRoleFilter('ALL')}
-              className={`px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-colors tabular-nums whitespace-nowrap ${
+              className={`px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-colors  whitespace-nowrap ${
                 roleFilter === 'ALL'
                   ? 'apple-segment-active'
                   : 'text-[#6E6E73] hover:text-[#1D1D1F]'

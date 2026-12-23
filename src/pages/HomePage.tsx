@@ -72,28 +72,28 @@ export function HomePage() {
           <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4">
             <div className="apple-surface rounded-xl p-3.5 sm:p-4">
               <div className="text-[11px] font-normal text-[#6E6E73]">Leagues</div>
-              <div className="text-xl font-semibold text-[#1D1D1F] tabular-nums mt-1">
+              <div className="text-xl font-semibold text-[#1D1D1F]  mt-1">
                 {isSupabaseConfigured ? (leagues ? leagues.length : '—') : '—'}
               </div>
               <div className="text-[11px] text-[#86868B] mt-0.5">Active Competitions</div>
             </div>
             <div className="apple-surface rounded-xl p-3.5 sm:p-4">
               <div className="text-[11px] font-normal text-[#6E6E73]">Players</div>
-              <div className="text-xl font-semibold text-[#1D1D1F] tabular-nums mt-1">
+              <div className="text-xl font-semibold text-[#1D1D1F]  mt-1">
                 {isSupabaseConfigured ? players.length : '—'}
               </div>
               <div className="text-[11px] text-[#86868B] mt-0.5">Indexed Profiles</div>
             </div>
             <div className="rounded-xl bg-[#EEF5FF] border border-[#007AFF]/15 p-3.5 sm:p-4">
               <div className="text-[11px] font-normal text-[#1D1D1F]">Matches</div>
-              <div className="text-xl font-semibold text-[#1D1D1F] tabular-nums mt-1">
+              <div className="text-xl font-semibold text-[#1D1D1F]  mt-1">
                 {isSupabaseConfigured ? matches.length : '—'}
               </div>
               <div className="text-[11px] text-[#6E6E73] mt-0.5">Full Scorecards</div>
             </div>
             <div className="apple-surface rounded-xl p-3.5 sm:p-4">
               <div className="text-[11px] font-normal text-[#6E6E73]">Seasons</div>
-              <div className="text-xl font-semibold text-[#1D1D1F] tabular-nums mt-1">
+              <div className="text-xl font-semibold text-[#1D1D1F]  mt-1">
                 {isSupabaseConfigured ? totalSeasons : '—'}
               </div>
               <div className="text-[11px] text-[#86868B] mt-0.5">Years Archived</div>
@@ -116,7 +116,7 @@ export function HomePage() {
             </p>
           </div>
           {isSupabaseConfigured && (
-            <div className="text-xs font-semibold text-[#6E6E73] tabular-nums">
+            <div className="text-xs font-semibold text-[#6E6E73] ">
               {leagues ? `${leagues.length} Active Leagues` : 'Loading...'}
             </div>
           )}
@@ -210,7 +210,7 @@ export function HomePage() {
                       <h3 className="font-display text-sm sm:text-base font-medium tracking-tight leading-tight text-[#1D1D1F]">
                         {league.name}
                       </h3>
-                      <div className="text-[11px] sm:text-xs text-[#6E6E73] tabular-nums">
+                      <div className="text-[11px] sm:text-xs text-[#6E6E73] ">
                         {league.team_count} {league.team_count === 1 ? 'Team' : 'Teams'} ·{' '}
                         {league.player_count} {league.player_count === 1 ? 'Player' : 'Players'}
                       </div>

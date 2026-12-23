@@ -319,7 +319,7 @@ export function TeamsManager() {
           </div>
 
           <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-xs font-normal text-[#6E6E73]">
-            <span className="tabular-nums">
+            <span className="">
               Page {safePage} of {totalPages} ({filtered.length} total)
             </span>
             <div className="flex gap-1.5">
