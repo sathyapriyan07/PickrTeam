@@ -36,54 +36,81 @@ function clampOffset(offset: CropOffset, metrics: CropMetrics): CropOffset {
 function createCroppedFile(
   image: HTMLImageElement,
   file: File,
-  metrics: CropMetrics,
-  offset: CropOffset
+  frame: HTMLDivElement
 ): Promise<File> {
-  const sourceX =
-    (metrics.frameWidth / 2 - offset.x - metrics.imageWidth / 2) / metrics.scale;
-  const sourceY =
-    (metrics.frameHeight / 2 - offset.y - metrics.imageHeight / 2) / metrics.scale;
-  const sourceWidth = metrics.frameWidth / metrics.scale;
-  const sourceHeight = metrics.frameHeight / metrics.scale;
-  const outputScale = Math.min(1, 1200 / Math.max(sourceWidth, sourceHeight));
+  const imageBounds = image.getBoundingClientRect();
+  const frameBounds = frame.getBoundingClientRect();
+  const frameLeft = frameBounds.left + frame.clientLeft;
+  const frameTop = frameBounds.top + frame.clientTop;
+  const sourceScaleX = image.naturalWidth / imageBounds.width;
+  const sourceScaleY = image.naturalHeight / imageBounds.height;
+  const sourceWidth = Math.min(frame.clientWidth * sourceScaleX, image.naturalWidth);
+  const sourceHeight = Math.min(frame.clientHeight * sourceScaleY, image.naturalHeight);
+  const sourceX = Math.max(
+    0,
+    Math.min(
+      image.naturalWidth - sourceWidth,
+      (frameLeft - imageBounds.left) * sourceScaleX
+    )
+  );
+  const sourceY = Math.max(
+    0,
+    Math.min(
+      image.naturalHeight - sourceHeight,
+      (frameTop - imageBounds.top) * sourceScaleY
+    )
+  );
+  const maxSourceDimension = Math.max(sourceWidth, sourceHeight);
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(sourceWidth * outputScale));
-  canvas.height = Math.max(1, Math.round(sourceHeight * outputScale));
-
   const context = canvas.getContext('2d');
   if (!context) {
-    return Promise.reject(new Error('Could not prepare the cropped image.'));
+    throw new Error('Could not prepare the cropped image.');
   }
 
-  context.drawImage(
-    image,
-    sourceX,
-    sourceY,
-    sourceWidth,
-    sourceHeight,
-    0,
-    0,
-    canvas.width,
-    canvas.height
-  );
+  const encodeCanvas = (quality: number) =>
+    new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, 'image/webp', quality);
+    });
 
-  const requestedMimeType = file.type || 'image/png';
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          reject(new Error('Could not create the cropped image.'));
-          return;
-        }
+  return (async () => {
+    let outputMaxDimension = Math.min(1200, maxSourceDimension);
+    let blob: Blob | null = null;
+
+    while (outputMaxDimension >= 256) {
+      const outputScale = outputMaxDimension / maxSourceDimension;
+      canvas.width = Math.max(1, Math.round(sourceWidth * outputScale));
+      canvas.height = Math.max(1, Math.round(sourceHeight * outputScale));
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(
+        image,
+        sourceX,
+        sourceY,
+        sourceWidth,
+        sourceHeight,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+      );
+
+      for (const quality of [0.9, 0.8, 0.7]) {
+        blob = await encodeCanvas(quality);
+        if (!blob || blob.size <= 1.9 * 1024 * 1024) break;
+        if (blob.type !== 'image/webp') break;
+      }
+
+      if (blob && blob.size <= 1.9 * 1024 * 1024) {
         const baseName = file.name.replace(/\.[^.]+$/, '') || 'player-card';
-        const mimeType = blob.type || requestedMimeType;
-        const extension = mimeType.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
-        resolve(new File([blob], `${baseName}-cropped.${extension}`, { type: mimeType }));
-      },
-      requestedMimeType,
-      0.92
-    );
-  });
+        const extension = blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
+        return new File([blob], `${baseName}-cropped.${extension}`, {
+          type: blob.type || 'image/png',
+        });
+      }
+      outputMaxDimension = Math.floor(outputMaxDimension * 0.75);
+    }
+
+    throw new Error('Could not reduce the cropped image below the 2 MB upload limit.');
+  })();
 }
 
 export function PlayerCardImageCropper({
@@ -170,16 +197,11 @@ export function PlayerCardImageCropper({
   };
 
   const handleApply = async () => {
-    if (!imageRef.current || !metrics) return;
+    if (!imageRef.current || !frameRef.current || !metrics) return;
     setError(null);
     setProcessing(true);
     try {
-      const croppedFile = await createCroppedFile(
-        imageRef.current,
-        file,
-        metrics,
-        boundedOffset
-      );
+      const croppedFile = await createCroppedFile(imageRef.current, file, frameRef.current);
       await onApply(croppedFile);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not crop the image.');

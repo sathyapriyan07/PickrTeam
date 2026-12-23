@@ -669,14 +669,14 @@ export function PlayerDetailPage() {
           <span className="text-[10px] font-medium text-[#6E6E73]">Primary Craft</span>
         )}
       </div>
-      <dl className="divide-y divide-black/[0.06]">
+      <dl className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
         {battingStats.map((stat) => (
           <div
             key={stat.label}
-            className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+            className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
           >
-            <dt className="text-[11px] font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-[12px] font-medium  text-[#1D1D1F]">
+            <dt className="text-[10px] font-normal text-[#6E6E73]">{stat.label}</dt>
+            <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
               {stat.value}
             </dd>
           </div>
@@ -698,14 +698,14 @@ export function PlayerDetailPage() {
           <span className="text-[10px] font-medium text-[#6E6E73]">Primary Craft</span>
         )}
       </div>
-      <dl className="divide-y divide-black/[0.06]">
+      <dl className="grid grid-cols-2 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
         {bowlingStats.map((stat) => (
           <div
             key={stat.label}
-            className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+            className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
           >
-            <dt className="text-[11px] font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-[12px] font-medium  text-[#1D1D1F]">
+            <dt className="text-[10px] font-normal text-[#6E6E73]">{stat.label}</dt>
+            <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
               {stat.value}
             </dd>
           </div>
@@ -818,7 +818,7 @@ export function PlayerDetailPage() {
                   e.currentTarget.src = DEFAULT_PLAYER_CARD_IMAGE;
                 }
               }}
-              className="w-40 h-44 sm:w-56 sm:h-60 md:w-64 md:h-72 object-contain object-bottom block select-none"
+              className="w-40 h-44 sm:w-56 sm:h-60 md:w-64 md:h-72 object-cover object-bottom block select-none"
             />
           </div>
         </div>
@@ -1021,16 +1021,16 @@ export function PlayerDetailPage() {
                         </span>
                       )}
                     </div>
-                    <dl className="divide-y divide-black/[0.06]">
+                    <dl className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
                       {leagueBattingStats.map((stat) => (
                         <div
                           key={stat.label}
-                          className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+                          className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
                         >
-                          <dt className="text-[11px] font-normal text-[#6E6E73]">
+                          <dt className="text-[10px] font-normal text-[#6E6E73]">
                             {stat.label}
                           </dt>
-                          <dd className="text-[12px] font-medium  text-[#1D1D1F]">
+                          <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                             {stat.value}
                           </dd>
                         </div>
@@ -1054,16 +1054,16 @@ export function PlayerDetailPage() {
                         </span>
                       )}
                     </div>
-                    <dl className="divide-y divide-black/[0.06]">
+                    <dl className="grid grid-cols-2 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
                       {leagueBowlingStats.map((stat) => (
                         <div
                           key={stat.label}
-                          className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+                          className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
                         >
-                          <dt className="text-[11px] font-normal text-[#6E6E73]">
+                          <dt className="text-[10px] font-normal text-[#6E6E73]">
                             {stat.label}
                           </dt>
-                          <dd className="text-[12px] font-medium  text-[#1D1D1F]">
+                          <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                             {stat.value}
                           </dd>
                         </div>
@@ -1113,16 +1113,16 @@ export function PlayerDetailPage() {
                           {lg.matches} {lg.matches === 1 ? 'Match' : 'Matches'}
                         </span>
                       </div>
-                      <dl className="divide-y divide-black/[0.06]">
+                      <dl className="grid grid-cols-2 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
                         {leagueOverviewRows.map((item) => (
                           <div
                             key={item.label}
-                            className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+                            className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
                           >
-                            <dt className="text-[11px] font-normal text-[#6E6E73]">
+                            <dt className="text-[10px] font-normal text-[#6E6E73]">
                               {item.label}
                             </dt>
-                            <dd className="text-[12px] font-medium  text-[#1D1D1F]">
+                            <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                               {item.value}
                             </dd>
                           </div>
@@ -1162,14 +1162,14 @@ export function PlayerDetailPage() {
                   </h2>
                   {FormatSelector}
                 </div>
-                <dl className="divide-y divide-black/[0.06]">
+                <dl className="grid grid-cols-2 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
                   {overviewRows.map((item) => (
                     <div
                       key={item.label}
-                      className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+                      className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
                     >
-                      <dt className="text-[11px] font-normal text-[#6E6E73]">{item.label}</dt>
-                      <dd className="text-[12px] font-medium  text-[#1D1D1F]">
+                      <dt className="text-[10px] font-normal text-[#6E6E73]">{item.label}</dt>
+                      <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {item.value}
                       </dd>
                     </div>
@@ -1302,16 +1302,16 @@ export function PlayerDetailPage() {
                     </div>
                   </div>
 
-                  <dl className="divide-y divide-black/[0.06]">
+                  <dl className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
                     {activeStatList.map((stat) => (
                       <div
                         key={stat.label}
-                        className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
+                        className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
                       >
-                        <dt className="text-[11px] font-normal text-[#6E6E73]">
+                        <dt className="text-[10px] font-normal text-[#6E6E73]">
                           {stat.label}
                         </dt>
-                        <dd className="text-[12px] font-medium  text-[#1D1D1F]">
+                        <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                           {stat.value}
                         </dd>
                       </div>
