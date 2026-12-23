@@ -195,13 +195,14 @@ export function PlayerCardImageCropper({
         }
       : null;
   const boundedOffset = metrics ? clampOffset(offset, metrics) : offset;
+  const cropFrameSize = Math.min(frameSize.width, frameSize.height) * cropSize;
   const cropLimits = {
-    x: (frameSize.width * (1 - cropSize)) / 2,
-    y: (frameSize.height * (1 - cropSize)) / 2,
+    x: (frameSize.width - cropFrameSize) / 2,
+    y: (frameSize.height - cropFrameSize) / 2,
   };
   const boundedCropOffset = clampCropOffset(cropOffset, cropLimits);
-  const cropFrameWidth = frameSize.width * cropSize;
-  const cropFrameHeight = frameSize.height * cropSize;
+  const cropFrameWidth = cropFrameSize;
+  const cropFrameHeight = cropFrameSize;
   const cropFrameLeft = cropLimits.x + boundedCropOffset.x;
   const cropFrameTop = cropLimits.y + boundedCropOffset.y;
 
@@ -221,8 +222,8 @@ export function PlayerCardImageCropper({
     if (resize && resize.pointerId === event.pointerId) {
       if (frameSize.width === 0 || frameSize.height === 0) return;
       const change =
-        (event.clientX - resize.startX) / frameSize.width +
-        (event.clientY - resize.startY) / frameSize.height;
+        (event.clientX - resize.startX + event.clientY - resize.startY) /
+        Math.min(frameSize.width, frameSize.height);
       setCropSize(Math.max(0.45, Math.min(1, resize.size + change)));
       return;
     }
