@@ -129,7 +129,7 @@ export function DownloaderHistorySection({
                     <td className="py-3 px-3 text-zinc-300 capitalize whitespace-nowrap">
                       {entry.source.replace('_', ' ')}
                     </td>
-                    <td className="py-3 px-3 text-zinc-400 csd-tabular whitespace-nowrap">
+                    <td className="py-3 px-3 text-zinc-400  whitespace-nowrap">
                       {entry.matchDate || '—'}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">

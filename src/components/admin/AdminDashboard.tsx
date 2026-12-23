@@ -27,37 +27,37 @@ export function AdminDashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="apple-card bg-white p-4">
           <div className="text-[11px] font-normal text-[#6E6E73]">Total Leagues</div>
-          <div className="text-xl font-medium text-[#1D1D1F] tabular-nums mt-1">
+          <div className="text-xl font-medium text-[#1D1D1F]  mt-1">
             {leagues.length}
           </div>
-          <div className="text-[10px] font-medium text-[#1D1D1F] mt-1 tabular-nums">
+          <div className="text-[10px] font-medium text-[#1D1D1F] mt-1 ">
             {leagues.filter((l) => l.is_active).length} active
           </div>
         </div>
 
         <div className="apple-card bg-white p-4">
           <div className="text-[11px] font-normal text-[#6E6E73]">Total Teams</div>
-          <div className="text-xl font-medium text-[#1D1D1F] tabular-nums mt-1">
+          <div className="text-xl font-medium text-[#1D1D1F]  mt-1">
             {teams.length}
           </div>
-          <div className="text-[10px] font-medium text-[#1D1D1F] mt-1 tabular-nums">
+          <div className="text-[10px] font-medium text-[#1D1D1F] mt-1 ">
             {teams.filter((t) => t.is_active).length} active
           </div>
         </div>
 
         <div className="apple-card bg-white p-4">
           <div className="text-[11px] font-normal text-[#6E6E73]">Total Players</div>
-          <div className="text-xl font-medium text-[#1D1D1F] tabular-nums mt-1">
+          <div className="text-xl font-medium text-[#1D1D1F]  mt-1">
             {players.length}
           </div>
-          <div className="text-[10px] font-medium text-[#1D1D1F] mt-1 tabular-nums">
+          <div className="text-[10px] font-medium text-[#1D1D1F] mt-1 ">
             {players.filter((p) => p.is_active).length} active
           </div>
         </div>
 
         <div className="apple-card bg-white p-4">
           <div className="text-[11px] font-normal text-[#6E6E73]">Saved Squads</div>
-          <div className="text-xl font-medium text-[#1D1D1F] tabular-nums mt-1">
+          <div className="text-xl font-medium text-[#1D1D1F]  mt-1">
             {totalSquads}
           </div>
           <div className="text-[10px] font-normal text-[#86868B] mt-1">
@@ -72,7 +72,7 @@ export function AdminDashboard() {
           <h2 className="font-display text-sm sm:text-base font-medium text-[#1D1D1F]">
             Counts Per League
           </h2>
-          <span className="text-[11px] font-normal text-[#6E6E73] tabular-nums">
+          <span className="text-[11px] font-normal text-[#6E6E73] ">
             Global / Unassigned:{' '}
             {players.filter((p) => !p.league_id && (p.teams?.length ?? 0) === 0).length} · Available
             in all leagues
@@ -97,7 +97,7 @@ export function AdminDashboard() {
                   <div className="font-display text-base font-medium text-[#1D1D1F]">{league.code}</div>
                   <div className="text-[11px] text-[#6E6E73] truncate">{league.name}</div>
                 </div>
-                <div className="flex items-center gap-1.5 text-[11px] tabular-nums shrink-0">
+                <div className="flex items-center gap-1.5 text-[11px]  shrink-0">
                   <div className="bg-white/90 rounded-xl border border-black/[0.06] px-2 py-1 text-center">
                     <div className="text-[9px] font-normal text-[#6E6E73]">Teams</div>
                     <div className="text-xs font-medium text-[#1D1D1F]">
@@ -152,10 +152,10 @@ export function AdminDashboard() {
                     {meta.fullName} ({meta.label})
                   </span>
                 </div>
-                <div className="text-xl font-medium text-[#1D1D1F] tabular-nums">
+                <div className="text-xl font-medium text-[#1D1D1F] ">
                   {rolePlayers.length}
                 </div>
-                <div className="text-[10px] font-normal text-[#6E6E73] tabular-nums">
+                <div className="text-[10px] font-normal text-[#6E6E73] ">
                   {activeRolePlayers} active
                 </div>
               </div>

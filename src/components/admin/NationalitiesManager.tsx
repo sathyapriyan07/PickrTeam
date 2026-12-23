@@ -252,7 +252,7 @@ export function NationalitiesManager() {
                           )}
                         </td>
                         <td className="px-3 py-2 font-medium">{row.nationality}</td>
-                        <td className="px-3 py-2 text-right font-medium tabular-nums">
+                        <td className="px-3 py-2 text-right font-medium ">
                           {row.playerCount}
                         </td>
                         <td className="px-3 py-2">
@@ -308,7 +308,7 @@ export function NationalitiesManager() {
           </div>
 
           <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-xs font-normal text-[#6E6E73]">
-            <span className="tabular-nums">
+            <span className="">
               Page {safePage} of {totalPages} ({rows.length} total)
             </span>
             <div className="flex gap-1.5">

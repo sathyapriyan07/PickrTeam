@@ -140,35 +140,43 @@ export function useMatches(filters?: MatchFilters) {
     enabled: isSupabaseConfigured,
     queryFn: async () => {
       const sb = getSupabase();
-      let q = sb
-        .from('matches')
-        .select(
-          `
-          *,
-          league:leagues(id, code, name),
-          tournament:tournaments(id, name, short_code, format, season),
-          home_team:teams!matches_home_team_id_fkey(id, name, short_code, color_hex, logo_url),
-          away_team:teams!matches_away_team_id_fkey(id, name, short_code, color_hex, logo_url),
-          innings:match_innings(id, innings_number, batting_team_name, bowling_team_name, total_runs, total_wickets, overs, run_rate, target_runs, declared, super_over)
-        `
-        )
-        .order('match_date', { ascending: false })
-        .order('created_at', { ascending: false });
+      let rows: CricketMatch[];
+      try {
+        rows = await fetchAllPages<CricketMatch>(async (from, to) => {
+          let query = sb
+            .from('matches')
+            .select(
+              `
+              *,
+              league:leagues(id, code, name),
+              tournament:tournaments(id, name, short_code, format, season),
+              home_team:teams!matches_home_team_id_fkey(id, name, short_code, color_hex, logo_url),
+              away_team:teams!matches_away_team_id_fkey(id, name, short_code, color_hex, logo_url),
+              innings:match_innings(id, innings_number, batting_team_name, bowling_team_name, total_runs, total_wickets, overs, run_rate, target_runs, declared, super_over)
+            `
+            )
+            .order('match_date', { ascending: false })
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: true });
 
-      if (filters?.leagueId) q = q.eq('league_id', filters.leagueId);
-      if (filters?.tournamentId) q = q.eq('tournament_id', filters.tournamentId);
-      if (filters?.season) q = q.eq('season', filters.season);
-      if (filters?.format) q = q.eq('format', filters.format);
-      if (filters?.status) q = q.eq('status', filters.status);
-      if (filters?.dataSource) q = q.eq('data_source', filters.dataSource);
+          if (filters?.leagueId) query = query.eq('league_id', filters.leagueId);
+          if (filters?.tournamentId) query = query.eq('tournament_id', filters.tournamentId);
+          if (filters?.season) query = query.eq('season', filters.season);
+          if (filters?.format) query = query.eq('format', filters.format);
+          if (filters?.status) query = query.eq('status', filters.status);
+          if (filters?.dataSource) query = query.eq('data_source', filters.dataSource);
 
-      const { data, error } = await q;
-      if (error) {
-        if (isMissingMatchSchema(error.message)) return [];
-        throw new Error(error.message);
+          const result = await query.range(from, to);
+          return {
+            data: result.data as CricketMatch[] | null,
+            error: result.error,
+          };
+        });
+      } catch (error) {
+        if (isMissingMatchSchema(error instanceof Error ? error.message : '')) return [];
+        throw error;
       }
 
-      let rows = (data ?? []) as CricketMatch[];
       if (filters?.teamSearch?.trim()) {
         const term = filters.teamSearch.trim().toLowerCase();
         rows = rows.filter(
@@ -200,39 +208,33 @@ export function useAllMatchesForResults() {
     enabled: isSupabaseConfigured,
     queryFn: async () => {
       const sb = getSupabase();
-      const all: CricketMatch[] = [];
-      const pageSize = 1000;
-
-      for (let page = 0; page < 5; page += 1) {
-        const from = page * pageSize;
-        const to = from + pageSize - 1;
-        const { data, error } = await sb
-          .from('matches')
-          .select(
+      try {
+        return await fetchAllPages<CricketMatch>(async (from, to) => {
+          const result = await sb
+            .from('matches')
+            .select(
+              `
+              *,
+              league:leagues(id, code, name),
+              tournament:tournaments(id, name, short_code, format, season),
+              home_team:teams!matches_home_team_id_fkey(id, name, short_code, color_hex, logo_url),
+              away_team:teams!matches_away_team_id_fkey(id, name, short_code, color_hex, logo_url),
+              innings:match_innings(id, innings_number, batting_team_name, bowling_team_name, total_runs, total_wickets, overs, run_rate, target_runs, declared, super_over)
             `
-            *,
-            league:leagues(id, code, name),
-            tournament:tournaments(id, name, short_code, format, season),
-            home_team:teams!matches_home_team_id_fkey(id, name, short_code, color_hex, logo_url),
-            away_team:teams!matches_away_team_id_fkey(id, name, short_code, color_hex, logo_url),
-            innings:match_innings(id, innings_number, batting_team_name, bowling_team_name, total_runs, total_wickets, overs, run_rate, target_runs, declared, super_over)
-          `
-          )
-          .order('match_date', { ascending: false })
-          .order('created_at', { ascending: false })
-          .range(from, to);
-
-        if (error) {
-          if (isMissingMatchSchema(error.message)) return [];
-          throw new Error(error.message);
-        }
-
-        const rows = (data ?? []) as CricketMatch[];
-        all.push(...rows);
-        if (rows.length < pageSize) break;
+            )
+            .order('match_date', { ascending: false })
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: true })
+            .range(from, to);
+          return {
+            data: result.data as CricketMatch[] | null,
+            error: result.error,
+          };
+        });
+      } catch (error) {
+        if (isMissingMatchSchema(error instanceof Error ? error.message : '')) return [];
+        throw error;
       }
-
-      return all;
     },
   });
 }
@@ -280,13 +282,13 @@ export function useYearMatchStats(year: string | undefined, matchIds: string[]) 
         ids: string[]
       ): Promise<T[]> => {
         const rows: T[] = [];
-        for (let page = 0; page < 10; page += 1) {
-          const from = page * pageSize;
+        for (let from = 0; ; from += pageSize) {
           const to = from + pageSize - 1;
           const { data, error } = await sb
             .from(table)
             .select(selectCols)
             .in('match_id', ids)
+            .order('id', { ascending: true })
             .range(from, to);
 
           if (error) {
@@ -496,7 +498,16 @@ export function useMatchScorecard(matchId?: string) {
       if (!matchId) return null;
       const sb = getSupabase();
 
-      const [matchRes, innRes, batRes, bowlRes, extRes, fowRes, partRes, delCountRes] =
+      const [
+        matchRes,
+        inningsRows,
+        battingRows,
+        bowlingRows,
+        extrasRows,
+        fowRows,
+        partRows,
+        delCountRes,
+      ] =
         await Promise.all([
           sb
             .from('matches')
@@ -511,32 +522,59 @@ export function useMatchScorecard(matchId?: string) {
             )
             .eq('id', matchId)
             .maybeSingle(),
-          sb
-            .from('match_innings')
-            .select('*')
-            .eq('match_id', matchId)
-            .order('innings_number', { ascending: true }),
-          sb
-            .from('match_batting')
-            .select('*')
-            .eq('match_id', matchId)
-            .order('batting_position', { ascending: true }),
-          sb
-            .from('match_bowling')
-            .select('*')
-            .eq('match_id', matchId)
-            .order('bowling_order', { ascending: true }),
-          sb.from('match_extras').select('*').eq('match_id', matchId),
-          sb
-            .from('match_fall_of_wickets')
-            .select('*')
-            .eq('match_id', matchId)
-            .order('wicket_number', { ascending: true }),
-          sb
-            .from('match_partnerships')
-            .select('*')
-            .eq('match_id', matchId)
-            .order('wicket_number', { ascending: true }),
+          fetchAllPages<MatchInnings>((from, to) =>
+            sb
+              .from('match_innings')
+              .select('*')
+              .eq('match_id', matchId)
+              .order('innings_number', { ascending: true })
+              .order('id', { ascending: true })
+              .range(from, to)
+          ),
+          fetchAllPages<MatchBatting>((from, to) =>
+            sb
+              .from('match_batting')
+              .select('*')
+              .eq('match_id', matchId)
+              .order('batting_position', { ascending: true })
+              .order('id', { ascending: true })
+              .range(from, to)
+          ),
+          fetchAllPages<MatchBowling>((from, to) =>
+            sb
+              .from('match_bowling')
+              .select('*')
+              .eq('match_id', matchId)
+              .order('bowling_order', { ascending: true })
+              .order('id', { ascending: true })
+              .range(from, to)
+          ),
+          fetchAllPages<MatchExtras>((from, to) =>
+            sb
+              .from('match_extras')
+              .select('*')
+              .eq('match_id', matchId)
+              .order('id', { ascending: true })
+              .range(from, to)
+          ),
+          fetchAllPages<MatchFallOfWicket>((from, to) =>
+            sb
+              .from('match_fall_of_wickets')
+              .select('*')
+              .eq('match_id', matchId)
+              .order('wicket_number', { ascending: true })
+              .order('id', { ascending: true })
+              .range(from, to)
+          ),
+          fetchAllPages<MatchPartnership>((from, to) =>
+            sb
+              .from('match_partnerships')
+              .select('*')
+              .eq('match_id', matchId)
+              .order('wicket_number', { ascending: true })
+              .order('id', { ascending: true })
+              .range(from, to)
+          ),
           sb
             .from('match_deliveries')
             .select('id', { count: 'exact', head: true })
@@ -545,13 +583,6 @@ export function useMatchScorecard(matchId?: string) {
 
       if (matchRes.error) throw new Error(matchRes.error.message);
       if (!matchRes.data) return null;
-
-      const inningsRows = (innRes.data ?? []) as MatchInnings[];
-      const battingRows = (batRes.data ?? []) as MatchBatting[];
-      const bowlingRows = (bowlRes.data ?? []) as MatchBowling[];
-      const extrasRows = (extRes.data ?? []) as MatchExtras[];
-      const fowRows = (fowRes.data ?? []) as MatchFallOfWicket[];
-      const partRows = (partRes.data ?? []) as MatchPartnership[];
 
       const hydratedInnings: MatchInnings[] = inningsRows.map((inn) => ({
         ...inn,
@@ -578,14 +609,16 @@ export function useMatchDeliveries(matchId?: string, enabled = false) {
     queryFn: async () => {
       if (!matchId) return [];
       const sb = getSupabase();
-      const { data, error } = await sb
-        .from('match_deliveries')
-        .select('*')
-        .eq('match_id', matchId)
-        .order('over_number', { ascending: true })
-        .order('ball_number', { ascending: true });
-      if (error) throw new Error(error.message);
-      return (data ?? []) as MatchDelivery[];
+      return fetchAllPages<MatchDelivery>((from, to) =>
+        sb
+          .from('match_deliveries')
+          .select('*')
+          .eq('match_id', matchId)
+          .order('over_number', { ascending: true })
+          .order('ball_number', { ascending: true })
+          .order('id', { ascending: true })
+          .range(from, to)
+      );
     },
   });
 }
@@ -789,21 +822,27 @@ export function useMatchSquadPlayers(params: {
         }
 
         if (orFilters.length > 0) {
-          let matchQuery = sb
-            .from('matches')
-            .select('id, home_team_name, away_team_name')
-            .gte('match_date', yearStart)
-            .lte('match_date', yearEnd)
-            .or(orFilters.join(','));
+          const buildMatchQuery = () => {
+            let query = sb
+              .from('matches')
+              .select('id, home_team_name, away_team_name')
+              .gte('match_date', yearStart)
+              .lte('match_date', yearEnd)
+              .or(orFilters.join(','))
+              .order('id', { ascending: true });
 
-          if (tournamentId) {
-            matchQuery = matchQuery.eq('tournament_id', tournamentId);
-          } else if (format) {
-            matchQuery = matchQuery.eq('format', format);
-          }
+            if (tournamentId) {
+              query = query.eq('tournament_id', tournamentId);
+            } else if (format) {
+              query = query.eq('format', format);
+            }
+            return query;
+          };
 
-          const { data: yearMatches, error: mErr } = await matchQuery.limit(250);
-          if (!mErr && yearMatches && yearMatches.length > 0) {
+          const yearMatches = await fetchAllPages<{ id: string; home_team_name: string; away_team_name: string }>(
+            (from, to) => buildMatchQuery().range(from, to)
+          );
+          if (yearMatches.length > 0) {
             const matchIds = (yearMatches as Array<{ id: string }>)
               .map((m) => m.id)
               .filter((id) => id && id !== matchId);
@@ -817,19 +856,19 @@ export function useMatchSquadPlayers(params: {
 
               for (let i = 0; i < matchIds.length; i += 80) {
                 const chunk = matchIds.slice(i, i + 80);
-                const { data: innData, error: iErr } = await sb
-                  .from('match_innings')
-                  .select('id, batting_team_name, bowling_team_name')
-                  .in('match_id', chunk);
-                if (!iErr && innData) {
-                  allInnings.push(
-                    ...(innData as Array<{
-                      id: string;
-                      batting_team_name: string;
-                      bowling_team_name: string;
-                    }>)
-                  );
-                }
+                const innData = await fetchAllPages<{
+                  id: string;
+                  batting_team_name: string;
+                  bowling_team_name: string;
+                }>((from, to) =>
+                  sb
+                    .from('match_innings')
+                    .select('id, batting_team_name, bowling_team_name')
+                    .in('match_id', chunk)
+                    .order('id', { ascending: true })
+                    .range(from, to)
+                );
+                allInnings.push(...innData);
               }
 
               const leftBatInnsIds: string[] = [];
@@ -853,17 +892,19 @@ export function useMatchSquadPlayers(params: {
               ) => {
                 for (let i = 0; i < innsIds.length; i += 80) {
                   const chunk = innsIds.slice(i, i + 80);
-                  const { data, error } = await sb
-                    .from(table)
-                    .select('player_id, player_name')
-                    .in('innings_id', chunk);
-                  if (!error && data) {
-                    for (const row of data as Array<{
-                      player_id: string | null;
-                      player_name: string;
-                    }>) {
-                      recordAppearance(target, row.player_id, row.player_name);
-                    }
+                  const rows = await fetchAllPages<{
+                    player_id: string | null;
+                    player_name: string;
+                  }>((from, to) =>
+                    sb
+                      .from(table)
+                      .select('player_id, player_name')
+                      .in('innings_id', chunk)
+                      .order('id', { ascending: true })
+                      .range(from, to)
+                  );
+                  for (const row of rows) {
+                    recordAppearance(target, row.player_id, row.player_name);
                   }
                 }
               };
@@ -969,26 +1010,22 @@ export function useMatchPreviousLineups(params: {
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const sb = getSupabase();
-      let q = sb
-        .from('matches')
-        .select('id, match_date, season, format, tournament_id, home_team_name, away_team_name')
-        .neq('id', matchId!)
-        .order('match_date', { ascending: false })
-        .limit(300);
+      const buildQuery = () => {
+        let query = sb
+          .from('matches')
+          .select('id, match_date, season, format, tournament_id, home_team_name, away_team_name')
+          .neq('id', matchId!)
+          .order('match_date', { ascending: false })
+          .order('id', { ascending: true });
 
-      if (tournamentId) {
-        q = q.eq('tournament_id', tournamentId);
-      } else if (format) {
-        q = q.eq('format', format);
-      }
+        if (tournamentId) {
+          query = query.eq('tournament_id', tournamentId);
+        } else if (format) {
+          query = query.eq('format', format);
+        }
 
-      if (dateKey) {
-        q = q.lte('match_date', dateKey);
-      }
-
-      const { data: matchRows, error: mErr } = await q;
-      if (mErr || !matchRows) {
-        return { left: null, right: null };
+        if (dateKey) query = query.lte('match_date', dateKey);
+        return query;
       }
 
       type CandidateMatch = {
@@ -999,7 +1036,19 @@ export function useMatchPreviousLineups(params: {
         away_team_name: string | null;
       };
 
-      const candidates = (matchRows as CandidateMatch[]).filter((m) => {
+      let matchRows: CandidateMatch[];
+      try {
+        matchRows = await fetchAllPages<CandidateMatch>((from, to) =>
+          buildQuery().range(from, to)
+        );
+      } catch (error) {
+        if (isMissingMatchSchema(error instanceof Error ? error.message : '')) {
+          return { left: null, right: null };
+        }
+        throw error;
+      }
+
+      const candidates = matchRows.filter((m) => {
         if (dateKey && m.match_date && m.match_date.slice(0, 10) >= dateKey) {
           return false;
         }
@@ -1036,23 +1085,35 @@ export function useMatchPreviousLineups(params: {
         return { left: null, right: null };
       }
 
-      const [innRes, batRes, bowlRes] = await Promise.all([
-        sb
-          .from('match_innings')
-          .select('id, match_id, batting_team_name, bowling_team_name, super_over')
-          .in('match_id', targetMatchIds),
-        sb
-          .from('match_batting')
-          .select('match_id, innings_id, player_id, player_name')
-          .in('match_id', targetMatchIds),
-        sb
-          .from('match_bowling')
-          .select('match_id, innings_id, player_id, player_name')
-          .in('match_id', targetMatchIds),
+      const [innRows, batRows, bowlRows] = await Promise.all([
+        fetchAllPages((from, to) =>
+          sb
+            .from('match_innings')
+            .select('id, match_id, batting_team_name, bowling_team_name, super_over')
+            .in('match_id', targetMatchIds)
+            .order('id', { ascending: true })
+            .range(from, to)
+        ),
+        fetchAllPages((from, to) =>
+          sb
+            .from('match_batting')
+            .select('match_id, innings_id, player_id, player_name')
+            .in('match_id', targetMatchIds)
+            .order('id', { ascending: true })
+            .range(from, to)
+        ),
+        fetchAllPages((from, to) =>
+          sb
+            .from('match_bowling')
+            .select('match_id, innings_id, player_id, player_name')
+            .in('match_id', targetMatchIds)
+            .order('id', { ascending: true })
+            .range(from, to)
+        ),
       ]);
 
       const regInnings = (
-        (innRes.data ?? []) as Array<{
+        innRows as Array<{
           id: string;
           match_id: string;
           batting_team_name: string | null;
@@ -1061,13 +1122,13 @@ export function useMatchPreviousLineups(params: {
         }>
       ).filter((i) => !i.super_over);
 
-      const batRows = (batRes.data ?? []) as Array<{
+      const battingRows = batRows as Array<{
         match_id: string;
         innings_id: string;
         player_id: string | null;
         player_name: string;
       }>;
-      const bowlRows = (bowlRes.data ?? []) as Array<{
+      const bowlingRows = bowlRows as Array<{
         match_id: string;
         innings_id: string;
         player_id: string | null;
@@ -1099,12 +1160,12 @@ export function useMatchPreviousLineups(params: {
           if (n) nameSet.add(n);
         };
 
-        for (const r of batRows) {
+        for (const r of battingRows) {
           if (r.match_id === prevMatch.id && batInnIds.has(r.innings_id)) {
             add(r.player_id, r.player_name);
           }
         }
-        for (const r of bowlRows) {
+        for (const r of bowlingRows) {
           if (r.match_id === prevMatch.id && bowlInnIds.has(r.innings_id)) {
             add(r.player_id, r.player_name);
           }
@@ -1134,16 +1195,19 @@ export function useMatchImportJobs(enabled = true) {
     enabled: isSupabaseConfigured && enabled,
     queryFn: async () => {
       const sb = getSupabase();
-      const { data, error } = await sb
-        .from('match_import_jobs')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(40);
-      if (error) {
-        if (isMissingMatchSchema(error.message)) return [];
-        throw new Error(error.message);
+      try {
+        return await fetchAllPages<MatchImportJob>((from, to) =>
+          sb
+            .from('match_import_jobs')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: true })
+            .range(from, to)
+        );
+      } catch (error) {
+        if (isMissingMatchSchema(error instanceof Error ? error.message : '')) return [];
+        throw error;
       }
-      return (data ?? []) as MatchImportJob[];
     },
   });
 }
@@ -1154,12 +1218,18 @@ export function usePlayerExternalIds(enabled = true) {
     enabled: isSupabaseConfigured && enabled,
     queryFn: async () => {
       const sb = getSupabase();
-      const { data, error } = await sb.from('player_external_ids').select('*');
-      if (error) {
-        if (isMissingMatchSchema(error.message)) return [];
-        throw new Error(error.message);
+      try {
+        return await fetchAllPages<PlayerExternalId>((from, to) =>
+          sb
+            .from('player_external_ids')
+            .select('*')
+            .order('id', { ascending: true })
+            .range(from, to)
+        );
+      } catch (error) {
+        if (isMissingMatchSchema(error instanceof Error ? error.message : '')) return [];
+        throw error;
       }
-      return (data ?? []) as PlayerExternalId[];
     },
   });
 }
@@ -1181,47 +1251,7 @@ export function useMatchDashboardMetrics(enabled = true) {
     queryKey: matchQueryKeys.dashboardMetrics,
     enabled: isSupabaseConfigured && enabled,
     queryFn: async () => {
-      const sb = getSupabase();
-      const [matchesRes, jobsRes, unlinkedBatRes, unlinkedBowlRes, innCountRes] =
-        await Promise.all([
-          sb
-            .from('matches')
-            .select(
-              'id, tournament_id, status, stats_aggregated, stats_aggregated_at, data_source, created_at'
-            ),
-          sb
-            .from('match_import_jobs')
-            .select('id, status, failed_matches, completed_at, created_at')
-            .order('created_at', { ascending: false }),
-          sb
-            .from('match_batting')
-            .select('player_name')
-            .is('player_id', null)
-            .eq('did_not_bat', false),
-          sb
-            .from('match_bowling')
-            .select('player_name')
-            .is('player_id', null),
-          sb.from('match_innings').select('match_id'),
-        ]);
-
-      if (matchesRes.error && isMissingMatchSchema(matchesRes.error.message)) {
-        return {
-          schemaReady: false,
-          totalMatchesImported: 0,
-          tournamentsCovered: 0,
-          totalScorecards: 0,
-          lastImportDate: null,
-          failedImports: 0,
-          missingPlayerMappings: 0,
-          unaggregatedMatches: 0,
-          statsLastAggregatedAt: null,
-        };
-      }
-
-      if (matchesRes.error) throw new Error(matchesRes.error.message);
-
-      const matches = (matchesRes.data ?? []) as Array<{
+      type MatchMetricRow = {
         id: string;
         tournament_id: string | null;
         status: string;
@@ -1229,30 +1259,71 @@ export function useMatchDashboardMetrics(enabled = true) {
         stats_aggregated_at: string | null;
         data_source: string;
         created_at: string;
-      }>;
-
-      const jobs = (jobsRes.data ?? []) as Array<{
+      };
+      type ImportJobMetricRow = {
         id: string;
         status: string;
         failed_matches: number;
         completed_at: string | null;
         created_at: string;
-      }>;
+      };
+
+      let matches: MatchMetricRow[];
+      let jobs: ImportJobMetricRow[];
+      let unlinkedBatRows: Array<{ player_name: string }>;
+      let unlinkedBowlRows: Array<{ player_name: string }>;
+      let inningsRows: Array<{ match_id: string }>;
+      try {
+        [matches, jobs, unlinkedBatRows, unlinkedBowlRows, inningsRows] = await Promise.all([
+          fetchAllTableRows<MatchMetricRow>(
+            'matches',
+            'id, tournament_id, status, stats_aggregated, stats_aggregated_at, data_source, created_at'
+          ),
+          fetchAllTableRows<ImportJobMetricRow>(
+            'match_import_jobs',
+            'id, status, failed_matches, completed_at, created_at',
+            { orderBy: 'created_at', ascending: false }
+          ),
+          fetchAllTableRows<{ player_name: string }>(
+            'match_batting',
+            'player_name',
+            { isNull: 'player_id', eq: ['did_not_bat', false] }
+          ),
+          fetchAllTableRows<{ player_name: string }>(
+            'match_bowling',
+            'player_name',
+            { isNull: 'player_id' }
+          ),
+          fetchAllTableRows<{ match_id: string }>('match_innings', 'match_id'),
+        ]);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (isMissingMatchSchema(message)) {
+          return {
+            schemaReady: false,
+            totalMatchesImported: 0,
+            tournamentsCovered: 0,
+            totalScorecards: 0,
+            lastImportDate: null,
+            failedImports: 0,
+            missingPlayerMappings: 0,
+            unaggregatedMatches: 0,
+            statsLastAggregatedAt: null,
+          };
+        }
+        throw error;
+      }
 
       const tournamentIds = new Set(
         matches.map((m) => m.tournament_id).filter(Boolean)
       );
-      const scorecardMatchIds = new Set(
-        ((innCountRes.data ?? []) as Array<{ match_id: string }>).map(
-          (i) => i.match_id
-        )
-      );
+      const scorecardMatchIds = new Set(inningsRows.map((i) => i.match_id));
 
       const missingNames = new Set<string>();
-      for (const r of (unlinkedBatRes.data ?? []) as Array<{ player_name: string }>) {
+      for (const r of unlinkedBatRows) {
         if (r.player_name) missingNames.add(normalizePlayerName(r.player_name));
       }
-      for (const r of (unlinkedBowlRes.data ?? []) as Array<{ player_name: string }>) {
+      for (const r of unlinkedBowlRows) {
         if (r.player_name) missingNames.add(normalizePlayerName(r.player_name));
       }
 
@@ -1292,12 +1363,8 @@ export async function fetchMatchExportBundle(params: {
   includeDeliveries: boolean;
   careerFormat?: CricketFormat;
 }) {
-  const sb = getSupabase();
   const matchIds = params.matches.map((m) => m.id);
   if (matchIds.length === 0) {
-    const { data: ptData } = await sb
-      .from('player_tournaments')
-      .select('*, tournament:tournaments(id, name, short_code, format, season)');
     return {
       matches: [],
       innings: [],
@@ -1308,38 +1375,42 @@ export async function fetchMatchExportBundle(params: {
       partnerships: [],
       deliveries: [],
       players: params.players,
-      playerTournaments: (ptData ?? []) as PlayerTournamentStats[],
+      playerTournaments: await fetchAllTableRows<PlayerTournamentStats>(
+        'player_tournaments',
+        '*, tournament:tournaments(id, name, short_code, format, season)'
+      ),
       careerFormat: params.careerFormat,
     };
   }
 
-  const [innRes, batRes, bowlRes, extRes, fowRes, partRes, ptRes, delRes] =
+  const [innings, batting, bowling, extras, fallOfWickets, partnerships, playerTournaments, deliveries] =
     await Promise.all([
-      sb.from('match_innings').select('*').in('match_id', matchIds),
-      sb.from('match_batting').select('*').in('match_id', matchIds),
-      sb.from('match_bowling').select('*').in('match_id', matchIds),
-      sb.from('match_extras').select('*').in('match_id', matchIds),
-      sb.from('match_fall_of_wickets').select('*').in('match_id', matchIds),
-      sb.from('match_partnerships').select('*').in('match_id', matchIds),
-      sb
-        .from('player_tournaments')
-        .select('*, tournament:tournaments(id, name, short_code, format, season)'),
+      fetchMatchTableRows<MatchInnings>('match_innings', '*', matchIds),
+      fetchMatchTableRows<MatchBatting>('match_batting', '*', matchIds),
+      fetchMatchTableRows<MatchBowling>('match_bowling', '*', matchIds),
+      fetchMatchTableRows<MatchExtras>('match_extras', '*', matchIds),
+      fetchMatchTableRows<MatchFallOfWicket>('match_fall_of_wickets', '*', matchIds),
+      fetchMatchTableRows<MatchPartnership>('match_partnerships', '*', matchIds),
+      fetchAllTableRows<PlayerTournamentStats>(
+        'player_tournaments',
+        '*, tournament:tournaments(id, name, short_code, format, season)'
+      ),
       params.includeDeliveries
-        ? sb.from('match_deliveries').select('*').in('match_id', matchIds)
-        : Promise.resolve({ data: [], error: null }),
+        ? fetchMatchTableRows<MatchDelivery>('match_deliveries', '*', matchIds)
+        : Promise.resolve([] as MatchDelivery[]),
     ]);
 
   return {
     matches: params.matches,
-    innings: (innRes.data ?? []) as MatchInnings[],
-    batting: (batRes.data ?? []) as MatchBatting[],
-    bowling: (bowlRes.data ?? []) as MatchBowling[],
-    extras: (extRes.data ?? []) as MatchExtras[],
-    fallOfWickets: (fowRes.data ?? []) as MatchFallOfWicket[],
-    partnerships: (partRes.data ?? []) as MatchPartnership[],
-    deliveries: (delRes.data ?? []) as MatchDelivery[],
+    innings,
+    batting,
+    bowling,
+    extras,
+    fallOfWickets,
+    partnerships,
+    deliveries,
     players: params.players,
-    playerTournaments: (ptRes.data ?? []) as PlayerTournamentStats[],
+    playerTournaments,
     careerFormat: params.careerFormat,
   };
 }
@@ -1372,22 +1443,34 @@ export function usePlayerMatchScores(playerId?: string) {
         )
       `;
 
-      const [batRes, bowlRes] = await Promise.all([
-        sb.from('match_batting').select(selectFields).eq('player_id', playerId),
-        sb.from('match_bowling').select(selectFields).eq('player_id', playerId),
-      ]);
-
-      if (batRes.error) {
-        if (isMissingMatchSchema(batRes.error.message)) return [];
-        throw new Error(batRes.error.message);
-      }
-      if (bowlRes.error) {
-        if (isMissingMatchSchema(bowlRes.error.message)) return [];
-        throw new Error(bowlRes.error.message);
-      }
-
       type BatJoin = MatchBatting & { innings: MatchInnings | null; match: CricketMatch | null };
       type BowlJoin = MatchBowling & { innings: MatchInnings | null; match: CricketMatch | null };
+
+      let batRows: BatJoin[];
+      let bowlRows: BowlJoin[];
+      try {
+        [batRows, bowlRows] = await Promise.all([
+          fetchAllPages<BatJoin>((from, to) =>
+            sb
+              .from('match_batting')
+              .select(selectFields)
+              .eq('player_id', playerId)
+              .order('id', { ascending: true })
+              .range(from, to)
+          ),
+          fetchAllPages<BowlJoin>((from, to) =>
+            sb
+              .from('match_bowling')
+              .select(selectFields)
+              .eq('player_id', playerId)
+              .order('id', { ascending: true })
+              .range(from, to)
+          ),
+        ]);
+      } catch (error) {
+        if (isMissingMatchSchema(error instanceof Error ? error.message : '')) return [];
+        throw error;
+      }
 
       const byMatch = new Map<string, PlayerMatchScoreEntry>();
 
@@ -1407,7 +1490,7 @@ export function usePlayerMatchScores(playerId?: string) {
         return entry;
       };
 
-      for (const row of (batRes.data ?? []) as BatJoin[]) {
+      for (const row of batRows) {
         if (!row.match) continue;
         const entry = getOrCreate(row.match);
         entry.battingEntries.push(row);
@@ -1417,7 +1500,7 @@ export function usePlayerMatchScores(playerId?: string) {
         }
       }
 
-      for (const row of (bowlRes.data ?? []) as BowlJoin[]) {
+      for (const row of bowlRows) {
         if (!row.match) continue;
         const entry = getOrCreate(row.match);
         entry.bowlingEntries.push(row);
@@ -2718,30 +2801,72 @@ export function useRunMatchImportJobMutation() {
   });
 }
 
+const SUPABASE_PAGE_SIZE = 1000;
+
+async function fetchAllPages<T>(
+  fetchPage: (
+    from: number,
+    to: number
+  ) => PromiseLike<{
+    data: T[] | null;
+    error: { message: string } | null;
+  }>
+): Promise<T[]> {
+  const all: T[] = [];
+
+  for (let from = 0; ; from += SUPABASE_PAGE_SIZE) {
+    const { data, error } = await fetchPage(from, from + SUPABASE_PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    const rows = data ?? [];
+    all.push(...rows);
+    if (rows.length < SUPABASE_PAGE_SIZE) return all;
+  }
+}
+
 async function fetchAllTableRows<T>(
   table: string,
   select: string,
-  opts?: { eq?: [string, string]; orderBy?: string; maxPages?: number }
+  opts?: {
+    eq?: [string, string | boolean];
+    in?: [string, string[]];
+    isNull?: string;
+    orderBy?: string;
+    ascending?: boolean;
+  }
 ): Promise<T[]> {
   const sb = getSupabase();
-  const pageSize = 1000;
-  const maxPages = opts?.maxPages ?? 100;
-  const all: T[] = [];
+  return fetchAllPages<T>(async (from, to) => {
+    let query = sb.from(table).select(select);
+    if (opts?.eq) query = query.eq(opts.eq[0], opts.eq[1]);
+    if (opts?.in) query = query.in(opts.in[0], opts.in[1]);
+    if (opts?.isNull) query = query.is(opts.isNull, null);
+    const orderBy = opts?.orderBy ?? 'id';
+    query = query.order(orderBy, { ascending: opts?.ascending ?? true });
+    if (orderBy !== 'id') query = query.order('id', { ascending: true });
+    const result = await query.range(from, to);
+    return {
+      data: result.data as T[] | null,
+      error: result.error,
+    };
+  });
+}
 
-  for (let page = 0; page < maxPages; page += 1) {
-    const from = page * pageSize;
-    const to = from + pageSize - 1;
-    let q = sb.from(table).select(select).range(from, to);
-    if (opts?.eq) q = q.eq(opts.eq[0], opts.eq[1]);
-    if (opts?.orderBy) q = q.order(opts.orderBy, { ascending: true });
-    const { data, error } = await q;
-    if (error) throw new Error(`${table}: ${error.message}`);
-    const rows = (data ?? []) as T[];
-    all.push(...rows);
-    if (rows.length < pageSize) break;
+async function fetchMatchTableRows<T>(
+  table: string,
+  select: string,
+  matchIds: string[]
+): Promise<T[]> {
+  const rows: T[] = [];
+  const matchIdBatchSize = 100;
+  for (let index = 0; index < matchIds.length; index += matchIdBatchSize) {
+    const matchIdBatch = matchIds.slice(index, index + matchIdBatchSize);
+    rows.push(
+      ...(await fetchAllTableRows<T>(table, select, {
+        in: ['match_id', matchIdBatch],
+      }))
+    );
   }
-
-  return all;
+  return rows;
 }
 
 export function useRecalculatePlayerStatsMutation() {

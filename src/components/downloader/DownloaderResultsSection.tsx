@@ -99,7 +99,7 @@ export function DownloaderResultsSection({
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
             Extracted Scorecards
           </h1>
-          <p className="text-xs text-zinc-400 csd-tabular">
+          <p className="text-xs text-zinc-400 ">
             {scorecards.length} {scorecards.length === 1 ? 'match' : 'matches'} ready for preview and export
           </p>
         </div>
@@ -206,7 +206,7 @@ export function DownloaderResultsSection({
               {m.season && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="csd-tabular">{m.season}</span>
+                  <span className="">{m.season}</span>
                 </>
               )}
             </div>
@@ -278,7 +278,7 @@ export function DownloaderResultsSection({
           ].map(([label, val]) => (
             <div key={String(label)} className="space-y-0.5 min-w-0">
               <div className="text-[11px] text-zinc-500">{label}</div>
-              <div className="text-zinc-200 font-medium truncate csd-tabular">
+              <div className="text-zinc-200 font-medium truncate ">
                 {val || '—'}
               </div>
             </div>
@@ -351,7 +351,7 @@ export function DownloaderResultsSection({
                     {inn.team_name ? ` · ${inn.team_name}` : ''}
                   </span>
                   {inn.total_runs !== null && (
-                    <span className="ml-2 opacity-90 csd-tabular">
+                    <span className="ml-2 opacity-90 ">
                       {inn.total_runs}/{inn.wickets ?? 0}
                       {inn.declared ? 'd' : ''}
                     </span>
@@ -367,7 +367,7 @@ export function DownloaderResultsSection({
               <h3 className="text-sm font-semibold text-zinc-100">
                 {activeInnings.team_name || `Innings ${activeInnings.innings_number}`} Batting
               </h3>
-              <span className="text-xs text-zinc-300 csd-tabular">
+              <span className="text-xs text-zinc-300 ">
                 {activeInnings.total_runs ?? '—'}/{activeInnings.wickets ?? '—'} ({activeInnings.overs ?? '—'} ov
                 {activeInnings.run_rate !== null ? ` · RR ${activeInnings.run_rate.toFixed(2)}` : ''})
               </span>
@@ -395,19 +395,19 @@ export function DownloaderResultsSection({
                       <td className="py-2.5 px-3 text-zinc-400">
                         {b.dismissal_description || '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-semibold text-zinc-100 csd-tabular">
+                      <td className="py-2.5 px-3 text-right font-semibold text-zinc-100 ">
                         {b.runs ?? '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-right text-zinc-400 csd-tabular">
+                      <td className="py-2.5 px-3 text-right text-zinc-400 ">
                         {b.balls_faced ?? '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-right text-zinc-400 csd-tabular">
+                      <td className="py-2.5 px-3 text-right text-zinc-400 ">
                         {b.fours ?? '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-right text-zinc-400 csd-tabular">
+                      <td className="py-2.5 px-3 text-right text-zinc-400 ">
                         {b.sixes ?? '—'}
                       </td>
-                      <td className="py-2.5 px-5 text-right text-zinc-300 csd-tabular">
+                      <td className="py-2.5 px-5 text-right text-zinc-300 ">
                         {b.strike_rate !== null ? b.strike_rate.toFixed(2) : '—'}
                       </td>
                     </tr>
@@ -415,13 +415,13 @@ export function DownloaderResultsSection({
                   {innExtras && (
                     <tr className="bg-[#111613]">
                       <td className="py-2.5 px-5 font-medium text-zinc-200">Extras</td>
-                      <td className="py-2.5 px-3 text-zinc-400 csd-tabular" colSpan={5}>
+                      <td className="py-2.5 px-3 text-zinc-400 " colSpan={5}>
                         {innExtras.raw_text ||
                           `b ${innExtras.byes ?? '—'}, lb ${innExtras.leg_byes ?? '—'}, w ${
                             innExtras.wides ?? '—'
                           }, nb ${innExtras.no_balls ?? '—'}, p ${innExtras.penalty_runs ?? '—'}`}
                       </td>
-                      <td className="py-2.5 px-5 text-right font-semibold text-zinc-100 csd-tabular">
+                      <td className="py-2.5 px-5 text-right font-semibold text-zinc-100 ">
                         {innExtras.total_extras ?? '—'}
                       </td>
                     </tr>
@@ -465,25 +465,25 @@ export function DownloaderResultsSection({
                         <td className="py-2.5 px-5 font-medium text-zinc-100 whitespace-nowrap">
                           {bw.bowler_name}
                         </td>
-                        <td className="py-2.5 px-3 text-right text-zinc-300 csd-tabular">
+                        <td className="py-2.5 px-3 text-right text-zinc-300 ">
                           {bw.overs ?? '—'}
                         </td>
-                        <td className="py-2.5 px-3 text-right text-zinc-400 csd-tabular">
+                        <td className="py-2.5 px-3 text-right text-zinc-400 ">
                           {bw.maidens ?? '—'}
                         </td>
-                        <td className="py-2.5 px-3 text-right text-zinc-300 csd-tabular">
+                        <td className="py-2.5 px-3 text-right text-zinc-300 ">
                           {bw.runs_conceded ?? '—'}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-semibold text-zinc-100 csd-tabular">
+                        <td className="py-2.5 px-3 text-right font-semibold text-zinc-100 ">
                           {bw.wickets ?? '—'}
                         </td>
-                        <td className="py-2.5 px-3 text-right text-zinc-300 csd-tabular">
+                        <td className="py-2.5 px-3 text-right text-zinc-300 ">
                           {bw.economy !== null ? bw.economy.toFixed(2) : '—'}
                         </td>
-                        <td className="py-2.5 px-3 text-right text-zinc-400 csd-tabular">
+                        <td className="py-2.5 px-3 text-right text-zinc-400 ">
                           {bw.wides ?? '—'}
                         </td>
-                        <td className="py-2.5 px-5 text-right text-zinc-400 csd-tabular">
+                        <td className="py-2.5 px-5 text-right text-zinc-400 ">
                           {bw.no_balls ?? '—'}
                         </td>
                       </tr>
@@ -501,7 +501,7 @@ export function DownloaderResultsSection({
               {innFow.length === 0 ? (
                 <p className="text-xs text-zinc-500">Not recorded by source.</p>
               ) : (
-                <div className="space-y-1.5 text-xs csd-tabular">
+                <div className="space-y-1.5 text-xs ">
                   {innFow.map((f, i) => (
                     <div
                       key={`${f.wicket_number}-${i}`}
@@ -525,7 +525,7 @@ export function DownloaderResultsSection({
               {innPartnerships.length === 0 ? (
                 <p className="text-xs text-zinc-500">Not recorded by source.</p>
               ) : (
-                <div className="space-y-1.5 text-xs csd-tabular">
+                <div className="space-y-1.5 text-xs ">
                   {innPartnerships.map((p, i) => (
                     <div
                       key={`${p.wicket_number}-${i}`}

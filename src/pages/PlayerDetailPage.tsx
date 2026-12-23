@@ -674,7 +674,7 @@ export function PlayerDetailPage() {
             className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
           >
             <dt className="text-[11px] font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
+            <dd className="text-[12px] font-medium  text-[#1D1D1F]">
               {stat.value}
             </dd>
           </div>
@@ -703,7 +703,7 @@ export function PlayerDetailPage() {
             className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
           >
             <dt className="text-[11px] font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
+            <dd className="text-[12px] font-medium  text-[#1D1D1F]">
               {stat.value}
             </dd>
           </div>
@@ -865,7 +865,7 @@ export function PlayerDetailPage() {
               <span>{roleChipLabel}</span>
             </span>
 
-            <span className="inline-flex items-center rounded-full border border-[#0066CC]/25 dark:border-[#4DA3FF]/25 bg-[#EEF5FF] dark:bg-[#111922] px-3.5 py-1.5 text-[12px] sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
+            <span className="inline-flex items-center rounded-full border border-[#0066CC]/25 dark:border-[#4DA3FF]/25 bg-[#EEF5FF] dark:bg-[#111922] px-3.5 py-1.5 text-[12px] sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] ">
               {secondChipLabel}
             </span>
           </div>
@@ -918,7 +918,7 @@ export function PlayerDetailPage() {
                       to={`/matches/${entry.match.id}`}
                       className="min-w-[126px] sm:min-w-[144px] flex-1 max-w-[180px] rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-[#EDF2F8] dark:bg-[#14202D] hover:bg-[#E2EBF5] dark:hover:bg-[#1A2A3B] px-3.5 py-4 text-center transition-colors shrink-0"
                     >
-                      <div className="text-[16px] sm:text-[18px] font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight whitespace-nowrap">
+                      <div className="text-[16px] sm:text-[18px] font-semibold  text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight whitespace-nowrap">
                         {figureText}
                       </div>
                       <div className="text-[11px] sm:text-[12px] font-normal text-[#64748B] dark:text-[#8E9EAE] mt-1.5 whitespace-nowrap">
@@ -939,7 +939,7 @@ export function PlayerDetailPage() {
                   <h2 className="font-display text-[14px] sm:text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
                     {activeFormat} Career by League
                   </h2>
-                  <span className="text-[11px] sm:text-[12px] font-normal text-[#6E6E73] dark:text-[#8E9EAE] tabular-nums">
+                  <span className="text-[11px] sm:text-[12px] font-normal text-[#6E6E73] dark:text-[#8E9EAE] ">
                     {leagueCareerGroups.length}{' '}
                     {leagueCareerGroups.length === 1 ? 'League' : 'Leagues'}
                   </span>
@@ -1022,7 +1022,7 @@ export function PlayerDetailPage() {
                           <dt className="text-[11px] font-normal text-[#6E6E73]">
                             {stat.label}
                           </dt>
-                          <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
+                          <dd className="text-[12px] font-medium  text-[#1D1D1F]">
                             {stat.value}
                           </dd>
                         </div>
@@ -1055,7 +1055,7 @@ export function PlayerDetailPage() {
                           <dt className="text-[11px] font-normal text-[#6E6E73]">
                             {stat.label}
                           </dt>
-                          <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
+                          <dd className="text-[12px] font-medium  text-[#1D1D1F]">
                             {stat.value}
                           </dd>
                         </div>
@@ -1081,7 +1081,7 @@ export function PlayerDetailPage() {
                           <h3 className="font-display text-[13px] sm:text-[14px] font-semibold text-[#1D1D1F] dark:text-white truncate">
                             {lg.label}
                           </h3>
-                          <span className="text-[11px] font-normal text-[#6E6E73] dark:text-[#8E9EAE] tabular-nums shrink-0">
+                          <span className="text-[11px] font-normal text-[#6E6E73] dark:text-[#8E9EAE]  shrink-0">
                             {lg.matches} {lg.matches === 1 ? 'Match' : 'Matches'}
                           </span>
                         </div>
@@ -1101,7 +1101,7 @@ export function PlayerDetailPage() {
                         <h4 className="font-display text-xs font-medium text-[#1D1D1F]">
                           {headingPrefix} Overview
                         </h4>
-                        <span className="text-[10px] font-normal text-[#6E6E73] tabular-nums">
+                        <span className="text-[10px] font-normal text-[#6E6E73] ">
                           {lg.matches} {lg.matches === 1 ? 'Match' : 'Matches'}
                         </span>
                       </div>
@@ -1114,7 +1114,7 @@ export function PlayerDetailPage() {
                             <dt className="text-[11px] font-normal text-[#6E6E73]">
                               {item.label}
                             </dt>
-                            <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
+                            <dd className="text-[12px] font-medium  text-[#1D1D1F]">
                               {item.value}
                             </dd>
                           </div>
@@ -1161,7 +1161,7 @@ export function PlayerDetailPage() {
                       className="px-3.5 py-1.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFC] transition-colors"
                     >
                       <dt className="text-[11px] font-normal text-[#6E6E73]">{item.label}</dt>
-                      <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
+                      <dd className="text-[12px] font-medium  text-[#1D1D1F]">
                         {item.value}
                       </dd>
                     </div>
@@ -1193,7 +1193,7 @@ export function PlayerDetailPage() {
             <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
               {activeFormat} Recent Tournaments
             </h2>
-            <span className="text-[10px] font-normal text-[#6E6E73] tabular-nums">
+            <span className="text-[10px] font-normal text-[#6E6E73] ">
               {recentTournamentsForFormat.length}{' '}
               {recentTournamentsForFormat.length === 1 ? 'Tournament' : 'Tournaments'}
             </span>
@@ -1252,7 +1252,7 @@ export function PlayerDetailPage() {
                         {tName}
                       </h3>
                       {(tShortCode || tSeason) && (
-                        <span className="text-[10px] font-normal text-[#6E6E73] tabular-nums shrink-0">
+                        <span className="text-[10px] font-normal text-[#6E6E73]  shrink-0">
                           {[tShortCode, tSeason].filter(Boolean).join(' · ')}
                         </span>
                       )}
@@ -1303,7 +1303,7 @@ export function PlayerDetailPage() {
                         <dt className="text-[11px] font-normal text-[#6E6E73]">
                           {stat.label}
                         </dt>
-                        <dd className="text-[12px] font-medium tabular-nums text-[#1D1D1F]">
+                        <dd className="text-[12px] font-medium  text-[#1D1D1F]">
                           {stat.value}
                         </dd>
                       </div>
@@ -1328,7 +1328,7 @@ export function PlayerDetailPage() {
                               key={perf.id ?? `${perf.tournament_team_id}-${idx}`}
                               className="flex-1 min-w-[88px] px-3 py-2 flex flex-col items-center justify-center text-center gap-0.5"
                             >
-                              <div className="text-[12px] font-medium tabular-nums text-[#1D1D1F] whitespace-nowrap">
+                              <div className="text-[12px] font-medium  text-[#1D1D1F] whitespace-nowrap">
                                 {figure}
                               </div>
                               <div className="text-[10px] font-normal text-[#6E6E73] whitespace-nowrap">
@@ -1344,7 +1344,7 @@ export function PlayerDetailPage() {
                     <div className="border-t border-black/[0.06] bg-white dark:bg-[#111114]">
                       <div className="border-b border-black/[0.06] bg-[#FAFAFC] dark:bg-[#18181D] px-3.5 py-1.5 flex items-center justify-between gap-2 text-[10px] font-medium text-[#6E6E73]">
                         <span>Match Scorecards</span>
-                        <span className="tabular-nums">{tournamentScorecards.length}</span>
+                        <span className="">{tournamentScorecards.length}</span>
                       </div>
                       <div className="flex overflow-x-auto divide-x divide-black/[0.08] dark:divide-white/[0.08]">
                         {tournamentScorecards.map((ms) => {
@@ -1366,7 +1366,7 @@ export function PlayerDetailPage() {
                               to={`/matches/${ms.match.id}`}
                               className="flex-1 min-w-[120px] px-3 py-2 flex flex-col items-center justify-center text-center gap-0.5 hover:bg-[#F5F5F7] dark:hover:bg-white/[0.04] transition-colors group"
                             >
-                              <div className="text-[12px] font-medium tabular-nums text-[#1D1D1F] group-hover:text-[#1D1D1F] whitespace-nowrap">
+                              <div className="text-[12px] font-medium  text-[#1D1D1F] group-hover:text-[#1D1D1F] whitespace-nowrap">
                                 {primaryFigure}
                               </div>
                               <div className="text-[10px] font-normal text-[#6E6E73] whitespace-nowrap">
@@ -1401,7 +1401,7 @@ export function PlayerDetailPage() {
               </h2>
               {FormatSelector}
             </div>
-            <span className="text-[10px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
+            <span className="text-[10px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] ">
               {formatMatchScores.length}{' '}
               {formatMatchScores.length === 1 ? 'Match' : 'Matches'} ·{' '}
               {groupedMatchScores.length}{' '}
@@ -1495,7 +1495,7 @@ export function PlayerDetailPage() {
                       aria-label={isExpanded ? 'Collapse series matches' : 'Expand series matches'}
                       className="shrink-0 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] transition-colors cursor-pointer"
                     >
-                      <span className="hidden sm:inline tabular-nums">
+                      <span className="hidden sm:inline ">
                         {group.matches.length}{' '}
                         {group.matches.length === 1 ? 'Match' : 'Matches'}
                       </span>
@@ -1567,7 +1567,7 @@ export function PlayerDetailPage() {
                           key={cell.label}
                           className="px-2 py-3 sm:py-3.5 text-center"
                         >
-                          <div className="text-[17px] sm:text-[21px] font-semibold tabular-nums text-[#334155] dark:text-[#F5F5F7] leading-tight">
+                          <div className="text-[17px] sm:text-[21px] font-semibold  text-[#334155] dark:text-[#F5F5F7] leading-tight">
                             {cell.value}
                           </div>
                           <div className="text-[11px] sm:text-[12px] font-normal text-[#64748B] dark:text-[#A1A1AA] mt-0.5">
@@ -1636,11 +1636,11 @@ export function PlayerDetailPage() {
                                   </span>
                                 </td>
 
-                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap tabular-nums text-[#64748B] dark:text-[#A1A1AA]">
+                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap  text-[#64748B] dark:text-[#A1A1AA]">
                                   {formatDayMonth(entry.match.match_date)}
                                 </td>
 
-                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap tabular-nums">
+                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap ">
                                   {activeCraft === 'batting' ? (
                                     battingDisplay.length > 0 ? (
                                       <span className="font-medium">
@@ -1772,7 +1772,7 @@ export function PlayerDetailPage() {
                 <dt className="text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
                   {row.label}
                 </dt>
-                <dd className="text-xs sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-right tabular-nums">
+                <dd className="text-xs sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-right ">
                   {row.value}
                 </dd>
               </div>

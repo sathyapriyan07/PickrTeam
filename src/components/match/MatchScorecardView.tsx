@@ -385,7 +385,7 @@ export function MatchScorecardView({
                     />
                   )}
                 </div>
-                <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5 tabular-nums leading-tight mt-1 sm:mt-0.5">
+                <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5  leading-tight mt-1 sm:mt-0.5">
                   <span className="text-[18px] sm:text-[28px] md:text-[32px] font-semibold text-[#1D1D1F] dark:text-white tracking-tight whitespace-nowrap">
                     {leftScore.score}
                   </span>
@@ -410,7 +410,7 @@ export function MatchScorecardView({
                 )}
               </div>
               {!match.match_result && match.match_date && (
-                <div className="text-[10px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 sm:mt-1 tabular-nums">
+                <div className="text-[10px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 sm:mt-1 ">
                   {formatHeroDate(match.match_date)}
                 </div>
               )}
@@ -431,7 +431,7 @@ export function MatchScorecardView({
                     <TeamCrest side={rightSide} />
                   </div>
                 </div>
-                <div className="flex flex-col-reverse sm:flex-row sm:items-baseline justify-end sm:gap-1.5 tabular-nums leading-tight mt-1 sm:mt-0.5">
+                <div className="flex flex-col-reverse sm:flex-row sm:items-baseline justify-end sm:gap-1.5  leading-tight mt-1 sm:mt-0.5">
                   {rightScore.overs && (
                     <span className="text-[10px] sm:text-[15px] md:text-[16px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] whitespace-nowrap">
                       {rightScore.overs}
@@ -526,7 +526,7 @@ export function MatchScorecardView({
                 <dt className="text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
                   {row.label}
                 </dt>
-                <dd className="text-xs sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-right inline-flex items-center sm:justify-end gap-1.5 tabular-nums">
+                <dd className="text-xs sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-right inline-flex items-center sm:justify-end gap-1.5 ">
                   {row.icon}
                   {row.isPotm && match.player_of_match_player_id ? (
                     <Link
@@ -580,7 +580,7 @@ export function MatchScorecardView({
                     key={inn.id}
                     type="button"
                     onClick={() => setActiveInningsIdx(idx)}
-                    className={`flex-1 min-w-fit px-3 py-1.5 rounded-lg text-xs font-semibold text-center whitespace-nowrap tabular-nums transition-colors cursor-pointer ${
+                    className={`flex-1 min-w-fit px-3 py-1.5 rounded-lg text-xs font-semibold text-center whitespace-nowrap  transition-colors cursor-pointer ${
                       idx === activeInningsIdx
                         ? 'bg-[#1D1D1F] text-white dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
                         : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]'
@@ -599,7 +599,7 @@ export function MatchScorecardView({
                 <h3 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Ball-by-Ball Commentary — {activeInnings.batting_team_name}
                 </h3>
-                <span className="text-xs text-[#6E6E73] tabular-nums">
+                <span className="text-xs text-[#6E6E73] ">
                   {inningsDeliveries.length} deliveries
                 </span>
               </div>
@@ -613,7 +613,7 @@ export function MatchScorecardView({
                       className="py-2 text-xs flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums w-10 shrink-0">
+                        <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]  w-10 shrink-0">
                           {d.over_number}.{d.ball_number}
                         </span>
                         <span className="text-[#6E6E73] truncate">
@@ -622,7 +622,7 @@ export function MatchScorecardView({
                           {d.extras_type ? ` (${d.extras_type})` : ''}
                         </span>
                       </div>
-                      <div className="shrink-0 flex items-center gap-2 tabular-nums">
+                      <div className="shrink-0 flex items-center gap-2 ">
                         {d.is_wicket ? (
                           <span className="px-2 py-0.5 rounded bg-[#FEECEE] text-[#1D1D1F] font-semibold">
                             W ({d.wicket_kind})
@@ -649,7 +649,7 @@ export function MatchScorecardView({
               {/* Batting Table */}
               <section className="space-y-0">
                 <div className="py-2 border-b border-black/[0.08] dark:border-white/[0.1] flex items-center justify-end">
-                  <div className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
+                  <div className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] ">
                     {activeInnings.total_runs}/{activeInnings.total_wickets} ({activeInnings.overs} overs · RR {Number(activeInnings.run_rate).toFixed(2)})
                   </div>
                 </div>
@@ -692,19 +692,19 @@ export function MatchScorecardView({
                                 </div>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 text-right align-top font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
+                            <td className="py-2.5 px-3 text-right align-top font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] ">
                               {b.runs}
                             </td>
-                            <td className="py-2.5 px-3 text-right align-top text-[#6E6E73] tabular-nums">
+                            <td className="py-2.5 px-3 text-right align-top text-[#6E6E73] ">
                               {b.balls}
                             </td>
-                            <td className="py-2.5 px-3 text-right align-top text-[#6E6E73] tabular-nums">
+                            <td className="py-2.5 px-3 text-right align-top text-[#6E6E73] ">
                               {b.fours}
                             </td>
-                            <td className="py-2.5 px-3 text-right align-top text-[#6E6E73] tabular-nums">
+                            <td className="py-2.5 px-3 text-right align-top text-[#6E6E73] ">
                               {b.sixes}
                             </td>
-                            <td className="py-2.5 pl-4 pr-0 text-right align-top text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
+                            <td className="py-2.5 pl-4 pr-0 text-right align-top text-[#1D1D1F] dark:text-[#F5F5F7] ">
                               {Number(b.strike_rate).toFixed(2)}
                             </td>
                           </tr>
@@ -715,14 +715,14 @@ export function MatchScorecardView({
                         <tr className="text-xs">
                           <td className="py-2.5 pr-4 pl-0">
                             <div className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Extras</div>
-                            <div className="text-[11px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums mt-0.5">
+                            <div className="text-[11px] font-normal text-[#6E6E73] dark:text-[#A1A1AA]  mt-0.5">
                               b {activeInnings.extras.byes}, lb {activeInnings.extras.leg_byes}, wd{' '}
                               {activeInnings.extras.wides}, nb {activeInnings.extras.no_balls}, pen{' '}
                               {activeInnings.extras.penalty}
                             </div>
                           </td>
                           <td className="py-2.5 px-3" colSpan={4} />
-                          <td className="py-2.5 pl-4 pr-0 text-right align-top font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
+                          <td className="py-2.5 pl-4 pr-0 text-right align-top font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] ">
                             {activeInnings.extras.total_extras}
                           </td>
                         </tr>
@@ -732,7 +732,7 @@ export function MatchScorecardView({
                       <tr className="border-t border-black/[0.08] dark:border-white/[0.1] font-semibold text-xs text-[#1D1D1F] dark:text-[#F5F5F7]">
                         <td className="py-2.5 pr-4 pl-0">
                           <div>Total</div>
-                          <div className="text-[11px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums mt-0.5">
+                          <div className="text-[11px] font-normal text-[#6E6E73] dark:text-[#A1A1AA]  mt-0.5">
                             {activeInnings.overs} overs · Run Rate{' '}
                             {Number(activeInnings.run_rate).toFixed(2)}
                             {activeInnings.target_runs
@@ -741,7 +741,7 @@ export function MatchScorecardView({
                           </div>
                         </td>
                         <td className="py-2.5 px-3" colSpan={4} />
-                        <td className="py-2.5 pl-4 pr-0 text-right align-top text-sm tabular-nums">
+                        <td className="py-2.5 pl-4 pr-0 text-right align-top text-sm ">
                           {activeInnings.total_runs}/{activeInnings.total_wickets}
                         </td>
                       </tr>
@@ -797,25 +797,25 @@ export function MatchScorecardView({
                               <span>{bw.player_name}</span>
                             )}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
+                          <td className="py-2.5 px-3 text-right text-[#1D1D1F] dark:text-[#F5F5F7] ">
                             {bw.overs}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-[#6E6E73] tabular-nums">
+                          <td className="py-2.5 px-3 text-right text-[#6E6E73] ">
                             {bw.maidens}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
+                          <td className="py-2.5 px-3 text-right text-[#1D1D1F] dark:text-[#F5F5F7] ">
                             {bw.runs_conceded}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
+                          <td className="py-2.5 px-3 text-right font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] ">
                             {bw.wickets}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-[#6E6E73] tabular-nums">
+                          <td className="py-2.5 px-3 text-right text-[#6E6E73] ">
                             {Number(bw.economy).toFixed(2)}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-[#6E6E73] tabular-nums">
+                          <td className="py-2.5 px-3 text-right text-[#6E6E73] ">
                             {bw.wides}
                           </td>
-                          <td className="py-2.5 pl-4 pr-0 text-right text-[#6E6E73] tabular-nums">
+                          <td className="py-2.5 pl-4 pr-0 text-right text-[#6E6E73] ">
                             {bw.no_balls}
                           </td>
                         </tr>
@@ -841,7 +841,7 @@ export function MatchScorecardView({
                       {(activeInnings.fall_of_wickets ?? []).map((f) => (
                         <div
                           key={f.id}
-                          className="rounded-lg border border-black/[0.06] bg-[#F5F5F7]/70 px-2.5 py-1.5 tabular-nums"
+                          className="rounded-lg border border-black/[0.06] bg-[#F5F5F7]/70 px-2.5 py-1.5 "
                         >
                           <span className="font-semibold text-[#1D1D1F]">
                             {f.score}-{f.wicket_number}
@@ -882,7 +882,7 @@ export function MatchScorecardView({
                                 {p.batter1_name} ({p.batter1_runs}) &amp; {p.batter2_name} (
                                 {p.batter2_runs})
                               </span>
-                              <span className="font-semibold text-[#1D1D1F] tabular-nums shrink-0">
+                              <span className="font-semibold text-[#1D1D1F]  shrink-0">
                                 {p.runs} ({p.balls})
                               </span>
                             </div>

@@ -679,7 +679,7 @@ export function MatchScorecardEditorModal({
                 </>
               )}
               <span>·</span>
-              <span className="tabular-nums">{match.match_date}</span>
+              <span className="">{match.match_date}</span>
             </div>
             <h3 className="font-display text-lg font-semibold text-[#1D1D1F] truncate">
               Scorecard Editor — {match.title}
@@ -828,7 +828,7 @@ export function MatchScorecardEditorModal({
                         {inn.super_over
                           ? `SO: ${inn.batting_team_name || 'Team'}`
                           : `${idx + 1}. ${inn.batting_team_name || 'Innings'}`}{' '}
-                        <span className="opacity-85 tabular-nums">
+                        <span className="opacity-85 ">
                           {inn.total_runs}/{inn.total_wickets}
                         </span>
                       </button>
@@ -946,7 +946,7 @@ export function MatchScorecardEditorModal({
                             total_runs: e.target.value,
                           }))
                         }
-                        className="apple-input w-full px-2 py-1.5 text-xs font-semibold tabular-nums"
+                        className="apple-input w-full px-2 py-1.5 text-xs font-semibold "
                       />
                     </div>
 
@@ -965,7 +965,7 @@ export function MatchScorecardEditorModal({
                             total_wickets: e.target.value,
                           }))
                         }
-                        className="apple-input w-full px-2 py-1.5 text-xs font-semibold tabular-nums"
+                        className="apple-input w-full px-2 py-1.5 text-xs font-semibold "
                       />
                     </div>
 
@@ -983,7 +983,7 @@ export function MatchScorecardEditorModal({
                           }))
                         }
                         placeholder="20.0"
-                        className="apple-input w-full px-2 py-1.5 text-xs tabular-nums"
+                        className="apple-input w-full px-2 py-1.5 text-xs "
                       />
                     </div>
 
@@ -1002,7 +1002,7 @@ export function MatchScorecardEditorModal({
                           }))
                         }
                         placeholder="—"
-                        className="apple-input w-full px-2 py-1.5 text-xs tabular-nums"
+                        className="apple-input w-full px-2 py-1.5 text-xs "
                       />
                     </div>
 
@@ -1047,7 +1047,7 @@ export function MatchScorecardEditorModal({
                         />
                         <span>Super Over</span>
                       </label>
-                      <span className="tabular-nums">
+                      <span className="">
                         RR:{' '}
                         <span className="font-semibold text-[#1D1D1F]">
                           {computeRunRate(
@@ -1056,7 +1056,7 @@ export function MatchScorecardEditorModal({
                           ).toFixed(2)}
                         </span>
                       </span>
-                      <span className="tabular-nums">
+                      <span className="">
                         Bat + Extras:{' '}
                         <span
                           className={`font-semibold ${
@@ -1069,7 +1069,7 @@ export function MatchScorecardEditorModal({
                         </span>
                       </span>
                       {activeBowlingBalls > 0 && (
-                        <span className="tabular-nums">
+                        <span className="">
                           Bowled:{' '}
                           <span className="font-semibold text-[#1D1D1F]">
                             {Math.floor(activeBowlingBalls / 6)}.
@@ -1147,7 +1147,7 @@ export function MatchScorecardEditorModal({
                               };
                               return (
                                 <tr key={row.localId}>
-                                  <td className="py-1.5 pr-2 text-[#86868B] tabular-nums">
+                                  <td className="py-1.5 pr-2 text-[#86868B] ">
                                     {rIdx + 1}
                                   </td>
                                   <td className="py-1.5 px-1.5">
@@ -1248,7 +1248,7 @@ export function MatchScorecardEditorModal({
                                       onChange={(e) =>
                                         updateRow({ runs: e.target.value })
                                       }
-                                      className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums disabled:opacity-40"
+                                      className="apple-input w-full px-1.5 py-1 text-xs text-right  disabled:opacity-40"
                                     />
                                   </td>
                                   <td className="py-1.5 px-1">
@@ -1260,7 +1260,7 @@ export function MatchScorecardEditorModal({
                                       onChange={(e) =>
                                         updateRow({ balls: e.target.value })
                                       }
-                                      className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums disabled:opacity-40"
+                                      className="apple-input w-full px-1.5 py-1 text-xs text-right  disabled:opacity-40"
                                     />
                                   </td>
                                   <td className="py-1.5 px-1">
@@ -1272,7 +1272,7 @@ export function MatchScorecardEditorModal({
                                       onChange={(e) =>
                                         updateRow({ fours: e.target.value })
                                       }
-                                      className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums disabled:opacity-40"
+                                      className="apple-input w-full px-1.5 py-1 text-xs text-right  disabled:opacity-40"
                                     />
                                   </td>
                                   <td className="py-1.5 px-1">
@@ -1284,10 +1284,10 @@ export function MatchScorecardEditorModal({
                                       onChange={(e) =>
                                         updateRow({ sixes: e.target.value })
                                       }
-                                      className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums disabled:opacity-40"
+                                      className="apple-input w-full px-1.5 py-1 text-xs text-right  disabled:opacity-40"
                                     />
                                   </td>
-                                  <td className="py-1.5 px-1.5 text-right text-[#6E6E73] tabular-nums">
+                                  <td className="py-1.5 px-1.5 text-right text-[#6E6E73] ">
                                     {isDnb ? '—' : sr.toFixed(1)}
                                   </td>
                                   <td className="py-1.5 pl-1 text-right">
@@ -1325,7 +1325,7 @@ export function MatchScorecardEditorModal({
                           <span className="text-xs font-semibold text-[#1D1D1F]">
                             Extras Breakdown
                           </span>
-                          <span className="text-xs font-semibold text-[#1D1D1F] tabular-nums">
+                          <span className="text-xs font-semibold text-[#1D1D1F] ">
                             Total Extras: {activeExtrasTotal}
                           </span>
                         </div>
@@ -1353,7 +1353,7 @@ export function MatchScorecardEditorModal({
                                     extras: { ...inn.extras, [key]: e.target.value },
                                   }))
                                 }
-                                className="apple-input bg-white w-full px-2.5 py-1.5 text-xs tabular-nums"
+                                className="apple-input bg-white w-full px-2.5 py-1.5 text-xs "
                               />
                             </div>
                           ))}
@@ -1449,7 +1449,7 @@ export function MatchScorecardEditorModal({
                                           updateBw({ overs: e.target.value })
                                         }
                                         placeholder="4.0"
-                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right "
                                       />
                                     </td>
                                     <td className="py-1.5 px-1">
@@ -1460,7 +1460,7 @@ export function MatchScorecardEditorModal({
                                         onChange={(e) =>
                                           updateBw({ maidens: e.target.value })
                                         }
-                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right "
                                       />
                                     </td>
                                     <td className="py-1.5 px-1">
@@ -1471,7 +1471,7 @@ export function MatchScorecardEditorModal({
                                         onChange={(e) =>
                                           updateBw({ runs_conceded: e.target.value })
                                         }
-                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right "
                                       />
                                     </td>
                                     <td className="py-1.5 px-1">
@@ -1482,10 +1482,10 @@ export function MatchScorecardEditorModal({
                                         onChange={(e) =>
                                           updateBw({ wickets: e.target.value })
                                         }
-                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right "
                                       />
                                     </td>
-                                    <td className="py-1.5 px-1.5 text-right text-[#6E6E73] tabular-nums">
+                                    <td className="py-1.5 px-1.5 text-right text-[#6E6E73] ">
                                       {econ.toFixed(2)}
                                     </td>
                                     <td className="py-1.5 px-1">
@@ -1496,7 +1496,7 @@ export function MatchScorecardEditorModal({
                                         onChange={(e) =>
                                           updateBw({ wides: e.target.value })
                                         }
-                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right "
                                       />
                                     </td>
                                     <td className="py-1.5 px-1">
@@ -1507,7 +1507,7 @@ export function MatchScorecardEditorModal({
                                         onChange={(e) =>
                                           updateBw({ no_balls: e.target.value })
                                         }
-                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right "
                                       />
                                     </td>
                                     <td className="py-1.5 px-1">
@@ -1518,7 +1518,7 @@ export function MatchScorecardEditorModal({
                                         onChange={(e) =>
                                           updateBw({ dots: e.target.value })
                                         }
-                                        className="apple-input w-full px-1.5 py-1 text-xs text-right tabular-nums"
+                                        className="apple-input w-full px-1.5 py-1 text-xs text-right "
                                       />
                                     </td>
                                     <td className="py-1.5 pl-1 text-right">
@@ -1612,7 +1612,7 @@ export function MatchScorecardEditorModal({
                                   }
                                   placeholder="#"
                                   aria-label="Wicket number"
-                                  className="col-span-2 apple-input bg-white px-2 py-1 text-xs tabular-nums"
+                                  className="col-span-2 apple-input bg-white px-2 py-1 text-xs "
                                 />
                                 <input
                                   type="number"
@@ -1630,7 +1630,7 @@ export function MatchScorecardEditorModal({
                                     }))
                                   }
                                   placeholder="Score"
-                                  className="col-span-2 apple-input bg-white px-2 py-1 text-xs tabular-nums"
+                                  className="col-span-2 apple-input bg-white px-2 py-1 text-xs "
                                 />
                                 <input
                                   type="text"
@@ -1647,7 +1647,7 @@ export function MatchScorecardEditorModal({
                                     }))
                                   }
                                   placeholder="Over"
-                                  className="col-span-2 apple-input bg-white px-2 py-1 text-xs tabular-nums"
+                                  className="col-span-2 apple-input bg-white px-2 py-1 text-xs "
                                 />
                                 <input
                                   type="text"
@@ -1801,7 +1801,7 @@ export function MatchScorecardEditorModal({
                                       }))
                                     }
                                     placeholder="R"
-                                    className="col-span-2 apple-input px-2 py-1 text-xs tabular-nums"
+                                    className="col-span-2 apple-input px-2 py-1 text-xs "
                                   />
                                   <input
                                     type="text"
@@ -1841,7 +1841,7 @@ export function MatchScorecardEditorModal({
                                       }))
                                     }
                                     placeholder="R"
-                                    className="col-span-2 apple-input px-2 py-1 text-xs tabular-nums"
+                                    className="col-span-2 apple-input px-2 py-1 text-xs "
                                   />
                                 </div>
                                 <div className="grid grid-cols-3 gap-1.5">
@@ -1860,7 +1860,7 @@ export function MatchScorecardEditorModal({
                                       }))
                                     }
                                     placeholder="Wkt #"
-                                    className="apple-input px-2 py-1 text-xs tabular-nums"
+                                    className="apple-input px-2 py-1 text-xs "
                                   />
                                   <input
                                     type="number"
@@ -1877,7 +1877,7 @@ export function MatchScorecardEditorModal({
                                       }))
                                     }
                                     placeholder="Total Runs"
-                                    className="apple-input px-2 py-1 text-xs tabular-nums"
+                                    className="apple-input px-2 py-1 text-xs "
                                   />
                                   <input
                                     type="number"
@@ -1894,7 +1894,7 @@ export function MatchScorecardEditorModal({
                                       }))
                                     }
                                     placeholder="Balls"
-                                    className="apple-input px-2 py-1 text-xs tabular-nums"
+                                    className="apple-input px-2 py-1 text-xs "
                                   />
                                 </div>
                               </div>

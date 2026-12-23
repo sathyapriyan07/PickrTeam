@@ -455,7 +455,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                     <tr key={m.id} className="hover:bg-[#F5F5F7]/40">
                       <td className="py-3 px-4">
                         <div className="font-semibold text-[#1D1D1F]">{m.title}</div>
-                        <div className="text-[11px] text-[#6E6E73] tabular-nums mt-0.5">
+                        <div className="text-[11px] text-[#6E6E73]  mt-0.5">
                           {m.match_date}
                           {m.venue ? ` · ${m.venue}` : ''}
                         </div>
@@ -470,7 +470,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                       </td>
                       <td className="py-3 px-3 min-w-[140px]">
                         {hasScorecard ? (
-                          <div className="space-y-0.5 tabular-nums">
+                          <div className="space-y-0.5 ">
                             {sortedInnings.slice(0, 2).map((inn) => (
                               <div
                                 key={inn.id}
@@ -527,7 +527,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                         <div className="font-medium text-[#1D1D1F]">
                           {m.data_source}
                         </div>
-                        <div className="text-[11px] text-[#6E6E73] tabular-nums">
+                        <div className="text-[11px] text-[#6E6E73] ">
                           {m.stats_aggregated ? 'Stats synced' : 'Pending sync'}
                         </div>
                       </td>

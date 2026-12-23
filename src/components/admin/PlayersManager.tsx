@@ -1398,7 +1398,7 @@ export function PlayersManager() {
             <div className="flex flex-wrap items-center gap-2">
               {selectedIds.size > 0 ? (
                 <>
-                  <span className="text-xs font-semibold text-[#1D1D1F] dark:text-white tabular-nums">
+                  <span className="text-xs font-semibold text-[#1D1D1F] dark:text-white ">
                     {selectedIds.size} selected
                   </span>
 
@@ -1578,7 +1578,7 @@ export function PlayersManager() {
                         placeholder="0–100"
                         aria-label="Set OVR value"
                         title="Enter 0–100 or leave blank to clear"
-                        className="bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white text-xs font-medium px-2 py-1.5 w-20 border-l border-black/[0.08] dark:border-white/[0.1] outline-none tabular-nums"
+                        className="bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white text-xs font-medium px-2 py-1.5 w-20 border-l border-black/[0.08] dark:border-white/[0.1] outline-none "
                       />
                     )}
                   </div>
@@ -1770,13 +1770,13 @@ export function PlayersManager() {
                         )}
                       </td>
                       <td className="px-3 py-2">
-                        <span className="inline-flex items-center justify-center min-w-[28px] px-1.5 py-0.5 rounded-md bg-[#F5F5F7] text-[#1D1D1F] text-xs font-medium tabular-nums">
+                        <span className="inline-flex items-center justify-center min-w-[28px] px-1.5 py-0.5 rounded-md bg-[#F5F5F7] text-[#1D1D1F] text-xs font-medium ">
                           {player.overall_rating !== null && player.overall_rating !== undefined
                             ? player.overall_rating
                             : '—'}
                         </span>
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap text-[#6E6E73] tabular-nums">
+                      <td className="px-3 py-2 whitespace-nowrap text-[#6E6E73] ">
                         {(() => {
                           const snap = getPlayerActivitySnapshot(player.id);
                           if (!snap.date) return '—';
@@ -1852,7 +1852,7 @@ export function PlayersManager() {
           </div>
 
           <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-xs font-normal text-[#6E6E73]">
-            <span className="tabular-nums">
+            <span className="">
               Page {safePage} of {totalPages} ({filtered.length} total)
             </span>
             <div className="flex gap-1.5">
@@ -2001,7 +2001,7 @@ export function PlayersManager() {
                     value={formOverallRating}
                     onChange={(e) => setFormOverallRating(e.target.value)}
                     placeholder="e.g. 98"
-                    className="apple-input w-full px-3 py-2 text-sm font-display font-bold tabular-nums"
+                    className="apple-input w-full px-3 py-2 text-sm font-display font-bold "
                   />
                 </div>
               </div>
@@ -2212,7 +2212,7 @@ export function PlayersManager() {
                           min="0"
                           value={activeStats.innings}
                           onChange={(e) => updateActiveFormatField('innings', e.target.value)}
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                       <div>
@@ -2224,7 +2224,7 @@ export function PlayersManager() {
                           min="0"
                           value={activeStats.runs}
                           onChange={(e) => updateActiveFormatField('runs', e.target.value)}
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                       <div>
@@ -2236,7 +2236,7 @@ export function PlayersManager() {
                           min="0"
                           value={activeStats.not_outs}
                           onChange={(e) => updateActiveFormatField('not_outs', e.target.value)}
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                       <div>
@@ -2248,7 +2248,7 @@ export function PlayersManager() {
                           value={activeStats.highest}
                           onChange={(e) => updateActiveFormatField('highest', e.target.value)}
                           placeholder="113*"
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                       <div>
@@ -2261,7 +2261,7 @@ export function PlayersManager() {
                           min="0"
                           value={activeStats.avg}
                           onChange={(e) => updateActiveFormatField('avg', e.target.value)}
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                       <div>
@@ -2273,7 +2273,7 @@ export function PlayersManager() {
                           min="0"
                           value={activeStats.fifties}
                           onChange={(e) => updateActiveFormatField('fifties', e.target.value)}
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                       <div>
@@ -2285,7 +2285,7 @@ export function PlayersManager() {
                           min="0"
                           value={activeStats.hundreds}
                           onChange={(e) => updateActiveFormatField('hundreds', e.target.value)}
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                       <div>
@@ -2298,7 +2298,7 @@ export function PlayersManager() {
                           min="0"
                           value={activeStats.strike_rate}
                           onChange={(e) => updateActiveFormatField('strike_rate', e.target.value)}
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                       <div>
@@ -2310,7 +2310,7 @@ export function PlayersManager() {
                           min="0"
                           value={activeStats.fours}
                           onChange={(e) => updateActiveFormatField('fours', e.target.value)}
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                       <div>
@@ -2322,7 +2322,7 @@ export function PlayersManager() {
                           min="0"
                           value={activeStats.sixes}
                           onChange={(e) => updateActiveFormatField('sixes', e.target.value)}
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                       <div>
@@ -2334,7 +2334,7 @@ export function PlayersManager() {
                           min="0"
                           value={activeStats.wickets}
                           onChange={(e) => updateActiveFormatField('wickets', e.target.value)}
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                       <div>
@@ -2347,7 +2347,7 @@ export function PlayersManager() {
                           min="0"
                           value={activeStats.economy}
                           onChange={(e) => updateActiveFormatField('economy', e.target.value)}
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                       <div>
@@ -2360,7 +2360,7 @@ export function PlayersManager() {
                           min="0"
                           value={activeStats.bowling_avg}
                           onChange={(e) => updateActiveFormatField('bowling_avg', e.target.value)}
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                       <div>
@@ -2372,7 +2372,7 @@ export function PlayersManager() {
                           value={activeStats.best_bowling}
                           onChange={(e) => updateActiveFormatField('best_bowling', e.target.value)}
                           placeholder="5/14"
-                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display tabular-nums"
+                          className="apple-input bg-white w-full px-2.5 py-1.5 text-xs font-display "
                         />
                       </div>
                     </div>
@@ -2388,7 +2388,7 @@ export function PlayersManager() {
                     <span className="text-xs font-medium text-[#1D1D1F]">
                       Recent Tournaments ({activeStatFormat})
                     </span>
-                    <span className="text-[10px] text-[#6E6E73] tabular-nums">
+                    <span className="text-[10px] text-[#6E6E73] ">
                       ({activeFormatTournaments.length})
                     </span>
                   </div>
@@ -2449,7 +2449,7 @@ export function PlayersManager() {
                                 {tMeta?.name ?? 'Tournament'}
                               </span>
                               {tMeta?.season && (
-                                <span className="text-[10px] text-[#6E6E73] tabular-nums">
+                                <span className="text-[10px] text-[#6E6E73] ">
                                   {tMeta.season}
                                 </span>
                               )}
@@ -2484,7 +2484,7 @@ export function PlayersManager() {
                                     e.target.value
                                   )
                                 }
-                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                className="apple-input w-full px-2 py-1 text-xs "
                               />
                             </div>
                             <div>
@@ -2502,7 +2502,7 @@ export function PlayersManager() {
                                     e.target.value
                                   )
                                 }
-                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                className="apple-input w-full px-2 py-1 text-xs "
                               />
                             </div>
                             <div>
@@ -2521,7 +2521,7 @@ export function PlayersManager() {
                                     e.target.value
                                   )
                                 }
-                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                className="apple-input w-full px-2 py-1 text-xs "
                               />
                             </div>
                             <div>
@@ -2540,7 +2540,7 @@ export function PlayersManager() {
                                     e.target.value
                                   )
                                 }
-                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                className="apple-input w-full px-2 py-1 text-xs "
                               />
                             </div>
                             <div>
@@ -2558,7 +2558,7 @@ export function PlayersManager() {
                                     e.target.value
                                   )
                                 }
-                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                className="apple-input w-full px-2 py-1 text-xs "
                               />
                             </div>
                             <div>
@@ -2576,7 +2576,7 @@ export function PlayersManager() {
                                     e.target.value
                                   )
                                 }
-                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                className="apple-input w-full px-2 py-1 text-xs "
                               />
                             </div>
                             <div>
@@ -2597,7 +2597,7 @@ export function PlayersManager() {
                                   }
                                   placeholder="50s"
                                   aria-label="50s"
-                                  className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                  className="apple-input w-full px-2 py-1 text-xs "
                                 />
                                 <span className="text-[10px] text-[#86868B]">/</span>
                                 <input
@@ -2613,7 +2613,7 @@ export function PlayersManager() {
                                   }
                                   placeholder="100s"
                                   aria-label="100s"
-                                  className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                  className="apple-input w-full px-2 py-1 text-xs "
                                 />
                               </div>
                             </div>
@@ -2632,7 +2632,7 @@ export function PlayersManager() {
                                     e.target.value
                                   )
                                 }
-                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                className="apple-input w-full px-2 py-1 text-xs "
                               />
                             </div>
                             <div>
@@ -2650,7 +2650,7 @@ export function PlayersManager() {
                                   )
                                 }
                                 placeholder="143(56)"
-                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                className="apple-input w-full px-2 py-1 text-xs "
                               />
                             </div>
                             <div>
@@ -2668,7 +2668,7 @@ export function PlayersManager() {
                                     e.target.value
                                   )
                                 }
-                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                className="apple-input w-full px-2 py-1 text-xs "
                               />
                             </div>
                             <div>
@@ -2687,7 +2687,7 @@ export function PlayersManager() {
                                     e.target.value
                                   )
                                 }
-                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                className="apple-input w-full px-2 py-1 text-xs "
                               />
                             </div>
                             <div>
@@ -2705,7 +2705,7 @@ export function PlayersManager() {
                                   )
                                 }
                                 placeholder="4/17"
-                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                className="apple-input w-full px-2 py-1 text-xs "
                               />
                             </div>
                             <div>
@@ -2724,7 +2724,7 @@ export function PlayersManager() {
                                     e.target.value
                                   )
                                 }
-                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                className="apple-input w-full px-2 py-1 text-xs "
                               />
                             </div>
                             <div>
@@ -2743,7 +2743,7 @@ export function PlayersManager() {
                                     e.target.value
                                   )
                                 }
-                                className="apple-input w-full px-2 py-1 text-xs tabular-nums"
+                                className="apple-input w-full px-2 py-1 text-xs "
                               />
                             </div>
                           </div>
@@ -2819,7 +2819,7 @@ export function PlayersManager() {
                                           )
                                         }
                                         placeholder="42(30)"
-                                        className="apple-input w-full px-2 py-1 text-[11px] tabular-nums"
+                                        className="apple-input w-full px-2 py-1 text-[11px] "
                                       />
                                     </div>
                                     <div className="col-span-3">
@@ -2835,7 +2835,7 @@ export function PlayersManager() {
                                           )
                                         }
                                         placeholder="4/17"
-                                        className="apple-input w-full px-2 py-1 text-[11px] tabular-nums"
+                                        className="apple-input w-full px-2 py-1 text-[11px] "
                                       />
                                     </div>
                                     <div className="col-span-1 flex justify-end">
@@ -3078,7 +3078,7 @@ export function PlayersManager() {
                     <div className="text-xs font-semibold text-[#1D1D1F] truncate">
                       {workbook.fileName}
                     </div>
-                    <div className="text-[11px] text-[#6E6E73] tabular-nums">
+                    <div className="text-[11px] text-[#6E6E73] ">
                       {activeSpreadsheetRows.length} data row(s) detected
                     </div>
                   </div>
@@ -3131,7 +3131,7 @@ export function PlayersManager() {
 
             {activeSpreadsheetRows.length > 0 && (
               <div className="apple-surface p-3 space-y-2 max-h-52 overflow-y-auto">
-                <div className="text-xs font-semibold text-[#1D1D1F] tabular-nums">
+                <div className="text-xs font-semibold text-[#1D1D1F] ">
                   New Players: {importPreview.inserts.length} · Update Stats:{' '}
                   {importPreview.updates.length} · Errors: {importPreview.errors.length}
                 </div>
