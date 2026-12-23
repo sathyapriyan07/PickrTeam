@@ -2930,7 +2930,7 @@ export function PlayersManager() {
                         Card Image (Optional)
                       </span>
                       <span className="text-[10px] text-[#6E6E73]">
-                        Used on player cards (falls back to Player Photo)
+                        Used on player cards; click Save Player to keep changes
                       </span>
                     </div>
                     <PlayerAvatar

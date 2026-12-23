@@ -67,7 +67,7 @@ function createCroppedFile(
     canvas.height
   );
 
-  const mimeType = file.type || 'image/png';
+  const requestedMimeType = file.type || 'image/png';
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
@@ -76,10 +76,11 @@ function createCroppedFile(
           return;
         }
         const baseName = file.name.replace(/\.[^.]+$/, '') || 'player-card';
+        const mimeType = blob.type || requestedMimeType;
         const extension = mimeType.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
         resolve(new File([blob], `${baseName}-cropped.${extension}`, { type: mimeType }));
       },
-      mimeType,
+      requestedMimeType,
       0.92
     );
   });
@@ -221,7 +222,7 @@ export function PlayerCardImageCropper({
         <div className="mt-5 flex justify-center">
           <div
             ref={frameRef}
-            className="relative w-full max-w-[320px] aspect-[7/8] overflow-hidden rounded-xl bg-black touch-none cursor-grab active:cursor-grabbing"
+            className="relative w-full max-w-[320px] aspect-[6/7] sm:aspect-[7/8] overflow-hidden rounded-xl bg-black touch-none cursor-grab active:cursor-grabbing"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={() => {

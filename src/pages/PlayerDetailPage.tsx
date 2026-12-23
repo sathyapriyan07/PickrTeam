@@ -818,7 +818,7 @@ export function PlayerDetailPage() {
                   e.currentTarget.src = DEFAULT_PLAYER_CARD_IMAGE;
                 }
               }}
-              className="w-36 h-40 sm:w-48 sm:h-52 md:w-52 md:h-56 object-contain object-bottom block select-none"
+              className="w-40 h-44 sm:w-56 sm:h-60 md:w-64 md:h-72 object-contain object-bottom block select-none"
             />
           </div>
         </div>
