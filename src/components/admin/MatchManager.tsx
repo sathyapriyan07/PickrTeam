@@ -290,7 +290,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
             className="apple-btn-secondary rounded-xl px-4 py-2 text-xs inline-flex items-center gap-2"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 ${recalcStats.isPending ? 'animate-spin' : ''}`}
+              className="w-3.5 h-3.5"
             />
             <span>
               {recalcStats.isPending

@@ -42,10 +42,10 @@ const STATUS_LABEL: Record<QueueItem['status'], string> = {
 const STATUS_CLASS: Record<QueueItem['status'], string> = {
   pending: 'text-zinc-400',
   detecting: 'text-zinc-100',
-  extracting: 'text-zinc-100',
-  processing: 'text-zinc-200',
-  completed: 'text-zinc-100',
-  failed: 'text-zinc-100',
+  extracting: 'text-[#8ABEFF]',
+  processing: 'text-[#8ABEFF]',
+  completed: 'text-[#4CC38A]',
+  failed: 'text-[#E98A8E]',
 };
 
 export function DownloaderQueueSection({
@@ -132,9 +132,9 @@ export function DownloaderQueueSection({
         </div>
 
         <div className="flex items-center gap-3 text-xs text-zinc-400 ">
-          <span className="font-mono tabular-nums">Concurrency {concurrency}</span>
+          <span className="font-mono">Concurrency {concurrency}</span>
           <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums">{queue.length} queued</span>
+          <span className="font-mono">{queue.length} queued</span>
           {duplicateCount > 0 && (
             <>
               <span aria-hidden="true">·</span>
@@ -234,8 +234,12 @@ export function DownloaderQueueSection({
         <div className="px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <span className="font-semibold text-zinc-100">Processing queue</span>
-            <span className="text-zinc-500 ">
-              {completedCount} completed · {pendingCount} pending · {failedCount} failed
+            <span className="inline-flex items-center gap-2 font-mono">
+              <span className="text-[#4CC38A]">{completedCount} completed</span>
+              <span className="text-zinc-600">·</span>
+              <span className="text-zinc-400">{pendingCount} pending</span>
+              <span className="text-zinc-600">·</span>
+              <span className="text-[#E98A8E]">{failedCount} failed</span>
             </span>
           </div>
 
@@ -342,11 +346,11 @@ export function DownloaderQueueSection({
                 {queue.map((item) => (
                   <tr key={item.id} className="hover:bg-white/[0.02] transition-colors">
                     <td className="py-3 px-5 max-w-md">
-                      <div className="font-medium text-zinc-100 truncate">
+                      <div className={`font-medium text-zinc-100 truncate ${item.detectedMatch ? '' : 'font-mono'}`}>
                         {item.detectedMatch || item.url}
                       </div>
                       {item.detectedMatch && (
-                        <div className="text-[11px] text-zinc-500 truncate mt-0.5">
+                        <div className="text-[11px] font-mono text-zinc-500 truncate mt-0.5">
                           {item.url}
                         </div>
                       )}
@@ -372,7 +376,7 @@ export function DownloaderQueueSection({
                         <span className="text-zinc-300 ml-1.5">(partial)</span>
                       )}
                     </td>
-                    <td className="py-3 px-3 text-right text-zinc-400  whitespace-nowrap">
+                    <td className="py-3 px-3 text-right font-mono text-zinc-400 whitespace-nowrap">
                       {item.progress}%
                     </td>
                     <td className="py-3 px-5 text-right whitespace-nowrap space-x-2">

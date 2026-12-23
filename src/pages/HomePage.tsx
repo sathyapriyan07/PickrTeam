@@ -73,28 +73,28 @@ export function HomePage() {
             <div className="apple-card-sm grid grid-cols-2 overflow-hidden divide-x divide-y sm:grid-cols-4 sm:divide-y-0 divide-black/[0.08]">
               <div className="p-3.5 sm:p-4">
                 <div className="text-xs text-[#6E6E73]">Leagues</div>
-                <div className="text-2xl font-semibold text-[#1D1D1F] mt-1 tabular-nums">
+                <div className="text-2xl font-semibold text-[#1D1D1F] mt-1">
                 {isSupabaseConfigured ? (leagues ? leagues.length : '—') : '—'}
               </div>
                 <div className="text-[11px] text-[#86868B] mt-0.5">Active competitions</div>
               </div>
               <div className="p-3.5 sm:p-4">
                 <div className="text-xs text-[#6E6E73]">Players</div>
-                <div className="text-2xl font-semibold text-[#1D1D1F] mt-1 tabular-nums">
+                <div className="text-2xl font-semibold text-[#1D1D1F] mt-1">
                 {isSupabaseConfigured ? players.length : '—'}
               </div>
                 <div className="text-[11px] text-[#86868B] mt-0.5">Indexed profiles</div>
               </div>
               <div className="p-3.5 sm:p-4">
                 <div className="text-xs text-[#6E6E73]">Matches</div>
-                <div className="text-2xl font-semibold text-[#1D1D1F] mt-1 tabular-nums">
+                <div className="text-2xl font-semibold text-[#1D1D1F] mt-1">
                 {isSupabaseConfigured ? matches.length : '—'}
               </div>
                 <div className="text-[11px] text-[#86868B] mt-0.5">Full scorecards</div>
               </div>
               <div className="p-3.5 sm:p-4">
                 <div className="text-xs text-[#6E6E73]">Seasons</div>
-                <div className="text-2xl font-semibold text-[#1D1D1F] mt-1 tabular-nums">
+                <div className="text-2xl font-semibold text-[#1D1D1F] mt-1">
                 {isSupabaseConfigured ? totalSeasons : '—'}
               </div>
                 <div className="text-[11px] text-[#86868B] mt-0.5">Years archived</div>
@@ -205,7 +205,7 @@ export function HomePage() {
                       <div className="flex flex-wrap items-center gap-2 min-w-0 text-xs font-medium text-[#6E6E73]">
                         <NationalityFlag nationality={league.country} size="sm" />
                         <span className="truncate">{league.country}</span>
-                        <span className="rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-white/70 dark:bg-[#222523] px-2 py-0.5 text-[11px] tabular-nums">
+                        <span className="rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-white/70 dark:bg-[#222523] px-2 py-0.5 text-[11px]">
                           {league.season}
                         </span>
                       </div>
@@ -215,7 +215,7 @@ export function HomePage() {
                       <h3 className="font-display text-base sm:text-lg font-semibold tracking-tight leading-tight text-[#1D1D1F]">
                         {league.name}
                       </h3>
-                      <div className="text-xs text-[#6E6E73] tabular-nums">
+                      <div className="text-xs text-[#6E6E73]">
                         {league.team_count} {league.team_count === 1 ? 'Team' : 'Teams'} ·{' '}
                         {league.player_count} {league.player_count === 1 ? 'Player' : 'Players'}
                       </div>

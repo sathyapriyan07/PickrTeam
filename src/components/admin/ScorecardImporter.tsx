@@ -861,7 +861,7 @@ export function ScorecardImporter() {
               dataSource === 'csv') && (
               <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-black/15 bg-[#F5F5F7]/60 hover:bg-[#F5F5F7] p-8 cursor-pointer transition-colors text-center">
                 {isFetchingSource ? (
-                  <Loader2 className="w-7 h-7 text-[#1D1D1F] animate-spin mb-2" />
+                  <Loader2 className="w-7 h-7 text-[#1D1D1F] mb-2" />
                 ) : dataSource === 'cricsheet' ? (
                   <Upload className="w-7 h-7 text-[#1D1D1F] mb-2" />
                 ) : (
@@ -924,7 +924,7 @@ export function ScorecardImporter() {
                     className="apple-btn-primary rounded-xl px-4 py-2 text-xs inline-flex items-center justify-center gap-1.5"
                   >
                     {isFetchingSource ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5" />
                     ) : (
                       <Play className="w-3.5 h-3.5" />
                     )}
@@ -1220,7 +1220,7 @@ export function ScorecardImporter() {
                   className="apple-btn-secondary rounded-xl px-3.5 py-2 text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {bulkCreateMissing.isPending ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5" />
                   ) : (
                     <UserPlus className="w-3.5 h-3.5" />
                   )}
@@ -1501,7 +1501,7 @@ export function ScorecardImporter() {
                 </div>
                 <div className="h-2 rounded-full bg-black/[0.08] overflow-hidden">
                   <div
-                    className="h-full bg-[#007AFF] transition-all"
+                    className="h-full bg-[#007AFF] transition-colors"
                     style={{
                       width: `${Math.round(
                         (batchProgress.processed / Math.max(1, batchProgress.total)) * 100

@@ -195,7 +195,7 @@ export function DataExporter() {
           disabled={isLoadingBundle}
           className="apple-btn-secondary rounded-xl px-4 py-2 text-xs inline-flex items-center gap-1.5"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoadingBundle ? 'animate-spin' : ''}`} />
+          <RefreshCw className="w-3.5 h-3.5" />
           <span>Refresh Data</span>
         </button>
       </div>
@@ -458,7 +458,7 @@ export function DataExporter() {
             </div>
             <div className="h-1.5 rounded-full bg-black/10 overflow-hidden">
               <div
-                className="h-full bg-[#007AFF] transition-all"
+                className="h-full bg-[#007AFF] transition-colors"
                 style={{ width: `${progress.pct}%` }}
               />
             </div>
@@ -473,7 +473,7 @@ export function DataExporter() {
             className="apple-btn-primary rounded-xl px-4 py-2.5 text-xs inline-flex items-center gap-2"
           >
             {isLoadingBundle ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-4 h-4" />
             ) : (
               <FileSpreadsheet className="w-4 h-4" />
             )}

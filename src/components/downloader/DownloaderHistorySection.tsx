@@ -129,17 +129,17 @@ export function DownloaderHistorySection({
                     <td className="py-3 px-3 text-zinc-300 capitalize whitespace-nowrap">
                       {entry.source.replace('_', ' ')}
                     </td>
-                    <td className="py-3 px-3 text-zinc-400  whitespace-nowrap">
+                    <td className="py-3 px-3 font-mono text-zinc-400 whitespace-nowrap">
                       {entry.matchDate || '—'}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       <span
                         className={
                           entry.validationStatus === 'complete'
-                            ? 'text-zinc-100'
+                            ? 'text-[#4CC38A]'
                             : entry.validationStatus === 'partial'
-                            ? 'text-zinc-100'
-                            : 'text-zinc-100'
+                            ? 'text-zinc-300'
+                            : 'text-[#E98A8E]'
                         }
                       >
                         {entry.validationStatus === 'complete'

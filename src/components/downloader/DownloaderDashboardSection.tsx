@@ -57,7 +57,7 @@ export function DownloaderDashboardSection({
         {metrics.map((m) => (
           <div key={m.label} className="p-5 space-y-1.5">
             <div className="text-xs font-medium text-zinc-400">{m.label}</div>
-            <div className="text-3xl font-semibold text-zinc-100 tracking-tight tabular-nums">
+            <div className="text-3xl font-semibold text-zinc-100 tracking-tight">
               {m.value}
             </div>
             <div className="text-xs text-zinc-500">{m.hint}</div>
@@ -165,10 +165,10 @@ export function DownloaderDashboardSection({
                       <span
                         className={
                           entry.validationStatus === 'complete'
-                            ? 'text-zinc-100'
+                            ? 'text-[#4CC38A]'
                             : entry.validationStatus === 'partial'
-                            ? 'text-zinc-100'
-                            : 'text-zinc-100'
+                            ? 'text-zinc-300'
+                            : 'text-[#E98A8E]'
                         }
                       >
                         {entry.validationStatus === 'complete'
@@ -178,7 +178,7 @@ export function DownloaderDashboardSection({
                           : 'Failed'}
                       </span>
                     </td>
-                    <td className="py-2.5 px-5 text-right text-zinc-500  whitespace-nowrap">
+                    <td className="py-2.5 px-5 text-right font-mono text-zinc-500 whitespace-nowrap">
                       {new Date(entry.processedAt).toLocaleString()}
                     </td>
                   </tr>

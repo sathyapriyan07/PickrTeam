@@ -278,7 +278,13 @@ export function DownloaderResultsSection({
           ].map(([label, val]) => (
             <div key={String(label)} className="space-y-0.5 min-w-0">
               <div className="text-[11px] text-zinc-500">{label}</div>
-              <div className="text-zinc-200 font-medium truncate ">
+              <div className={`text-zinc-200 font-medium truncate ${label === 'Match ID' ? 'font-mono' : ''} ${
+                label === 'Validation' && val === 'complete'
+                  ? 'text-[#4CC38A]'
+                  : label === 'Validation' && val === 'failed'
+                  ? 'text-[#E98A8E]'
+                  : ''
+              }`}>
                 {val || '—'}
               </div>
             </div>

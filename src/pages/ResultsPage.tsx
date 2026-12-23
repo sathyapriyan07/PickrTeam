@@ -735,7 +735,7 @@ export function ResultsPage() {
                         : ''}
                     </div>
                   </div>
-                  <span className="rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-2 py-1 text-[11px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
+                  <span className="rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-2 py-1 text-[11px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {summary.formats.join(', ')}
                   </span>
                 </div>
