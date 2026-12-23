@@ -36,6 +36,7 @@ export const leagueFormSchema = z.object({
   name: z.string().trim().min(2, 'League name is required').max(80),
   country: z.string().trim().min(2, 'Country is required').max(60),
   season: z.string().trim().min(2, 'Season is required').max(20),
+  format: z.enum(['test', 'odi', 't20', 't20i', 't10', '100 ball']),
   logo_url: optionalUrlSchema,
   is_active: z.boolean(),
 });

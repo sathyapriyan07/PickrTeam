@@ -14,6 +14,7 @@ import type {
 import type {
   CricketFormat,
   League,
+  LeagueFormat,
   LeagueWithCounts,
   NationalityFlag,
   Player,
@@ -48,7 +49,7 @@ export function useLeagues(activeOnly = false) {
       const sb = getSupabase();
       let leagueQuery = sb
         .from('leagues')
-        .select('id, code, name, country, season, logo_url, is_active, created_at, updated_at')
+        .select('id, code, name, country, season, format, logo_url, is_active, created_at, updated_at')
         .order('code', { ascending: true });
       if (activeOnly) {
         leagueQuery = leagueQuery.eq('is_active', true);
@@ -751,6 +752,7 @@ export function useUpsertLeagueMutation() {
       name: string;
       country: string;
       season: string;
+      format: LeagueFormat;
       logo_url?: string | null;
       is_active: boolean;
     }) => {
@@ -760,6 +762,7 @@ export function useUpsertLeagueMutation() {
         name: input.name.trim(),
         country: input.country.trim(),
         season: input.season.trim(),
+        format: input.format,
         logo_url: input.logo_url?.trim() || null,
         is_active: input.is_active,
       };
