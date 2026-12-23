@@ -37,20 +37,20 @@ export function HomePage() {
   }, [matches]);
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10">
       {/* Hero Banner */}
-      <section className="apple-card rounded-3xl bg-white p-6 sm:p-10 lg:p-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+      <section className="apple-card bg-white p-6 sm:p-8 lg:p-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-7 space-y-4">
             <div className="text-xs font-semibold text-[#1D1D1F]">
-              T20 Cricket Database
+              Cricket archive
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight leading-[1.12] text-[#1D1D1F] [text-wrap:balance]">
-              Explore T20 leagues, players, and match archives
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight leading-[1.08] text-[#1D1D1F] [text-wrap:balance]">
+              League seasons, player records, and full scorecards
             </h1>
-            <p className="text-xs sm:text-sm text-[#6E6E73] max-w-2xl leading-relaxed">
-              Browse franchise rosters, career batting and bowling stats, season-by-season
-              leaderboards, and full match scorecards across IPL, BBL, SA20, and MLC.
+            <p className="text-sm text-[#6E6E73] max-w-2xl leading-relaxed">
+              Browse franchise rosters, career batting and bowling stats, season leaderboards,
+              and scorecards across IPL, BBL, SA20, and MLC.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
@@ -69,34 +69,36 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4">
-            <div className="apple-surface rounded-xl p-3.5 sm:p-4">
-              <div className="text-[11px] font-normal text-[#6E6E73]">Leagues</div>
-              <div className="text-xl font-semibold text-[#1D1D1F]  mt-1">
+          <div className="lg:col-span-5">
+            <div className="apple-card-sm grid grid-cols-2 overflow-hidden divide-x divide-y sm:grid-cols-4 sm:divide-y-0 divide-black/[0.08]">
+              <div className="p-3.5 sm:p-4">
+                <div className="text-xs text-[#6E6E73]">Leagues</div>
+                <div className="text-2xl font-semibold text-[#1D1D1F] mt-1 tabular-nums">
                 {isSupabaseConfigured ? (leagues ? leagues.length : '—') : '—'}
               </div>
-              <div className="text-[11px] text-[#86868B] mt-0.5">Active Competitions</div>
-            </div>
-            <div className="apple-surface rounded-xl p-3.5 sm:p-4">
-              <div className="text-[11px] font-normal text-[#6E6E73]">Players</div>
-              <div className="text-xl font-semibold text-[#1D1D1F]  mt-1">
+                <div className="text-[11px] text-[#86868B] mt-0.5">Active competitions</div>
+              </div>
+              <div className="p-3.5 sm:p-4">
+                <div className="text-xs text-[#6E6E73]">Players</div>
+                <div className="text-2xl font-semibold text-[#1D1D1F] mt-1 tabular-nums">
                 {isSupabaseConfigured ? players.length : '—'}
               </div>
-              <div className="text-[11px] text-[#86868B] mt-0.5">Indexed Profiles</div>
-            </div>
-            <div className="rounded-xl bg-[#EEF5FF] border border-[#007AFF]/15 p-3.5 sm:p-4">
-              <div className="text-[11px] font-normal text-[#1D1D1F]">Matches</div>
-              <div className="text-xl font-semibold text-[#1D1D1F]  mt-1">
+                <div className="text-[11px] text-[#86868B] mt-0.5">Indexed profiles</div>
+              </div>
+              <div className="p-3.5 sm:p-4">
+                <div className="text-xs text-[#6E6E73]">Matches</div>
+                <div className="text-2xl font-semibold text-[#1D1D1F] mt-1 tabular-nums">
                 {isSupabaseConfigured ? matches.length : '—'}
               </div>
-              <div className="text-[11px] text-[#6E6E73] mt-0.5">Full Scorecards</div>
-            </div>
-            <div className="apple-surface rounded-xl p-3.5 sm:p-4">
-              <div className="text-[11px] font-normal text-[#6E6E73]">Seasons</div>
-              <div className="text-xl font-semibold text-[#1D1D1F]  mt-1">
+                <div className="text-[11px] text-[#86868B] mt-0.5">Full scorecards</div>
+              </div>
+              <div className="p-3.5 sm:p-4">
+                <div className="text-xs text-[#6E6E73]">Seasons</div>
+                <div className="text-2xl font-semibold text-[#1D1D1F] mt-1 tabular-nums">
                 {isSupabaseConfigured ? totalSeasons : '—'}
               </div>
-              <div className="text-[11px] text-[#86868B] mt-0.5">Years Archived</div>
+                <div className="text-[11px] text-[#86868B] mt-0.5">Years archived</div>
+              </div>
             </div>
           </div>
         </div>
@@ -176,57 +178,60 @@ export function HomePage() {
               return (
                 <article
                   key={league.id}
-                  className="apple-card bg-white rounded-2xl sm:rounded-3xl flex flex-col justify-between overflow-hidden transition-colors duration-150 hover:border-black/[0.14] dark:hover:border-white/[0.18]"
+                  className="apple-card bg-white flex flex-col justify-between overflow-hidden transition-[transform,border-color] duration-150 hover:-translate-y-0.5 hover:border-[#007AFF]/40 dark:hover:border-[#007AFF]/50"
                 >
                   <div
-                    className="p-3.5 sm:p-7 space-y-3.5 sm:space-y-5 flex-1"
+                    className="p-4 sm:p-6 space-y-4 flex-1"
                     style={{ backgroundColor: theme.tintBg }}
                   >
                     <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-                      {logoUrl ? (
-                        <img
-                          src={logoUrl}
-                          alt={league.name}
-                          referrerPolicy="no-referrer"
-                          className="w-9 h-9 sm:w-12 sm:h-12 object-contain shrink-0"
-                        />
-                      ) : (
-                        <div
-                          className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl font-display text-xs sm:text-base shrink-0 shadow-xs"
-                          style={{ backgroundColor: theme.accent, color: theme.textOnAccent }}
-                        >
-                          {league.code}
-                        </div>
-                      )}
-                      <div className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-xs font-medium text-[#6E6E73]">
+                      <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-white/80 dark:bg-[#222523] flex items-center justify-center shrink-0">
+                        {logoUrl ? (
+                          <img
+                            src={logoUrl}
+                            alt={league.name}
+                            referrerPolicy="no-referrer"
+                            className="w-8 h-8 sm:w-9 sm:h-9 object-contain"
+                          />
+                        ) : (
+                          <span
+                            className="px-2 py-1 rounded-md font-display text-xs"
+                            style={{ backgroundColor: theme.accent, color: theme.textOnAccent }}
+                          >
+                            {league.code}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 min-w-0 text-xs font-medium text-[#6E6E73]">
                         <NationalityFlag nationality={league.country} size="sm" />
-                        <span className="truncate">
-                          {league.country} · {league.season}
+                        <span className="truncate">{league.country}</span>
+                        <span className="rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-white/70 dark:bg-[#222523] px-2 py-0.5 text-[11px] tabular-nums">
+                          {league.season}
                         </span>
                       </div>
                     </div>
 
                     <div className="space-y-1">
-                      <h3 className="font-display text-sm sm:text-base font-medium tracking-tight leading-tight text-[#1D1D1F]">
+                      <h3 className="font-display text-base sm:text-lg font-semibold tracking-tight leading-tight text-[#1D1D1F]">
                         {league.name}
                       </h3>
-                      <div className="text-[11px] sm:text-xs text-[#6E6E73] ">
+                      <div className="text-xs text-[#6E6E73] tabular-nums">
                         {league.team_count} {league.team_count === 1 ? 'Team' : 'Teams'} ·{' '}
                         {league.player_count} {league.player_count === 1 ? 'Player' : 'Players'}
                       </div>
                     </div>
                   </div>
 
-                  <div className="border-t border-black/[0.06] bg-white px-3.5 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-end gap-2">
+                  <div className="border-t border-black/[0.08] bg-white px-4 py-3 flex items-center justify-end gap-2">
                     <Link
                       to={`/players?league=${encodeURIComponent(league.code)}`}
-                      className="apple-btn-secondary flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-[11px] sm:text-xs inline-flex items-center justify-center whitespace-nowrap"
+                      className="apple-btn-secondary flex-1 sm:flex-initial px-3.5 py-2 text-xs inline-flex items-center justify-center whitespace-nowrap"
                     >
                       Players
                     </Link>
                     <Link
                       to={`/results?league=${encodeURIComponent(leagueSlug)}`}
-                      className="apple-btn-dark flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      className="apple-btn-primary flex-1 sm:flex-initial px-3.5 py-2 text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                     >
                       <span>Results</span>
                       <ArrowRight className="w-3.5 h-3.5" />

@@ -132,9 +132,9 @@ export function DownloaderQueueSection({
         </div>
 
         <div className="flex items-center gap-3 text-xs text-zinc-400 ">
-          <span>Concurrency {concurrency}</span>
+          <span className="font-mono tabular-nums">Concurrency {concurrency}</span>
           <span aria-hidden="true">·</span>
-          <span>{queue.length} queued</span>
+          <span className="font-mono tabular-nums">{queue.length} queued</span>
           {duplicateCount > 0 && (
             <>
               <span aria-hidden="true">·</span>
@@ -162,7 +162,7 @@ export function DownloaderQueueSection({
       )}
 
       {/* URL Input Workspace */}
-      <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] p-5 space-y-4">
+      <div className="border border-white/[0.08] rounded-xl bg-[#131413] p-5 space-y-4">
         <label htmlFor="csd-url-input" className="block text-xs font-medium text-zinc-300">
           Match URLs (Cricsheet .json, ESPNcricinfo, Cricbuzz, or public HTML scorecard pages)
         </label>
@@ -172,7 +172,7 @@ export function DownloaderQueueSection({
           onChange={(e) => setTextInput(e.target.value)}
           rows={5}
           placeholder={`https://cricsheet.org/downloads/match_id.json\nhttps://www.cricbuzz.com/live-cricket-scorecard/...\nhttps://www.espncricinfo.com/series/.../full-scorecard`}
-          className="w-full rounded-lg border border-white/[0.1] bg-[#131413] px-3.5 py-2.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#22C55E] focus:ring-1 focus:ring-[#22C55E]/40 resize-y"
+          className="w-full rounded-lg border border-white/[0.08] bg-[#131413] px-3.5 py-2.5 text-xs font-mono text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#007AFF] focus:ring-1 focus:ring-[#007AFF]/40 resize-y"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -181,7 +181,7 @@ export function DownloaderQueueSection({
               type="button"
               disabled={adding || !textInput.trim()}
               onClick={handleAddText}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-45 disabled:cursor-not-allowed text-white px-4 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-45 disabled:cursor-not-allowed text-white px-4 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{adding ? 'Detecting…' : 'Add URLs'}</span>
@@ -230,7 +230,7 @@ export function DownloaderQueueSection({
       </div>
 
       {/* Processing Queue Controls & Live Progress */}
-      <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] overflow-hidden">
+      <div className="border border-white/[0.08] rounded-xl bg-[#131413] overflow-hidden">
         <div className="px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <span className="font-semibold text-zinc-100">Processing queue</span>
@@ -254,7 +254,7 @@ export function DownloaderQueueSection({
                 type="button"
                 disabled={pendingCount === 0}
                 onClick={onStartProcessing}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-45 disabled:cursor-not-allowed text-white px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-45 disabled:cursor-not-allowed text-white px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>Start Processing</span>
@@ -289,7 +289,7 @@ export function DownloaderQueueSection({
         {queue.length > 0 && (
           <div className="h-1 w-full bg-white/[0.06]">
             <div
-              className="h-full bg-[#22C55E] transition-[width] duration-200"
+              className="h-full bg-[#007AFF] transition-[width] duration-200"
               style={{ width: `${overallProgress}%` }}
             />
           </div>

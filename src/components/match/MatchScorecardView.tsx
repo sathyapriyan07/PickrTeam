@@ -73,6 +73,10 @@ function toShortTeamCode(name?: string | null, explicitCode?: string | null): st
   return clean.slice(0, 3).toUpperCase();
 }
 
+function getTeamAccent(color?: string | null): string {
+  return color && /^#[\da-f]{6}$/i.test(color) ? color : '#64748B';
+}
+
 function teamNamesMatch(a?: string | null, b?: string | null): boolean {
   const na = (a ?? '').trim().toLowerCase();
   const nb = (b ?? '').trim().toLowerCase();
@@ -251,6 +255,8 @@ export function MatchScorecardView({
   const leftScore = formatTeamScore(leftSide.innings);
   const rightScore = formatTeamScore(rightSide.innings);
   const hasWinner = leftSide.isWinner || rightSide.isWinner;
+  const leftAccent = getTeamAccent(leftSide.team?.color_hex);
+  const rightAccent = getTeamAccent(rightSide.team?.color_hex);
 
   const seriesLabel = buildSeriesLabel(match);
   const matchOrdinal = formatMatchOrdinal(match.match_number, match.format);
@@ -332,8 +338,15 @@ export function MatchScorecardView({
   return (
     <div className="space-y-4">
       {/* Dark Navy Matchup Hero */}
-      <section className="relative">
-        <div className="relative pt-1 sm:pt-2 pb-4 sm:pb-6 space-y-4 sm:space-y-6">
+      <section className="relative overflow-hidden rounded-2xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#1A1C1B]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: `radial-gradient(ellipse at 10% 48%, ${leftAccent}20 0%, transparent 36%), radial-gradient(ellipse at 90% 48%, ${rightAccent}20 0%, transparent 36%)`,
+          }}
+        />
+        <div className="relative px-4 sm:px-6 pt-3 sm:pt-4 pb-4 sm:pb-6 space-y-4 sm:space-y-6">
           {/* Top Breadcrumb + Admin Actions */}
           <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
             <h1 className="text-[11px] sm:text-[13px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] tracking-[0.01em] truncate">
@@ -380,7 +393,7 @@ export function MatchScorecardView({
                   <span className="truncate">{leftSide.shortCode}</span>
                   {leftSide.isWinner && (
                     <Trophy
-                      className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1D1D1F] dark:text-white/90 shrink-0"
+                      className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#15803D] dark:text-[#4CC38A] shrink-0"
                       aria-label="Winner"
                     />
                   )}
@@ -404,7 +417,7 @@ export function MatchScorecardView({
                 {match.match_result || match.status}
                 {hasWinner && match.match_result && (
                   <Trophy
-                    className="inline-block w-3.5 h-3.5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-[#1D1D1F] dark:text-white/90 ml-1 sm:ml-2 -mt-0.5 sm:-mt-1 align-middle"
+                    className="inline-block w-3.5 h-3.5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-[#15803D] dark:text-[#4CC38A] ml-1 sm:ml-2 -mt-0.5 sm:-mt-1 align-middle"
                     aria-hidden="true"
                   />
                 )}
@@ -455,17 +468,17 @@ export function MatchScorecardView({
         <div
           role="tablist"
           aria-label="Match view tabs"
-          className="w-full grid grid-cols-3 items-center gap-1 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1C1C21] p-1 shadow-xs"
+          className="w-full grid grid-cols-3 items-center gap-3 border-b border-black/[0.08] dark:border-white/[0.08]"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'scorecard'}
             onClick={() => setActiveTab('scorecard')}
-            className={`w-full justify-center px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
+            className={`relative w-full justify-center px-2 sm:px-4 py-3 border-b-2 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
               activeTab === 'scorecard'
-                ? 'bg-[#0E1E2E] text-white dark:bg-white dark:text-[#1D1D1F]'
-                : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                ? 'text-[#005DBA] dark:text-[#8ABEFF] border-[#007AFF]'
+                : 'text-[#6E6E73] dark:text-[#A1A1AA] border-transparent hover:text-[#1D1D1F] dark:hover:text-white'
             }`}
           >
             <ListOrdered className="w-3.5 h-3.5 shrink-0" />
@@ -476,10 +489,10 @@ export function MatchScorecardView({
             role="tab"
             aria-selected={activeTab === 'squad'}
             onClick={() => setActiveTab('squad')}
-            className={`w-full justify-center px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
+            className={`relative w-full justify-center px-2 sm:px-4 py-3 border-b-2 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
               activeTab === 'squad'
-                ? 'bg-[#0E1E2E] text-white dark:bg-white dark:text-[#1D1D1F]'
-                : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                ? 'text-[#005DBA] dark:text-[#8ABEFF] border-[#007AFF]'
+                : 'text-[#6E6E73] dark:text-[#A1A1AA] border-transparent hover:text-[#1D1D1F] dark:hover:text-white'
             }`}
           >
             <Users className="w-3.5 h-3.5 shrink-0" />
@@ -490,10 +503,10 @@ export function MatchScorecardView({
             role="tab"
             aria-selected={activeTab === 'info'}
             onClick={() => setActiveTab('info')}
-            className={`w-full justify-center px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
+            className={`relative w-full justify-center px-2 sm:px-4 py-3 border-b-2 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
               activeTab === 'info'
-                ? 'bg-[#0E1E2E] text-white dark:bg-white dark:text-[#1D1D1F]'
-                : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
+                ? 'text-[#005DBA] dark:text-[#8ABEFF] border-[#007AFF]'
+                : 'text-[#6E6E73] dark:text-[#A1A1AA] border-transparent hover:text-[#1D1D1F] dark:hover:text-white'
             }`}
           >
             <Info className="w-3.5 h-3.5 shrink-0" />
@@ -582,7 +595,7 @@ export function MatchScorecardView({
                     onClick={() => setActiveInningsIdx(idx)}
                     className={`flex-1 min-w-fit px-3 py-1.5 rounded-lg text-xs font-semibold text-center whitespace-nowrap  transition-colors cursor-pointer ${
                       idx === activeInningsIdx
-                        ? 'bg-[#1D1D1F] text-white dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
+                        ? 'bg-[#007AFF] text-white'
                         : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]'
                     }`}
                   >

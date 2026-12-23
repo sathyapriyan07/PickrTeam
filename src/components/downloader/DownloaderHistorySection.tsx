@@ -69,14 +69,14 @@ export function DownloaderHistorySection({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search match title, format, or URL…"
-            className="w-full rounded-lg border border-white/[0.1] bg-[#0E1210] pl-9 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-[#22C55E]"
+            className="w-full rounded-lg border border-white/[0.08] bg-[#131413] pl-9 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-[#007AFF] focus:ring-1 focus:ring-[#007AFF]/30"
           />
         </div>
 
         <select
           value={sourceFilter}
           onChange={(e) => setSourceFilter(e.target.value)}
-          className="rounded-lg border border-white/[0.1] bg-[#0E1210] px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-[#22C55E]"
+          className="rounded-lg border border-white/[0.08] bg-[#131413] px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-[#007AFF] focus:ring-1 focus:ring-[#007AFF]/30"
         >
           <option value="all">All sources</option>
           <option value="cricsheet">Cricsheet</option>
@@ -88,7 +88,7 @@ export function DownloaderHistorySection({
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-white/[0.1] bg-[#0E1210] px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-[#22C55E]"
+          className="rounded-lg border border-white/[0.08] bg-[#131413] px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-[#007AFF] focus:ring-1 focus:ring-[#007AFF]/30"
         >
           <option value="all">All statuses</option>
           <option value="complete">Complete</option>
@@ -98,7 +98,7 @@ export function DownloaderHistorySection({
       </div>
 
       {/* Table */}
-      <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] overflow-hidden">
+      <div className="border border-white/[0.08] rounded-xl bg-[#131413] overflow-hidden">
         {filtered.length === 0 ? (
           <div className="px-5 py-12 text-center text-xs text-zinc-500">
             {history.length === 0

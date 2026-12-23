@@ -602,6 +602,8 @@ export function PlayerDetailPage() {
       : player.team
       ? [player.team]
       : [];
+  const rawTeamAccent = assignedTeams[0]?.color_hex ?? '';
+  const teamAccent = /^#[\da-f]{6}$/i.test(rawTeamAccent) ? rawTeamAccent : '#007AFF';
   const leagueCodes = Array.from(
     new Set(
       [player.league?.code, ...assignedTeams.map((t) => t.league?.code)].filter(
@@ -744,7 +746,7 @@ export function PlayerDetailPage() {
             onClick={() => setSelectedFormat(fmt)}
             className={`px-2.5 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer ${
               activeFormat === fmt
-                ? 'bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white shadow-xs'
+                ? 'apple-segment-active'
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
             }`}
           >
@@ -768,9 +770,15 @@ export function PlayerDetailPage() {
       </div>
 
       {/* Dark Navy Hero Card + Connected Underline Tabs */}
-      <section className="rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.08] shadow-sm">
-        <div className="relative bg-gradient-to-br from-[#0E1E2E] via-[#102438] to-[#0A1826] text-white px-5 sm:px-8 pt-6 sm:pt-8 pb-0 flex items-end justify-between gap-4 min-h-[176px] sm:min-h-[212px]">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(59,130,246,0.16),transparent_60%)]" />
+      <section className="rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#1A1C1B]">
+        <div className="relative bg-[#131413] text-white px-5 sm:px-8 pt-6 sm:pt-8 pb-0 flex items-end justify-between gap-4 min-h-[176px] sm:min-h-[212px]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 top-0 h-full w-[55%]"
+            style={{
+              background: `radial-gradient(ellipse at 68% 58%, ${teamAccent}28 0%, transparent 68%)`,
+            }}
+          />
 
           {/* Left: Stacked Name + Country */}
           <div className="relative min-w-0 pb-6 sm:pb-8 space-y-2.5 sm:space-y-3">
@@ -780,7 +788,7 @@ export function PlayerDetailPage() {
                   {firstName}
                 </div>
               )}
-              <h1 className="font-display text-[26px] sm:text-[36px] font-bold uppercase tracking-tight text-white leading-[1.05] truncate">
+              <h1 className="font-display text-[26px] sm:text-[36px] font-semibold tracking-tight text-white leading-[1.05] truncate">
                 {lastName}
               </h1>
             </div>
@@ -819,7 +827,7 @@ export function PlayerDetailPage() {
         <div
           role="tablist"
           aria-label="Player sections"
-          className="bg-white dark:bg-[#0D131A] border-t border-black/[0.06] dark:border-white/[0.08] px-4 sm:px-7 flex items-center gap-6 sm:gap-8 overflow-x-auto"
+          className="bg-white dark:bg-[#1A1C1B] border-t border-black/[0.08] dark:border-white/[0.08] px-4 sm:px-7 flex items-center gap-6 sm:gap-8 overflow-x-auto"
         >
           {(
             [
@@ -846,7 +854,7 @@ export function PlayerDetailPage() {
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute left-0 right-0 bottom-0 h-[2.5px] rounded-full bg-[#FF4D6D]"
+                    className="absolute left-0 right-0 bottom-0 h-0.5 rounded-full bg-[#007AFF]"
                   />
                 )}
               </button>
@@ -916,7 +924,7 @@ export function PlayerDetailPage() {
                     <Link
                       key={entry.match.id}
                       to={`/matches/${entry.match.id}`}
-                      className="min-w-[126px] sm:min-w-[144px] flex-1 max-w-[180px] rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-[#EDF2F8] dark:bg-[#14202D] hover:bg-[#E2EBF5] dark:hover:bg-[#1A2A3B] px-3.5 py-4 text-center transition-colors shrink-0"
+                      className="min-w-[126px] sm:min-w-[144px] flex-1 max-w-[180px] rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-[#EDF2F8] dark:bg-[#1A1C1B] hover:bg-[#E2EBF5] dark:hover:bg-[#222523] px-3.5 py-4 text-center transition-colors shrink-0"
                     >
                       <div className="text-[16px] sm:text-[18px] font-semibold  text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight whitespace-nowrap">
                         {figureText}
@@ -1269,7 +1277,7 @@ export function PlayerDetailPage() {
                         }
                         className={`px-2.5 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer ${
                           activeCraftTab === 'batting'
-                            ? 'bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white shadow-xs'
+                            ? 'apple-segment-active'
                             : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:hover:text-white'
                         }`}
                       >
@@ -1285,7 +1293,7 @@ export function PlayerDetailPage() {
                         }
                         className={`px-2.5 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer ${
                           activeCraftTab === 'bowling'
-                            ? 'bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white shadow-xs'
+                            ? 'apple-segment-active'
                             : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:hover:text-white'
                         }`}
                       >
@@ -1534,7 +1542,7 @@ export function PlayerDetailPage() {
                           }
                           className={`px-3 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                             activeCraft === 'batting'
-                              ? 'bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white shadow-xs'
+                              ? 'apple-segment-active'
                               : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
                           }`}
                         >
@@ -1552,7 +1560,7 @@ export function PlayerDetailPage() {
                           }
                           className={`px-3 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                             activeCraft === 'bowling'
-                              ? 'bg-white dark:bg-[#1C1C21] text-[#1D1D1F] dark:text-white shadow-xs'
+                              ? 'apple-segment-active'
                               : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
                           }`}
                         >

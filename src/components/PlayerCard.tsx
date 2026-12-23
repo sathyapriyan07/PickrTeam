@@ -316,10 +316,10 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
   return (
     <article
-      className={`apple-card-sm flex flex-col justify-between transition-[background-color,border-color,box-shadow] duration-150 ${
+      className={`apple-card-sm flex flex-col justify-between transition-[transform,border-color,background-color] duration-150 ${
         isSelected
-          ? 'bg-[#F4F9FF] dark:bg-[#0D1E36] ring-2 ring-[#007AFF] border-transparent'
-          : 'bg-white dark:bg-[#111114] hover:border-black/[0.12] hover:shadow-[0_4px_14px_rgba(0,0,0,0.05)] dark:hover:border-white/[0.16] dark:hover:bg-[#16161B]'
+          ? 'bg-[#EAF2FF] dark:bg-[#142A48] ring-1 ring-[#007AFF]/40 border-[#007AFF]/30'
+          : 'bg-gradient-to-br from-white to-[#F6F7F6] dark:from-[#222523] dark:to-[#1A1C1B] hover:-translate-y-0.5 hover:border-[#007AFF]/35 dark:hover:border-[#007AFF]/45'
       } ${isAddBlocked ? 'opacity-75' : ''} ${className}`}
     >
       <div className="flex-1 flex flex-col justify-between">
@@ -332,7 +332,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
           {/* Left: Portrait (No Container/Background, Flush to Bottom Line) */}
           <Link
             to={`/players/${player.id}`}
-            className={`flex items-end justify-center relative shrink-0 self-end ${
+              className={`flex items-end justify-center relative shrink-0 self-end rounded-tl-xl overflow-hidden border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] ${
               compact ? 'w-14 h-16 sm:w-16 sm:h-20' : 'w-24 h-28 sm:w-28 sm:h-32'
             } group`}
           >

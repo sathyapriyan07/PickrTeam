@@ -57,7 +57,7 @@ export function DownloaderResultsSection({
 
   if (scorecards.length === 0 || !activeScorecard) {
     return (
-      <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] px-6 py-16 text-center space-y-3">
+      <div className="border border-white/[0.08] rounded-xl bg-[#131413] px-6 py-16 text-center space-y-3">
         <FileSpreadsheet className="w-8 h-8 text-zinc-600 mx-auto" />
         <h2 className="text-base font-semibold text-zinc-100">No extracted scorecards yet</h2>
         <p className="text-xs text-zinc-400 max-w-md mx-auto">
@@ -66,7 +66,7 @@ export function DownloaderResultsSection({
         <button
           type="button"
           onClick={onGoToDownloader}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white px-4 py-2 text-xs font-semibold transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] text-white px-4 py-2 text-xs font-semibold transition-colors cursor-pointer"
         >
           <span>Go to Downloader</span>
         </button>
@@ -109,7 +109,7 @@ export function DownloaderResultsSection({
             type="button"
             disabled={busyAction !== null}
             onClick={() => runExport('bulk-xlsx', () => onDownloadBulkXlsx('combined'))}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-45 text-white px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-45 text-white px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
             <span>{busyAction === 'bulk-xlsx' ? 'Generating…' : 'Bulk XLSX (Combined)'}</span>
@@ -174,8 +174,8 @@ export function DownloaderResultsSection({
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#16A34A]/20 text-zinc-100 border border-[#22C55E]/40'
-                    : 'bg-[#0E1210] text-zinc-400 border border-white/[0.08] hover:text-zinc-200'
+                    ? 'bg-[#007AFF]/15 text-[#B9D7FF] border border-[#007AFF]/30'
+                    : 'bg-[#131413] text-zinc-400 border border-white/[0.08] hover:text-zinc-200'
                 }`}
               >
                 {sc.match.match_title || sc.match.match_id}
@@ -186,7 +186,7 @@ export function DownloaderResultsSection({
       )}
 
       {/* Selected Match Metadata */}
-      <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] p-5 space-y-4">
+      <div className="border border-white/[0.08] rounded-xl bg-[#131413] p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
@@ -342,8 +342,8 @@ export function DownloaderResultsSection({
                   onClick={() => setActiveInningsIdx(idx)}
                   className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                     isSelected
-                      ? 'bg-[#16A34A] text-white'
-                      : 'bg-[#0E1210] border border-white/[0.08] text-zinc-300 hover:border-white/[0.2]'
+                      ? 'bg-[#007AFF] text-white'
+                      : 'bg-[#131413] border border-white/[0.08] text-zinc-300 hover:border-white/[0.2]'
                   }`}
                 >
                   <span>
@@ -362,7 +362,7 @@ export function DownloaderResultsSection({
           </div>
 
           {/* Batting Scorecard */}
-          <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] overflow-hidden">
+          <div className="border border-white/[0.08] rounded-xl bg-[#131413] overflow-hidden">
             <div className="px-5 py-3 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-zinc-100">
                 {activeInnings.team_name || `Innings ${activeInnings.innings_number}`} Batting
@@ -432,7 +432,7 @@ export function DownloaderResultsSection({
           </div>
 
           {/* Bowling Scorecard */}
-          <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] overflow-hidden">
+          <div className="border border-white/[0.08] rounded-xl bg-[#131413] overflow-hidden">
             <div className="px-5 py-3 border-b border-white/[0.08]">
               <h3 className="text-sm font-semibold text-zinc-100">
                 {activeInnings.bowling_team || 'Bowling'}
@@ -496,7 +496,7 @@ export function DownloaderResultsSection({
 
           {/* FOW & Partnerships */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] p-5 space-y-3">
+            <div className="border border-white/[0.08] rounded-xl bg-[#131413] p-5 space-y-3">
               <h3 className="text-sm font-semibold text-zinc-100">Fall of wickets</h3>
               {innFow.length === 0 ? (
                 <p className="text-xs text-zinc-500">Not recorded by source.</p>
@@ -520,7 +520,7 @@ export function DownloaderResultsSection({
               )}
             </div>
 
-            <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] p-5 space-y-3">
+            <div className="border border-white/[0.08] rounded-xl bg-[#131413] p-5 space-y-3">
               <h3 className="text-sm font-semibold text-zinc-100">Partnerships</h3>
               {innPartnerships.length === 0 ? (
                 <p className="text-xs text-zinc-500">Not recorded by source.</p>

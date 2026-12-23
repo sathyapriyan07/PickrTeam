@@ -45,7 +45,7 @@ export function DownloaderDashboardSection({
         <button
           type="button"
           onClick={onGoToDownloader}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] text-white px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <span>New Batch Download</span>
           <ArrowRight className="w-4 h-4" />
@@ -53,11 +53,11 @@ export function DownloaderDashboardSection({
       </div>
 
       {/* KPI Strip — Hairline Grid without nested cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-white/[0.08] rounded-xl bg-[#0E1210] divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-white/[0.08] rounded-xl bg-[#131413] divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
         {metrics.map((m) => (
           <div key={m.label} className="p-5 space-y-1.5">
             <div className="text-xs font-medium text-zinc-400">{m.label}</div>
-            <div className="text-3xl font-semibold text-zinc-100  tracking-tight">
+            <div className="text-3xl font-semibold text-zinc-100 tracking-tight tabular-nums">
               {m.value}
             </div>
             <div className="text-xs text-zinc-500">{m.hint}</div>
@@ -66,7 +66,7 @@ export function DownloaderDashboardSection({
       </div>
 
       {/* Supported Pipeline Overview */}
-      <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] p-5 space-y-4">
+      <div className="border border-white/[0.08] rounded-xl bg-[#131413] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-zinc-100">Extraction pipeline</h2>
           <span className="text-xs text-zinc-500">
@@ -98,7 +98,7 @@ export function DownloaderDashboardSection({
       </div>
 
       {/* Recent Processing History */}
-      <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] overflow-hidden">
+      <div className="border border-white/[0.08] rounded-xl bg-[#131413] overflow-hidden">
         <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-zinc-100">Recent processing history</h2>
           {stats.totalProcessed > 0 && (

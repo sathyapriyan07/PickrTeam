@@ -172,9 +172,9 @@ export function PlayersPage() {
       </section>
 
       {/* Search, Filters & Sort */}
-      <section className="apple-card bg-white p-3 sm:p-5 space-y-2.5 sm:space-y-3.5">
-        <div className="grid grid-cols-12 gap-1.5 sm:gap-3">
-          <div className="col-span-4 sm:col-span-5 relative">
+      <section className="apple-card bg-white p-3 sm:p-4 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-2 sm:gap-3">
+          <div className="relative sm:col-span-2 xl:col-span-4">
             <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-[#86868B]" />
             <input
               type="text"
@@ -186,7 +186,7 @@ export function PlayersPage() {
             />
           </div>
 
-          <div className="col-span-2">
+          <div className="sm:col-span-1 xl:col-span-2">
             <select
               value={leagueFilter}
               onChange={(e) => {
@@ -206,7 +206,7 @@ export function PlayersPage() {
             </select>
           </div>
 
-          <div className="col-span-3 sm:col-span-2">
+          <div className="sm:col-span-1 xl:col-span-3">
             <select
               value={teamFilter}
               onChange={(e) => setTeamFilter(e.target.value)}
@@ -223,7 +223,7 @@ export function PlayersPage() {
             </select>
           </div>
 
-          <div className="col-span-3">
+          <div className="sm:col-span-2 xl:col-span-3">
             <div className="relative">
               <ArrowDownUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 text-[#86868B] pointer-events-none" />
               <select

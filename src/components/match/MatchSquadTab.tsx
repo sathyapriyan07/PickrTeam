@@ -390,14 +390,14 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
 
   if (xiRows === 0 && benchRows === 0 && !isLoading) {
     return (
-      <section className="apple-card rounded-2xl bg-white dark:bg-[#242426] p-8 text-center text-sm text-[#6E6E73] dark:text-[#AEAEB2]">
+      <section className="apple-card rounded-2xl bg-white dark:bg-[#131413] p-8 text-center text-sm text-[#6E6E73] dark:text-[#AEAEB2]">
         No Playing XI or squad records available for this match yet.
       </section>
     );
   }
 
   return (
-    <section className="rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#242426] shadow-xs">
+    <section className="rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#131413] shadow-xs">
       {/* Top Team Strip */}
       <div className="px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-2 bg-[#FAFAFC] dark:bg-[#1C1C1E] border-b border-black/[0.06] dark:border-white/[0.08]">
         <div className="flex items-center gap-1.5 min-w-0">

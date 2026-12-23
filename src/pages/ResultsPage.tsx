@@ -735,7 +735,7 @@ export function ResultsPage() {
                         : ''}
                     </div>
                   </div>
-                  <span className="text-[11px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  <span className="rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-2 py-1 text-[11px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
                     {summary.formats.join(', ')}
                   </span>
                 </div>
@@ -764,7 +764,7 @@ export function ResultsPage() {
                     <Award className="w-3.5 h-3.5 shrink-0" />
                     <span className="text-[#6E6E73] dark:text-[#A1A1AA]">Winner:</span>
                     {summary.winner ? (
-                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                      <span className="inline-flex items-center gap-1.5 min-w-0 rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-2 py-1">
                         <TeamMark
                           name={summary.winner}
                           meta={summary.teamMetaByName.get(normalizeTeamName(summary.winner))}
@@ -782,7 +782,7 @@ export function ResultsPage() {
                     {summary.qualifiedTeams.length > 0 ? (
                       <div className="flex flex-wrap gap-x-2 gap-y-1 min-w-0">
                         {summary.qualifiedTeams.map((team) => (
-                          <span key={team} className="inline-flex items-center gap-1">
+                          <span key={team} className="inline-flex items-center gap-1 rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-2 py-1">
                             <TeamMark
                               name={team}
                               meta={summary.teamMetaByName.get(normalizeTeamName(team))}
@@ -1328,12 +1328,12 @@ export function ResultsPage() {
                       <span className="">{formatFullDate(m.match_date)}</span>
                     </div>
                     <span
-                      className={`font-semibold ${
-                        m.status === 'Completed'
-                          ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
-                          : m.status === 'Live'
-                          ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
-                          : 'text-[#6E6E73] dark:text-[#A1A1AA]'
+                      className={`inline-flex items-center rounded-md border px-2 py-0.5 font-semibold ${
+                        m.status === 'Completed' || m.status === 'Live'
+                          ? 'border-[#15803D]/20 bg-[#ECFDF3] text-[#15803D] dark:border-[#4CC38A]/20 dark:bg-[#14251C] dark:text-[#4CC38A]'
+                          : m.status === 'Abandoned'
+                          ? 'border-[#B42318]/20 bg-[#FEECEE] text-[#B42318] dark:border-[#E5484D]/20 dark:bg-[#2B1115] dark:text-[#E98A8E]'
+                          : 'border-black/[0.08] bg-[#F6F7F6] text-[#6E6E73] dark:border-white/[0.08] dark:bg-[#222523] dark:text-[#A1A1AA]'
                       }`}
                     >
                       {m.status}
@@ -1346,7 +1346,7 @@ export function ResultsPage() {
                       <span
                         className={`text-sm truncate ${
                           homeWon
-                            ? 'font-semibold text-[#1D1D1F] dark:text-white'
+                            ? 'font-semibold text-[#15803D] dark:text-[#4CC38A]'
                             : 'font-medium text-[#3A3A3C] dark:text-[#D1D1D6]'
                         }`}
                       >
@@ -1363,7 +1363,7 @@ export function ResultsPage() {
                       <span
                         className={`text-sm truncate ${
                           awayWon
-                            ? 'font-semibold text-[#1D1D1F] dark:text-white'
+                            ? 'font-semibold text-[#15803D] dark:text-[#4CC38A]'
                             : 'font-medium text-[#3A3A3C] dark:text-[#D1D1D6]'
                         }`}
                       >

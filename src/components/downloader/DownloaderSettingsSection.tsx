@@ -31,7 +31,7 @@ export function DownloaderSettingsSection({
       </div>
 
       {/* Export Preferences */}
-      <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] p-5 space-y-5">
+      <div className="border border-white/[0.08] rounded-xl bg-[#131413] p-5 space-y-5">
         <h2 className="text-sm font-semibold text-zinc-100">Export defaults</h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
@@ -45,7 +45,7 @@ export function DownloaderSettingsSection({
                   defaultExportFormat: e.target.value as 'xlsx' | 'csv_zip',
                 })
               }
-              className="w-full rounded-lg border border-white/[0.1] bg-[#131413] px-3 py-2 text-zinc-100 focus:outline-none focus:border-[#22C55E]"
+              className="w-full rounded-lg border border-white/[0.08] bg-[#131413] px-3 py-2 text-zinc-100 focus:outline-none focus:border-[#007AFF] focus:ring-1 focus:ring-[#007AFF]/30"
             >
               <option value="xlsx">Excel Workbook (.xlsx)</option>
               <option value="csv_zip">CSV Archive (.zip)</option>
@@ -62,7 +62,7 @@ export function DownloaderSettingsSection({
                   excelBulkMode: e.target.value as DownloaderSettings['excelBulkMode'],
                 })
               }
-              className="w-full rounded-lg border border-white/[0.1] bg-[#131413] px-3 py-2 text-zinc-100 focus:outline-none focus:border-[#22C55E]"
+              className="w-full rounded-lg border border-white/[0.08] bg-[#131413] px-3 py-2 text-zinc-100 focus:outline-none focus:border-[#007AFF] focus:ring-1 focus:ring-[#007AFF]/30"
             >
               <option value="combined">Combined workbook (Master tables)</option>
               <option value="separate_sheets">One sheet per match + Match Index</option>
@@ -82,14 +82,14 @@ export function DownloaderSettingsSection({
               onChange={(e) =>
                 onChange({ ...settings, concurrency: Number(e.target.value) })
               }
-              className="w-full accent-[#22C55E] mt-2 cursor-pointer"
+              className="w-full accent-[#007AFF] mt-2 cursor-pointer"
             />
           </div>
         </div>
       </div>
 
       {/* CSV Datasets */}
-      <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] p-5 space-y-4">
+      <div className="border border-white/[0.08] rounded-xl bg-[#131413] p-5 space-y-4">
         <div className="space-y-0.5">
           <h2 className="text-sm font-semibold text-zinc-100">CSV archive tables</h2>
           <p className="text-xs text-zinc-400">
@@ -113,7 +113,7 @@ export function DownloaderSettingsSection({
                   type="checkbox"
                   checked={checked}
                   onChange={() => toggleDataset(ds.key)}
-                  className="w-4 h-4 accent-[#22C55E] mt-0.5 cursor-pointer shrink-0"
+                  className="w-4 h-4 accent-[#007AFF] mt-0.5 cursor-pointer shrink-0"
                 />
               </label>
             );
@@ -122,7 +122,7 @@ export function DownloaderSettingsSection({
       </div>
 
       {/* Active Source Adapters */}
-      <div className="border border-white/[0.08] rounded-xl bg-[#0E1210] p-5 space-y-4">
+      <div className="border border-white/[0.08] rounded-xl bg-[#131413] p-5 space-y-4">
         <h2 className="text-sm font-semibold text-zinc-100">Configured source adapters</h2>
         <div className="divide-y divide-white/[0.06]">
           {sources.map((src) => (

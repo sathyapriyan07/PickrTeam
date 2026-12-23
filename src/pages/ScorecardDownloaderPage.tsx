@@ -427,7 +427,7 @@ export function ScorecardDownloaderPage() {
   ];
 
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] bg-[#131413] text-zinc-100">
+    <div className="scorecard-downloader min-h-[calc(100vh-3.5rem)] bg-[#131413] text-zinc-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Sidebar Navigation */}
@@ -452,8 +452,8 @@ export function ScorecardDownloaderPage() {
                     onClick={() => setSection(item.id)}
                     className={`w-full px-3 py-2 rounded-lg text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap ${
                       active
-                        ? 'bg-[#16A34A]/15 text-zinc-100'
-                        : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]'
+                        ? 'bg-[#007AFF]/15 text-[#B9D7FF] border border-[#007AFF]/30'
+                        : 'border border-transparent text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2">

@@ -28,7 +28,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <BrowserRouter>
-            <div className="min-h-screen flex flex-col bg-[#F5F5F7] dark:bg-background text-[#1D1D1F] dark:text-[#F5F5F7] transition-colors duration-200">
+            <div className="min-h-screen flex flex-col bg-[#F6F7F6] dark:bg-background text-[#1D1D1F] dark:text-[#F5F5F7] transition-colors duration-200">
               <Navbar />
               <div className="flex-1">
                 <Routes>
@@ -44,7 +44,7 @@ export default function App() {
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </div>
-              <footer className="border-t border-black/[0.06] dark:border-white/10 bg-white/60 dark:bg-[#131413]/80 backdrop-blur-sm mt-12">
+              <footer className="border-t border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#1A1C1B] mt-12">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
                   <span>Team11Squad</span>
                   <span>IPL · BBL · SA20 · MLC</span>
