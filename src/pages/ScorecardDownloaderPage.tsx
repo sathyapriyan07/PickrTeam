@@ -427,11 +427,11 @@ export function ScorecardDownloaderPage() {
   ];
 
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] bg-[#080A09] text-zinc-100">
+    <div className="min-h-[calc(100vh-3.5rem)] bg-[#131413] text-zinc-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Sidebar Navigation */}
-          <aside className="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-20 border border-white/[0.08] rounded-xl bg-[#0E1210] p-3 space-y-1">
+          <aside className="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-20 border border-white/[0.08] rounded-xl bg-[#131413] p-3 space-y-1">
             <div className="px-2.5 py-2 border-b border-white/[0.06] mb-1.5">
               <div className="text-xs font-semibold text-zinc-100 whitespace-nowrap">
                 Scorecard Downloader

@@ -172,7 +172,7 @@ export function DownloaderQueueSection({
           onChange={(e) => setTextInput(e.target.value)}
           rows={5}
           placeholder={`https://cricsheet.org/downloads/match_id.json\nhttps://www.cricbuzz.com/live-cricket-scorecard/...\nhttps://www.espncricinfo.com/series/.../full-scorecard`}
-          className="w-full rounded-lg border border-white/[0.1] bg-[#080A09] px-3.5 py-2.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#22C55E] focus:ring-1 focus:ring-[#22C55E]/40 resize-y"
+          className="w-full rounded-lg border border-white/[0.1] bg-[#131413] px-3.5 py-2.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#22C55E] focus:ring-1 focus:ring-[#22C55E]/40 resize-y"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -58,12 +58,12 @@
 
   html.dark,
   html.dark body {
-    background-color: #000000;
+    background-color: #131413;
     color: #f5f5f7;
   }
 
   html.dark select option {
-    background-color: #16161a;
+    background-color: #131413;
     color: #f5f5f7;
   }
 
@@ -99,7 +99,7 @@
   }
 
   html.dark .apple-card {
-    background-color: #111114;
+    background-color: #131413;
     border-color: rgba(255, 255, 255, 0.09);
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
   }
@@ -112,7 +112,7 @@
   }
 
   html.dark .apple-card-sm {
-    background-color: #111114;
+    background-color: #131413;
     border-color: rgba(255, 255, 255, 0.09);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
   }
@@ -124,7 +124,7 @@
   }
 
   html.dark .apple-surface {
-    background-color: #18181d;
+    background-color: #131413;
     border-color: rgba(255, 255, 255, 0.08);
   }
 
@@ -137,7 +137,7 @@
   }
 
   html.dark .apple-sheet {
-    background-color: rgba(16, 16, 20, 0.96);
+    background-color: #131413;
     border-color: rgba(255, 255, 255, 0.12);
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85);
   }
@@ -326,7 +326,7 @@
   }
 
   html.dark .apple-input {
-    background-color: #16161b;
+    background-color: #131413;
     color: #f5f5f7;
     border-color: rgba(255, 255, 255, 0.12);
   }
@@ -336,7 +336,7 @@
   }
 
   html.dark .apple-input:focus {
-    background-color: #1d1d24;
+    background-color: #131413;
     border-color: #0a84ff;
     box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.24);
   }
@@ -348,7 +348,7 @@
   }
 
   html.dark .apple-segmented {
-    background-color: #18181d;
+    background-color: #131413;
     border: 1px solid rgba(255, 255, 255, 0.07);
   }
 
@@ -366,33 +366,60 @@
   }
 }
 
-/* Global pure-black dark mode mappings for light utility tokens (skipped wherever explicit dark:* class exists) */
+/* Use one dark surface color across cards and neutral background utilities. */
 html.dark [class~="bg-white"]:not([class*="dark:bg-"]) {
-  background-color: #111114;
+  background-color: #131413;
 }
 
 html.dark [class~="bg-white/95"]:not([class*="dark:bg-"]) {
-  background-color: rgba(15, 15, 18, 0.96);
+  background-color: #131413;
 }
 
 html.dark [class~="bg-white/90"]:not([class*="dark:bg-"]) {
-  background-color: rgba(20, 20, 24, 0.92);
+  background-color: #131413;
 }
 
 html.dark [class~="bg-white/80"]:not([class*="dark:bg-"]) {
-  background-color: rgba(10, 10, 12, 0.85);
+  background-color: #131413;
 }
 
 html.dark [class~="bg-white/60"]:not([class*="dark:bg-"]) {
-  background-color: rgba(10, 10, 12, 0.75);
+  background-color: #131413;
 }
 
 html.dark [class~="bg-[#F5F5F7]"]:not([class*="dark:bg-"]) {
-  background-color: #18181d;
+  background-color: #131413;
 }
 
 html.dark [class~="bg-[#FAFAFC]"]:not([class*="dark:bg-"]) {
-  background-color: #15151a;
+  background-color: #131413;
+}
+
+html.dark [class~="dark:bg-[#09090B]"],
+html.dark [class~="dark:bg-[#0B0B0E]"],
+html.dark [class~="dark:bg-[#0D131A]"],
+html.dark [class~="dark:bg-[#111114]"],
+html.dark [class~="dark:bg-[#111922]"],
+html.dark [class~="dark:bg-[#141418]"],
+html.dark [class~="dark:bg-[#15151A]"],
+html.dark [class~="dark:bg-[#18181D]"],
+html.dark [class~="dark:bg-[#1A1A20]"],
+html.dark [class~="dark:bg-[#1C1C1E]"],
+html.dark [class~="dark:bg-[#1C1C21]"],
+html.dark [class~="dark:bg-[#1C1C22]"],
+html.dark [class~="dark:bg-[#242426]"],
+html.dark [class~="dark:bg-[#F5F5F7]"] {
+  background-color: #131413;
+}
+
+html.dark table [class~="dark:bg-white"],
+html.dark table [class~="dark:bg-white/[0.03]"],
+html.dark table [class~="dark:bg-white/[0.04]"],
+html.dark table [class~="dark:bg-white/[0.06]"],
+html.dark table [class~="dark:bg-white/[0.08]"],
+html.dark table [class~="dark:bg-white/[0.09]"],
+html.dark table [class~="dark:bg-white/[0.12]"] {
+  background-color: #131413;
 }
 
 html.dark [class~="bg-[#EEF5FF]"]:not([class*="dark:bg-"]),
@@ -609,17 +636,17 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
 }
 
 .dark {
-  --background: #000000;
+  --background: #131413;
   --foreground: #f5f5f7;
-  --card: #111114;
+  --card: #131413;
   --card-foreground: #f5f5f7;
-  --popover: #111114;
+  --popover: #131413;
   --popover-foreground: #f5f5f7;
   --primary: #0a84ff;
   --primary-foreground: #ffffff;
-  --secondary: #1a1a1f;
+  --secondary: #131413;
   --secondary-foreground: #f5f5f7;
-  --muted: #18181d;
+  --muted: #131413;
   --muted-foreground: #a1a1aa;
   --accent: #0d1d33;
   --accent-foreground: #f5f5f7;
@@ -632,7 +659,7 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
   --chart-3: #4ade80;
   --chart-4: #ff9f0a;
   --chart-5: #a1a1aa;
-  --sidebar: #111114;
+  --sidebar: #131413;
   --sidebar-foreground: #f5f5f7;
   --sidebar-primary: #0a84ff;
   --sidebar-primary-foreground: #ffffff;

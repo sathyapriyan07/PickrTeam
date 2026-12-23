@@ -59,6 +59,29 @@ function normalizeTeamName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+function teamMatchesWinner(
+  winner: string,
+  teamName: string,
+  team: CricketMatch['home_team']
+): boolean {
+  const normalizedWinner = normalizeTeamName(winner);
+  return [teamName, team?.name, team?.short_code].some(
+    (candidate) => Boolean(candidate?.trim()) && normalizeTeamName(candidate ?? '') === normalizedWinner
+  );
+}
+
+function getMatchWinnerName(match: CricketMatch): string | null {
+  const winner = match.winning_team?.trim();
+  if (!winner) return null;
+  if (teamMatchesWinner(winner, match.home_team_name, match.home_team)) {
+    return match.home_team?.name?.trim() || match.home_team_name.trim();
+  }
+  if (teamMatchesWinner(winner, match.away_team_name, match.away_team)) {
+    return match.away_team?.name?.trim() || match.away_team_name.trim();
+  }
+  return winner;
+}
+
 function TeamMark({ name, meta }: { name: string; meta?: ResultsTeamMeta }) {
   if (meta?.logoUrl) {
     return (
@@ -91,6 +114,83 @@ function TeamMark({ name, meta }: { name: string; meta?: ResultsTeamMeta }) {
       {initials}
     </span>
   );
+}
+
+function buildTeamMetaByName(matches: CricketMatch[]): Map<string, ResultsTeamMeta> {
+  const map = new Map<string, ResultsTeamMeta>();
+  const register = (name: string, team: CricketMatch['home_team']) => {
+    const key = normalizeTeamName(name);
+    if (!key) return;
+    const existing = map.get(key);
+    map.set(key, {
+      logoUrl: existing?.logoUrl || sanitizeUrl(team?.logo_url),
+      shortCode: existing?.shortCode || team?.short_code?.trim() || '',
+      colorHex: existing?.colorHex || team?.color_hex?.trim() || '',
+    });
+  };
+
+  for (const match of matches) {
+    register(match.home_team_name, match.home_team);
+    register(match.away_team_name, match.away_team);
+    if (match.home_team) register(match.home_team.name, match.home_team);
+    if (match.away_team) register(match.away_team.name, match.away_team);
+  }
+
+  return map;
+}
+
+function getQualifiedTeamNames(matches: CricketMatch[]): string[] {
+  const standings = new Map<
+    string,
+    { name: string; played: number; wins: number; losses: number }
+  >();
+  const ensureTeam = (name: string) => {
+    const clean = name.trim();
+    const key = normalizeTeamName(clean);
+    if (!key) return null;
+    let team = standings.get(key);
+    if (!team) {
+      team = { name: clean, played: 0, wins: 0, losses: 0 };
+      standings.set(key, team);
+    }
+    return team;
+  };
+
+  for (const match of matches) {
+    const home = ensureTeam(match.home_team_name);
+    const away = ensureTeam(match.away_team_name);
+    if (match.status !== 'Completed') continue;
+    if (home) home.played += 1;
+    if (away) away.played += 1;
+
+    const winner = match.winning_team?.trim() ?? '';
+    if (winner && home && teamMatchesWinner(winner, match.home_team_name, match.home_team)) {
+      home.wins += 1;
+      if (away) away.losses += 1;
+    } else if (winner && away && teamMatchesWinner(winner, match.away_team_name, match.away_team)) {
+      away.wins += 1;
+      if (home) home.losses += 1;
+    }
+  }
+
+  return [...standings.values()]
+    .filter((team) => team.played > 0)
+    .sort((a, b) => b.wins - a.wins || a.losses - b.losses || a.name.localeCompare(b.name))
+    .slice(0, 4)
+    .map((team) => team.name);
+}
+
+function getFinalMatchWinner(matches: CricketMatch[]): string | null {
+  const finalMatches = matches
+    .filter(
+      (match) =>
+        match.status === 'Completed' &&
+        Boolean(match.winning_team?.trim()) &&
+        /\bfinals?\b/i.test(`${match.match_number} ${match.title}`)
+    )
+    .sort((a, b) => (a.match_date ?? '').localeCompare(b.match_date ?? ''));
+  const finalMatch = finalMatches[finalMatches.length - 1];
+  return finalMatch ? getMatchWinnerName(finalMatch) : null;
 }
 
 interface YearLeagueBucket {
@@ -155,7 +255,7 @@ export function ResultsPage() {
         let completedCount = 0;
         for (const m of list) {
           if (m.status === 'Completed') completedCount += 1;
-          const winner = m.winning_team?.trim();
+          const winner = getMatchWinnerName(m);
           if (winner) wins.set(winner, (wins.get(winner) ?? 0) + 1);
         }
         const topEntry = [...wins.entries()].sort((a, b) => b[1] - a[1])[0] ?? null;
@@ -273,7 +373,7 @@ export function ResultsPage() {
         let completedCount = 0;
         for (const m of list) {
           if (m.status === 'Completed') completedCount += 1;
-          const winner = m.winning_team?.trim();
+          const winner = getMatchWinnerName(m);
           if (winner) wins.set(winner, (wins.get(winner) ?? 0) + 1);
         }
         const topEntry = [...wins.entries()].sort((a, b) => b[1] - a[1])[0] ?? null;
@@ -285,6 +385,9 @@ export function ResultsPage() {
           firstDate: sortedDates[0] ?? null,
           lastDate: sortedDates[sortedDates.length - 1] ?? null,
           topTeam: topEntry ? { name: topEntry[0], wins: topEntry[1] } : null,
+          winner: getFinalMatchWinner(list),
+          qualifiedTeams: getQualifiedTeamNames(list),
+          teamMetaByName: buildTeamMetaByName(list),
         };
       })
       .sort((a, b) => {
@@ -314,31 +417,10 @@ export function ResultsPage() {
     return activeYearSummary.leagues[0];
   }, [activeYearSummary, requestedLeagueKey]);
 
-  const teamMetaByName = useMemo(() => {
-    const map = new Map<string, ResultsTeamMeta>();
-    const register = (
-      name: string,
-      team: CricketMatch['home_team']
-    ) => {
-      const key = normalizeTeamName(name);
-      if (!key) return;
-      const existing = map.get(key);
-      map.set(key, {
-        logoUrl: existing?.logoUrl || sanitizeUrl(team?.logo_url),
-        shortCode: existing?.shortCode || team?.short_code?.trim() || '',
-        colorHex: existing?.colorHex || team?.color_hex?.trim() || '',
-      });
-    };
-
-    for (const match of activeLeague?.matches ?? []) {
-      register(match.home_team_name, match.home_team);
-      register(match.away_team_name, match.away_team);
-      if (match.home_team) register(match.home_team.name, match.home_team);
-      if (match.away_team) register(match.away_team.name, match.away_team);
-    }
-
-    return map;
-  }, [activeLeague]);
+  const teamMetaByName = useMemo(
+    () => buildTeamMetaByName(activeLeague?.matches ?? []),
+    [activeLeague]
+  );
 
   const yearAnalytics = useMemo(() => {
     if (!activeLeague) return null;
@@ -407,12 +489,13 @@ export function ResultsPage() {
             bowlingTeam.ballsBowled += balls;
           }
         }
-        const winner = m.winning_team?.trim();
-        if (winner) {
-          const wRec = ensureTeam(winner);
-          if (wRec) wRec.wins += 1;
-          if (home && m.home_team_name.trim() !== winner) home.losses += 1;
-          if (away && m.away_team_name.trim() !== winner) away.losses += 1;
+        const winner = m.winning_team?.trim() ?? '';
+        if (winner && home && teamMatchesWinner(winner, m.home_team_name, m.home_team)) {
+          home.wins += 1;
+          if (away) away.losses += 1;
+        } else if (winner && away && teamMatchesWinner(winner, m.away_team_name, m.away_team)) {
+          away.wins += 1;
+          if (home) home.losses += 1;
         }
       }
 
@@ -677,6 +760,41 @@ export function ResultsPage() {
                       </span>
                     </div>
                   )}
+                  <div className="flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#E5E5EA]">
+                    <Award className="w-3.5 h-3.5 shrink-0" />
+                    <span className="text-[#6E6E73] dark:text-[#A1A1AA]">Winner:</span>
+                    {summary.winner ? (
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <TeamMark
+                          name={summary.winner}
+                          meta={summary.teamMetaByName.get(normalizeTeamName(summary.winner))}
+                        />
+                        <strong className="font-semibold truncate">{summary.winner}</strong>
+                      </span>
+                    ) : (
+                      <span className="text-[#6E6E73] dark:text-[#A1A1AA]">Not recorded</span>
+                    )}
+                  </div>
+                  <div className="flex items-start gap-1.5 text-[#1D1D1F] dark:text-[#E5E5EA]">
+                    <span className="text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
+                      Qualified:
+                    </span>
+                    {summary.qualifiedTeams.length > 0 ? (
+                      <div className="flex flex-wrap gap-x-2 gap-y-1 min-w-0">
+                        {summary.qualifiedTeams.map((team) => (
+                          <span key={team} className="inline-flex items-center gap-1">
+                            <TeamMark
+                              name={team}
+                              meta={summary.teamMetaByName.get(normalizeTeamName(team))}
+                            />
+                            <span className="truncate">{team}</span>
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-[#6E6E73] dark:text-[#A1A1AA]">No standings</span>
+                    )}
+                  </div>
                   {activeOverviewLeague && (
                     <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] truncate">
                       {activeOverviewLeague.info.label}
@@ -720,6 +838,11 @@ export function ResultsPage() {
       </main>
     );
   }
+
+  const seasonWinner = getFinalMatchWinner(activeLeague.matches);
+  const qualifiedTeams = yearAnalytics.teamStandings
+    .filter((team) => team.played > 0)
+    .slice(0, 4);
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -909,6 +1032,52 @@ export function ResultsPage() {
               ? `${yearAnalytics.teamStandings[0].wins}W · ${yearAnalytics.teamStandings[0].losses}L`
               : 'No results yet'}
           </div>
+        </div>
+      </div>
+
+      <div className="apple-card p-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="space-y-1.5 min-w-0">
+          <h2 className="text-xs font-semibold text-[#6E6E73] dark:text-[#A1A1AA]">
+            Season Winner
+          </h2>
+          {seasonWinner ? (
+            <div className="inline-flex items-center gap-2 min-w-0 text-sm font-semibold text-[#1D1D1F] dark:text-white">
+              <TeamMark
+                name={seasonWinner}
+                meta={teamMetaByName.get(normalizeTeamName(seasonWinner))}
+              />
+              <span className="truncate">{seasonWinner}</span>
+            </div>
+          ) : (
+            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+              Final winner not recorded
+            </p>
+          )}
+        </div>
+        <div className="space-y-1.5 min-w-0">
+          <h2 className="text-xs font-semibold text-[#6E6E73] dark:text-[#A1A1AA]">
+            Qualified Teams
+          </h2>
+          {qualifiedTeams.length > 0 ? (
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {qualifiedTeams.map((team) => (
+                <span
+                  key={team.name}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1D1D1F] dark:text-white"
+                >
+                  <TeamMark
+                    name={team.name}
+                    meta={teamMetaByName.get(normalizeTeamName(team.name))}
+                  />
+                  <span>{team.name}</span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+              No standings available
+            </p>
+          )}
         </div>
       </div>
 

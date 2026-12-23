@@ -24,7 +24,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/80 dark:bg-black/85 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/10">
+    <header className="sticky top-0 z-40 bg-white/80 dark:bg-[#131413]/85 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 md:gap-8">
         {/* Zone 1: Brand wordmark */}
         <Link
