@@ -920,6 +920,10 @@ export function PlayerDetailPage() {
       ? `${assignedTeams.map((t) => t.short_code).join(' · ')} · ${activeFormat}`
       : `${builderLeagueCode} · ${activeFormat}`;
 
+  const playerNameParts = player.name.trim().split(/\s+/).filter(Boolean);
+  const playerFirstName = playerNameParts.slice(0, -1).join(' ');
+  const playerLastName = playerNameParts[playerNameParts.length - 1] ?? '';
+
   const FormatSelector =
     availableFormats.length > 1 ? (
       <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-black/[0.05] dark:bg-white/[0.08] p-0.5">
@@ -955,8 +959,8 @@ export function PlayerDetailPage() {
 
       {/* Player identity and section tabs */}
       <section className="space-y-5">
-        <div className="flex flex-col items-center gap-3 text-center py-2">
-          <div className="w-32 h-32 sm:w-40 sm:h-40 shrink-0 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#222523] overflow-hidden">
+        <div className="flex flex-row items-center gap-4 sm:gap-5 text-left py-2">
+          <div className="w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#222523] overflow-hidden">
             <img
               src={photoUrl || DEFAULT_PLAYER_CARD_IMAGE}
               alt={player.name}
@@ -972,11 +976,22 @@ export function PlayerDetailPage() {
             />
           </div>
 
-          <div className="min-w-0 space-y-1.5">
+          <div className="min-w-0 flex-1 space-y-1.5">
             <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white leading-tight">
-              {player.name}
+              {playerFirstName ? (
+                <span className="inline-flex max-w-full flex-col items-start uppercase">
+                  <span className="text-[13px] sm:text-[15px] font-medium leading-none opacity-80">
+                    {playerFirstName}
+                  </span>
+                  <span className="text-2xl sm:text-3xl font-semibold leading-[0.9]">
+                    {playerLastName}
+                  </span>
+                </span>
+              ) : (
+                player.name.toUpperCase()
+              )}
             </h1>
-            <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs sm:text-[13px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            <div className="flex flex-wrap items-center justify-start gap-1.5 text-xs sm:text-[13px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
               <NationalityFlag nationality={player.nationality} size="sm" />
               <span>{player.nationality || 'Unknown'}</span>
               {assignedTeams.length > 0 && (
@@ -1761,17 +1776,19 @@ export function PlayerDetailPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-4 divide-x divide-black/[0.08] dark:divide-white/[0.08] bg-[#F7F7F7] dark:bg-[#101044]">
+                    <div className="grid grid-cols-4 divide-x divide-black/[0.08] dark:divide-white/[0.08]">
                       {summaryCells.map((cell) => (
                         <div
                           key={cell.label}
-                          className="min-w-0 h-[132px] px-1.5 sm:px-2 flex flex-col items-center justify-center text-center"
+                          className="min-w-0 h-24 px-1.5 sm:px-2 flex flex-col items-center justify-center"
                         >
-                          <div className="text-[9px] sm:text-sm font-bold text-[#454545] dark:text-[#A1A1AA] leading-[18px] whitespace-nowrap">
-                            {cell.label}
-                          </div>
-                          <div className="mt-1.5 text-[28px] sm:text-[52px] font-bold text-[#454545] dark:text-[#F5F5F7] leading-[52px] whitespace-nowrap">
-                            {cell.value}
+                          <div className="inline-flex flex-col items-start">
+                            <div className="text-[7px] sm:text-[10px] font-bold text-[#454545] dark:text-[#A1A1AA] leading-3 whitespace-nowrap">
+                              {cell.label}
+                            </div>
+                            <div className="mt-1 text-[20px] sm:text-[34px] font-bold text-[#454545] dark:text-[#F5F5F7] leading-6 sm:leading-9 whitespace-nowrap">
+                              {cell.value}
+                            </div>
                           </div>
                         </div>
                       ))}
