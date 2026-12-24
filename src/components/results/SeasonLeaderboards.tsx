@@ -188,7 +188,7 @@ function LeaderboardCard<T extends { key: string; teamColor: string }>({
           {emptyText}
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-0.5">
           {rows.map((row, idx) => {
             const playerColumn = columns.find((column) => column.header === 'Player');
             const statColumn =
@@ -201,10 +201,10 @@ function LeaderboardCard<T extends { key: string; teamColor: string }>({
               <div
                 key={row.key}
                 style={{ backgroundColor: row.teamColor }}
-                className="flex min-h-[48px] sm:min-h-[56px] items-center justify-between gap-2 px-2.5 sm:px-3 text-white"
+                className="flex min-h-9 sm:min-h-10 items-center justify-between gap-1 px-[7px] sm:px-2 text-white"
               >
                 {playerColumn.render(row, idx)}
-                <div className="shrink-0 text-xl sm:text-2xl font-bold leading-none tabular-nums">
+                <div className="shrink-0 text-[15px] sm:text-base font-bold leading-none">
                   {statColumn.render(row, idx)}
                 </div>
               </div>
@@ -234,19 +234,19 @@ function PlayerCell({
   const lastName = nameParts[nameParts.length - 1] ?? name;
 
   return (
-    <div className="flex items-center gap-2 min-w-0 flex-1">
+    <div className="flex items-center gap-1 min-w-0 flex-1">
       {logoUrl ? (
         <img
           src={logoUrl}
           alt={teamCode || name}
           title={teamCode || undefined}
           referrerPolicy="no-referrer"
-          className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0 select-none"
+          className="w-[18px] h-[18px] sm:w-5 sm:h-5 object-contain shrink-0 select-none"
         />
       ) : teamCode ? (
         <span
           title={teamCode}
-          className="w-7 h-7 sm:w-8 sm:h-8 rounded flex items-center justify-center text-[10px] font-bold text-white shrink-0 select-none"
+          className="w-[18px] h-[18px] sm:w-5 sm:h-5 rounded flex items-center justify-center text-[8px] font-bold text-white shrink-0 select-none"
           style={{ backgroundColor: colorHex || '#475569' }}
         >
           {teamCode.slice(0, 2)}
@@ -255,13 +255,13 @@ function PlayerCell({
       {playerId ? (
         <Link
           to={`/players/${playerId}`}
-          className="min-w-0 truncate text-sm sm:text-base md:text-lg text-white hover:underline leading-tight"
+          className="min-w-0 truncate text-[11px] sm:text-[13px] md:text-[15px] text-white hover:underline leading-tight"
         >
           <span className="font-normal opacity-80">{firstName ? `${firstName} ` : ''}</span>
           <span className="font-bold">{lastName}</span>
         </Link>
       ) : (
-        <span className="min-w-0 truncate text-sm sm:text-base md:text-lg text-white leading-tight">
+        <span className="min-w-0 truncate text-[11px] sm:text-[13px] md:text-[15px] text-white leading-tight">
           <span className="font-normal opacity-80">{firstName ? `${firstName} ` : ''}</span>
           <span className="font-bold">{lastName}</span>
         </span>
