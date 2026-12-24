@@ -124,6 +124,107 @@ function formatBallsAsOvers(balls: number): string {
   return `${whole}.${rem}`;
 }
 
+function getMatchCompetitionFilter(match: CricketMatch): { value: string; label: string } {
+  const tournamentCode = match.tournament?.short_code?.trim();
+  const tournamentName = match.tournament?.name?.trim();
+  const leagueCode = match.league?.code?.trim();
+  const leagueName = match.league?.name?.trim();
+  const label =
+    tournamentCode ||
+    tournamentName ||
+    leagueCode ||
+    leagueName ||
+    match.series_name?.trim() ||
+    'Other';
+  const value = match.tournament_id
+    ? `tournament:${match.tournament_id}`
+    : match.league_id
+    ? `league:${match.league_id}`
+    : `label:${label.toLowerCase()}`;
+  return { value, label };
+}
+
+function getMatchSeasonLabel(match: CricketMatch): string {
+  return match.tournament?.season?.trim() || match.season?.trim() || getMatchYear(match);
+}
+
+function buildMatchContextBreakdowns(
+  entries: PlayerMatchScoreEntry[],
+  getLabel: (entry: PlayerMatchScoreEntry) => string
+): MatchContextBreakdown[] {
+  const contextMap = new Map<string, Omit<MatchContextBreakdown, 'battingAverage' | 'strikeRate' | 'bowlingAverage' | 'economy'>>();
+
+  for (const entry of entries) {
+    const label = getLabel(entry).trim() || 'Unknown';
+    const key = label.toLowerCase();
+    let stats = contextMap.get(key);
+    if (!stats) {
+      stats = {
+        label,
+        matches: 0,
+        innings: 0,
+        runs: 0,
+        dismissals: 0,
+        ballsFaced: 0,
+        wickets: 0,
+        runsConceded: 0,
+        ballsBowled: 0,
+      };
+      contextMap.set(key, stats);
+    }
+
+    stats.matches += 1;
+    for (const batting of entry.battingEntries) {
+      if (batting.did_not_bat || batting.innings?.super_over) continue;
+      stats.innings += 1;
+      stats.runs += Number(batting.runs) || 0;
+      stats.ballsFaced += Number(batting.balls) || 0;
+      if (!batting.is_not_out) stats.dismissals += 1;
+    }
+    for (const bowling of entry.bowlingEntries) {
+      if (bowling.innings?.super_over) continue;
+      stats.wickets += Number(bowling.wickets) || 0;
+      stats.runsConceded += Number(bowling.runs_conceded) || 0;
+      stats.ballsBowled += parseOversToBalls(bowling.overs, bowling.balls_bowled);
+    }
+  }
+
+  return [...contextMap.values()]
+    .map((stats) => ({
+      ...stats,
+      battingAverage:
+        stats.dismissals > 0
+          ? stats.runs / stats.dismissals
+          : stats.innings > 0
+          ? stats.runs
+          : 0,
+      strikeRate: stats.ballsFaced > 0 ? (stats.runs / stats.ballsFaced) * 100 : 0,
+      bowlingAverage: stats.wickets > 0 ? stats.runsConceded / stats.wickets : 0,
+      economy:
+        stats.ballsBowled > 0 ? stats.runsConceded / (stats.ballsBowled / 6) : 0,
+    }))
+    .sort((a, b) => b.matches - a.matches || a.label.localeCompare(b.label));
+}
+
+function getPlayerMatchResult(entry: PlayerMatchScoreEntry): 'W' | 'L' | null {
+  const winner = entry.match.winning_team.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!winner) return null;
+  const playerTeam = entry.playerTeamName.trim().toLowerCase().replace(/\s+/g, ' ');
+  const opponent = entry.opponentName.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (winner === playerTeam) return 'W';
+  if (winner === opponent) return 'L';
+  return null;
+}
+
+function getDismissalLabel(entry: { dismissal_kind: string; dismissal_text: string }): string {
+  const raw = entry.dismissal_kind.trim() || entry.dismissal_text.trim();
+  if (!raw) return 'Unspecified';
+  return raw
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
 function buildSeriesTitle(baseName: string, season: string, year: string): string {
   const cleanName = baseName.trim() || 'Matches';
   const cleanSeason = season.trim();
@@ -240,6 +341,22 @@ interface SeriesMatchGroup {
   showBowlingSummary: boolean;
 }
 
+interface MatchContextBreakdown {
+  label: string;
+  matches: number;
+  innings: number;
+  runs: number;
+  dismissals: number;
+  ballsFaced: number;
+  wickets: number;
+  runsConceded: number;
+  ballsBowled: number;
+  battingAverage: number;
+  strikeRate: number;
+  bowlingAverage: number;
+  economy: number;
+}
+
 interface LeagueCareerGroup {
   key: string;
   label: string;
@@ -350,6 +467,87 @@ function CareerStatsTable({
   );
 }
 
+function MatchContextBreakdownTable({
+  title,
+  rows,
+}: {
+  title: string;
+  rows: MatchContextBreakdown[];
+}) {
+  return (
+    <div className="min-w-0 space-y-2">
+      <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-white">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">No match data available.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[620px] border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-[#6E6E73] dark:text-[#A1A1AA]">
+                {['Opponent / Venue', 'Mat', 'Runs', 'Avg', 'SR', 'Wkts', 'Bowl Avg', 'Econ'].map(
+                  (label) => (
+                    <th key={label} className="px-2 py-2 text-right first:text-left font-medium">
+                      {label}
+                    </th>
+                  )
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr
+                  key={row.label}
+                  className="border-b border-black/[0.05] dark:border-white/[0.06] text-[#1D1D1F] dark:text-[#E5E5EA]"
+                >
+                  <td className="px-2 py-2 font-medium">{row.label}</td>
+                  <td className="px-2 py-2 text-right">{row.matches}</td>
+                  <td className="px-2 py-2 text-right">{row.runs}</td>
+                  <td className="px-2 py-2 text-right">
+                    {row.innings > 0 ? row.battingAverage.toFixed(2) : '—'}
+                  </td>
+                  <td className="px-2 py-2 text-right">
+                    {row.ballsFaced > 0 ? row.strikeRate.toFixed(2) : '—'}
+                  </td>
+                  <td className="px-2 py-2 text-right">{row.wickets}</td>
+                  <td className="px-2 py-2 text-right">
+                    {row.wickets > 0 ? row.bowlingAverage.toFixed(2) : '—'}
+                  </td>
+                  <td className="px-2 py-2 text-right">
+                    {row.ballsBowled > 0 ? row.economy.toFixed(2) : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MatchCategoryCountTable({ title, rows }: { title: string; rows: { label: string; count: number }[] }) {
+  return (
+    <div className="min-w-0 space-y-2">
+      <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-white">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">No dismissal data available.</p>
+      ) : (
+        <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+          {rows.map((row) => (
+            <div
+              key={row.label}
+              className="flex items-center justify-between gap-3 py-1.5 text-xs text-[#1D1D1F] dark:text-[#E5E5EA]"
+            >
+              <span>{row.label}</span>
+              <span className="font-semibold">{row.count}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: player, isLoading, isError, error } = usePlayerById(id);
@@ -360,6 +558,10 @@ export function PlayerDetailPage() {
   const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [seriesCraftTabs, setSeriesCraftTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
+  const [matchLeagueFilter, setMatchLeagueFilter] = useState('all');
+  const [matchSeasonFilter, setMatchSeasonFilter] = useState('all');
+  const [matchOpponentFilter, setMatchOpponentFilter] = useState('all');
+  const [matchVenueFilter, setMatchVenueFilter] = useState('all');
 
   const availableFormats = useMemo(() => {
     const base = player ? getAvailablePlayerFormats(player) : [];
@@ -385,10 +587,62 @@ export function PlayerDetailPage() {
     [matchScores, activeFormat]
   );
 
+  const matchFilterOptions = useMemo(() => {
+    const competitions = new Map<string, string>();
+    const seasons = new Set<string>();
+    const opponents = new Map<string, string>();
+    const venues = new Map<string, string>();
+
+    for (const entry of matchScores) {
+      const competition = getMatchCompetitionFilter(entry.match);
+      competitions.set(competition.value, competition.label);
+      seasons.add(getMatchSeasonLabel(entry.match));
+      const opponent = entry.opponentName.trim();
+      if (opponent) opponents.set(opponent.toLowerCase(), opponent);
+      const venue = entry.match.venue.trim();
+      if (venue) venues.set(venue.toLowerCase(), venue);
+    }
+
+    const sortOptions = (options: Map<string, string>) =>
+      [...options.entries()]
+        .map(([value, label]) => ({ value, label }))
+        .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+
+    return {
+      competitions: sortOptions(competitions),
+      seasons: [...seasons].sort((a, b) => b.localeCompare(a, undefined, { numeric: true })),
+      opponents: sortOptions(opponents),
+      venues: sortOptions(venues),
+    };
+  }, [matchScores]);
+
+  const filteredFormatMatchScores = useMemo(
+    () =>
+      formatMatchScores.filter((entry) => {
+        const competition = getMatchCompetitionFilter(entry.match);
+        const season = getMatchSeasonLabel(entry.match);
+        const opponent = entry.opponentName.trim().toLowerCase();
+        const venue = entry.match.venue.trim().toLowerCase();
+        return (
+          (matchLeagueFilter === 'all' || competition.value === matchLeagueFilter) &&
+          (matchSeasonFilter === 'all' || season === matchSeasonFilter) &&
+          (matchOpponentFilter === 'all' || opponent === matchOpponentFilter) &&
+          (matchVenueFilter === 'all' || venue === matchVenueFilter)
+        );
+      }),
+    [
+      formatMatchScores,
+      matchLeagueFilter,
+      matchOpponentFilter,
+      matchSeasonFilter,
+      matchVenueFilter,
+    ]
+  );
+
   const groupedMatchScores = useMemo<SeriesMatchGroup[]>(() => {
     const map = new Map<string, PlayerMatchScoreEntry[]>();
 
-    for (const entry of formatMatchScores) {
+    for (const entry of filteredFormatMatchScores) {
       const m = entry.match;
       const baseName =
         m.tournament?.name?.trim() ||
@@ -517,7 +771,53 @@ export function PlayerDetailPage() {
     }
 
     return groups.sort((a, b) => b.latestDate.localeCompare(a.latestDate));
-  }, [formatMatchScores, leagues, player?.role]);
+  }, [filteredFormatMatchScores, leagues, player?.role]);
+
+  const careerContextBreakdowns = useMemo(
+    () => ({
+      opponents: buildMatchContextBreakdowns(formatMatchScores, (entry) => entry.opponentName),
+      venues: buildMatchContextBreakdowns(formatMatchScores, (entry) => entry.match.venue),
+    }),
+    [formatMatchScores]
+  );
+
+  const dismissalBreakdowns = useMemo(() => {
+    const battingKinds = new Map<string, number>();
+    const bowlingKinds = new Map<string, number>();
+    const batterHands = new Map<string, number>();
+
+    for (const entry of formatMatchScores) {
+      for (const batting of entry.battingEntries) {
+        if (batting.did_not_bat || batting.is_not_out || batting.innings?.super_over) continue;
+        const label = getDismissalLabel(batting);
+        battingKinds.set(label, (battingKinds.get(label) ?? 0) + 1);
+      }
+
+      for (const wicket of entry.bowlingWicketEntries) {
+        if (wicket.innings?.super_over) continue;
+        const label = getDismissalLabel(wicket);
+        bowlingKinds.set(label, (bowlingKinds.get(label) ?? 0) + 1);
+        const style = wicket.battingStyle?.toLowerCase() ?? '';
+        const hand = style.includes('left')
+          ? 'Left-hand batter'
+          : style.includes('right')
+          ? 'Right-hand batter'
+          : '';
+        if (hand) batterHands.set(hand, (batterHands.get(hand) ?? 0) + 1);
+      }
+    }
+
+    const toRows = (counts: Map<string, number>) =>
+      [...counts.entries()]
+        .map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+
+    return {
+      batting: toRows(battingKinds),
+      bowling: toRows(bowlingKinds),
+      batterHands: toRows(batterHands),
+    };
+  }, [formatMatchScores]);
 
   const leagueCareerGroups = useMemo<LeagueCareerGroup[]>(() => {
     const map = new Map<
@@ -1617,16 +1917,121 @@ export function PlayerDetailPage() {
               {FormatSelector}
             </div>
             <span className="text-[10px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] ">
-              {formatMatchScores.length}{' '}
-              {formatMatchScores.length === 1 ? 'Match' : 'Matches'} ·{' '}
+              {filteredFormatMatchScores.length}{' '}
+              {filteredFormatMatchScores.length === 1 ? 'Match' : 'Matches'} ·{' '}
               {groupedMatchScores.length}{' '}
               {groupedMatchScores.length === 1 ? 'Series' : 'Series'}
             </span>
           </div>
 
-          {groupedMatchScores.length === 0 ? (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+              League / Tournament
+              <select
+                aria-label="Filter matches by league or tournament"
+                value={matchLeagueFilter}
+                onChange={(event) => setMatchLeagueFilter(event.target.value)}
+                className="apple-input w-full px-2.5 py-2 text-xs"
+              >
+                <option value="all">All leagues / tournaments</option>
+                {matchFilterOptions.competitions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+              Year / Season
+              <select
+                aria-label="Filter matches by year or season"
+                value={matchSeasonFilter}
+                onChange={(event) => setMatchSeasonFilter(event.target.value)}
+                className="apple-input w-full px-2.5 py-2 text-xs"
+              >
+                <option value="all">All years / seasons</option>
+                {matchFilterOptions.seasons.map((season) => (
+                  <option key={season} value={season}>
+                    {season}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+              Opponent
+              <select
+                aria-label="Filter matches by opponent"
+                value={matchOpponentFilter}
+                onChange={(event) => setMatchOpponentFilter(event.target.value)}
+                className="apple-input w-full px-2.5 py-2 text-xs"
+              >
+                <option value="all">All opponents</option>
+                {matchFilterOptions.opponents.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+              Venue
+              <select
+                aria-label="Filter matches by venue"
+                value={matchVenueFilter}
+                onChange={(event) => setMatchVenueFilter(event.target.value)}
+                className="apple-input w-full px-2.5 py-2 text-xs"
+              >
+                <option value="all">All venues</option>
+                {matchFilterOptions.venues.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <details className="apple-card bg-white dark:bg-[#1C1C21] overflow-hidden">
+            <summary className="px-4 py-3 cursor-pointer text-sm font-semibold text-[#1D1D1F] dark:text-white">
+              Opponent &amp; venue career breakdown
+            </summary>
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 border-t border-black/[0.06] dark:border-white/[0.08] p-4">
+              <MatchContextBreakdownTable
+                title="Career vs. opponent"
+                rows={careerContextBreakdowns.opponents}
+              />
+              <MatchContextBreakdownTable
+                title="Career by venue"
+                rows={careerContextBreakdowns.venues}
+              />
+            </div>
+          </details>
+
+          <details className="apple-card bg-white dark:bg-[#1C1C21] overflow-hidden">
+            <summary className="px-4 py-3 cursor-pointer text-sm font-semibold text-[#1D1D1F] dark:text-white">
+              Dismissal &amp; wicket types
+            </summary>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 border-t border-black/[0.06] dark:border-white/[0.08] p-4">
+              <MatchCategoryCountTable
+                title="Dismissal types (batting)"
+                rows={dismissalBreakdowns.batting}
+              />
+              <MatchCategoryCountTable
+                title="Wicket types (bowling)"
+                rows={dismissalBreakdowns.bowling}
+              />
+              <MatchCategoryCountTable
+                title="Batsmen dismissed by hand"
+                rows={dismissalBreakdowns.batterHands}
+              />
+            </div>
+          </details>
+
+          {filteredFormatMatchScores.length === 0 ? (
             <div className="apple-card bg-white dark:bg-[#1C1C21] p-8 text-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-              No {activeFormat} match scorecards linked to {player.name} yet.
+              {formatMatchScores.length === 0
+                ? `No ${activeFormat} match scorecards linked to ${player.name} yet.`
+                : 'No matches match the selected filters.'}
             </div>
           ) : null}
 
@@ -1820,6 +2225,7 @@ export function PlayerDetailPage() {
                               entry.match.match_number,
                               entry.match.format
                             );
+                            const matchResult = getPlayerMatchResult(entry);
 
                             const battingDisplay = activeBatting
                               .map((b) => ({
@@ -1851,6 +2257,16 @@ export function PlayerDetailPage() {
                                         className="w-3.5 h-3.5 text-[#1D1D1F] dark:text-[#F5F5F7] shrink-0"
                                         aria-label="Player of the Match"
                                       />
+                                    )}
+                                    {matchResult && (
+                                      <span
+                                        aria-label={matchResult === 'W' ? 'Team won' : 'Team lost'}
+                                        className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-bold text-white ${
+                                          matchResult === 'W' ? 'bg-[#15803D]' : 'bg-[#B42318]'
+                                        }`}
+                                      >
+                                        {matchResult}
+                                      </span>
                                     )}
                                   </Link>
                                 </td>

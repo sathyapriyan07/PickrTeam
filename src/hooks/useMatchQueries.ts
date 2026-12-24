@@ -1568,6 +1568,9 @@ export interface PlayerMatchScoreEntry {
   isPotm: boolean;
   battingEntries: Array<MatchBatting & { innings: MatchInnings | null }>;
   bowlingEntries: Array<MatchBowling & { innings: MatchInnings | null }>;
+  bowlingWicketEntries: Array<
+    MatchBatting & { innings: MatchInnings | null; battingStyle: string | null }
+  >;
 }
 
 export function usePlayerMatchScores(playerId?: string) {
@@ -1582,9 +1585,10 @@ export function usePlayerMatchScores(playerId?: string) {
         *,
         innings:match_innings(id, innings_number, batting_team_name, bowling_team_name, total_runs, total_wickets, overs, declared, super_over),
         match:matches(
-          id, title, format, season, series_name, match_number, tournament_id,
+          id, title, format, season, series_name, match_number, league_id, tournament_id,
           home_team_name, away_team_name, venue, match_date, match_result,
           winning_team, player_of_match_player_id, status, data_source,
+          league:leagues(id, code, name),
           tournament:tournaments(id, name, short_code, format, season)
         )
       `;
@@ -1594,8 +1598,9 @@ export function usePlayerMatchScores(playerId?: string) {
 
       let batRows: BatJoin[];
       let bowlRows: BowlJoin[];
+      let bowlingWicketRows: BatJoin[];
       try {
-        [batRows, bowlRows] = await Promise.all([
+        [batRows, bowlRows, bowlingWicketRows] = await Promise.all([
           fetchAllPages<BatJoin>((from, to) =>
             sb
               .from('match_batting')
@@ -1612,10 +1617,38 @@ export function usePlayerMatchScores(playerId?: string) {
               .order('id', { ascending: true })
               .range(from, to)
           ),
+          fetchAllPages<BatJoin>((from, to) =>
+            sb
+              .from('match_batting')
+              .select(selectFields)
+              .eq('bowler_player_id', playerId)
+              .eq('is_not_out', false)
+              .order('id', { ascending: true })
+              .range(from, to)
+          ),
         ]);
       } catch (error) {
         if (isMissingMatchSchema(error instanceof Error ? error.message : '')) return [];
         throw error;
+      }
+
+      const dismissedPlayerIds = [
+        ...new Set(
+          bowlingWicketRows
+            .map((row) => row.player_id)
+            .filter((dismissedPlayerId): dismissedPlayerId is string => Boolean(dismissedPlayerId))
+        ),
+      ];
+      const battingStyleByPlayerId = new Map<string, string | null>();
+      for (let i = 0; i < dismissedPlayerIds.length; i += 150) {
+        const { data: styleRows, error: styleError } = await sb
+          .from('players')
+          .select('id, batting_style')
+          .in('id', dismissedPlayerIds.slice(i, i + 150));
+        if (styleError) throw new Error(styleError.message);
+        for (const styleRow of styleRows ?? []) {
+          battingStyleByPlayerId.set(styleRow.id, styleRow.batting_style);
+        }
       }
 
       const byMatch = new Map<string, PlayerMatchScoreEntry>();
@@ -1630,6 +1663,7 @@ export function usePlayerMatchScores(playerId?: string) {
             isPotm: m.player_of_match_player_id === playerId,
             battingEntries: [],
             bowlingEntries: [],
+            bowlingWicketEntries: [],
           };
           byMatch.set(m.id, entry);
         }
@@ -1656,11 +1690,23 @@ export function usePlayerMatchScores(playerId?: string) {
         }
       }
 
+      for (const row of bowlingWicketRows) {
+        if (!row.match) continue;
+        const entry = getOrCreate(row.match);
+        entry.bowlingWicketEntries.push({
+          ...row,
+          battingStyle: row.player_id ? battingStyleByPlayerId.get(row.player_id) ?? null : null,
+        });
+      }
+
       const entries = [...byMatch.values()].map((entry) => {
         entry.battingEntries.sort(
           (a, b) => (a.innings?.innings_number ?? 0) - (b.innings?.innings_number ?? 0)
         );
         entry.bowlingEntries.sort(
+          (a, b) => (a.innings?.innings_number ?? 0) - (b.innings?.innings_number ?? 0)
+        );
+        entry.bowlingWicketEntries.sort(
           (a, b) => (a.innings?.innings_number ?? 0) - (b.innings?.innings_number ?? 0)
         );
         if (!entry.opponentName) {
