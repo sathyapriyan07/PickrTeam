@@ -1736,6 +1736,7 @@ export function PlayersManager() {
                             imageUrl={player.image_url}
                             accentHex={player.team?.color_hex ?? '#007AFF'}
                             size="sm"
+                            fallbackToPlayerPlaceholder
                           />
                           <div>
                             <div className="font-medium">{player.name}</div>
@@ -2890,6 +2891,7 @@ export function PlayersManager() {
                       name={formName || 'XI'}
                       imageUrl={formImageUrl}
                       size="sm"
+                      fallbackToPlayerPlaceholder
                     />
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -2937,6 +2939,7 @@ export function PlayersManager() {
                       name={formName || 'XI'}
                       imageUrl={formCardImageUrl || formImageUrl}
                       size="sm"
+                      fallbackToPlayerPlaceholder
                     />
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">

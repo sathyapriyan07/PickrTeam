@@ -62,6 +62,7 @@ export function PlayerStatsModal({ player, onClose }: PlayerStatsModalProps) {
               imageUrl={player.image_url}
               accentHex={player.team?.color_hex ?? '#007AFF'}
               size="lg"
+              fallbackToPlayerPlaceholder
             />
             <div className="min-w-0 space-y-1">
               <h2

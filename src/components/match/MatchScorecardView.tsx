@@ -19,7 +19,7 @@ import {
   useMatchTeamInsights,
   type MatchTeamInsight,
 } from '../../hooks/useMatchQueries';
-import { sanitizeUrl } from '../../lib/constants';
+import { DEFAULT_PLAYER_CARD_IMAGE, sanitizeUrl } from '../../lib/constants';
 import { MatchSquadTab } from './MatchSquadTab';
 import type { CricketMatch, MatchFullScorecard, MatchInnings, Team } from '../../types/database';
 
@@ -41,15 +41,6 @@ function ScorecardPlayerImage({
 }) {
   const [failed, setFailed] = useState(false);
   const safeImageUrl = sanitizeUrl(imageUrl);
-  const initials =
-    name
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join('')
-      .toUpperCase() || '?';
 
   return (
     <span
@@ -67,7 +58,11 @@ function ScorecardPlayerImage({
           className="h-full w-full object-cover"
         />
       ) : (
-        initials
+        <img
+          src={DEFAULT_PLAYER_CARD_IMAGE}
+          alt={name}
+          className="h-full w-full object-contain bg-[#243247] dark:bg-black"
+        />
       )}
     </span>
   );

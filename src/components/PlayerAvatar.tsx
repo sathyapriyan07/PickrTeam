@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { sanitizeUrl } from '../lib/constants';
+import { DEFAULT_PLAYER_CARD_IMAGE, sanitizeUrl } from '../lib/constants';
 
 interface PlayerAvatarProps {
   name: string;
@@ -7,6 +7,7 @@ interface PlayerAvatarProps {
   accentHex?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   bare?: boolean;
+  fallbackToPlayerPlaceholder?: boolean;
 }
 
 function getInitials(name: string): string {
@@ -22,9 +23,18 @@ export function PlayerAvatar({
   accentHex = '#007AFF',
   size = 'md',
   bare = false,
+  fallbackToPlayerPlaceholder = false,
 }: PlayerAvatarProps) {
   const [failed, setFailed] = useState(false);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
   const safeSrc = sanitizeUrl(imageUrl);
+  const src =
+    safeSrc && !failed
+      ? safeSrc
+      : fallbackToPlayerPlaceholder && !fallbackFailed
+      ? DEFAULT_PLAYER_CARD_IMAGE
+      : null;
+  const usingPlaceholder = src === DEFAULT_PLAYER_CARD_IMAGE;
 
   const dims =
     size === 'sm'
@@ -35,15 +45,20 @@ export function PlayerAvatar({
       ? 'w-16 h-16 sm:w-20 sm:h-20 text-base sm:text-lg'
       : 'w-11 h-11 text-sm';
 
-  if (safeSrc && !failed) {
+  if (src) {
     if (bare) {
       return (
         <img
-          src={safeSrc}
+          src={src}
           alt={name}
           referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className={`${dims} shrink-0 object-contain object-bottom select-none`}
+          onError={() => {
+            if (usingPlaceholder) setFallbackFailed(true);
+            else setFailed(true);
+          }}
+          className={`${dims} shrink-0 object-contain object-bottom select-none ${
+            usingPlaceholder ? 'bg-[#243247] dark:bg-black' : ''
+          }`}
         />
       );
     }
@@ -53,11 +68,16 @@ export function PlayerAvatar({
         className={`${dims} shrink-0 rounded-xl border border-black/[0.08] bg-[#F5F5F7] overflow-hidden flex items-end justify-center`}
       >
         <img
-          src={safeSrc}
+          src={src}
           alt={name}
           referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className="w-full h-full object-contain object-bottom"
+          onError={() => {
+            if (usingPlaceholder) setFallbackFailed(true);
+            else setFailed(true);
+          }}
+          className={`w-full h-full object-contain object-bottom ${
+            usingPlaceholder ? 'bg-[#243247] dark:bg-black' : ''
+          }`}
         />
       </div>
     );

@@ -7,6 +7,10 @@ import { usePlayerMatchScores, type PlayerMatchScoreEntry } from '../hooks/useMa
 import { useLeagues, usePlayerById } from '../hooks/useQueries';
 import { DEFAULT_PLAYER_CARD_IMAGE, ROLE_META, sanitizeUrl } from '../lib/constants';
 import { getAvailablePlayerFormats, getPlayerFormatStats } from '../lib/formatStats';
+import {
+  calculatePlayerMatchAnalytics,
+  type PlayerMatchAnalyticsSplit,
+} from '../lib/playerMatchAnalytics';
 import { buildResultsUrl, getMatchLeagueInfo } from '../lib/resultsLeague';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { CricketFormat, CricketMatch, League, PlayerTeamSummary } from '../types/database';
@@ -122,6 +126,10 @@ function formatBallsAsOvers(balls: number): string {
   const whole = Math.floor(balls / 6);
   const rem = balls % 6;
   return `${whole}.${rem}`;
+}
+
+function formatAnalyticsValue(value: number | null, suffix = ''): string {
+  return value === null || !Number.isFinite(value) ? '—' : `${value.toFixed(2)}${suffix}`;
 }
 
 function getMatchCompetitionFilter(match: CricketMatch): { value: string; label: string } {
@@ -548,6 +556,87 @@ function MatchCategoryCountTable({ title, rows }: { title: string; rows: { label
   );
 }
 
+function AnalyticsMetricGroup({
+  title,
+  metrics,
+}: {
+  title: string;
+  metrics: { label: string; value: string }[];
+}) {
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-white">{title}</h3>
+      <dl className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
+        {metrics.map((metric) => (
+          <div
+            key={metric.label}
+            className="min-w-0 px-3 py-2.5 bg-white dark:bg-[#1A1C1B]"
+          >
+            <dt className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">{metric.label}</dt>
+            <dd className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+              {metric.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function PerformanceSplitTable({
+  title,
+  rows,
+}: {
+  title: string;
+  rows: PlayerMatchAnalyticsSplit[];
+}) {
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-white">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">No match-log data available.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-[#6E6E73] dark:text-[#A1A1AA]">
+                {['Split', 'Mat', 'Runs', 'Avg', 'SR', 'HS', 'Wkts', 'Bowl Avg', 'Econ', 'BBI'].map(
+                  (label) => (
+                    <th key={label} className="px-2 py-2 text-right first:text-left font-medium">
+                      {label}
+                    </th>
+                  )
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr
+                  key={row.label}
+                  className="border-b border-black/[0.05] dark:border-white/[0.06] text-[#1D1D1F] dark:text-[#E5E5EA]"
+                >
+                  <td className="px-2 py-2 font-medium">{row.label}</td>
+                  <td className="px-2 py-2 text-right">{row.matches}</td>
+                  <td className="px-2 py-2 text-right">{row.runs}</td>
+                  <td className="px-2 py-2 text-right">{row.battingAverage?.toFixed(2) ?? '—'}</td>
+                  <td className="px-2 py-2 text-right">{row.strikeRate?.toFixed(2) ?? '—'}</td>
+                  <td className="px-2 py-2 text-right">{row.highestScore ?? '—'}</td>
+                  <td className="px-2 py-2 text-right">{row.wickets}</td>
+                  <td className="px-2 py-2 text-right">
+                    {row.bowlingAverage?.toFixed(2) ?? '—'}
+                  </td>
+                  <td className="px-2 py-2 text-right">{row.economy?.toFixed(2) ?? '—'}</td>
+                  <td className="px-2 py-2 text-right">{row.bestBowling ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: player, isLoading, isError, error } = usePlayerById(id);
@@ -558,6 +647,7 @@ export function PlayerDetailPage() {
   const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [seriesCraftTabs, setSeriesCraftTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
   const [matchLeagueFilter, setMatchLeagueFilter] = useState('all');
   const [matchSeasonFilter, setMatchSeasonFilter] = useState('all');
   const [matchOpponentFilter, setMatchOpponentFilter] = useState('all');
@@ -585,6 +675,10 @@ export function PlayerDetailPage() {
   const formatMatchScores = useMemo(
     () => matchScores.filter((entry) => entry.match.format === activeFormat),
     [matchScores, activeFormat]
+  );
+  const matchAnalytics = useMemo(
+    () => calculatePlayerMatchAnalytics(formatMatchScores),
+    [formatMatchScores]
   );
 
   const matchFilterOptions = useMemo(() => {
@@ -1085,6 +1179,7 @@ export function PlayerDetailPage() {
 
   const photoUrl =
     sanitizeUrl(player.card_image_url) || sanitizeUrl(player.image_url);
+  const photoFailed = Boolean(photoUrl && failedPhotoUrl === photoUrl);
   const roleMeta = ROLE_META[player.role];
   const assignedTeams: PlayerTeamSummary[] =
     player.teams && player.teams.length > 0
@@ -1262,17 +1357,19 @@ export function PlayerDetailPage() {
         <div className="flex flex-row items-center gap-4 sm:gap-5 text-left py-2">
           <div className="w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#222523] overflow-hidden">
             <img
-              src={photoUrl || DEFAULT_PLAYER_CARD_IMAGE}
+              src={photoUrl && !photoFailed ? photoUrl : DEFAULT_PLAYER_CARD_IMAGE}
               alt={player.name}
               loading="eager"
               decoding="async"
               referrerPolicy="no-referrer"
               onError={(e) => {
-                if (!e.currentTarget.src.endsWith(DEFAULT_PLAYER_CARD_IMAGE)) {
-                  e.currentTarget.src = DEFAULT_PLAYER_CARD_IMAGE;
-                }
+                if (photoUrl && !photoFailed) setFailedPhotoUrl(photoUrl);
               }}
-              className="w-full h-full object-cover object-top block select-none"
+              className={`w-full h-full block select-none ${
+                photoUrl && !photoFailed
+                  ? 'object-cover object-top'
+                  : 'object-contain object-bottom bg-[#243247] dark:bg-black'
+              }`}
             />
           </div>
 
@@ -1903,6 +2000,195 @@ export function PlayerDetailPage() {
           </div>
         </section>
       )}
+          {formatMatchScores.length > 0 && (
+            <section className="space-y-4">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                <AnalyticsMetricGroup
+                  title="Batting insights"
+                  metrics={[
+                    {
+                      label: 'Boundary runs %',
+                      value: formatAnalyticsValue(matchAnalytics.batting.boundaryPercentage, '%'),
+                    },
+                    {
+                      label: 'Balls per boundary',
+                      value: formatAnalyticsValue(matchAnalytics.batting.ballsPerBoundary),
+                    },
+                    {
+                      label: 'Non-boundary SR',
+                      value: formatAnalyticsValue(matchAnalytics.batting.nonBoundaryStrikeRate),
+                    },
+                    {
+                      label: 'Runs per match',
+                      value: formatAnalyticsValue(matchAnalytics.batting.runsPerMatch),
+                    },
+                    {
+                      label: '30+ innings',
+                      value: formatAnalyticsValue(matchAnalytics.batting.thirtyPlusRate, '%'),
+                    },
+                    {
+                      label: '50+ innings',
+                      value: formatAnalyticsValue(matchAnalytics.batting.fiftyPlusRate, '%'),
+                    },
+                    {
+                      label: '30→50 conversion',
+                      value: formatAnalyticsValue(
+                        matchAnalytics.batting.thirtyToFiftyConversion,
+                        '%'
+                      ),
+                    },
+                    {
+                      label: '50→100 conversion',
+                      value: formatAnalyticsValue(
+                        matchAnalytics.batting.fiftyToHundredConversion,
+                        '%'
+                      ),
+                    },
+                    {
+                      label: 'Balls per innings',
+                      value: formatAnalyticsValue(matchAnalytics.batting.ballsPerInnings),
+                    },
+                    {
+                      label: 'Median score',
+                      value: formatAnalyticsValue(matchAnalytics.batting.medianScore),
+                    },
+                    {
+                      label: 'Score std. dev.',
+                      value: formatAnalyticsValue(
+                        matchAnalytics.batting.scoreStandardDeviation
+                      ),
+                    },
+                    {
+                      label: 'Longest 20+ streak',
+                      value: `${matchAnalytics.batting.longestTwentyRunStreak} matches`,
+                    },
+                    {
+                      label: 'Longest 30+ streak',
+                      value: `${matchAnalytics.batting.longestThirtyRunStreak} matches`,
+                    },
+                  ]}
+                />
+                <AnalyticsMetricGroup
+                  title="Bowling insights"
+                  metrics={[
+                    {
+                      label: 'Wickets per match',
+                      value: formatAnalyticsValue(matchAnalytics.bowling.wicketsPerMatch),
+                    },
+                    {
+                      label: 'Wickets per innings',
+                      value: formatAnalyticsValue(matchAnalytics.bowling.wicketsPerInnings),
+                    },
+                    {
+                      label: 'Overs per match',
+                      value: formatAnalyticsValue(matchAnalytics.bowling.oversPerMatch),
+                    },
+                    {
+                      label: 'Runs conceded / innings',
+                      value: formatAnalyticsValue(
+                        matchAnalytics.bowling.runsConcededPerInnings
+                      ),
+                    },
+                    {
+                      label: '2+ wicket haul rate',
+                      value: formatAnalyticsValue(
+                        matchAnalytics.bowling.twoPlusWicketRate,
+                        '%'
+                      ),
+                    },
+                    {
+                      label: 'Wicketless innings',
+                      value: formatAnalyticsValue(matchAnalytics.bowling.wicketlessRate, '%'),
+                    },
+                    {
+                      label: 'Longest wicket streak',
+                      value: `${matchAnalytics.bowling.longestWicketStreak} matches`,
+                    },
+                  ]}
+                />
+              </div>
+
+              <div className="apple-card bg-white dark:bg-[#1C1C21] p-4 space-y-3">
+                <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-white">
+                  Player archetypes
+                </h3>
+                {matchAnalytics.archetypes.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {matchAnalytics.archetypes.map((archetype) => (
+                      <span
+                        key={archetype}
+                        className="rounded-full border border-[#007AFF]/20 bg-[#EEF5FF] dark:bg-[#142A48] px-3 py-1 text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]"
+                      >
+                        {archetype}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                    No archetype thresholds met from the available match logs.
+                  </p>
+                )}
+              </div>
+
+              <details className="apple-card bg-white dark:bg-[#1C1C21] overflow-hidden">
+                <summary className="px-4 py-3 cursor-pointer text-sm font-semibold text-[#1D1D1F] dark:text-white">
+                  Rolling form &amp; consistency
+                </summary>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 border-t border-black/[0.06] dark:border-white/[0.08] p-4">
+                  {[
+                    { label: 'Last 5', stats: matchAnalytics.batting.lastFive },
+                    { label: 'Last 10', stats: matchAnalytics.batting.lastTen },
+                  ].map(({ label, stats }) => (
+                    <AnalyticsMetricGroup
+                      key={label}
+                      title={`${label} matches (${stats.matches} available)`}
+                      metrics={[
+                        { label: 'Runs', value: String(stats.runs) },
+                        { label: 'Batting average', value: formatAnalyticsValue(stats.average) },
+                        { label: 'Strike rate', value: formatAnalyticsValue(stats.strikeRate) },
+                        { label: 'Wickets', value: String(stats.wickets) },
+                        { label: 'Economy', value: formatAnalyticsValue(stats.economy) },
+                        {
+                          label: 'SR vs career',
+                          value:
+                            stats.strikeRate !== null && matchAnalytics.batting.strikeRate !== null
+                              ? `${formatAnalyticsValue(
+                                  stats.strikeRate - matchAnalytics.batting.strikeRate
+                                )} pts`
+                              : '—',
+                        },
+                        {
+                          label: 'Economy vs career',
+                          value:
+                            stats.economy !== null && matchAnalytics.bowling.economy !== null
+                              ? `${formatAnalyticsValue(
+                                  stats.economy - matchAnalytics.bowling.economy
+                                )} runs/over`
+                              : '—',
+                        },
+                      ]}
+                    />
+                  ))}
+                </div>
+              </details>
+
+              <details className="apple-card bg-white dark:bg-[#1C1C21] overflow-hidden">
+                <summary className="px-4 py-3 cursor-pointer text-sm font-semibold text-[#1D1D1F] dark:text-white">
+                  Performance splits
+                </summary>
+                <div className="space-y-5 border-t border-black/[0.06] dark:border-white/[0.08] p-4">
+                  <PerformanceSplitTable title="By opponent" rows={matchAnalytics.splits.opponents} />
+                  <PerformanceSplitTable title="By year / season" rows={matchAnalytics.splits.seasons} />
+                  <PerformanceSplitTable
+                    title="By league / tournament"
+                    rows={matchAnalytics.splits.competitions}
+                  />
+                  <PerformanceSplitTable title="By match outcome" rows={matchAnalytics.splits.outcomes} />
+                  <PerformanceSplitTable title="By innings" rows={matchAnalytics.splits.innings} />
+                </div>
+              </details>
+            </section>
+          )}
         </div>
       )}
 

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Plane } from 'lucide-react';
 import {
@@ -85,7 +85,10 @@ function SmallTeamLogo({ meta }: { meta: SquadTeamMeta }) {
 }
 
 function SquadCardImage({ player }: { player: SquadRowPlayer }) {
-  const src = sanitizeUrl(player.imageUrl) || DEFAULT_PLAYER_CARD_IMAGE;
+  const photoUrl = sanitizeUrl(player.imageUrl);
+  const [failed, setFailed] = useState(false);
+  const usingPlaceholder = !photoUrl || failed;
+  const src = photoUrl && !failed ? photoUrl : DEFAULT_PLAYER_CARD_IMAGE;
   return (
     <div className="w-9 h-10 sm:w-10 sm:h-11 shrink-0 self-end flex items-end justify-center overflow-hidden">
       <img
@@ -94,12 +97,12 @@ function SquadCardImage({ player }: { player: SquadRowPlayer }) {
         loading="eager"
         decoding="async"
         referrerPolicy="no-referrer"
-        onError={(e) => {
-          if (!e.currentTarget.src.endsWith(DEFAULT_PLAYER_CARD_IMAGE)) {
-            e.currentTarget.src = DEFAULT_PLAYER_CARD_IMAGE;
-          }
+        onError={() => {
+          if (photoUrl && !failed) setFailed(true);
         }}
-        className="w-full h-full object-contain object-bottom block select-none"
+        className={`w-full h-full object-contain object-bottom block select-none ${
+          usingPlaceholder ? 'bg-[#243247] dark:bg-black' : ''
+        }`}
       />
     </div>
   );

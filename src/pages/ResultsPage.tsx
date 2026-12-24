@@ -1263,20 +1263,13 @@ export function ResultsPage() {
                       onClick={() => setSearch(item.name)}
                       className="min-w-0 flex-1 flex items-center gap-2 text-left cursor-pointer"
                     >
-                      {photoUrl ? (
-                        <img
-                          src={photoUrl}
-                          alt=""
-                          referrerPolicy="no-referrer"
-                          className="w-10 h-10 shrink-0 rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] object-cover object-top"
-                        />
-                      ) : (
-                        <PlayerAvatar
-                          name={item.name}
-                          size="sm"
-                          accentHex={seasonTeamMeta?.colorHex}
-                        />
-                      )}
+                      <PlayerAvatar
+                        name={item.name}
+                        imageUrl={photoUrl}
+                        size="sm"
+                        accentHex={seasonTeamMeta?.colorHex}
+                        fallbackToPlayerPlaceholder
+                      />
                       {seasonTeamMeta?.logoUrl ? (
                         <img
                           src={seasonTeamMeta.logoUrl}

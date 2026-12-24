@@ -457,6 +457,7 @@ function TeamLeaderboardCard({
                   imageUrl={profile?.card_image_url || profile?.image_url}
                   accentHex={accent}
                   size="sm"
+                  fallbackToPlayerPlaceholder
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -983,6 +984,7 @@ export function TeamDetailPage() {
                         imageUrl={player.card_image_url || player.image_url}
                         accentHex={accent}
                         size="sm"
+                        fallbackToPlayerPlaceholder
                       />
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">

@@ -343,7 +343,11 @@ function PlayerCardComponent(props: PlayerCardProps) {
               onError={() => {
                 if (photoUrl) setFailedPhotoUrl(photoUrl);
               }}
-              className="h-full w-full object-cover object-bottom block transition-opacity duration-150 group-hover:opacity-90 select-none"
+              className={`h-full w-full block transition-opacity duration-150 group-hover:opacity-90 select-none ${
+                photoUrl && !imgFailed
+                  ? 'object-cover object-bottom'
+                  : 'object-contain object-bottom bg-[#243247] dark:bg-black'
+              }`}
             />
           </Link>
 
