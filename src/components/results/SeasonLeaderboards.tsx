@@ -82,6 +82,7 @@ interface BatterAgg {
   playerId: string | null;
   playerName: string;
   teamCode: string;
+  teamColor: string;
   teamCounts: Map<string, number>;
   innings: number;
   notOuts: number;
@@ -106,6 +107,7 @@ interface BowlerAgg {
   playerId: string | null;
   playerName: string;
   teamCode: string;
+  teamColor: string;
   teamCounts: Map<string, number>;
   innings: number;
   wickets: number;
@@ -155,7 +157,7 @@ interface TableColumn<T> {
   render: (row: T, index: number) => ReactNode;
 }
 
-function LeaderboardCard<T extends { key: string }>({
+function LeaderboardCard<T extends { key: string; teamColor: string }>({
   title,
   subtitle,
   rows,
@@ -195,18 +197,14 @@ function LeaderboardCard<T extends { key: string }>({
 
             if (!playerColumn || !statColumn) return null;
 
-            const rowColor =
-              idx === 0
-                ? 'bg-gradient-to-r from-[#D10A29] to-[#B70025]'
-                : 'bg-gradient-to-r from-[#1766B1] via-[#3423AD] to-[#4A08B9]';
-
             return (
               <div
                 key={row.key}
-                className={`flex min-h-[64px] sm:min-h-[76px] items-center justify-between gap-3 px-3 sm:px-5 text-white ${rowColor}`}
+                style={{ backgroundColor: row.teamColor }}
+                className="flex min-h-[48px] sm:min-h-[56px] items-center justify-between gap-2 px-2.5 sm:px-3 text-white"
               >
                 {playerColumn.render(row, idx)}
-                <div className="shrink-0 text-3xl sm:text-4xl font-bold leading-none tabular-nums">
+                <div className="shrink-0 text-xl sm:text-2xl font-bold leading-none tabular-nums">
                   {statColumn.render(row, idx)}
                 </div>
               </div>
@@ -236,19 +234,19 @@ function PlayerCell({
   const lastName = nameParts[nameParts.length - 1] ?? name;
 
   return (
-    <div className="flex items-center gap-3 min-w-0 flex-1">
+    <div className="flex items-center gap-2 min-w-0 flex-1">
       {logoUrl ? (
         <img
           src={logoUrl}
           alt={teamCode || name}
           title={teamCode || undefined}
           referrerPolicy="no-referrer"
-          className="w-9 h-9 sm:w-11 sm:h-11 object-contain shrink-0 select-none"
+          className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0 select-none"
         />
       ) : teamCode ? (
         <span
           title={teamCode}
-          className="w-9 h-9 sm:w-11 sm:h-11 rounded flex items-center justify-center text-xs font-bold text-white shrink-0 select-none"
+          className="w-7 h-7 sm:w-8 sm:h-8 rounded flex items-center justify-center text-[10px] font-bold text-white shrink-0 select-none"
           style={{ backgroundColor: colorHex || '#475569' }}
         >
           {teamCode.slice(0, 2)}
@@ -257,13 +255,13 @@ function PlayerCell({
       {playerId ? (
         <Link
           to={`/players/${playerId}`}
-          className="min-w-0 truncate text-lg sm:text-2xl md:text-3xl text-white hover:underline leading-tight"
+          className="min-w-0 truncate text-sm sm:text-base md:text-lg text-white hover:underline leading-tight"
         >
           <span className="font-normal opacity-80">{firstName ? `${firstName} ` : ''}</span>
           <span className="font-bold">{lastName}</span>
         </Link>
       ) : (
-        <span className="min-w-0 truncate text-lg sm:text-2xl md:text-3xl text-white leading-tight">
+        <span className="min-w-0 truncate text-sm sm:text-base md:text-lg text-white leading-tight">
           <span className="font-normal opacity-80">{firstName ? `${firstName} ` : ''}</span>
           <span className="font-bold">{lastName}</span>
         </span>
@@ -374,6 +372,7 @@ export function SeasonLeaderboards({
           playerId: row.player_id,
           playerName: cleanName || 'Unknown',
           teamCode: '',
+          teamColor: '#475569',
           teamCounts: new Map(),
           innings: 0,
           notOuts: 0,
@@ -436,6 +435,7 @@ export function SeasonLeaderboards({
       agg.avg = dismissals > 0 ? agg.runs / dismissals : null;
       agg.strikeRate = agg.balls > 0 ? (agg.runs / agg.balls) * 100 : null;
       agg.teamCode = pickTopTeamCode(agg.teamCounts);
+      agg.teamColor = teamMetaByCode.get(agg.teamCode)?.colorHex ?? '#475569';
       return agg;
     });
 
@@ -454,6 +454,7 @@ export function SeasonLeaderboards({
           playerId: row.player_id,
           playerName: cleanName || 'Unknown',
           teamCode: '',
+          teamColor: '#475569',
           teamCounts: new Map(),
           innings: 0,
           wickets: 0,
@@ -504,6 +505,7 @@ export function SeasonLeaderboards({
       agg.economy = agg.ballsBowled > 0 ? agg.runsConceded / (agg.ballsBowled / 6) : null;
       agg.strikeRate = agg.wickets > 0 ? agg.ballsBowled / agg.wickets : null;
       agg.teamCode = pickTopTeamCode(agg.teamCounts);
+      agg.teamColor = teamMetaByCode.get(agg.teamCode)?.colorHex ?? '#475569';
       return agg;
     });
 
@@ -625,7 +627,7 @@ export function SeasonLeaderboards({
       bowlSrQual: qualifiedBowlSr.qualificationLabel,
       bestFigures,
     };
-  }, [data, inningsMeta]);
+  }, [data, inningsMeta, teamMetaByCode]);
 
   if (matches.length === 0) return null;
 
