@@ -247,6 +247,7 @@ interface LeagueCareerGroup {
   logoUrl: string | null;
   matches: number;
   innings: number;
+  bowlingInnings: number;
   runs: number;
   notOuts: number;
   highest: string;
@@ -257,12 +258,89 @@ interface LeagueCareerGroup {
   fours: number;
   sixes: number;
   wickets: number;
+  threeWickets: number;
+  fiveWickets: number;
   ballsBowled: number;
   runsConceded: number;
   bestBowling: string;
   economy: number;
   bowlingAvg: number;
+  bowlingStrikeRate: number;
   hasBowling: boolean;
+}
+
+interface CareerFormatRow {
+  key: string;
+  label: string;
+  matches: number;
+  battingInnings: number;
+  runs: number;
+  hundreds: number;
+  fifties: number;
+  highest: string;
+  strikeRate: number;
+  battingAvg: number;
+  bowlingInnings: number;
+  wickets: number;
+  economy: number;
+  bowlingAvg: number;
+  bestBowling: string;
+  threeWickets: number;
+  fiveWickets: number;
+  bowlingStrikeRate: number;
+}
+
+function CareerStatsTable({
+  title,
+  rows,
+  columns,
+}: {
+  title: string;
+  rows: CareerFormatRow[];
+  columns: { header: string; value: (row: CareerFormatRow) => string | number }[];
+}) {
+  return (
+    <section className="space-y-2">
+      <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
+        {title}
+      </h2>
+      <div className="overflow-x-auto border border-black/[0.06] dark:border-white/[0.08]">
+        <table className="w-full min-w-[720px] border-collapse text-xs">
+          <thead className="bg-[#F8FAFC] dark:bg-white/[0.04]">
+            <tr>
+              {columns.map((column, index) => (
+                <th
+                  key={column.header}
+                  className={`px-3 py-2.5 font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] ${
+                    index === 0 ? 'text-left' : 'text-right'
+                  }`}
+                >
+                  {column.header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr
+                key={row.key}
+                className="border-t border-black/[0.06] dark:border-white/[0.08] text-[#6E6E73] dark:text-[#A1A1AA]"
+              >
+                {columns.map((column, index) => (
+                  <td
+                    key={column.header}
+                    className={`px-3 py-2.5 ${index === 0 ? 'text-left font-medium' : 'text-right'}`}
+                  >
+                    {column.value(row)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 }
 
 export function PlayerDetailPage() {
@@ -462,6 +540,7 @@ export function PlayerDetailPage() {
     for (const [key, group] of map.entries()) {
       const uniqueMatchIds = new Set<string>();
       let innings = 0;
+      let bowlingInnings = 0;
       let notOuts = 0;
       let runs = 0;
       let ballsFaced = 0;
@@ -473,6 +552,8 @@ export function PlayerDetailPage() {
       let highestNotOut = false;
 
       let wickets = 0;
+      let threeWickets = 0;
+      let fiveWickets = 0;
       let runsConceded = 0;
       let ballsBowled = 0;
       let bestWickets = -1;
@@ -502,7 +583,10 @@ export function PlayerDetailPage() {
           if (bw.innings?.super_over) continue;
           const w = Number(bw.wickets) || 0;
           const rc = Number(bw.runs_conceded) || 0;
+          bowlingInnings += 1;
           wickets += w;
+          if (w >= 5) fiveWickets += 1;
+          else if (w === 3) threeWickets += 1;
           runsConceded += rc;
           ballsBowled += parseOversToBalls(bw.overs, bw.balls_bowled);
           if (w > bestWickets || (w === bestWickets && rc < bestRuns)) {
@@ -535,6 +619,7 @@ export function PlayerDetailPage() {
         logoUrl,
         matches: uniqueMatchIds.size,
         innings,
+        bowlingInnings,
         runs,
         notOuts,
         highest,
@@ -545,17 +630,88 @@ export function PlayerDetailPage() {
         fours,
         sixes,
         wickets,
+        threeWickets,
+        fiveWickets,
         ballsBowled,
         runsConceded,
         bestBowling,
         economy,
         bowlingAvg,
+        bowlingStrikeRate: wickets > 0 ? ballsBowled / wickets : 0,
         hasBowling,
       });
     }
 
     return result.sort((a, b) => b.matches - a.matches);
   }, [formatMatchScores, leagues]);
+
+  const careerFormatRows = useMemo<CareerFormatRow[]>(() => {
+    if (!player) return [];
+
+    const formatRows = availableFormats.flatMap((format) => {
+      const stats = getPlayerFormatStats(player, format);
+      const hasLeagueBreakdown = format === activeFormat && leagueCareerGroups.length > 0;
+      if (
+        hasLeagueBreakdown ||
+        (stats.matches === 0 && stats.runs === 0 && stats.wickets === 0)
+      ) {
+        return [];
+      }
+
+      const provenance = player.stats_provenance?.[format];
+      const bowlingInnings = matchScores.reduce(
+        (count, entry) =>
+          entry.match.format === format
+            ? count + entry.bowlingEntries.filter((bowling) => !bowling.innings?.super_over).length
+            : count,
+        0
+      );
+
+      return [{
+        key: format,
+        label: format === 'TEST' ? 'Test' : format,
+        matches: stats.matches,
+        battingInnings: stats.innings,
+        runs: stats.runs,
+        hundreds: stats.hundreds,
+        fifties: stats.fifties,
+        highest: stats.highest,
+        strikeRate: stats.strike_rate,
+        battingAvg: stats.avg,
+        bowlingInnings,
+        wickets: stats.wickets,
+        economy: stats.economy,
+        bowlingAvg: stats.bowling_avg,
+        bestBowling: stats.best_bowling,
+        threeWickets: provenance?.three_wickets ?? 0,
+        fiveWickets: provenance?.five_wickets ?? 0,
+        bowlingStrikeRate: provenance?.bowling_strike_rate ?? 0,
+      }];
+    });
+
+    const leagueRows = leagueCareerGroups.map((group) => ({
+      key: `${activeFormat}-${group.key}`,
+      label: group.shortCode || group.label,
+      matches: group.matches,
+      battingInnings: group.innings,
+      runs: group.runs,
+      hundreds: group.hundreds,
+      fifties: group.fifties,
+      highest: group.highest,
+      strikeRate: group.strikeRate,
+      battingAvg: group.avg,
+      bowlingInnings: group.bowlingInnings,
+      wickets: group.wickets,
+      economy: group.economy,
+      bowlingAvg: group.bowlingAvg,
+      bestBowling: group.bestBowling,
+      threeWickets: group.threeWickets,
+      fiveWickets: group.fiveWickets,
+      bowlingStrikeRate: group.bowlingStrikeRate,
+    }));
+
+    return [...leagueRows, ...formatRows];
+  }, [activeFormat, availableFormats, leagueCareerGroups, matchScores, player]);
 
   if (!isSupabaseConfigured) {
     return (
@@ -602,8 +758,6 @@ export function PlayerDetailPage() {
       : player.team
       ? [player.team]
       : [];
-  const rawTeamAccent = assignedTeams[0]?.color_hex ?? '';
-  const teamAccent = /^#[\da-f]{6}$/i.test(rawTeamAccent) ? rawTeamAccent : '#007AFF';
   const leagueCodes = Array.from(
     new Set(
       [player.league?.code, ...assignedTeams.map((t) => t.league?.code)].filter(
@@ -715,10 +869,6 @@ export function PlayerDetailPage() {
   );
 
 
-  const nameParts = player.name.trim().split(/\s+/).filter(Boolean);
-  const firstName = nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : '';
-  const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : nameParts[0] || player.name;
-
   const recentFormMatches = [...formatMatchScores]
     .sort((a, b) => (b.match.match_date || '').localeCompare(a.match.match_date || ''))
     .slice(0, 6);
@@ -769,44 +919,10 @@ export function PlayerDetailPage() {
         </Link>
       </div>
 
-      {/* Dark Navy Hero Card + Connected Underline Tabs */}
-      <section className="rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#1A1C1B]">
-        <div className="relative bg-[#131413] text-white px-5 sm:px-8 pt-6 sm:pt-8 pb-0 flex items-end justify-between gap-4 min-h-[176px] sm:min-h-[212px]">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-0 top-0 h-full w-[55%]"
-            style={{
-              background: `radial-gradient(ellipse at 68% 58%, ${teamAccent}28 0%, transparent 68%)`,
-            }}
-          />
-
-          {/* Left: Stacked Name + Country */}
-          <div className="relative min-w-0 pb-6 sm:pb-8 space-y-2.5 sm:space-y-3">
-            <div>
-              {firstName && (
-                <div className="text-[22px] sm:text-[30px] font-normal text-white/95 leading-tight truncate">
-                  {firstName}
-                </div>
-              )}
-              <h1 className="font-display text-[26px] sm:text-[36px] font-semibold tracking-tight text-white leading-[1.05] truncate">
-                {lastName}
-              </h1>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5 text-[12px] sm:text-[13px] font-medium text-[#B8C7D6]">
-              <NationalityFlag nationality={player.nationality} size="sm" />
-              <span>{player.nationality || 'Unknown'}</span>
-              {assignedTeams.length > 0 && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{assignedTeams.map((t) => t.short_code).join(', ')}</span>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Right: Flush Bottom Player Cutout */}
-          <div className="relative shrink-0 self-end flex items-end justify-end">
+      {/* Player identity and section tabs */}
+      <section className="space-y-5">
+        <div className="flex flex-col items-center gap-3 text-center py-2">
+          <div className="w-32 h-32 sm:w-40 sm:h-40 shrink-0 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#222523] overflow-hidden">
             <img
               src={photoUrl || DEFAULT_PLAYER_CARD_IMAGE}
               alt={player.name}
@@ -818,8 +934,24 @@ export function PlayerDetailPage() {
                   e.currentTarget.src = DEFAULT_PLAYER_CARD_IMAGE;
                 }
               }}
-              className="w-40 h-44 sm:w-56 sm:h-60 md:w-64 md:h-72 object-cover object-bottom block select-none"
+              className="w-full h-full object-cover object-top block select-none"
             />
+          </div>
+
+          <div className="min-w-0 space-y-1.5">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white leading-tight">
+              {player.name}
+            </h1>
+            <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs sm:text-[13px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+              <NationalityFlag nationality={player.nationality} size="sm" />
+              <span>{player.nationality || 'Unknown'}</span>
+              {assignedTeams.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{assignedTeams.map((t) => t.short_code).join(', ')}</span>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -827,7 +959,7 @@ export function PlayerDetailPage() {
         <div
           role="tablist"
           aria-label="Player sections"
-          className="bg-white dark:bg-[#1A1C1B] border-t border-black/[0.08] dark:border-white/[0.08] px-4 sm:px-7 flex items-center gap-6 sm:gap-8 overflow-x-auto"
+          className="border-b border-black/[0.08] dark:border-white/[0.08] px-4 sm:px-7 flex items-center justify-center gap-6 sm:gap-8 overflow-x-auto"
         >
           {(
             [
@@ -939,19 +1071,44 @@ export function PlayerDetailPage() {
             </section>
           )}
 
-          {/* Career Stats by League (or combined fallback when no match scorecards exist) */}
-          {leagueCareerGroups.length > 0 ? (
+          {/* Career stats by format */}
+          {careerFormatRows.length > 0 ? (
+            <div className="space-y-5">
+              <CareerStatsTable
+                title="Batting"
+                rows={careerFormatRows}
+                columns={[
+                  { header: 'Format', value: (row) => row.label },
+                  { header: 'Mat', value: (row) => row.matches },
+                  { header: 'Inn', value: (row) => row.battingInnings },
+                  { header: 'R', value: (row) => row.runs },
+                  { header: '100s', value: (row) => row.hundreds },
+                  { header: '50s', value: (row) => row.fifties },
+                  { header: 'HS', value: (row) => row.highest },
+                  { header: 'SR', value: (row) => row.strikeRate.toFixed(2) },
+                  { header: 'Avg', value: (row) => row.battingAvg.toFixed(2) },
+                ]}
+              />
+              <CareerStatsTable
+                title="Bowling"
+                rows={careerFormatRows}
+                columns={[
+                  { header: 'Format', value: (row) => row.label },
+                  { header: 'Mat', value: (row) => row.matches },
+                  { header: 'Inn', value: (row) => row.bowlingInnings },
+                  { header: 'W', value: (row) => row.wickets },
+                  { header: 'Econ', value: (row) => row.economy.toFixed(2) },
+                  { header: 'Avg', value: (row) => row.bowlingAvg.toFixed(2) },
+                  { header: 'Best', value: (row) => row.bestBowling },
+                  { header: '3W', value: (row) => row.threeWickets },
+                  { header: '5W', value: (row) => row.fiveWickets },
+                  { header: 'SR', value: (row) => row.bowlingStrikeRate.toFixed(2) },
+                ]}
+              />
+            </div>
+          ) : leagueCareerGroups.length > 0 ? (
             <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-                <div className="flex flex-wrap items-baseline gap-2">
-                  <h2 className="font-display text-[14px] sm:text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
-                    {activeFormat} Career by League
-                  </h2>
-                  <span className="text-[11px] sm:text-[12px] font-normal text-[#6E6E73] dark:text-[#8E9EAE] ">
-                    {leagueCareerGroups.length}{' '}
-                    {leagueCareerGroups.length === 1 ? 'League' : 'Leagues'}
-                  </span>
-                </div>
+              <div className="flex justify-end px-0.5">
                 {FormatSelector}
               </div>
 
@@ -1105,10 +1262,7 @@ export function PlayerDetailPage() {
 
                     {/* League Overview Card */}
                     <section className="apple-card bg-white overflow-hidden">
-                      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex items-center justify-between gap-2">
-                        <h4 className="font-display text-xs font-medium text-[#1D1D1F]">
-                          {headingPrefix} Overview
-                        </h4>
+                      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex items-center justify-end gap-2">
                         <span className="text-[10px] font-normal text-[#6E6E73] ">
                           {lg.matches} {lg.matches === 1 ? 'Match' : 'Matches'}
                         </span>
@@ -1449,7 +1603,7 @@ export function PlayerDetailPage() {
               return (
                 <div
                   key={group.key}
-                  className="apple-card bg-white dark:bg-[#1C1C21] overflow-hidden p-4 sm:p-5 space-y-3.5"
+                  className="space-y-3.5 border-b border-black/[0.08] dark:border-white/[0.08] pb-4 last:border-b-0 last:pb-0"
                 >
                   {/* Series Header */}
                   <div className="flex items-center justify-between gap-3">
@@ -1569,7 +1723,7 @@ export function PlayerDetailPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-[#CBD5E1]/70 dark:border-white/[0.1] bg-[#EDF2F8] dark:bg-white/[0.04] grid grid-cols-4 divide-x divide-black/[0.08] dark:divide-white/[0.08]">
+                    <div className="grid grid-cols-4 divide-x divide-black/[0.08] dark:divide-white/[0.08]">
                       {summaryCells.map((cell) => (
                         <div
                           key={cell.label}
