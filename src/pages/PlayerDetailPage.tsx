@@ -920,11 +920,6 @@ export function PlayerDetailPage() {
       ? `${assignedTeams.map((t) => t.short_code).join(' · ')} · ${activeFormat}`
       : `${builderLeagueCode} · ${activeFormat}`;
 
-  const playerNameParts = player.name.trim().split(/\s+/).filter(Boolean);
-  const playerFirstName = playerNameParts.slice(0, -1).join(' ');
-  const playerSecondName =
-    playerNameParts.length > 1 ? playerNameParts[playerNameParts.length - 1] : '';
-
   const FormatSelector =
     availableFormats.length > 1 ? (
       <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-black/[0.05] dark:bg-white/[0.08] p-0.5">
@@ -979,18 +974,7 @@ export function PlayerDetailPage() {
 
           <div className="min-w-0 space-y-1.5">
             <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white leading-tight">
-              {playerSecondName ? (
-                <span className="flex flex-col items-center gap-0">
-                  <span className="text-[14px] sm:text-[16px] font-medium leading-none opacity-80">
-                    {playerFirstName}
-                  </span>
-                  <span className="player-second-name text-[34px] sm:text-[40px] leading-[0.82]">
-                    {playerSecondName.toUpperCase()}
-                  </span>
-                </span>
-              ) : (
-                player.name
-              )}
+              {player.name}
             </h1>
             <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs sm:text-[13px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
               <NationalityFlag nationality={player.nationality} size="sm" />
@@ -1642,16 +1626,16 @@ export function PlayerDetailPage() {
               const summaryCells =
                 activeCraft === 'bowling'
                   ? [
-                      { value: group.wickets, label: 'Wickets' },
-                      { value: group.overs, label: 'Overs' },
-                      { value: group.economy, label: 'Economy' },
-                      { value: group.bowlAvg, label: 'Average' },
+                      { value: group.wickets, label: 'WICKETS' },
+                      { value: group.overs, label: 'OVERS' },
+                      { value: group.economy, label: 'ECONOMY' },
+                      { value: group.bowlAvg, label: 'AVG' },
                     ]
                   : [
-                      { value: group.runs, label: 'Runs' },
-                      { value: group.batInns, label: 'Inns' },
-                      { value: group.batAvg, label: 'Average' },
-                      { value: group.strikeRate, label: 'Strike rate' },
+                      { value: group.runs, label: 'RUNS' },
+                      { value: group.batInns, label: 'INNS' },
+                      { value: group.batAvg, label: 'AVG' },
+                      { value: group.strikeRate, label: 'STRIKE RATE' },
                     ];
 
               return (
@@ -1777,17 +1761,17 @@ export function PlayerDetailPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-4 divide-x divide-black/[0.08] dark:divide-white/[0.08]">
+                    <div className="grid grid-cols-4 divide-x divide-black/[0.08] dark:divide-white/[0.08] bg-[#F7F7F7] dark:bg-[#101044]">
                       {summaryCells.map((cell) => (
                         <div
                           key={cell.label}
-                          className="px-2 py-3 sm:py-3.5 text-center"
+                          className="min-w-0 h-[132px] px-1.5 sm:px-2 flex flex-col items-center justify-center text-center"
                         >
-                          <div className="text-[17px] sm:text-[21px] font-semibold  text-[#334155] dark:text-[#F5F5F7] leading-tight">
-                            {cell.value}
-                          </div>
-                          <div className="text-[11px] sm:text-[12px] font-normal text-[#64748B] dark:text-[#A1A1AA] mt-0.5">
+                          <div className="text-[9px] sm:text-sm font-bold text-[#454545] dark:text-[#A1A1AA] leading-[18px] whitespace-nowrap">
                             {cell.label}
+                          </div>
+                          <div className="mt-1.5 text-[28px] sm:text-[52px] font-bold text-[#454545] dark:text-[#F5F5F7] leading-[52px] whitespace-nowrap">
+                            {cell.value}
                           </div>
                         </div>
                       ))}
