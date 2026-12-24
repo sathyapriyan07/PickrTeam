@@ -30,7 +30,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/88 dark:bg-[#131413]/88 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.08]">
+    <header className="sticky top-0 z-40 bg-white/88 dark:bg-[#000033]/88 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.08]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 md:gap-8">
         {/* Zone 1: Brand wordmark */}
         <Link
@@ -105,7 +105,7 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-black/[0.08] dark:border-white/[0.08] bg-white/95 dark:bg-[#131413]/95 backdrop-blur-md px-4 py-3 space-y-1.5">
+        <div className="md:hidden border-t border-black/[0.08] dark:border-white/[0.08] bg-white/95 dark:bg-[#000033]/95 backdrop-blur-md px-4 py-3 space-y-1.5">
           <NavLink
             to="/"
             end

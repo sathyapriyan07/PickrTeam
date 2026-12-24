@@ -4,9 +4,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Inter", sans-serif;
-  --font-sans: "Inter", sans-serif;
-  --font-mono: "Inter", sans-serif;
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-sans: "Bricolage Grotesque", sans-serif;
+  --font-mono: "Bricolage Grotesque", sans-serif;
   --font-weight-normal: 500;
   --font-weight-medium: 600;
   --font-weight-semibold: 700;
@@ -52,12 +52,12 @@
 
   html.dark,
   html.dark body {
-    background-color: #131413;
+    background-color: var(--background);
     color: #f5f5f7;
   }
 
   html.dark select option {
-    background-color: #222523;
+    background-color: var(--popover);
     color: #f5f5f7;
   }
 
@@ -99,7 +99,7 @@
   }
 
   html.dark .apple-card {
-    background-color: #1a1c1b;
+    background-color: var(--card);
     border-color: rgba(255, 255, 255, 0.08);
     box-shadow: none;
   }
@@ -112,7 +112,7 @@
   }
 
   html.dark .apple-card-sm {
-    background-color: #1a1c1b;
+    background-color: var(--card);
     border-color: rgba(255, 255, 255, 0.08);
     box-shadow: none;
   }
@@ -124,7 +124,7 @@
   }
 
   html.dark .apple-surface {
-    background-color: #1a1c1b;
+    background-color: var(--card);
     border-color: rgba(255, 255, 255, 0.08);
   }
 
@@ -137,7 +137,7 @@
   }
 
   html.dark .apple-sheet {
-    background-color: #222523;
+    background-color: var(--popover);
     border-color: rgba(255, 255, 255, 0.08);
     box-shadow: none;
   }
@@ -229,13 +229,13 @@
   }
 
   html.dark .apple-btn-secondary {
-    background-color: #1a1c1b;
+    background-color: var(--card);
     color: #f5f5f7;
     border-color: rgba(255, 255, 255, 0.08);
   }
 
   html.dark .apple-btn-secondary:hover:not(:disabled) {
-    background-color: #222523;
+    background-color: var(--surface-hover);
   }
 
   .apple-btn-secondary:active:not(:disabled) {
@@ -265,14 +265,14 @@
   }
 
   html.dark .apple-btn-white {
-    background-color: #1a1c1b;
+    background-color: var(--card);
     color: #f5f5f7;
     border-color: rgba(255, 255, 255, 0.08);
     box-shadow: none;
   }
 
   html.dark .apple-btn-white:hover:not(:disabled) {
-    background-color: #222523;
+    background-color: var(--surface-hover);
   }
 
   .apple-btn-white:active:not(:disabled) {
@@ -326,7 +326,7 @@
   }
 
   html.dark .apple-input {
-    background-color: #1a1c1b;
+    background-color: var(--card);
     color: #f5f5f7;
     border-color: rgba(255, 255, 255, 0.08);
   }
@@ -336,7 +336,7 @@
   }
 
   html.dark .apple-input:focus {
-    background-color: #222523;
+    background-color: var(--popover);
     border-color: #007aff;
     box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.28);
   }
@@ -348,7 +348,7 @@
   }
 
   html.dark .apple-segmented {
-    background-color: #1a1c1b;
+    background-color: var(--card);
     border: 1px solid rgba(255, 255, 255, 0.08);
   }
 
@@ -385,35 +385,36 @@ html.dark .apple-sheet {
 }
 
 html.dark [class~="bg-white"]:not([class*="dark:bg-"]) {
-  background-color: #1a1c1b;
+  background-color: var(--card);
 }
 
 html.dark [class~="bg-white/95"]:not([class*="dark:bg-"]) {
-  background-color: #1a1c1b;
+  background-color: var(--card);
 }
 
 html.dark [class~="bg-white/90"]:not([class*="dark:bg-"]) {
-  background-color: #1a1c1b;
+  background-color: var(--card);
 }
 
 html.dark [class~="bg-white/80"]:not([class*="dark:bg-"]) {
-  background-color: #1a1c1b;
+  background-color: var(--card);
 }
 
 html.dark [class~="bg-white/60"]:not([class*="dark:bg-"]) {
-  background-color: #1a1c1b;
+  background-color: var(--card);
 }
 
 html.dark [class~="bg-[#F5F5F7]"]:not([class*="dark:bg-"]) {
-  background-color: #1a1c1b;
+  background-color: var(--card);
 }
 
 html.dark [class~="bg-[#FAFAFC]"]:not([class*="dark:bg-"]) {
-  background-color: #1a1c1b;
+  background-color: var(--card);
 }
 
 html.dark [class~="dark:bg-[#09090B]"],
 html.dark [class~="dark:bg-[#0B0B0E]"],
+html.dark [class~="dark:bg-[#0A0A3D]"],
 html.dark [class~="dark:bg-[#0D131A]"],
 html.dark [class~="dark:bg-[#14202D]"],
 html.dark [class~="dark:bg-[#111114]"],
@@ -422,21 +423,33 @@ html.dark [class~="dark:bg-[#141418]"],
 html.dark [class~="dark:bg-[#15151A]"],
 html.dark [class~="dark:bg-[#18181D]"],
 html.dark [class~="dark:bg-[#1A1A20]"],
+html.dark [class~="dark:bg-[#1A1C1B]"],
 html.dark [class~="dark:bg-[#1C1C1E]"],
 html.dark [class~="dark:bg-[#1C1C21]"],
-html.dark [class~="dark:bg-[#1C1C22]"] {
-  background-color: #1a1c1b;
-}
-
+html.dark [class~="dark:bg-[#1C1C22]"],
+html.dark [class~="dark:bg-[#131413]"],
 html.dark [class~="dark:bg-white/[0.03]"],
 html.dark [class~="dark:bg-white/[0.04]"] {
-  background-color: #1a1c1b;
+  background-color: var(--card);
+}
+
+html.dark [class~="dark:bg-[#202124]"],
+html.dark [class~="dark:bg-[#222523]"],
+html.dark [class~="dark:bg-[#25252B]"],
+html.dark [class~="dark:bg-[#2B3038]"],
+html.dark [class~="dark:bg-[#2C2C34]"],
+html.dark [class~="dark:bg-[#323236]"] {
+  background-color: var(--popover);
+}
+
+html.dark [class~="dark:hover:bg-[#222523]"]:hover {
+  background-color: var(--surface-hover);
 }
 
 html.dark [class~="dark:hover:bg-white/[0.03]"]:hover,
 html.dark [class~="dark:hover:bg-white/[0.04]"]:hover,
 html.dark [class~="dark:hover:bg-white/[0.06]"]:hover {
-  background-color: #222523;
+  background-color: var(--surface-hover);
 }
 
 html.dark table [class~="dark:bg-white"],
@@ -444,7 +457,7 @@ html.dark table [class~="dark:bg-white/[0.06]"],
 html.dark table [class~="dark:bg-white/[0.08]"],
 html.dark table [class~="dark:bg-white/[0.09]"],
 html.dark table [class~="dark:bg-white/[0.12]"] {
-  background-color: #1a1c1b;
+  background-color: var(--card);
 }
 
 html.dark [class~="bg-[#EEF5FF]"]:not([class*="dark:bg-"]),
@@ -476,19 +489,19 @@ html.dark [class~="bg-black/35"]:not([class*="dark:bg-"]) {
 }
 
 html.dark [class~="hover:bg-white"]:hover {
-  background-color: #222523;
+  background-color: var(--surface-hover);
 }
 
 html.dark [class~="hover:bg-[#F5F5F7]"]:hover,
 html.dark [class~="hover:bg-[#FAFAFC]"]:hover,
 html.dark [class~="hover:bg-[#E8E8ED]"]:hover,
 html.dark [class~="hover:bg-[#F5F5F7]/70"]:hover {
-  background-color: #222523;
+  background-color: var(--surface-hover);
 }
 
 html.dark [class~="hover:bg-black/[0.03]"]:hover,
 html.dark [class~="hover:bg-black/[0.05]"]:hover {
-  background-color: #222523;
+  background-color: var(--surface-hover);
 }
 
 html.dark [class~="hover:bg-[#EEF5FF]"]:hover {
@@ -578,7 +591,7 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
 }
 
 .scorecard-downloader [class~="bg-[#131413]"] {
-  background-color: #1a1c1b;
+  background-color: #0a0a3d;
 }
 
 .scorecard-downloader [class~="p-5"] {
@@ -592,7 +605,7 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
 
 .scorecard-downloader [class~="bg-[#141916]"],
 .scorecard-downloader [class~="bg-[#121714]"] {
-  background-color: #222523;
+  background-color: #101044;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -608,7 +621,7 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
 
 @theme inline {
   --font-heading: var(--font-display);
-  --font-sans: "Inter", sans-serif;
+  --font-sans: "Bricolage Grotesque", sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -685,17 +698,17 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
 }
 
 .dark {
-  --background: #131413;
+  --background: #000033;
   --foreground: #f5f5f7;
-  --card: #1a1c1b;
+  --card: #0a0a3d;
   --card-foreground: #f5f5f7;
-  --popover: #222523;
+  --popover: #101044;
   --popover-foreground: #f5f5f7;
   --primary: #007aff;
   --primary-foreground: #ffffff;
-  --secondary: #1a1c1b;
+  --secondary: #0a0a3d;
   --secondary-foreground: #f5f5f7;
-  --muted: #222523;
+  --muted: #101044;
   --muted-foreground: #a1a1aa;
   --accent: #142a48;
   --accent-foreground: #f5f5f7;
@@ -708,7 +721,7 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
   --chart-3: #94a3b8;
   --chart-4: #cbd5e1;
   --chart-5: #a1a1aa;
-  --sidebar: #1a1c1b;
+  --sidebar: #0a0a3d;
   --sidebar-foreground: #f5f5f7;
   --sidebar-primary: #007aff;
   --sidebar-primary-foreground: #ffffff;
@@ -716,4 +729,5 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
   --sidebar-accent-foreground: #f5f5f7;
   --sidebar-border: rgba(255, 255, 255, 0.08);
   --sidebar-ring: #007aff;
+  --surface-hover: #17174d;
 }
