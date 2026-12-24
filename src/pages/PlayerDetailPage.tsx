@@ -979,16 +979,16 @@ export function PlayerDetailPage() {
           <div className="min-w-0 flex-1 space-y-1.5">
             <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white leading-tight">
               {playerFirstName ? (
-                <span className="inline-flex max-w-full flex-col items-start uppercase">
+                <span className="inline-flex max-w-full flex-col items-start">
                   <span className="text-[13px] sm:text-[15px] font-medium leading-none opacity-80">
                     {playerFirstName}
                   </span>
-                  <span className="text-2xl sm:text-3xl font-semibold leading-[0.9]">
+                  <span className="text-2xl sm:text-3xl font-semibold leading-[0.9] uppercase">
                     {playerLastName}
                   </span>
                 </span>
               ) : (
-                player.name.toUpperCase()
+                player.name
               )}
             </h1>
             <div className="flex flex-wrap items-center justify-start gap-1.5 text-xs sm:text-[13px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1780,13 +1780,13 @@ export function PlayerDetailPage() {
                       {summaryCells.map((cell) => (
                         <div
                           key={cell.label}
-                          className="min-w-0 h-24 px-1.5 sm:px-2 flex flex-col items-center justify-center"
+                          className="min-w-0 h-[72px] px-1.5 sm:px-2 flex flex-col items-center justify-center"
                         >
                           <div className="inline-flex flex-col items-start">
                             <div className="text-[7px] sm:text-[10px] font-bold text-[#454545] dark:text-[#A1A1AA] leading-3 whitespace-nowrap">
                               {cell.label}
                             </div>
-                            <div className="mt-1 text-[20px] sm:text-[34px] font-bold text-[#454545] dark:text-[#F5F5F7] leading-6 sm:leading-9 whitespace-nowrap">
+                            <div className="text-[20px] sm:text-[34px] font-bold text-[#454545] dark:text-[#F5F5F7] leading-6 sm:leading-9 whitespace-nowrap">
                               {cell.value}
                             </div>
                           </div>
