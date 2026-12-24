@@ -250,6 +250,8 @@ interface LeagueCareerGroup {
   bowlingInnings: number;
   runs: number;
   notOuts: number;
+  ducks: number;
+  thirties: number;
   highest: string;
   avg: number;
   strikeRate: number;
@@ -275,6 +277,11 @@ interface CareerFormatRow {
   matches: number;
   battingInnings: number;
   runs: number;
+  notOuts: number;
+  ducks: number | null;
+  thirties: number | null;
+  fours: number;
+  sixes: number;
   hundreds: number;
   fifties: number;
   highest: string;
@@ -542,6 +549,8 @@ export function PlayerDetailPage() {
       let innings = 0;
       let bowlingInnings = 0;
       let notOuts = 0;
+      let ducks = 0;
+      let thirties = 0;
       let runs = 0;
       let ballsFaced = 0;
       let fours = 0;
@@ -571,8 +580,10 @@ export function PlayerDetailPage() {
           fours += Number(b.fours) || 0;
           sixes += Number(b.sixes) || 0;
           if (b.is_not_out) notOuts += 1;
+          else if (r === 0) ducks += 1;
           if (r >= 100) hundreds += 1;
           else if (r >= 50) fifties += 1;
+          else if (r >= 30) thirties += 1;
           if (r > highestRuns || (r === highestRuns && b.is_not_out && !highestNotOut)) {
             highestRuns = r;
             highestNotOut = Boolean(b.is_not_out);
@@ -622,6 +633,8 @@ export function PlayerDetailPage() {
         bowlingInnings,
         runs,
         notOuts,
+        ducks,
+        thirties,
         highest,
         avg,
         strikeRate,
@@ -659,6 +672,13 @@ export function PlayerDetailPage() {
       }
 
       const provenance = player.stats_provenance?.[format];
+      const battingEntries = matchScores
+        .filter((entry) => entry.match.format === format)
+        .flatMap((entry) =>
+          entry.battingEntries.filter(
+            (batting) => !batting.did_not_bat && !batting.innings?.super_over
+          )
+        );
       const bowlingInnings = matchScores.reduce(
         (count, entry) =>
           entry.match.format === format
@@ -673,6 +693,15 @@ export function PlayerDetailPage() {
         matches: stats.matches,
         battingInnings: stats.innings,
         runs: stats.runs,
+        notOuts: stats.not_outs,
+        ducks: battingEntries.length
+          ? battingEntries.filter((batting) => !batting.is_not_out && Number(batting.runs) === 0).length
+          : null,
+        thirties: battingEntries.length
+          ? battingEntries.filter((batting) => Number(batting.runs) >= 30 && Number(batting.runs) < 50).length
+          : null,
+        fours: stats.fours,
+        sixes: stats.sixes,
         hundreds: stats.hundreds,
         fifties: stats.fifties,
         highest: stats.highest,
@@ -695,6 +724,11 @@ export function PlayerDetailPage() {
       matches: group.matches,
       battingInnings: group.innings,
       runs: group.runs,
+      notOuts: group.notOuts,
+      ducks: group.ducks,
+      thirties: group.thirties,
+      fours: group.fours,
+      sixes: group.sixes,
       hundreds: group.hundreds,
       fifties: group.fifties,
       highest: group.highest,
@@ -1084,6 +1118,10 @@ export function PlayerDetailPage() {
                   { header: 'R', value: (row) => row.runs },
                   { header: '100s', value: (row) => row.hundreds },
                   { header: '50s', value: (row) => row.fifties },
+                  { header: '30s', value: (row) => row.thirties ?? '—' },
+                  { header: 'Ducks', value: (row) => row.ducks ?? '—' },
+                  { header: '4s / 6s', value: (row) => `${row.fours} / ${row.sixes}` },
+                  { header: 'Not Outs', value: (row) => row.notOuts },
                   { header: 'HS', value: (row) => row.highest },
                   { header: 'SR', value: (row) => row.strikeRate.toFixed(2) },
                   { header: 'Avg', value: (row) => row.battingAvg.toFixed(2) },
@@ -1740,21 +1778,20 @@ export function PlayerDetailPage() {
                     </div>
                   </div>
 
-                  {/* 4-Column Matches Table */}
+                  {/* Match Scores Table */}
                   {isExpanded && (
                     <div className="overflow-x-auto -mx-4 sm:-mx-5">
                       <table className="w-full text-center border-collapse">
                         <thead>
-                          <tr className="bg-[#ECECEE] dark:bg-white/[0.06] text-[12px] font-medium text-[#64748B] dark:text-[#A1A1AA]">
+                          <tr className="bg-[#ECECEE] dark:bg-white/[0.06] text-[11px] font-medium text-[#64748B] dark:text-[#A1A1AA]">
                             <th className="py-2 pl-4 sm:pl-5 pr-3 sm:pr-4 text-left font-medium">Match</th>
-                            <th className="py-2 px-3 sm:px-4 font-medium">Date</th>
-                            <th className="py-2 px-3 sm:px-4 font-medium">
+                            <th className="py-2 px-3 sm:px-4 text-center font-medium">
                               {activeCraft === 'bowling' ? 'Figures' : 'Score'}
                             </th>
-                            <th className="py-2 px-3 sm:px-4 font-medium">Action</th>
+                            <th className="py-2 px-3 sm:px-4 font-medium">Date</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06] text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06] text-[12px] text-[#1D1D1F] dark:text-[#F5F5F7]">
                           {group.matches.map((entry) => {
                             const activeBatting = entry.battingEntries.filter(
                               (b) => !b.did_not_bat
@@ -1784,8 +1821,11 @@ export function PlayerDetailPage() {
                                 key={entry.match.id}
                                 className="hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
                               >
-                                <td className="py-3 pl-4 sm:pl-5 pr-3 sm:pr-4 text-left whitespace-nowrap font-medium">
-                                  <span className="inline-flex items-center gap-1.5">
+                                <td className="py-2.5 pl-4 sm:pl-5 pr-3 sm:pr-4 text-left whitespace-nowrap text-[11px] sm:text-xs font-medium">
+                                  <Link
+                                    to={`/matches/${entry.match.id}`}
+                                    className="inline-flex items-center gap-1.5 hover:underline"
+                                  >
                                     <span>
                                       {matchOrdinal} vs {opponentShort}
                                     </span>
@@ -1795,14 +1835,10 @@ export function PlayerDetailPage() {
                                         aria-label="Player of the Match"
                                       />
                                     )}
-                                  </span>
+                                  </Link>
                                 </td>
 
-                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap  text-[#64748B] dark:text-[#A1A1AA]">
-                                  {formatDayMonth(entry.match.match_date)}
-                                </td>
-
-                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap ">
+                                <td className="py-2.5 px-3 sm:px-4 whitespace-nowrap text-center text-[13px] sm:text-sm">
                                   {activeCraft === 'batting' ? (
                                     battingDisplay.length > 0 ? (
                                       <span className="font-medium">
@@ -1838,14 +1874,8 @@ export function PlayerDetailPage() {
                                   )}
                                 </td>
 
-                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap">
-                                  <Link
-                                    to={`/matches/${entry.match.id}`}
-                                    className="inline-flex items-center justify-center gap-0.5 text-[13px] font-medium text-[#64748B] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] transition-colors"
-                                  >
-                                    <span>View</span>
-                                    <ChevronRight className="w-3.5 h-3.5" />
-                                  </Link>
+                                <td className="py-2.5 px-3 sm:px-4 whitespace-nowrap text-[11px] sm:text-xs text-[#64748B] dark:text-[#A1A1AA]">
+                                  {formatDayMonth(entry.match.match_date)}
                                 </td>
                               </tr>
                             );

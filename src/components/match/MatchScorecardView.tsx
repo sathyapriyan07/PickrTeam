@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Award,
   Calendar,
+  ChevronDown,
   ClipboardEdit,
   Coins,
   ExternalLink,
@@ -27,9 +28,11 @@ interface MatchScorecardViewProps {
 function ScorecardPlayerImage({
   name,
   imageUrl,
+  size = 'sm',
 }: {
   name: string;
   imageUrl?: string | null;
+  size?: 'sm' | 'lg';
 }) {
   const [failed, setFailed] = useState(false);
   const safeImageUrl = sanitizeUrl(imageUrl);
@@ -46,7 +49,9 @@ function ScorecardPlayerImage({
   return (
     <span
       aria-hidden="true"
-      className="inline-flex w-7 h-7 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#E8EDF3] dark:bg-[#2B3038] text-[9px] font-semibold text-[#586474] dark:text-[#CBD5E1]"
+      className={`inline-flex ${
+        size === 'lg' ? 'w-16 h-16 rounded-full text-sm' : 'w-7 h-7 rounded-md text-[9px]'
+      } shrink-0 items-center justify-center overflow-hidden bg-[#E8EDF3] dark:bg-[#2B3038] font-semibold text-[#586474] dark:text-[#CBD5E1]`}
     >
       {safeImageUrl && !failed ? (
         <img
@@ -143,6 +148,21 @@ function formatMatchOrdinal(matchNumber?: string | null, format?: string): strin
   return raw;
 }
 
+function formatInningsOrdinal(inningsNumber: number): string {
+  const mod100 = inningsNumber % 100;
+  const suffix =
+    mod100 >= 11 && mod100 <= 13
+      ? 'th'
+      : inningsNumber % 10 === 1
+      ? 'st'
+      : inningsNumber % 10 === 2
+      ? 'nd'
+      : inningsNumber % 10 === 3
+      ? 'rd'
+      : 'th';
+  return `${inningsNumber}${suffix}`;
+}
+
 function formatHeroDate(dateStr?: string | null): string {
   if (!dateStr) return '—';
   const d = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
@@ -226,9 +246,10 @@ export function MatchScorecardView({
   onEditScorecard,
 }: MatchScorecardViewProps) {
   const { match, innings, deliveriesCount } = scorecard;
-  const [activeTab, setActiveTab] = useState<'scorecard' | 'squad' | 'info'>('scorecard');
+  const [activeTab, setActiveTab] = useState<'summary' | 'scorecard' | 'squad' | 'info'>('summary');
   const [activeInningsIdx, setActiveInningsIdx] = useState(0);
   const [showDeliveries, setShowDeliveries] = useState(false);
+  const [expandedSummaryRows, setExpandedSummaryRows] = useState<Record<string, boolean>>({});
   const scorecardPlayerIds = useMemo(
     () =>
       Array.from(
@@ -236,6 +257,10 @@ export function MatchScorecardView({
           innings.flatMap((inn) => [
             ...(inn.batting ?? []).map((b) => b.player_id),
             ...(inn.bowling ?? []).map((bw) => bw.player_id),
+            ...(inn.partnerships ?? []).flatMap((partnership) => [
+              partnership.batter1_player_id,
+              partnership.batter2_player_id,
+            ]),
           ])
         )
       )
@@ -321,6 +346,31 @@ export function MatchScorecardView({
   ]
     .filter(Boolean)
     .join(', ');
+
+  const normalizePlayerLabel = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
+  const isPlayerOfMatch = (playerId: string | null, playerName: string) =>
+    Boolean(
+      (match.player_of_match_player_id && playerId === match.player_of_match_player_id) ||
+        (match.player_of_match_name &&
+          normalizePlayerLabel(playerName) === normalizePlayerLabel(match.player_of_match_name))
+    );
+  const potmBowling = innings
+    .flatMap((inn) => (inn.bowling ?? []).map((entry) => ({ entry, innings: inn })))
+    .filter(({ entry }) => isPlayerOfMatch(entry.player_id, entry.player_name))
+    .sort(
+      (a, b) =>
+        b.entry.wickets - a.entry.wickets ||
+        a.entry.runs_conceded - b.entry.runs_conceded
+    )[0];
+  const potmBatting = innings
+    .flatMap((inn) => (inn.batting ?? []).map((entry) => ({ entry, innings: inn })))
+    .filter(({ entry }) => isPlayerOfMatch(entry.player_id, entry.player_name))
+    .sort((a, b) => b.entry.runs - a.entry.runs)[0];
+  const potmFigure = potmBowling && potmBowling.entry.wickets > 0
+    ? `${potmBowling.entry.wickets}-${potmBowling.entry.runs_conceded} (${potmBowling.entry.overs})`
+    : potmBatting
+    ? `${potmBatting.entry.runs}${potmBatting.entry.is_not_out ? '*' : ''} (${potmBatting.entry.balls})`
+    : null;
 
   const infoRows: Array<{ label: string; value: string; isPotm?: boolean; icon?: React.ReactNode }> = [
     {
@@ -517,13 +567,27 @@ export function MatchScorecardView({
         </div>
       </section>
 
-      {/* Tab Controller: Scorecard | Playing XI | Match Info */}
+      {/* Tab Controller: Summary | Scorecard | Playing XI | Match Info */}
       <div className="w-full">
         <div
           role="tablist"
           aria-label="Match view tabs"
-          className="w-full grid grid-cols-3 items-center gap-3 border-b border-black/[0.08] dark:border-white/[0.08]"
+          className="w-full grid grid-cols-4 items-center gap-1 sm:gap-3 border-b border-black/[0.08] dark:border-white/[0.08]"
         >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'summary'}
+            onClick={() => setActiveTab('summary')}
+            className={`relative w-full justify-center px-1 sm:px-4 py-3 border-b-2 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
+              activeTab === 'summary'
+                ? 'text-[#005DBA] dark:text-[#8ABEFF] border-[#007AFF]'
+                : 'text-[#6E6E73] dark:text-[#A1A1AA] border-transparent hover:text-[#1D1D1F] dark:hover:text-white'
+            }`}
+          >
+            <Trophy className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Summary</span>
+          </button>
           <button
             type="button"
             role="tab"
@@ -569,8 +633,207 @@ export function MatchScorecardView({
         </div>
       </div>
 
-      {/* Playing XI / Squad Tab */}
-      {activeTab === 'squad' ? (
+      {/* Summary Tab */}
+      {activeTab === 'summary' ? (
+        <div className="space-y-6">
+          {match.player_of_match_name && (
+            <section className="apple-card bg-white dark:bg-[#1C1C21] p-4 sm:p-5">
+              <div className="flex items-center gap-4">
+                <ScorecardPlayerImage
+                  name={match.player_of_match_name}
+                  imageUrl={
+                    match.player_of_match_player_id
+                      ? playerImages[match.player_of_match_player_id]
+                      : null
+                  }
+                  size="lg"
+                />
+                <div className="min-w-0 flex-1">
+                  {match.player_of_match_player_id ? (
+                    <Link
+                      to={`/players/${match.player_of_match_player_id}`}
+                      className="block truncate text-base sm:text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline"
+                    >
+                      {match.player_of_match_name}
+                    </Link>
+                  ) : (
+                    <div className="truncate text-base sm:text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      {match.player_of_match_name}
+                    </div>
+                  )}
+                  <div className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                    Player of the Match
+                  </div>
+                </div>
+                {potmFigure && (
+                  <div className="shrink-0 text-right text-base sm:text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    {potmFigure}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          <section>
+            <div className="flex items-center justify-between gap-3 px-1 py-3">
+              <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                Top Performers
+              </h2>
+            </div>
+            {regulationInnings.length === 0 ? (
+              <div className="py-6 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                No innings performance data recorded for this match.
+              </div>
+            ) : (
+              <div>
+                {[...regulationInnings]
+                  .sort((a, b) => a.innings_number - b.innings_number)
+                  .map((inn) => {
+                    const battingPerformers = [...(inn.batting ?? [])]
+                      .filter((entry) => !entry.did_not_bat)
+                      .sort(
+                        (a, b) =>
+                          b.runs - a.runs ||
+                          a.balls - b.balls ||
+                          a.batting_position - b.batting_position
+                      )
+                      .slice(0, 2)
+                      .map((entry) => ({
+                        key: `${inn.id}-bat-${entry.id}`,
+                        playerId: entry.player_id,
+                        name: entry.player_name,
+                        figure: `${entry.runs}${entry.is_not_out ? '*' : ''} (${entry.balls})`,
+                        metric: `SR: ${Number(entry.strike_rate).toFixed(2)}`,
+                        details: [
+                          `${entry.runs} runs from ${entry.balls} balls`,
+                          `${entry.fours} fours · ${entry.sixes} sixes`,
+                          ...(entry.dismissal_text
+                            ? [`Dismissal: ${entry.dismissal_text}`]
+                            : entry.is_not_out
+                            ? ['Not out']
+                            : []),
+                        ],
+                      }));
+                    const bowlingPerformers = [...(inn.bowling ?? [])]
+                      .filter((entry) => entry.wickets > 0)
+                      .sort(
+                        (a, b) =>
+                          b.wickets - a.wickets ||
+                          a.runs_conceded - b.runs_conceded ||
+                          Number(a.overs) - Number(b.overs)
+                      )
+                      .slice(0, 1)
+                      .map((entry) => ({
+                        key: `${inn.id}-bowl-${entry.id}`,
+                        playerId: entry.player_id,
+                        name: entry.player_name,
+                        figure: `${entry.wickets}-${entry.runs_conceded} (${entry.overs})`,
+                        metric: `ER: ${Number(entry.economy).toFixed(2)}`,
+                        details: [
+                          `${entry.overs} overs · ${entry.maidens} maidens`,
+                          `${entry.wickets} wickets · ${entry.runs_conceded} runs`,
+                          `Economy: ${Number(entry.economy).toFixed(2)}`,
+                        ],
+                      }));
+                    const performers = [...battingPerformers, ...bowlingPerformers];
+                    const battingTeam = toShortTeamCode(inn.batting_team_name);
+
+                    return (
+                      <div key={inn.id}>
+                        <div className="flex items-center justify-between gap-3 px-1 py-3 border-b border-black/[0.08] dark:border-white/[0.1] text-sm font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+                          <span>
+                            {battingTeam} - {formatInningsOrdinal(inn.innings_number)} Inns
+                          </span>
+                          {inn.innings_number === regulationInnings[0]?.innings_number &&
+                            match.toss_winner &&
+                            match.toss_decision && (
+                              <span className="text-right">
+                                {toShortTeamCode(match.toss_winner)} opt to{' '}
+                                {match.toss_decision.toLowerCase()}
+                              </span>
+                            )}
+                        </div>
+                        {performers.length === 0 ? (
+                          <div className="py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                            No batting or bowling figures recorded.
+                          </div>
+                        ) : (
+                          <div className="divide-y divide-black/[0.08] dark:divide-white/[0.08]">
+                            {performers.map((performer) => {
+                              const expanded = Boolean(expandedSummaryRows[performer.key]);
+                              return (
+                                <div key={performer.key} className="py-3">
+                                  <div className="flex items-center gap-3">
+                                    <ScorecardPlayerImage
+                                      name={performer.name}
+                                      imageUrl={
+                                        performer.playerId
+                                          ? playerImages[performer.playerId]
+                                          : null
+                                      }
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                      {performer.playerId ? (
+                                        <Link
+                                          to={`/players/${performer.playerId}`}
+                                          className="block truncate text-sm sm:text-base font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline"
+                                        >
+                                          {performer.name}
+                                        </Link>
+                                      ) : (
+                                        <div className="truncate text-sm sm:text-base font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                          {performer.name}
+                                        </div>
+                                      )}
+                                      <div className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                                        {performer.metric}
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      aria-expanded={expanded}
+                                      aria-label={`${expanded ? 'Hide' : 'Show'} ${performer.name} details`}
+                                      onClick={() =>
+                                        setExpandedSummaryRows((previous) => ({
+                                          ...previous,
+                                          [performer.key]: !previous[performer.key],
+                                        }))
+                                      }
+                                      className="shrink-0 inline-flex items-center gap-1 text-sm sm:text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
+                                    >
+                                      <span>{performer.figure}</span>
+                                      {expanded ? (
+                                        <ChevronDown className="w-4 h-4 rotate-180" />
+                                      ) : (
+                                        <ChevronDown className="w-4 h-4" />
+                                      )}
+                                    </button>
+                                  </div>
+                                  {expanded && (
+                                    <div className="ml-10 mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                                      {performer.details.map((detail) => (
+                                        <span
+                                          key={detail}
+                                          className="rounded-md bg-[#F5F5F7] dark:bg-[#25252B] px-2.5 py-2"
+                                        >
+                                          {detail}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+          </section>
+        </div>
+      ) : activeTab === 'squad' ? (
         <MatchSquadTab
           match={match}
           innings={innings}
@@ -909,7 +1172,7 @@ export function MatchScorecardView({
               {/* Fall of Wickets & Partnerships */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Fall of Wickets */}
-                <div className="apple-card rounded-2xl bg-white p-4 space-y-2.5">
+                <div className="space-y-2.5">
                   <h3 className="font-display text-sm font-semibold text-[#1D1D1F] border-b border-black/[0.06] pb-2">
                     Fall of Wickets
                   </h3>
@@ -918,11 +1181,11 @@ export function MatchScorecardView({
                       No fall-of-wickets timeline recorded.
                     </div>
                   ) : (
-                    <div className="flex flex-wrap gap-2 text-xs">
+                    <div className="divide-y divide-black/[0.06] text-xs">
                       {(activeInnings.fall_of_wickets ?? []).map((f) => (
                         <div
                           key={f.id}
-                          className="rounded-lg border border-black/[0.06] bg-[#F5F5F7]/70 px-2.5 py-1.5 "
+                          className="flex items-center gap-2 py-2"
                         >
                           <span className="font-semibold text-[#1D1D1F]">
                             {f.score}-{f.wicket_number}
@@ -937,7 +1200,7 @@ export function MatchScorecardView({
                 </div>
 
                 {/* Partnerships */}
-                <div className="apple-card rounded-2xl bg-white p-4 space-y-2.5">
+                <div className="space-y-2.5">
                   <h3 className="font-display text-sm font-semibold text-[#1D1D1F] border-b border-black/[0.06] pb-2">
                     Partnerships
                   </h3>
@@ -946,23 +1209,36 @@ export function MatchScorecardView({
                       No partnership data recorded.
                     </div>
                   ) : (
-                    <div className="space-y-2 text-xs">
+                    <div className="divide-y divide-black/[0.06] text-xs">
                       {(activeInnings.partnerships ?? []).map((p) => {
                         const total = Math.max(1, p.runs);
                         const leftPct = Math.min(100, Math.round((p.batter1_runs / total) * 100));
                         return (
                           <div
                             key={p.id}
-                            className="rounded-lg border border-black/[0.05] p-2.5 space-y-1.5"
+                            className="py-2.5 space-y-1.5"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[#6E6E73]">
+                              <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[#6E6E73]">
                                 <span className="font-semibold text-[#1D1D1F]">
                                   Wkt {p.wicket_number}:
-                                </span>{' '}
-                                {p.batter1_name} ({p.batter1_runs}) &amp; {p.batter2_name} (
-                                {p.batter2_runs})
-                              </span>
+                                </span>
+                                <ScorecardPlayerImage
+                                  name={p.batter1_name}
+                                  imageUrl={p.batter1_player_id ? playerImages[p.batter1_player_id] : null}
+                                />
+                                <span>
+                                  {p.batter1_name} ({p.batter1_runs})
+                                </span>
+                                <span aria-hidden="true">&amp;</span>
+                                <ScorecardPlayerImage
+                                  name={p.batter2_name}
+                                  imageUrl={p.batter2_player_id ? playerImages[p.batter2_player_id] : null}
+                                />
+                                <span>
+                                  {p.batter2_name} ({p.batter2_runs})
+                                </span>
+                              </div>
                               <span className="font-semibold text-[#1D1D1F]  shrink-0">
                                 {p.runs} ({p.balls})
                               </span>
