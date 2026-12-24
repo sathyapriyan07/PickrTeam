@@ -747,54 +747,71 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
   --surface-hover: #1f1f1f;
 }
 
-html.dark [class*="bg-[#007AFF]"],
-html.dark [class*="bg-[#0066D6]"],
-html.dark [class*="bg-[#0A84FF]"],
-html.dark [class*="bg-[#EEF5FF]"],
-html.dark [class*="bg-[#F4F9FF]"],
-html.dark [class*="bg-[#EAF3FF]"],
-html.dark [class*="bg-[#EAF2FF]"],
-html.dark [class*="bg-[#DCEBFF]"],
-html.dark [class*="bg-[#142A48]"],
-html.dark [class*="bg-[#111922]"],
-html.dark [class*="bg-[#0B1829]"],
-html.dark [class*="bg-[#0B192E]"],
-html.dark [class*="bg-[#0D2038]"],
-html.dark [class*="bg-[#263B54]"] {
+html.dark [class*="bg-[#007AFF]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#0066D6]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#0A84FF]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#EEF5FF]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#F4F9FF]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#EAF3FF]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#EAF2FF]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#DCEBFF]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#1E3A8A]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#2563EB]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#142A48]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#111922]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#0B1829]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#0B192E]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#0D2038]"]:not([class*="hover:bg"]),
+html.dark [class*="bg-[#263B54]"]:not([class*="hover:bg"]) {
   background-color: #000000 !important;
 }
 
 html.dark [class*="hover:bg-[#007AFF]"]:hover,
 html.dark [class*="hover:bg-[#0066D6]"]:hover,
+html.dark [class*="hover:bg-[#0A84FF]"]:hover,
 html.dark [class*="hover:bg-[#EEF5FF]"]:hover,
+html.dark [class*="hover:bg-[#EAF3FF]"]:hover,
+html.dark [class*="hover:bg-[#EAF2FF]"]:hover,
 html.dark [class*="hover:bg-[#DCEBFF]"]:hover {
   background-color: #000000 !important;
 }
 
-html.dark [class*="text-[#007AFF]"],
-html.dark [class*="text-[#005DBA]"],
-html.dark [class*="text-[#0056B3]"],
-html.dark [class*="text-[#0066CC]"],
-html.dark [class*="text-[#0066D6]"],
-html.dark [class*="text-[#052E5C]"],
-html.dark [class*="text-[#0A84FF]"],
-html.dark [class*="text-[#409CFF]"],
-html.dark [class*="text-[#4DA3FF]"],
-html.dark [class*="text-[#60A5FA]"],
-html.dark [class*="text-[#64B5F6]"],
-html.dark [class*="text-[#6EA8E5]"],
-html.dark [class*="text-[#8ABEFF]"],
-html.dark [class*="text-[#B9D7FF]"] {
+html.dark [class*="text-[#007AFF]"]:not([class*="hover:text"]),
+html.dark [class*="text-[#005DBA]"]:not([class*="hover:text"]),
+html.dark [class*="text-[#0056B3]"]:not([class*="hover:text"]),
+html.dark [class*="text-[#0066CC]"]:not([class*="hover:text"]),
+html.dark [class*="text-[#0066D6]"]:not([class*="hover:text"]),
+html.dark [class*="text-[#052E5C]"]:not([class*="hover:text"]),
+html.dark [class*="text-[#0A84FF]"]:not([class*="hover:text"]),
+html.dark [class*="text-[#409CFF]"]:not([class*="hover:text"]),
+html.dark [class*="text-[#4DA3FF]"]:not([class*="hover:text"]),
+html.dark [class*="text-[#60A5FA]"]:not([class*="hover:text"]),
+html.dark [class*="text-[#64B5F6]"]:not([class*="hover:text"]),
+html.dark [class*="text-[#6EA8E5]"]:not([class*="hover:text"]),
+html.dark [class*="text-[#8ABEFF]"]:not([class*="hover:text"]),
+html.dark [class*="text-[#B9D7FF]"]:not([class*="hover:text"]) {
   color: #f5f5f7 !important;
 }
 
-html.dark [class*="border-[#007AFF]"],
-html.dark [class*="border-[#0066CC]"],
-html.dark [class*="border-[#409CFF]"] {
+html.dark [class*="hover:text-[#007AFF]"]:hover,
+html.dark [class*="hover:text-[#64B5F6]"]:hover {
+  color: #f5f5f7 !important;
+}
+
+html.dark [class*="border-[#007AFF]"]:not([class*="hover:border"]):not([class*="focus:border"]),
+html.dark [class*="border-[#005DBA]"]:not([class*="hover:border"]):not([class*="focus:border"]),
+html.dark [class*="border-[#0066CC]"]:not([class*="hover:border"]):not([class*="focus:border"]),
+html.dark [class*="border-[#409CFF]"]:not([class*="hover:border"]):not([class*="focus:border"]) {
   border-color: rgba(255, 255, 255, 0.22) !important;
 }
 
-html.dark [class*="ring-[#007AFF]"] {
+html.dark [class*="hover:border-[#007AFF]"]:hover,
+html.dark [class*="hover:border-[#005DBA]"]:hover,
+html.dark [class*="hover:border-[#409CFF]"]:hover {
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+html.dark [class*="ring-[#007AFF]"]:not([class*="focus:ring"]) {
   --tw-ring-color: rgba(255, 255, 255, 0.24) !important;
 }
 
