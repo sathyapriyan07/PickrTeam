@@ -920,6 +920,11 @@ export function PlayerDetailPage() {
       ? `${assignedTeams.map((t) => t.short_code).join(' · ')} · ${activeFormat}`
       : `${builderLeagueCode} · ${activeFormat}`;
 
+  const playerNameParts = player.name.trim().split(/\s+/).filter(Boolean);
+  const playerFirstName = playerNameParts.slice(0, -1).join(' ');
+  const playerSecondName =
+    playerNameParts.length > 1 ? playerNameParts[playerNameParts.length - 1] : '';
+
   const FormatSelector =
     availableFormats.length > 1 ? (
       <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-black/[0.05] dark:bg-white/[0.08] p-0.5">
@@ -974,7 +979,18 @@ export function PlayerDetailPage() {
 
           <div className="min-w-0 space-y-1.5">
             <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white leading-tight">
-              {player.name}
+              {playerSecondName ? (
+                <span className="flex flex-col items-center gap-0">
+                  <span className="text-[14px] sm:text-[16px] font-medium leading-none opacity-80">
+                    {playerFirstName}
+                  </span>
+                  <span className="player-second-name text-[34px] sm:text-[40px] leading-[0.82]">
+                    {playerSecondName.toUpperCase()}
+                  </span>
+                </span>
+              ) : (
+                player.name
+              )}
             </h1>
             <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs sm:text-[13px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
               <NationalityFlag nationality={player.nationality} size="sm" />
