@@ -60,6 +60,17 @@ function normalizeTeamName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+function getTeamDisplayCode(name: string, meta?: ResultsTeamMeta): string {
+  const shortCode = meta?.shortCode.trim();
+  if (shortCode) return shortCode;
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+}
+
 function teamMatchesWinner(
   winner: string,
   teamName: string,
@@ -735,7 +746,7 @@ export function ResultsPage() {
                         className="w-4 h-4 object-contain shrink-0 select-none"
                       />
                     )}
-                    <span>{l.info.shortCode}</span>
+                    <span>{l.info.code || l.info.shortCode}</span>
                     <span
                       className={` text-[11px] ${
                         selected
@@ -898,6 +909,13 @@ export function ResultsPage() {
   const qualifiedTeams = yearAnalytics.teamStandings
     .filter((team) => team.played > 0)
     .slice(0, 4);
+  const mostWinsTeam = yearAnalytics.teamStandings[0];
+  const mostWinsTeamMeta = mostWinsTeam
+    ? teamMetaByName.get(normalizeTeamName(mostWinsTeam.name))
+    : undefined;
+  const mostWinsTeamCode = mostWinsTeam
+    ? getTeamDisplayCode(mostWinsTeam.name, mostWinsTeamMeta)
+    : '—';
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -995,7 +1013,7 @@ export function ResultsPage() {
                       : 'bg-white dark:bg-[#141418] border-black/10 dark:border-white/12 text-[#1D1D1F] dark:text-[#E5E5EA] hover:border-[#007AFF]/50'
                   }`}
                 >
-                  <span>{l.info.shortCode}</span>
+                  <span>{l.info.code || l.info.shortCode}</span>
                   <span
                     className={` ${
                       selected ? 'text-white/80' : 'text-[#6E6E73] dark:text-[#A1A1AA]'
@@ -1053,13 +1071,23 @@ export function ResultsPage() {
                   name={yearAnalytics.highestTotal.team}
                   meta={teamMetaByName.get(normalizeTeamName(yearAnalytics.highestTotal.team))}
                 />
-                <span className="min-w-0 truncate">{yearAnalytics.highestTotal.team}</span>
+                <span className="min-w-0 truncate">
+                  {getTeamDisplayCode(
+                    yearAnalytics.highestTotal.team,
+                    teamMetaByName.get(normalizeTeamName(yearAnalytics.highestTotal.team))
+                  )}
+                </span>
                 <span className="shrink-0">vs</span>
                 <TeamMark
                   name={yearAnalytics.highestTotal.opponent}
                   meta={teamMetaByName.get(normalizeTeamName(yearAnalytics.highestTotal.opponent))}
                 />
-                <span className="min-w-0 truncate">{yearAnalytics.highestTotal.opponent}</span>
+                <span className="min-w-0 truncate">
+                  {getTeamDisplayCode(
+                    yearAnalytics.highestTotal.opponent,
+                    teamMetaByName.get(normalizeTeamName(yearAnalytics.highestTotal.opponent))
+                  )}
+                </span>
               </div>
             </>
           ) : (
@@ -1074,17 +1102,17 @@ export function ResultsPage() {
             Most Wins
           </div>
           <div className="flex items-center gap-1.5 font-display text-xl sm:text-2xl font-semibold text-[#1D1D1F] dark:text-white mt-1 min-w-0">
-            {yearAnalytics.teamStandings[0] && (
+            {mostWinsTeam && (
               <TeamMark
-                name={yearAnalytics.teamStandings[0].name}
-                meta={teamMetaByName.get(normalizeTeamName(yearAnalytics.teamStandings[0].name))}
+                name={mostWinsTeam.name}
+                meta={mostWinsTeamMeta}
               />
             )}
-            <span className="truncate">{yearAnalytics.teamStandings[0]?.name ?? '—'}</span>
+            <span className="truncate">{mostWinsTeamCode}</span>
           </div>
           <div className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
-            {yearAnalytics.teamStandings[0]
-              ? `${yearAnalytics.teamStandings[0].wins}W · ${yearAnalytics.teamStandings[0].losses}L`
+            {mostWinsTeam
+              ? `${mostWinsTeam.wins}W · ${mostWinsTeam.losses}L`
               : 'No results yet'}
           </div>
         </div>

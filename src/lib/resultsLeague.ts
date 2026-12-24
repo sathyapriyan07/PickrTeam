@@ -4,6 +4,7 @@ export interface MatchLeagueInfo {
   key: string;
   label: string;
   shortCode: string;
+  code?: string;
 }
 
 function stripSeasonYear(s: string): string {
@@ -54,6 +55,7 @@ export function getMatchLeagueInfo(
       key: slugifyLeague(leagueCode || label),
       label,
       shortCode,
+      code: leagueCode || undefined,
     };
   }
 
@@ -66,6 +68,7 @@ export function getMatchLeagueInfo(
       key: slugifyLeague(tCode || label),
       label,
       shortCode,
+      code: tCode || undefined,
     };
   }
 
