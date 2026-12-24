@@ -11,6 +11,8 @@ import { PlayersPage } from './pages/PlayersPage';
 import { PublicMatchScorecardPage } from './pages/PublicMatchScorecardPage';
 import { ResultsPage } from './pages/ResultsPage';
 import { ScorecardDownloaderPage } from './pages/ScorecardDownloaderPage';
+import { TeamDetailPage } from './pages/TeamDetailPage';
+import { TeamsPage } from './pages/TeamsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -33,6 +35,8 @@ export default function App() {
               <div className="flex-1">
                 <Routes>
                   <Route path="/" element={<HomePage />} />
+                  <Route path="/teams" element={<TeamsPage />} />
+                  <Route path="/teams/:id" element={<TeamDetailPage />} />
                   <Route path="/players" element={<PlayersPage />} />
                   <Route path="/players/:id" element={<PlayerDetailPage />} />
                   <Route path="/results" element={<ResultsPage />} />

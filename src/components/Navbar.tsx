@@ -45,6 +45,9 @@ export function Navbar() {
           <NavLink to="/" end className={navLinkClass}>
             Leagues
           </NavLink>
+          <NavLink to="/teams" className={navLinkClass}>
+            Teams
+          </NavLink>
           <NavLink to="/players" className={navLinkClass}>
             Players
           </NavLink>
@@ -110,6 +113,13 @@ export function Navbar() {
             className={mobileNavLinkClass}
           >
             Leagues
+          </NavLink>
+          <NavLink
+            to="/teams"
+            onClick={() => setMobileOpen(false)}
+            className={mobileNavLinkClass}
+          >
+            Teams
           </NavLink>
           <NavLink
             to="/players"

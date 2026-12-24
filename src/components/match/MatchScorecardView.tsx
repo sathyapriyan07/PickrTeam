@@ -13,7 +13,12 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import { useMatchDeliveries, useMatchPlayerImages } from '../../hooks/useMatchQueries';
+import {
+  useMatchDeliveries,
+  useMatchPlayerImages,
+  useMatchTeamInsights,
+  type MatchTeamInsight,
+} from '../../hooks/useMatchQueries';
 import { sanitizeUrl } from '../../lib/constants';
 import { MatchSquadTab } from './MatchSquadTab';
 import type { CricketMatch, MatchFullScorecard, MatchInnings, Team } from '../../types/database';
@@ -198,27 +203,68 @@ interface HeroTeamSide {
   isWinner: boolean;
 }
 
-function TeamCrest({ side }: { side: HeroTeamSide }) {
+function TeamCrest({
+  side,
+  size = 'default',
+}: {
+  side: HeroTeamSide;
+  size?: 'default' | 'form' | 'large';
+}) {
   const logo = sanitizeUrl(side.team?.logo_url);
+  const sizeClass =
+    size === 'large'
+      ? 'w-12 h-12 sm:w-16 sm:h-16 rounded-full text-sm'
+      : size === 'form'
+      ? 'w-9 h-9 sm:w-10 sm:h-10 rounded-full text-xs'
+      : 'w-6 h-6 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-md sm:rounded-xl text-[9px] sm:text-xs md:text-sm';
   if (logo) {
     return (
       <img
         src={logo}
         alt={side.name}
         referrerPolicy="no-referrer"
-        className="w-6 h-6 sm:w-11 sm:h-11 md:w-12 md:h-12 object-contain shrink-0 select-none"
+        className={`${sizeClass} object-contain shrink-0 select-none`}
       />
     );
   }
   const bg = side.team?.color_hex || '#2563EB';
   return (
     <div
-      className="w-6 h-6 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-md sm:rounded-xl flex items-center justify-center text-white text-[9px] sm:text-xs md:text-sm font-semibold tracking-tight shrink-0 shadow-sm border border-white/15 select-none"
+      className={`${sizeClass} flex items-center justify-center text-white font-semibold tracking-tight shrink-0 shadow-sm border border-white/15 select-none`}
       style={{ backgroundColor: bg }}
       aria-hidden="true"
     >
       {side.shortCode.slice(0, 4)}
     </div>
+  );
+}
+
+function buildMatchTeamSide(
+  match: MatchTeamInsight,
+  teamSide: 'home' | 'away'
+): HeroTeamSide {
+  const isHome = teamSide === 'home';
+  const name = isHome ? match.home_team_name : match.away_team_name;
+  const team = isHome ? match.home_team : match.away_team;
+  const teamInnings = (match.innings ?? []).filter(
+    (inn) => !inn.super_over && teamNamesMatch(inn.batting_team_name, name)
+  );
+  return {
+    id: isHome ? match.home_team_id : match.away_team_id,
+    name,
+    shortCode: toShortTeamCode(name, team?.short_code),
+    team: team ?? null,
+    innings: teamInnings,
+    isWinner: teamNamesMatch(match.winning_team, name),
+  };
+}
+
+function isMatchForTeam(match: MatchTeamInsight, team: HeroTeamSide): boolean {
+  return Boolean(
+    (team.id &&
+      (match.home_team_id === team.id || match.away_team_id === team.id)) ||
+      teamNamesMatch(match.home_team_name, team.name) ||
+      teamNamesMatch(match.away_team_name, team.name)
   );
 }
 
@@ -239,6 +285,323 @@ function formatTeamScore(innings: MatchInnings[]): { score: string; overs: strin
   };
 }
 
+function MatchTeamFormAndHistory({
+  leftSide,
+  rightSide,
+  matches,
+  isLoading,
+  error,
+}: {
+  leftSide: HeroTeamSide;
+  rightSide: HeroTeamSide;
+  matches: MatchTeamInsight[];
+  isLoading: boolean;
+  error: Error | null;
+}) {
+  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+  const [showAllHeadToHead, setShowAllHeadToHead] = useState(false);
+  const recentMatches = [...matches].sort((a, b) => b.match_date.localeCompare(a.match_date));
+  const formForTeam = (team: HeroTeamSide) =>
+    recentMatches.filter((item) => isMatchForTeam(item, team)).slice(0, 5);
+  const leftForm = formForTeam(leftSide);
+  const rightForm = formForTeam(rightSide);
+  const headToHeadMatches = recentMatches.filter(
+    (item) =>
+      isMatchForTeam(item, leftSide) &&
+      isMatchForTeam(item, rightSide) &&
+      (item.status === 'Completed' || Boolean(item.winning_team || item.match_result))
+  );
+  const lastTen = headToHeadMatches.slice(0, 10);
+  const visibleHeadToHead = showAllHeadToHead ? headToHeadMatches : lastTen;
+  const leftWins = lastTen.filter(
+    (item) =>
+      teamNamesMatch(item.winning_team, leftSide.name) ||
+      teamNamesMatch(item.winning_team, leftSide.shortCode)
+  ).length;
+  const rightWins = lastTen.filter(
+    (item) =>
+      teamNamesMatch(item.winning_team, rightSide.name) ||
+      teamNamesMatch(item.winning_team, rightSide.shortCode)
+  ).length;
+
+  return (
+    <div className="space-y-6">
+      <section className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] overflow-hidden">
+        <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03]">
+          <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+            Team form{' '}
+            <span className="ml-1 font-normal text-[#6E6E73] dark:text-[#A1A1AA]">
+              (Last 5 matches)
+            </span>
+          </h2>
+        </div>
+        {error ? (
+          <p className="px-4 py-4 text-sm text-red-600 dark:text-red-400">
+            Unable to load team form and head-to-head data.
+          </p>
+        ) : isLoading ? (
+          <p className="px-4 py-4 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+            Loading team form…
+          </p>
+        ) : (
+          <div className="px-4">
+            {[
+              { side: leftSide, teamMatches: leftForm },
+              { side: rightSide, teamMatches: rightForm },
+            ].map(({ side, teamMatches }) => {
+              const teamRowKey = side.id ?? side.name;
+              const expanded = Boolean(expandedRows[teamRowKey]);
+              return (
+                <div
+                  key={teamRowKey}
+                  className="border-b border-black/[0.06] dark:border-white/[0.08] last:border-0"
+                >
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3 py-3">
+                  <TeamCrest side={side} size="form" />
+                  <span className="min-w-[3rem] text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    {side.shortCode}
+                  </span>
+                  <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+                    {teamMatches.length === 0 ? (
+                      <span className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                        No recent matches
+                      </span>
+                    ) : (
+                      teamMatches.map((recentMatch) => {
+                        const isUpcoming =
+                          recentMatch.status === 'Scheduled' &&
+                          !recentMatch.winning_team &&
+                          !recentMatch.match_result;
+                        const teamWon =
+                          teamNamesMatch(recentMatch.winning_team, side.name) ||
+                          teamNamesMatch(recentMatch.winning_team, side.shortCode);
+                        const isAbandoned = recentMatch.status === 'Abandoned';
+                        const isDraw = /tie|draw/i.test(recentMatch.match_result || '');
+                        const label = isUpcoming
+                          ? '*'
+                          : isAbandoned
+                          ? 'A'
+                          : isDraw
+                          ? 'D'
+                          : teamWon
+                          ? 'W'
+                          : 'L';
+                        const resultClass = isUpcoming
+                          ? 'border border-black/[0.18] dark:border-white/[0.2] text-[#6E6E73] dark:text-[#A1A1AA]'
+                          : isDraw || isAbandoned
+                          ? 'bg-[#8A8A8E] text-white'
+                          : teamWon
+                          ? 'bg-[#168A2E] text-white'
+                          : 'bg-[#D92D20] text-white';
+                        return (
+                          <span
+                            key={recentMatch.id}
+                            title={`${recentMatch.title || recentMatch.match_result || recentMatch.status} · ${formatHeroDate(recentMatch.match_date)}`}
+                            className={`w-8 h-8 sm:w-9 sm:h-9 rounded-md inline-flex items-center justify-center text-sm font-semibold ${resultClass}`}
+                          >
+                            {label}
+                          </span>
+                        );
+                      })
+                    )}
+                    {teamMatches.length > 0 && (
+                      <button
+                        type="button"
+                        aria-label={`${expanded ? 'Collapse' : 'Expand'} ${side.shortCode} recent matches`}
+                        aria-expanded={expanded}
+                        onClick={() =>
+                          setExpandedRows((previous) => ({
+                            ...previous,
+                            [teamRowKey]: !previous[teamRowKey],
+                          }))
+                        }
+                        className="ml-1 p-1"
+                      >
+                        <ChevronDown
+                          aria-hidden="true"
+                          className={`w-4 h-4 text-[#6E6E73] dark:text-[#A1A1AA] transition-transform ${
+                            expanded ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {expanded && (
+                  <div className="pb-3 pl-9 space-y-2">
+                    {teamMatches.map((recentMatch) => {
+                      const isHomeTeam =
+                        (side.id && recentMatch.home_team_id === side.id) ||
+                        teamNamesMatch(recentMatch.home_team_name, side.name);
+                      const historicalSide = buildMatchTeamSide(
+                        recentMatch,
+                        isHomeTeam ? 'home' : 'away'
+                      );
+                      const score = formatTeamScore(historicalSide.innings);
+                      return (
+                        <Link
+                          key={`${recentMatch.id}-details`}
+                          to={`/matches/${recentMatch.id}`}
+                          className="flex items-center justify-between gap-3 rounded-lg bg-[#F5F5F7] px-3 py-2 text-xs text-[#6E6E73] dark:bg-[#25252B] dark:text-[#A1A1AA]"
+                        >
+                          <span>
+                            {formatHeroDate(recentMatch.match_date)} ·{' '}
+                            {recentMatch.match_result || recentMatch.status}
+                          </span>
+                          <span className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                            {score.score} {score.overs}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+                </div>
+              );
+            })}
+            <p className="py-2 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+              * Upcoming match
+            </p>
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-3 px-1">
+          <h2 className="font-display text-base sm:text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+            Head to Head{' '}
+            <span className="ml-1 text-sm font-normal text-[#6E6E73] dark:text-[#A1A1AA]">
+              (Last 10 matches)
+            </span>
+          </h2>
+          <button
+            type="button"
+            onClick={() => setShowAllHeadToHead((showAll) => !showAll)}
+            className="shrink-0 text-sm font-semibold text-[#007AFF] dark:text-[#64B5F6]"
+          >
+            {showAllHeadToHead ? 'Show Last 10' : 'All Matches'}
+          </button>
+        </div>
+        {isLoading ? (
+          <div className="py-6 text-center text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+            Loading head-to-head matches…
+          </div>
+        ) : error ? (
+          <div className="py-6 text-center text-sm text-red-600 dark:text-red-400">
+            Unable to load head-to-head matches.
+          </div>
+        ) : headToHeadMatches.length === 0 ? (
+          <div className="py-6 text-center text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+            No previous matches between these teams.
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center justify-center gap-6 sm:gap-10 py-3">
+              <div className="flex flex-col items-center gap-2">
+                <TeamCrest side={leftSide} size="large" />
+                <span className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                  {leftSide.shortCode}
+                </span>
+              </div>
+              <div className="text-3xl sm:text-4xl font-semibold tracking-widest text-[#263B54] dark:text-[#C7D2E3]">
+                {leftWins} - {rightWins}
+              </div>
+              <div className="flex flex-col items-center gap-2">
+                <TeamCrest side={rightSide} size="large" />
+                <span className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                  {rightSide.shortCode}
+                </span>
+              </div>
+            </div>
+            <div className="space-y-3">
+              {visibleHeadToHead.map((headToHeadMatch) => {
+                const homeSide = buildMatchTeamSide(headToHeadMatch, 'home');
+                const awaySide = buildMatchTeamSide(headToHeadMatch, 'away');
+                const homeScore = formatTeamScore(homeSide.innings);
+                const awayScore = formatTeamScore(awaySide.innings);
+                const winner = headToHeadMatch.winning_team?.trim() ?? '';
+                const result = headToHeadMatch.match_result?.trim() ?? '';
+                const resultDetail =
+                  winner && result.toLowerCase().startsWith(winner.toLowerCase())
+                    ? result
+                        .slice(winner.length)
+                        .replace(/^\s*won\b\s*/i, '')
+                        .trim()
+                    : '';
+                const resultHeadline = winner
+                  ? `${toShortTeamCode(winner)} Won`
+                  : result || headToHeadMatch.status;
+                const date = headToHeadMatch.match_date
+                  ? new Date(`${headToHeadMatch.match_date.slice(0, 10)}T00:00:00`).toLocaleDateString(
+                      'en-GB',
+                      { day: '2-digit', month: 'short' }
+                    )
+                  : '';
+                const matchTitle = [
+                  headToHeadMatch.title ||
+                    formatMatchOrdinal(headToHeadMatch.match_number, headToHeadMatch.format),
+                  headToHeadMatch.tournament?.name || headToHeadMatch.series_name,
+                  date ? `on ${date}` : '',
+                ]
+                  .filter(Boolean)
+                  .join(', ');
+
+                return (
+                  <Link
+                    key={headToHeadMatch.id}
+                    to={`/matches/${headToHeadMatch.id}`}
+                    className="block rounded-2xl bg-[#F1F6F8] dark:bg-[#101E23] px-4 sm:px-6 py-4 hover:bg-[#E9F0F3] dark:hover:bg-[#14262D] transition-colors"
+                  >
+                    <div className="mb-3 text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                      {matchTitle}
+                    </div>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:gap-6">
+                      <div className="space-y-2">
+                        {[homeSide, awaySide].map((side, index) => {
+                          const score = index === 0 ? homeScore : awayScore;
+                          return (
+                            <div
+                              key={`${headToHeadMatch.id}-${side.id ?? side.name}`}
+                              className="flex items-center gap-2 sm:gap-3 min-w-0"
+                            >
+                              <TeamCrest side={side} size="form" />
+                              <span className="text-sm text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                {side.shortCode}
+                              </span>
+                              <span className="text-base sm:text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                {score.score}
+                              </span>
+                              {score.overs && (
+                                <span className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                                  {score.overs.replace(/[()]/g, '')}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="min-w-[5.5rem] border-l border-black/[0.08] dark:border-white/[0.12] pl-3 sm:pl-5 text-center">
+                        <div className="text-sm sm:text-base font-semibold text-[#263B54] dark:text-[#C7D2E3]">
+                          {resultHeadline}
+                        </div>
+                        {resultDetail && (
+                          <div className="mt-1 text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                            {resultDetail}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
 export function MatchScorecardView({
   scorecard,
   showSourceMetadata = false,
@@ -250,6 +613,8 @@ export function MatchScorecardView({
   const [activeInningsIdx, setActiveInningsIdx] = useState(0);
   const [showDeliveries, setShowDeliveries] = useState(false);
   const [expandedSummaryRows, setExpandedSummaryRows] = useState<Record<string, boolean>>({});
+  const [expandedTeamFormRows, setExpandedTeamFormRows] = useState<Record<string, boolean>>({});
+  const [showAllHeadToHead, setShowAllHeadToHead] = useState(false);
   const scorecardPlayerIds = useMemo(
     () =>
       Array.from(
@@ -269,6 +634,11 @@ export function MatchScorecardView({
     [innings]
   );
   const { data: playerImages = {} } = useMatchPlayerImages(scorecardPlayerIds);
+  const {
+    data: teamInsightMatches = [],
+    isLoading: teamInsightsLoading,
+    error: teamInsightsError,
+  } = useMatchTeamInsights(match, activeTab === 'info');
 
   const { data: deliveries = [], isLoading: delLoading } = useMatchDeliveries(
     match.id,
@@ -346,6 +716,34 @@ export function MatchScorecardView({
   ]
     .filter(Boolean)
     .join(', ');
+  const recentTeamMatches = [...teamInsightMatches].sort(
+    (a, b) => b.match_date.localeCompare(a.match_date)
+  );
+  const leftTeamForm = recentTeamMatches.filter((item) => isMatchForTeam(item, leftSide)).slice(0, 5);
+  const rightTeamForm = recentTeamMatches.filter((item) => isMatchForTeam(item, rightSide)).slice(0, 5);
+  const headToHeadMatches = recentTeamMatches.filter(
+    (item) =>
+      isMatchForTeam(item, leftSide) &&
+      isMatchForTeam(item, rightSide) &&
+      (item.status === 'Completed' || Boolean(item.winning_team || item.match_result))
+  );
+  const visibleHeadToHeadMatches = showAllHeadToHead
+    ? headToHeadMatches
+    : headToHeadMatches.slice(0, 10);
+  const leftHeadToHeadWins = headToHeadMatches
+    .slice(0, 10)
+    .filter(
+      (item) =>
+        teamNamesMatch(item.winning_team, leftSide.name) ||
+        teamNamesMatch(item.winning_team, leftSide.shortCode)
+    ).length;
+  const rightHeadToHeadWins = headToHeadMatches
+    .slice(0, 10)
+    .filter(
+      (item) =>
+        teamNamesMatch(item.winning_team, rightSide.name) ||
+        teamNamesMatch(item.winning_team, rightSide.shortCode)
+    ).length;
 
   const normalizePlayerLabel = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
   const isPlayerOfMatch = (playerId: string | null, playerName: string) =>
@@ -841,38 +1239,47 @@ export function MatchScorecardView({
           rightTeam={rightSide}
         />
       ) : activeTab === 'info' ? (
-        <section className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] overflow-hidden">
-          <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03]">
-            <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-              Match Information
-            </h2>
-          </div>
-          <dl className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
-            {infoRows.map((row) => (
-              <div
-                key={row.label}
-                className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6 hover:bg-[#FAFAFC] dark:hover:bg-white/[0.02] transition-colors"
-              >
-                <dt className="text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
-                  {row.label}
-                </dt>
-                <dd className="text-xs sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-right inline-flex items-center sm:justify-end gap-1.5 ">
-                  {row.icon}
-                  {row.isPotm && match.player_of_match_player_id ? (
-                    <Link
-                      to={`/players/${match.player_of_match_player_id}`}
-                      className="text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline font-semibold"
-                    >
-                      {row.value}
-                    </Link>
-                  ) : (
-                    <span>{row.value}</span>
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <div className="space-y-6">
+          <MatchTeamFormAndHistory
+            leftSide={leftSide}
+            rightSide={rightSide}
+            matches={teamInsightMatches}
+            isLoading={teamInsightsLoading}
+            error={teamInsightsError}
+          />
+          <section className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] overflow-hidden">
+            <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03]">
+              <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                Match Information
+              </h2>
+            </div>
+            <dl className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+              {infoRows.map((row) => (
+                <div
+                  key={row.label}
+                  className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6 hover:bg-[#FAFAFC] dark:hover:bg-white/[0.02] transition-colors"
+                >
+                  <dt className="text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
+                    {row.label}
+                  </dt>
+                  <dd className="text-xs sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-right inline-flex items-center sm:justify-end gap-1.5 ">
+                    {row.icon}
+                    {row.isPotm && match.player_of_match_player_id ? (
+                      <Link
+                        to={`/players/${match.player_of_match_player_id}`}
+                        className="text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline font-semibold"
+                      >
+                        {row.value}
+                      </Link>
+                    ) : (
+                      <span>{row.value}</span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
       ) : !activeInnings ? (
         <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-8 text-center space-y-3">
           <div className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">

@@ -33,6 +33,16 @@ import type {
 export const matchQueryKeys = {
   matches: (filters?: MatchFilters) => ['matches', filters ?? {}] as const,
   scorecard: (matchId?: string) => ['match-scorecard', matchId] as const,
+  teamInsights: (match: CricketMatch) =>
+    [
+      'match-team-insights',
+      match.id,
+      match.home_team_id,
+      match.home_team_name,
+      match.away_team_id,
+      match.away_team_name,
+      match.match_date,
+    ] as const,
   scorecardPlayerImages: (playerIds: string[]) =>
     ['scorecard-player-images', playerIds] as const,
   deliveries: (matchId?: string) => ['match-deliveries', matchId] as const,
@@ -57,6 +67,28 @@ export interface MatchFilters {
   dataSource?: string;
   search?: string;
 }
+
+export type MatchTeamInsight = Pick<
+  CricketMatch,
+  | 'id'
+  | 'title'
+  | 'match_number'
+  | 'format'
+  | 'series_name'
+  | 'season'
+  | 'match_date'
+  | 'status'
+  | 'home_team_id'
+  | 'away_team_id'
+  | 'home_team_name'
+  | 'away_team_name'
+  | 'winning_team'
+  | 'match_result'
+  | 'tournament'
+  | 'home_team'
+  | 'away_team'
+  | 'innings'
+>;
 
 export function isMissingMatchSchema(message?: string): boolean {
   if (!message) return false;
@@ -200,6 +232,76 @@ export function useMatches(filters?: MatchFilters) {
         );
       }
       return rows;
+    },
+  });
+}
+
+function quotePostgrestValue(value: string): string {
+  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
+function firstRelation<T>(relation: T | T[] | null | undefined): T | null {
+  return Array.isArray(relation) ? relation[0] ?? null : relation ?? null;
+}
+
+export function useMatchTeamInsights(match: CricketMatch, enabled = true) {
+  return useQuery<MatchTeamInsight[]>({
+    queryKey: matchQueryKeys.teamInsights(match),
+    enabled:
+      isSupabaseConfigured &&
+      enabled &&
+      Boolean(match.home_team_name && match.away_team_name && match.match_date),
+    queryFn: async () => {
+      const sb = getSupabase();
+      const teams = [
+        { id: match.home_team_id, name: match.home_team_name },
+        { id: match.away_team_id, name: match.away_team_name },
+      ];
+      const teamFilters = teams.flatMap((team) => [
+        `home_team_name.eq.${quotePostgrestValue(team.name)}`,
+        `away_team_name.eq.${quotePostgrestValue(team.name)}`,
+        ...(team.id ? [`home_team_id.eq.${team.id}`, `away_team_id.eq.${team.id}`] : []),
+      ]);
+      const { data, error } = await sb
+        .from('matches')
+        .select(
+          `
+          id, title, match_number, format, series_name, season, match_date, status,
+          home_team_id, away_team_id, home_team_name, away_team_name,
+          winning_team, match_result,
+          tournament:tournaments(id, name, short_code, format, season),
+          home_team:teams!matches_home_team_id_fkey(id, name, short_code, color_hex, logo_url),
+          away_team:teams!matches_away_team_id_fkey(id, name, short_code, color_hex, logo_url),
+          innings:match_innings(id, match_id, innings_number, batting_team_name, bowling_team_name, total_runs, total_wickets, overs, run_rate, target_runs, declared, super_over)
+        `
+        )
+        .or(teamFilters.join(','))
+        .lte('match_date', match.match_date)
+        .order('match_date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(300);
+
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((row) => ({
+        id: row.id,
+        title: row.title,
+        match_number: row.match_number,
+        format: row.format,
+        series_name: row.series_name,
+        season: row.season,
+        match_date: row.match_date,
+        status: row.status,
+        home_team_id: row.home_team_id,
+        away_team_id: row.away_team_id,
+        home_team_name: row.home_team_name,
+        away_team_name: row.away_team_name,
+        winning_team: row.winning_team,
+        match_result: row.match_result,
+        tournament: firstRelation(row.tournament),
+        home_team: firstRelation(row.home_team),
+        away_team: firstRelation(row.away_team),
+        innings: row.innings,
+      }));
     },
   });
 }
