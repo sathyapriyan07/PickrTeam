@@ -10,8 +10,9 @@ import {
   Trophy,
 } from 'lucide-react';
 import { SeasonLeaderboards } from '../components/results/SeasonLeaderboards';
+import { PlayerAvatar } from '../components/PlayerAvatar';
 import { useAllMatchesForResults } from '../hooks/useMatchQueries';
-import { useLeagues } from '../hooks/useQueries';
+import { useLeagues, usePlayers } from '../hooks/useQueries';
 import { sanitizeUrl } from '../lib/constants';
 import { oversToBalls } from '../lib/scorecardParsers';
 import {
@@ -220,6 +221,7 @@ export function ResultsPage() {
   const navigate = useNavigate();
   const { data: matches = [], isLoading, error } = useAllMatchesForResults();
   const { data: dbLeagues = [] } = useLeagues(false);
+  const { data: players = [] } = usePlayers(undefined, false);
 
   const [search, setSearch] = useState('');
   const [formatFilter, setFormatFilter] = useState<CricketFormat | ''>('');
@@ -422,6 +424,15 @@ export function ResultsPage() {
     [activeLeague]
   );
 
+  const playersByName = useMemo(() => {
+    const map = new Map<string, (typeof players)[number]>();
+    for (const player of players) {
+      const key = player.name.trim().toLowerCase().replace(/\s+/g, ' ');
+      if (key && !map.has(key)) map.set(key, player);
+    }
+    return map;
+  }, [players]);
+
   const yearAnalytics = useMemo(() => {
     if (!activeLeague) return null;
     const list = activeLeague.matches;
@@ -457,7 +468,10 @@ export function ResultsPage() {
       return rec;
     };
 
-    const potmMap = new Map<string, number>();
+    const potmMap = new Map<
+      string,
+      { count: number; teams: Map<string, number> }
+    >();
     let firstInnSum = 0;
     let firstInnCount = 0;
     let highestTotal: {
@@ -501,7 +515,39 @@ export function ResultsPage() {
 
       const potm = m.player_of_match_name?.trim();
       if (potm) {
-        potmMap.set(potm, (potmMap.get(potm) ?? 0) + 1);
+        const potmRecord = potmMap.get(potm) ?? { count: 0, teams: new Map<string, number>() };
+        potmRecord.count += 1;
+
+        let potmTeamName = '';
+        const potmId = m.player_of_match_player_id;
+        for (const innings of m.innings ?? []) {
+          const inBatting = (innings.batting ?? []).some(
+            (entry) =>
+              (potmId && entry.player_id === potmId) ||
+              entry.player_name.trim().toLowerCase() === potm.toLowerCase()
+          );
+          if (inBatting) {
+            potmTeamName = innings.batting_team_name.trim();
+            break;
+          }
+          const inBowling = (innings.bowling ?? []).some(
+            (entry) =>
+              (potmId && entry.player_id === potmId) ||
+              entry.player_name.trim().toLowerCase() === potm.toLowerCase()
+          );
+          if (inBowling) {
+            potmTeamName = innings.bowling_team_name.trim();
+            break;
+          }
+        }
+
+        if (potmTeamName) {
+          potmRecord.teams.set(
+            potmTeamName,
+            (potmRecord.teams.get(potmTeamName) ?? 0) + 1
+          );
+        }
+        potmMap.set(potm, potmRecord);
       }
 
       const sortedInnings = [...(m.innings ?? [])].sort(
@@ -540,7 +586,14 @@ export function ResultsPage() {
       .sort((a, b) => b.wins - a.wins || a.losses - b.losses || a.name.localeCompare(b.name));
 
     const topPotm = [...potmMap.entries()]
-      .map(([name, count]) => ({ name, count }))
+      .map(([name, record]) => ({
+        name,
+        count: record.count,
+        teamName:
+          [...record.teams.entries()].sort(
+            (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+          )[0]?.[0] ?? null,
+      }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
       .slice(0, 5);
 
@@ -721,7 +774,7 @@ export function ResultsPage() {
               <Link
                 key={`${activeOverviewLeague?.info.key ?? 'league'}-${summary.year}`}
                 to={buildResultsUrl(summary.year, activeOverviewLeague?.info.key)}
-                className="apple-card group p-5 flex flex-col justify-between gap-4 hover:border-[#007AFF]/40 dark:hover:border-[#0A84FF]/50 transition-colors"
+                className="apple-card group h-full p-5 flex flex-col gap-4 hover:border-[#007AFF]/40 dark:hover:border-[#0A84FF]/50 transition-colors"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -740,7 +793,7 @@ export function ResultsPage() {
                   </span>
                 </div>
 
-                <div className="space-y-1.5 text-xs border-t border-black/[0.06] dark:border-white/[0.08] pt-3">
+                <div className="flex-1 space-y-1.5 text-xs border-t border-black/[0.06] dark:border-white/[0.08] pt-3">
                   {summary.firstDate && summary.lastDate && (
                     <div className="flex items-center gap-1.5 text-[#6E6E73] dark:text-[#A1A1AA]">
                       <Calendar className="w-3.5 h-3.5 shrink-0" />
@@ -752,7 +805,7 @@ export function ResultsPage() {
                   {summary.topTeam && (
                     <div className="flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#E5E5EA]">
                       <Trophy className="w-3.5 h-3.5 text-[#1D1D1F] shrink-0" />
-                      <span className="truncate">
+                      <span className="min-w-0 truncate">
                         Most wins: <strong className="font-semibold">{summary.topTeam.name}</strong>{' '}
                         <span className="text-[#6E6E73] dark:text-[#A1A1AA] ">
                           ({summary.topTeam.wins})
@@ -760,11 +813,11 @@ export function ResultsPage() {
                       </span>
                     </div>
                   )}
-                  <div className="flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#E5E5EA]">
-                    <Award className="w-3.5 h-3.5 shrink-0" />
+                  <div className="grid grid-cols-[14px_48px_minmax(0,1fr)] items-center gap-1.5 text-[#1D1D1F] dark:text-[#E5E5EA]">
+                    <Award className="w-3.5 h-3.5" />
                     <span className="text-[#6E6E73] dark:text-[#A1A1AA]">Winner:</span>
                     {summary.winner ? (
-                      <span className="inline-flex items-center gap-1.5 min-w-0 rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-2 py-1">
+                      <span className="inline-flex items-center gap-1.5 w-fit max-w-full min-w-0 rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-2 py-1">
                         <TeamMark
                           name={summary.winner}
                           meta={summary.teamMetaByName.get(normalizeTeamName(summary.winner))}
@@ -775,14 +828,14 @@ export function ResultsPage() {
                       <span className="text-[#6E6E73] dark:text-[#A1A1AA]">Not recorded</span>
                     )}
                   </div>
-                  <div className="flex items-start gap-1.5 text-[#1D1D1F] dark:text-[#E5E5EA]">
+                  <div className="grid grid-cols-[68px_minmax(0,1fr)] items-start gap-1.5 text-[#1D1D1F] dark:text-[#E5E5EA]">
                     <span className="text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
                       Qualified:
                     </span>
                     {summary.qualifiedTeams.length > 0 ? (
                       <div className="flex flex-wrap gap-x-2 gap-y-1 min-w-0">
                         {summary.qualifiedTeams.map((team) => (
-                          <span key={team} className="inline-flex items-center gap-1 rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-2 py-1">
+                          <span key={team} className="inline-flex items-center gap-1 max-w-full min-w-0 rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-2 py-1">
                             <TeamMark
                               name={team}
                               meta={summary.teamMetaByName.get(normalizeTeamName(team))}
@@ -795,16 +848,18 @@ export function ResultsPage() {
                       <span className="text-[#6E6E73] dark:text-[#A1A1AA]">No standings</span>
                     )}
                   </div>
+                </div>
+
+                <div className="mt-auto space-y-2.5">
                   {activeOverviewLeague && (
                     <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] truncate">
                       {activeOverviewLeague.info.label}
                     </div>
                   )}
-                </div>
-
-                <div className="flex items-center justify-between text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  <span>View detailed results</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  <div className="flex items-center justify-between text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    <span>View detailed results</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </div>
                 </div>
               </Link>
             ))}
@@ -958,42 +1013,42 @@ export function ResultsPage() {
       {/* Season KPI Strip */}
       <div className="apple-card grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden">
         <div className="p-4 sm:p-5">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Total Matches
           </div>
-          <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white  mt-1">
+          <div className="font-display text-xl sm:text-2xl font-semibold text-[#1D1D1F] dark:text-white mt-1">
             {activeLeague.matches.length}
           </div>
-          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 ">
+          <div className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
             {activeLeague.completedCount} completed
           </div>
         </div>
 
         <div className="p-4 sm:p-5">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Avg 1st Innings Score
           </div>
-          <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white  mt-1">
+          <div className="font-display text-xl sm:text-2xl font-semibold text-[#1D1D1F] dark:text-white mt-1">
             {yearAnalytics.avgFirstInnings ?? '—'}
           </div>
-          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
+          <div className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
             Across recorded matches
           </div>
         </div>
 
         <div className="p-4 sm:p-5">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Highest Team Total
           </div>
           {yearAnalytics.highestTotal ? (
             <>
               <Link
                 to={`/matches/${yearAnalytics.highestTotal.matchId}`}
-                className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline  mt-1 inline-block"
+                className="font-display text-xl sm:text-2xl font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline mt-1 inline-block"
               >
                 {yearAnalytics.highestTotal.runs}/{yearAnalytics.highestTotal.wickets}
               </Link>
-              <div className="flex items-center gap-1 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 min-w-0">
+              <div className="flex items-center gap-1 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 min-w-0">
                 <TeamMark
                   name={yearAnalytics.highestTotal.team}
                   meta={teamMetaByName.get(normalizeTeamName(yearAnalytics.highestTotal.team))}
@@ -1008,17 +1063,17 @@ export function ResultsPage() {
               </div>
             </>
           ) : (
-            <div className="font-display text-2xl font-semibold text-[#1D1D1F] dark:text-white mt-1">
+            <div className="font-display text-xl sm:text-2xl font-semibold text-[#1D1D1F] dark:text-white mt-1">
               —
             </div>
           )}
         </div>
 
         <div className="p-4 sm:p-5">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Most Wins
           </div>
-          <div className="flex items-center gap-2 font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white mt-1 min-w-0">
+          <div className="flex items-center gap-1.5 font-display text-xl sm:text-2xl font-semibold text-[#1D1D1F] dark:text-white mt-1 min-w-0">
             {yearAnalytics.teamStandings[0] && (
               <TeamMark
                 name={yearAnalytics.teamStandings[0].name}
@@ -1027,7 +1082,7 @@ export function ResultsPage() {
             )}
             <span className="truncate">{yearAnalytics.teamStandings[0]?.name ?? '—'}</span>
           </div>
-          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 ">
+          <div className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
             {yearAnalytics.teamStandings[0]
               ? `${yearAnalytics.teamStandings[0].wins}W · ${yearAnalytics.teamStandings[0].losses}L`
               : 'No results yet'}
@@ -1154,35 +1209,70 @@ export function ResultsPage() {
         </div>
 
         <div className="apple-card p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <Award className="w-4 h-4 text-[#1D1D1F]" />
-            <h2 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-white">
-              Most POTM Awards
-            </h2>
-          </div>
+          <h2 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-white">
+            Most POTM Awards
+          </h2>
           {yearAnalytics.topPotm.length === 0 ? (
             <div className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] py-4">
               No Player of the Match awards recorded for {activeLeague.info.shortCode} {activeYearSummary.year}.
             </div>
           ) : (
             <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-xs">
-              {yearAnalytics.topPotm.map((item) => (
-                <li
-                  key={item.name}
-                  className="py-2.5 flex items-center justify-between gap-2"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSearch(item.name)}
-                    className="font-medium text-[#1D1D1F] dark:text-white hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] text-left cursor-pointer truncate"
+              {yearAnalytics.topPotm.map((item) => {
+                const player = playersByName.get(item.name.trim().toLowerCase().replace(/\s+/g, ' '));
+                const photoUrl = sanitizeUrl(player?.card_image_url) || sanitizeUrl(player?.image_url);
+                const seasonTeamMeta = item.teamName
+                  ? teamMetaByName.get(normalizeTeamName(item.teamName))
+                  : undefined;
+
+                return (
+                  <li
+                    key={item.name}
+                    className="py-2.5 flex items-center justify-between gap-2"
                   >
-                    {item.name}
-                  </button>
-                  <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]  shrink-0">
-                    {item.count} {item.count === 1 ? 'award' : 'awards'}
-                  </span>
-                </li>
-              ))}
+                    <button
+                      type="button"
+                      onClick={() => setSearch(item.name)}
+                      className="min-w-0 flex-1 flex items-center gap-2 text-left cursor-pointer"
+                    >
+                      {photoUrl ? (
+                        <img
+                          src={photoUrl}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className="w-10 h-10 shrink-0 rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] object-cover object-top"
+                        />
+                      ) : (
+                        <PlayerAvatar
+                          name={item.name}
+                          size="sm"
+                          accentHex={seasonTeamMeta?.colorHex}
+                        />
+                      )}
+                      {seasonTeamMeta?.logoUrl ? (
+                        <img
+                          src={seasonTeamMeta.logoUrl}
+                          alt=""
+                          aria-hidden="true"
+                          referrerPolicy="no-referrer"
+                          className="w-5 h-5 shrink-0 object-contain"
+                        />
+                      ) : item.teamName ? (
+                        <TeamMark
+                          name={item.teamName}
+                          meta={seasonTeamMeta}
+                        />
+                      ) : null}
+                      <span className="min-w-0 truncate font-medium text-[#1D1D1F] dark:text-white">
+                        {item.name}
+                      </span>
+                    </button>
+                    <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] shrink-0">
+                      {item.count} {item.count === 1 ? 'award' : 'awards'}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, Flame, Target } from 'lucide-react';
 import { useYearMatchStats } from '../../hooks/useMatchQueries';
 import { useTeams } from '../../hooks/useQueries';
 import { sanitizeUrl } from '../../lib/constants';
@@ -686,28 +685,6 @@ export function SeasonLeaderboards({
                 },
                 { header: 'Inns', align: 'right', render: (r) => r.innings },
                 { header: 'Runs', align: 'right', highlight: true, render: (r) => r.runs },
-                {
-                  header: 'Avg',
-                  align: 'right',
-                  render: (r) => (r.avg !== null ? r.avg.toFixed(2) : '—'),
-                },
-                {
-                  header: 'SR',
-                  align: 'right',
-                  render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
-                },
-                {
-                  header: 'HS',
-                  align: 'right',
-                  className: 'hidden sm:table-cell',
-                  render: (r) => `${r.highestRuns}${r.highestNotOut ? '*' : ''}`,
-                },
-                {
-                  header: '4s / 6s',
-                  align: 'right',
-                  className: 'hidden md:table-cell',
-                  render: (r) => `${r.fours} / ${r.sixes}`,
-                },
               ]}
             />
           );
@@ -730,19 +707,12 @@ export function SeasonLeaderboards({
                     />
                   ),
                 },
-                { header: 'Inns', align: 'right', render: (r) => r.innings },
-                { header: 'NO', align: 'right', className: 'hidden sm:table-cell', render: (r) => r.notOuts },
                 { header: 'Runs', align: 'right', render: (r) => r.runs },
                 {
                   header: 'Avg',
                   align: 'right',
                   highlight: true,
                   render: (r) => (r.avg !== null ? r.avg.toFixed(2) : '—'),
-                },
-                {
-                  header: 'SR',
-                  align: 'right',
-                  render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
                 },
               ]}
             />
@@ -767,19 +737,11 @@ export function SeasonLeaderboards({
                   ),
                 },
                 { header: 'Inns', align: 'right', render: (r) => r.innings },
-                { header: 'Runs', align: 'right', render: (r) => r.runs },
-                { header: 'BF', align: 'right', render: (r) => r.balls },
                 {
                   header: 'SR',
                   align: 'right',
                   highlight: true,
                   render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
-                },
-                {
-                  header: '4s / 6s',
-                  align: 'right',
-                  className: 'hidden sm:table-cell',
-                  render: (r) => `${r.fours} / ${r.sixes}`,
                 },
               ]}
             />
@@ -819,15 +781,6 @@ export function SeasonLeaderboards({
                   ),
                 },
                 { header: 'BF', align: 'right', render: (r) => r.highestBalls },
-                { header: '4s', align: 'right', render: (r) => r.highestFours },
-                { header: '6s', align: 'right', render: (r) => r.highestSixes },
-                {
-                  header: 'SR',
-                  align: 'right',
-                  className: 'hidden sm:table-cell',
-                  render: (r) =>
-                    r.highestBalls > 0 ? ((r.highestRuns / r.highestBalls) * 100).toFixed(2) : '—',
-                },
               ]}
             />
           );
@@ -851,20 +804,7 @@ export function SeasonLeaderboards({
                     />
                   ),
                 },
-                { header: 'Inns', align: 'right', render: (r) => r.innings },
-                { header: 'Runs', align: 'right', render: (r) => r.runs },
                 { header: '100s', align: 'right', highlight: true, render: (r) => r.hundreds },
-                {
-                  header: '50s',
-                  align: 'right',
-                  className: 'hidden sm:table-cell',
-                  render: (r) => r.fifties,
-                },
-                {
-                  header: 'HS',
-                  align: 'right',
-                  render: (r) => `${r.highestRuns}${r.highestNotOut ? '*' : ''}`,
-                },
               ]}
             />
           );
@@ -888,20 +828,7 @@ export function SeasonLeaderboards({
                     />
                   ),
                 },
-                { header: 'Inns', align: 'right', render: (r) => r.innings },
-                { header: 'Runs', align: 'right', render: (r) => r.runs },
                 { header: '50s', align: 'right', highlight: true, render: (r) => r.fifties },
-                {
-                  header: '100s',
-                  align: 'right',
-                  className: 'hidden sm:table-cell',
-                  render: (r) => r.hundreds,
-                },
-                {
-                  header: 'HS',
-                  align: 'right',
-                  render: (r) => `${r.highestRuns}${r.highestNotOut ? '*' : ''}`,
-                },
               ]}
             />
           );
@@ -925,19 +852,7 @@ export function SeasonLeaderboards({
                   ),
                 },
                 { header: 'Inns', align: 'right', render: (r) => r.innings },
-                { header: 'Runs', align: 'right', render: (r) => r.runs },
                 { header: '4s', align: 'right', highlight: true, render: (r) => r.fours },
-                {
-                  header: '6s',
-                  align: 'right',
-                  className: 'hidden sm:table-cell',
-                  render: (r) => r.sixes,
-                },
-                {
-                  header: 'SR',
-                  align: 'right',
-                  render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
-                },
               ]}
             />
           );
@@ -961,19 +876,7 @@ export function SeasonLeaderboards({
                   ),
                 },
                 { header: 'Inns', align: 'right', render: (r) => r.innings },
-                { header: 'Runs', align: 'right', render: (r) => r.runs },
                 { header: '6s', align: 'right', highlight: true, render: (r) => r.sixes },
-                {
-                  header: '4s',
-                  align: 'right',
-                  className: 'hidden sm:table-cell',
-                  render: (r) => r.fours,
-                },
-                {
-                  header: 'SR',
-                  align: 'right',
-                  render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
-                },
               ]}
             />
           );
@@ -1002,25 +905,7 @@ export function SeasonLeaderboards({
                 ),
               },
               { header: 'Inns', align: 'right', render: (r) => r.innings },
-              { header: 'Ov', align: 'right', render: (r) => r.overs },
-              {
-                header: 'Runs',
-                align: 'right',
-                className: 'hidden sm:table-cell',
-                render: (r) => r.runsConceded,
-              },
               { header: 'Wkts', align: 'right', highlight: true, render: (r) => r.wickets },
-              {
-                header: 'Econ',
-                align: 'right',
-                render: (r) => (r.economy !== null ? r.economy.toFixed(2) : '—'),
-              },
-              {
-                header: 'SR',
-                align: 'right',
-                className: 'hidden md:table-cell',
-                render: (r) => (r.strikeRate !== null ? r.strikeRate.toFixed(2) : '—'),
-              },
             ]}
           />
         );
@@ -1045,14 +930,6 @@ export function SeasonLeaderboards({
                 ),
               },
               { header: 'Inns', align: 'right', render: (r) => r.innings },
-              { header: 'Ov', align: 'right', render: (r) => r.overs },
-              { header: 'Runs', align: 'right', render: (r) => r.runsConceded },
-              {
-                header: 'Wkts',
-                align: 'right',
-                className: 'hidden sm:table-cell',
-                render: (r) => r.wickets,
-              },
               {
                 header: 'Econ',
                 align: 'right',
@@ -1083,14 +960,7 @@ export function SeasonLeaderboards({
                 ),
               },
               { header: 'Inns', align: 'right', render: (r) => r.innings },
-              { header: 'Ov', align: 'right', render: (r) => r.overs },
               { header: 'Wkts', align: 'right', render: (r) => r.wickets },
-              {
-                header: 'Econ',
-                align: 'right',
-                className: 'hidden sm:table-cell',
-                render: (r) => (r.economy !== null ? r.economy.toFixed(2) : '—'),
-              },
               {
                 header: 'SR',
                 align: 'right',
@@ -1151,7 +1021,6 @@ export function SeasonLeaderboards({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Award className="w-5 h-5 text-[#1D1D1F] dark:text-[#F5F5F7]" />
           <div>
             <h2 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white leading-tight">
               Season Leaderboards ({scopeTitle})
@@ -1179,7 +1048,6 @@ export function SeasonLeaderboards({
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
             }`}
           >
-            <Flame className="w-3.5 h-3.5 text-[#1D1D1F] dark:text-[#F5F5F7]" />
             <span>Batting</span>
           </button>
           <button
@@ -1193,7 +1061,6 @@ export function SeasonLeaderboards({
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
             }`}
           >
-            <Target className="w-3.5 h-3.5 text-[#1D1D1F] dark:text-[#F5F5F7]" />
             <span>Bowling</span>
           </button>
         </div>

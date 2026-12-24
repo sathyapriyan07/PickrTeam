@@ -19,6 +19,29 @@ function slugifyLeague(s: string): string {
   );
 }
 
+function getLeagueCode(code: string | null | undefined, label: string): string {
+  const normalizedLabel = label.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const knownCodes: Record<string, string> = {
+    'indian premier league': 'IPL',
+    'the hundred': 'HUND',
+    'sa20 league': 'SA20',
+    sa20: 'SA20',
+    'major league cricket': 'MLC',
+    'big bash league': 'BBL',
+    'caribbean premier league': 'CPL',
+    'pakistan super league': 'PSL',
+    'bangladesh premier league': 'BPL',
+    'women s premier league': 'WPL',
+    'lanka premier league': 'LPL',
+    'international league t20': 'ILT20',
+  };
+
+  if (knownCodes[normalizedLabel]) return knownCodes[normalizedLabel];
+
+  const explicitCode = code?.trim();
+  return explicitCode ? explicitCode.toUpperCase() : label.toUpperCase().slice(0, 8);
+}
+
 export function getMatchLeagueInfo(
   m: Pick<CricketMatch, 'league' | 'tournament' | 'series_name'>
 ): MatchLeagueInfo {
@@ -26,7 +49,7 @@ export function getMatchLeagueInfo(
   const leagueName = m.league?.name?.trim();
   if (leagueCode || leagueName) {
     const label = leagueName ? stripSeasonYear(leagueName) || leagueName : leagueCode!;
-    const shortCode = (leagueCode || label).toUpperCase();
+    const shortCode = getLeagueCode(leagueCode, label);
     return {
       key: slugifyLeague(leagueCode || label),
       label,
@@ -38,7 +61,7 @@ export function getMatchLeagueInfo(
   const tName = m.tournament?.name?.trim();
   if (tCode || tName) {
     const label = tName ? stripSeasonYear(tName) || tName : tCode!;
-    const shortCode = (tCode || label).toUpperCase();
+    const shortCode = getLeagueCode(tCode, label);
     return {
       key: slugifyLeague(tCode || label),
       label,
@@ -52,7 +75,7 @@ export function getMatchLeagueInfo(
     return {
       key: slugifyLeague(label),
       label,
-      shortCode: label.toUpperCase().slice(0, 8),
+      shortCode: getLeagueCode(null, label),
     };
   }
 
