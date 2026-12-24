@@ -161,14 +161,12 @@ function LeaderboardCard<T extends { key: string }>({
   rows,
   columns,
   emptyText = 'No qualifying records for this year.',
-  accent = 'blue',
 }: {
   title: string;
   subtitle?: string | null;
   rows: T[];
   columns: TableColumn<T>[];
   emptyText?: string;
-  accent?: 'blue' | 'emerald';
 }) {
   return (
     <div className="flex flex-col">
@@ -188,52 +186,32 @@ function LeaderboardCard<T extends { key: string }>({
           {emptyText}
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs border-collapse">
-            <thead>
-              <tr className="bg-black/[0.025] dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.07] text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-                <th className="py-2 pl-4 pr-2 text-left w-8 font-medium">#</th>
-                {columns.map((col) => (
-                  <th
-                    key={col.header}
-                    className={`py-2 px-2 font-medium whitespace-nowrap last:pr-4 ${
-                      col.align === 'right' ? 'text-right' : 'text-left'
-                    } ${col.className ?? ''}`}
-                  >
-                    {col.header}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-              {rows.map((row, idx) => (
-                <tr
-                  key={row.key}
-                  className="hover:bg-[#F5F5F7]/70 dark:hover:bg-white/[0.04] transition-colors"
-                >
-                  <td className="py-2 pl-4 pr-2 text-[#6E6E73] dark:text-[#A1A1AA] ">
-                    {idx + 1}
-                  </td>
-                  {columns.map((col) => (
-                    <td
-                      key={col.header}
-                      className={`py-2 px-2 whitespace-nowrap last:pr-4 ${
-                        col.align === 'right' ? 'text-right ' : 'text-left'
-                      } ${
-                        col.highlight
-                          ? accent === 'emerald'
-                            ? 'font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]'
-                            : 'font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]'
-                          : 'text-[#1D1D1F] dark:text-[#E5E5EA]'
-                      } ${col.className ?? ''}`}
-                    >
-                      {col.render(row, idx)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="space-y-2.5">
+          {rows.map((row, idx) => {
+            const playerColumn = columns.find((column) => column.header === 'Player');
+            const statColumn =
+              columns.find((column) => column.highlight) ??
+              columns.find((column) => column.header !== 'Player');
+
+            if (!playerColumn || !statColumn) return null;
+
+            const rowColor =
+              idx === 0
+                ? 'bg-gradient-to-r from-[#D10A29] to-[#B70025]'
+                : 'bg-gradient-to-r from-[#1766B1] via-[#3423AD] to-[#4A08B9]';
+
+            return (
+              <div
+                key={row.key}
+                className={`flex min-h-[64px] sm:min-h-[76px] items-center justify-between gap-3 px-3 sm:px-5 text-white ${rowColor}`}
+              >
+                {playerColumn.render(row, idx)}
+                <div className="shrink-0 text-3xl sm:text-4xl font-bold leading-none tabular-nums">
+                  {statColumn.render(row, idx)}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
@@ -253,20 +231,24 @@ function PlayerCell({
   logoUrl?: string | null;
   colorHex?: string | null;
 }) {
+  const nameParts = name.trim().split(/\s+/).filter(Boolean);
+  const firstName = nameParts.slice(0, -1).join(' ');
+  const lastName = nameParts[nameParts.length - 1] ?? name;
+
   return (
-    <div className="flex items-center gap-2 min-w-0 max-w-[200px] sm:max-w-[240px]">
+    <div className="flex items-center gap-3 min-w-0 flex-1">
       {logoUrl ? (
         <img
           src={logoUrl}
           alt={teamCode || name}
           title={teamCode || undefined}
           referrerPolicy="no-referrer"
-          className="w-5 h-5 object-contain shrink-0 select-none"
+          className="w-9 h-9 sm:w-11 sm:h-11 object-contain shrink-0 select-none"
         />
       ) : teamCode ? (
         <span
           title={teamCode}
-          className="w-5 h-5 rounded flex items-center justify-center text-[8px] font-bold text-white shrink-0 select-none"
+          className="w-9 h-9 sm:w-11 sm:h-11 rounded flex items-center justify-center text-xs font-bold text-white shrink-0 select-none"
           style={{ backgroundColor: colorHex || '#475569' }}
         >
           {teamCode.slice(0, 2)}
@@ -275,12 +257,16 @@ function PlayerCell({
       {playerId ? (
         <Link
           to={`/players/${playerId}`}
-          className="font-medium text-[#1D1D1F] dark:text-white hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:underline truncate"
+          className="min-w-0 truncate text-lg sm:text-2xl md:text-3xl text-white hover:underline leading-tight"
         >
-          {name}
+          <span className="font-normal opacity-80">{firstName ? `${firstName} ` : ''}</span>
+          <span className="font-bold">{lastName}</span>
         </Link>
       ) : (
-        <span className="font-medium text-[#1D1D1F] dark:text-white truncate">{name}</span>
+        <span className="min-w-0 truncate text-lg sm:text-2xl md:text-3xl text-white leading-tight">
+          <span className="font-normal opacity-80">{firstName ? `${firstName} ` : ''}</span>
+          <span className="font-bold">{lastName}</span>
+        </span>
       )}
     </div>
   );
@@ -889,7 +875,6 @@ export function SeasonLeaderboards({
           <LeaderboardCard
             title="Most Wickets"
             subtitle="Top 10"
-            accent="emerald"
             rows={boards.mostWickets}
             columns={[
               {
@@ -914,7 +899,6 @@ export function SeasonLeaderboards({
           <LeaderboardCard
             title="Best Economy"
             subtitle={boards.econQual ?? 'Top 10'}
-            accent="emerald"
             rows={boards.bestEconomy}
             columns={[
               {
@@ -944,7 +928,6 @@ export function SeasonLeaderboards({
           <LeaderboardCard
             title="Best Bowling Strike Rate"
             subtitle={boards.bowlSrQual ?? 'Top 10'}
-            accent="emerald"
             rows={boards.bestBowlSr}
             columns={[
               {
@@ -975,7 +958,6 @@ export function SeasonLeaderboards({
           <LeaderboardCard
             title="Best Bowling Figures"
             subtitle="Top 10"
-            accent="emerald"
             rows={boards.bestFigures}
             columns={[
               {
