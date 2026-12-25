@@ -454,7 +454,6 @@ export function calculatePlayerMatchAnalytics(
   const boundaryPercentage = runs > 0 ? (boundaryRuns / runs) * 100 : null;
   const thirtyPlus = scores.filter((score) => score >= 30).length;
   const fiftyPlus = scores.filter((score) => score >= 50).length;
-  const fifties = scores.filter((score) => score >= 50 && score < 100).length;
   const hundredPlus = scores.filter((score) => score >= 100).length;
   const twoPlusHauls = bowlingInnings.filter((bowling) => Number(bowling.wickets) >= 2).length;
   const wicketlessInnings = bowlingInnings.filter((bowling) => Number(bowling.wickets) === 0).length;
@@ -488,7 +487,7 @@ export function calculatePlayerMatchAnalytics(
         battingInnings.length > 0 ? (thirtyPlus / battingInnings.length) * 100 : null,
       fiftyPlusRate:
         battingInnings.length > 0 ? (fiftyPlus / battingInnings.length) * 100 : null,
-      thirtyToFiftyConversion: thirtyPlus > 0 ? (fifties / thirtyPlus) * 100 : null,
+      thirtyToFiftyConversion: thirtyPlus > 0 ? (fiftyPlus / thirtyPlus) * 100 : null,
       fiftyToHundredConversion: fiftyPlus > 0 ? (hundredPlus / fiftyPlus) * 100 : null,
       ballsPerInnings: battingInnings.length > 0 ? ballsFaced / battingInnings.length : null,
       medianScore: median(scores),

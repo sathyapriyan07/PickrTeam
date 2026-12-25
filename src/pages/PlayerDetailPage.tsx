@@ -1217,7 +1217,7 @@ export function PlayerDetailPage() {
     formatStats.wickets > 0 ||
     formatStats.economy > 0 ||
     formatStats.bowling_avg > 0 ||
-    formatStats.best_bowling !== '0/0';
+    (formatStats.best_bowling !== '0/0' && formatStats.best_bowling !== '-');
   const recentTournamentsForFormat = (player.recent_tournaments ?? []).filter(
     (t) => t.format === activeFormat
   );
@@ -2238,6 +2238,15 @@ export function PlayerDetailPage() {
                       metrics={[
                         { label: 'Runs', value: String(stats.runs) },
                         { label: 'Batting average', value: formatAnalyticsValue(stats.average) },
+                        {
+                          label: 'Average vs career',
+                          value:
+                            stats.average !== null && matchAnalytics.batting.average !== null
+                              ? `${formatAnalyticsValue(
+                                  stats.average - matchAnalytics.batting.average
+                                )} runs`
+                              : '—',
+                        },
                         { label: 'Strike rate', value: formatAnalyticsValue(stats.strikeRate) },
                         { label: 'Wickets', value: String(stats.wickets) },
                         { label: 'Economy', value: formatAnalyticsValue(stats.economy) },

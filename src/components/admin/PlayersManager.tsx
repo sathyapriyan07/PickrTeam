@@ -714,6 +714,7 @@ export function PlayersManager() {
 
   const handleImageFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setFormError(null);
     setUploadingImage(true);
@@ -2905,16 +2906,16 @@ export function PlayersManager() {
                 )}
               </div>
 
-              {/* Supabase Storage Image Uploads (Profile Photo, Card Image, and Banner) */}
+              {/* Supabase Storage Image Uploads (Avatar, Card Image, and Banner) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 <div className="apple-surface p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <span className="text-xs font-semibold text-[#1D1D1F] block">
-                        Player Photo
+                        Player Avatar Image
                       </span>
                       <span className="text-[10px] text-[#6E6E73]">
-                        Used on profile &amp; detail page
+                        Uploaded unchanged — no crop or resize. Used on the profile.
                       </span>
                     </div>
                     <PlayerAvatar
@@ -2927,12 +2928,15 @@ export function PlayersManager() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <label className="apple-btn-white px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
                       <Upload className="w-3.5 h-3.5" />
-                      <span>{uploadingImage ? 'Uploading' : 'Upload PNG/JPG/WebP'}</span>
+                      <span>
+                        {uploadingImage ? 'Uploading' : 'Upload Avatar (No Crop)'}
+                      </span>
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
                         onChange={handleImageFile}
                         disabled={uploadingImage}
+                        aria-label="Upload player avatar image without cropping"
                         className="hidden"
                       />
                     </label>
