@@ -2912,10 +2912,10 @@ export function PlayersManager() {
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <span className="text-xs font-semibold text-[#1D1D1F] block">
-                        Player Avatar Image
+                        Player Image (Hero)
                       </span>
                       <span className="text-[10px] text-[#6E6E73]">
-                        Uploaded unchanged — no crop or resize. Used on the profile.
+                        Uploaded unchanged without cropping. Displayed in the player hero.
                       </span>
                     </div>
                     <PlayerAvatar
@@ -2929,14 +2929,14 @@ export function PlayersManager() {
                     <label className="apple-btn-white px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
                       <Upload className="w-3.5 h-3.5" />
                       <span>
-                        {uploadingImage ? 'Uploading' : 'Upload Avatar (No Crop)'}
+                        {uploadingImage ? 'Uploading' : 'Upload Player Image'}
                       </span>
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
                         onChange={handleImageFile}
                         disabled={uploadingImage}
-                        aria-label="Upload player avatar image without cropping"
+                        aria-label="Upload player hero image without cropping"
                         className="hidden"
                       />
                     </label>

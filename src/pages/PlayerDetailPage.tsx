@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Award, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
-import { PlayerJerseyAvatar } from '../components/player/PlayerJerseyAvatar';
 import { expandPlayerStyleLabel } from '../components/PlayerRoleStats';
 import { SetupBanner } from '../components/SetupBanner';
 import { usePlayerMatchScores, type PlayerMatchScoreEntry } from '../hooks/useMatchQueries';
@@ -664,11 +663,14 @@ export function PlayerDetailPage() {
   const { data: leagues = [] } = useLeagues(false);
   const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('T20');
   const [selectedCareerStatsKey, setSelectedCareerStatsKey] = useState<string | null>(null);
-  const [activePageTab, setActivePageTab] = useState<'overview' | 'matches' | 'info'>('overview');
+  const [activePageTab, setActivePageTab] = useState<
+    'overview' | 'matches' | 'performance' | 'info'
+  >('overview');
   const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [seriesCraftTabs, setSeriesCraftTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [failedBannerImageUrl, setFailedBannerImageUrl] = useState<string | null>(null);
+  const [failedPlayerImageUrl, setFailedPlayerImageUrl] = useState<string | null>(null);
   const [matchLeagueFilter, setMatchLeagueFilter] = useState('all');
   const [matchSeasonFilter, setMatchSeasonFilter] = useState('all');
   const [matchOpponentFilter, setMatchOpponentFilter] = useState('all');
@@ -696,10 +698,6 @@ export function PlayerDetailPage() {
   const formatMatchScores = useMemo(
     () => matchScores.filter((entry) => entry.match.format === activeFormat),
     [matchScores, activeFormat]
-  );
-  const matchAnalytics = useMemo(
-    () => calculatePlayerMatchAnalytics(formatMatchScores),
-    [formatMatchScores]
   );
 
   const matchFilterOptions = useMemo(() => {
@@ -753,11 +751,15 @@ export function PlayerDetailPage() {
       matchVenueFilter,
     ]
   );
+  const matchAnalytics = useMemo(
+    () => calculatePlayerMatchAnalytics(filteredFormatMatchScores),
+    [filteredFormatMatchScores]
+  );
 
   const groupedMatchScores = useMemo<SeriesMatchGroup[]>(() => {
     const map = new Map<string, PlayerMatchScoreEntry[]>();
 
-    for (const entry of filteredFormatMatchScores) {
+    for (const entry of formatMatchScores) {
       const m = entry.match;
       const baseName =
         m.tournament?.name?.trim() ||
@@ -886,14 +888,20 @@ export function PlayerDetailPage() {
     }
 
     return groups.sort((a, b) => b.latestDate.localeCompare(a.latestDate));
-  }, [filteredFormatMatchScores, leagues, player?.role]);
+  }, [formatMatchScores, leagues, player?.role]);
 
   const careerContextBreakdowns = useMemo(
     () => ({
-      opponents: buildMatchContextBreakdowns(formatMatchScores, (entry) => entry.opponentName),
-      venues: buildMatchContextBreakdowns(formatMatchScores, (entry) => entry.match.venue),
+      opponents: buildMatchContextBreakdowns(
+        filteredFormatMatchScores,
+        (entry) => entry.opponentName
+      ),
+      venues: buildMatchContextBreakdowns(
+        filteredFormatMatchScores,
+        (entry) => entry.match.venue
+      ),
     }),
-    [formatMatchScores]
+    [filteredFormatMatchScores]
   );
 
   const dismissalBreakdowns = useMemo(() => {
@@ -901,7 +909,7 @@ export function PlayerDetailPage() {
     const bowlingKinds = new Map<string, number>();
     const batterHands = new Map<string, number>();
 
-    for (const entry of formatMatchScores) {
+    for (const entry of filteredFormatMatchScores) {
       for (const batting of entry.battingEntries) {
         if (batting.did_not_bat || batting.is_not_out || batting.innings?.super_over) continue;
         const label = getDismissalLabel(batting);
@@ -932,7 +940,7 @@ export function PlayerDetailPage() {
       bowling: toRows(bowlingKinds),
       batterHands: toRows(batterHands),
     };
-  }, [formatMatchScores]);
+  }, [filteredFormatMatchScores]);
 
   const leagueCareerGroups = useMemo<LeagueCareerGroup[]>(() => {
     const map = new Map<
@@ -1207,6 +1215,8 @@ export function PlayerDetailPage() {
 
   const bannerImageUrl = sanitizeUrl(player.banner_image_url);
   const bannerImageFailed = Boolean(bannerImageUrl && failedBannerImageUrl === bannerImageUrl);
+  const playerImageUrl = sanitizeUrl(player.image_url);
+  const playerImageFailed = Boolean(playerImageUrl && failedPlayerImageUrl === playerImageUrl);
   const roleMeta = ROLE_META[player.role];
   const assignedTeams: PlayerTeamSummary[] =
     player.teams && player.teams.length > 0
@@ -1428,85 +1438,65 @@ export function PlayerDetailPage() {
         )}
         <div className="absolute inset-0 bg-gradient-to-r from-[#10191D] via-[#10191D]/90 to-[#10191D]/45" />
 
-        <div className="relative mx-auto flex min-h-[216px] max-w-7xl items-end px-4 pt-12 sm:min-h-[264px] sm:px-8 sm:pt-14">
+        <div className="relative mx-auto flex min-h-[176px] max-w-7xl items-end px-4 pt-10 sm:min-h-[216px] sm:px-8 sm:pt-12">
           <Link
             to="/players"
             aria-label="Back to players"
-            className="absolute left-4 top-4 z-20 inline-flex rounded-md p-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-8 sm:top-6"
+            className="absolute left-3 top-3 z-20 inline-flex rounded-md p-1 text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-8 sm:top-4"
           >
-            <ArrowLeft className="h-6 w-6" />
+            <ArrowLeft className="h-5 w-5" />
           </Link>
 
-          <div className="relative z-10 w-[56%] max-w-xl pb-4 sm:w-[60%] sm:pb-6">
+          <div className="relative z-10 w-[56%] max-w-xl pb-3 sm:w-[60%] sm:pb-4">
             <h1 className="font-display leading-[1.05] text-white">
               {playerFirstName ? (
                 <span className="flex max-w-full flex-col items-start">
-                  <span className="text-2xl font-medium sm:text-3xl">{playerFirstName}</span>
-                  <span className="text-3xl font-semibold sm:text-4xl">{playerLastName}</span>
+                  <span className="text-xl font-medium sm:text-2xl">{playerFirstName}</span>
+                  <span className="text-2xl font-semibold sm:text-3xl">{playerLastName}</span>
                 </span>
               ) : (
-                <span className="text-3xl font-semibold sm:text-4xl">{player.name}</span>
+                <span className="text-2xl font-semibold sm:text-3xl">{player.name}</span>
               )}
             </h1>
 
-            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-white/85 sm:text-sm">
-              {assignedTeams.length > 0 ? (
-                assignedTeams.map((team) => {
-                  const logoUrl = sanitizeUrl(team.logo_url);
-                  return (
-                    <span key={team.id} className="inline-flex items-center gap-2">
-                      {logoUrl && (
-                        <img
-                          src={logoUrl}
-                          alt=""
-                          referrerPolicy="no-referrer"
-                          className="h-5 w-5 shrink-0 object-contain sm:h-6 sm:w-6"
-                        />
-                      )}
-                      <span>{team.short_code}</span>
-                    </span>
-                  );
-                })
-              ) : (
-                <span>Free agent</span>
-              )}
-              {player.nationality && (
-                <>
-                  <span aria-hidden="true" className="text-white/45">·</span>
-                  <span>{player.nationality}</span>
-                </>
-              )}
-            </div>
+            {player.nationality && (
+              <div className="mt-2 text-[11px] font-medium text-white/85 sm:text-xs">
+                {player.nationality}
+              </div>
+            )}
 
-            <div className="mt-2 text-xs text-white/75 sm:text-sm">
+            <div className="mt-2 text-[11px] text-white/75 sm:text-xs">
               <span>{roleChipLabel}</span>
             </div>
           </div>
 
-          <div className="pointer-events-none absolute bottom-0 right-2 z-10 aspect-square w-[40%] max-w-[248px] sm:right-6">
-            <PlayerJerseyAvatar
-              name={player.name}
-              avatarUrl={sanitizeUrl(player.image_url)}
-              jerseyUrl={(player.team ?? assignedTeams[0])?.jersey_image_url}
-              teamColor={(player.team ?? assignedTeams[0])?.color_hex}
-              showBackdrop={false}
-              avatarScale={1.16}
-              className="h-full w-full"
-            />
+          <div className="pointer-events-none absolute bottom-0 right-2 z-10 aspect-square w-[40%] max-w-[200px] sm:right-6">
+            {playerImageUrl && !playerImageFailed && (
+              <img
+                src={playerImageUrl}
+                alt={player.name}
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => setFailedPlayerImageUrl(playerImageUrl)}
+                className="h-full w-full object-contain object-bottom"
+              />
+            )}
           </div>
         </div>
       </section>
 
-      <div className="border-b border-white/10 bg-[#10191D]">
+      <div className="border-y border-white/10 bg-[#10191D]">
         <div
           role="tablist"
           aria-label="Player sections"
-          className="mx-auto flex max-w-7xl items-center gap-8 overflow-x-auto px-4 sm:px-8"
+          className="mx-auto flex max-w-7xl items-center gap-6 overflow-x-auto px-4 sm:gap-8 sm:px-8"
         >
           {(
             [
               { key: 'overview', label: 'Overview' },
               { key: 'matches', label: 'Matches' },
+              { key: 'performance', label: 'Detailed Performance' },
               { key: 'info', label: 'Player Info' },
             ] as const
           ).map((tab) => {
@@ -1518,7 +1508,7 @@ export function PlayerDetailPage() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActivePageTab(tab.key)}
-                className={`relative shrink-0 py-4 text-sm font-medium transition-colors ${
+                className={`relative shrink-0 py-3 text-xs font-medium transition-colors ${
                   isActive
                     ? 'text-white'
                     : 'text-white/60 hover:text-white/90'
@@ -1528,7 +1518,7 @@ export function PlayerDetailPage() {
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-1 bg-[#E8808C]"
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#E8808C]"
                   />
                 )}
               </button>
@@ -1579,9 +1569,9 @@ export function PlayerDetailPage() {
                         <Link
                           key={entry.match.id}
                           to={`/matches/${entry.match.id}`}
-                          className="flex h-28 w-28 flex-none flex-col items-center justify-center border-r border-black/[0.06] p-2 text-center transition-colors last:border-r-0 hover:bg-black/[0.02] dark:border-white/[0.06] dark:hover:bg-white/[0.03]"
+                          className="flex h-[104px] w-[104px] flex-none flex-col items-center justify-center border-r border-black/[0.06] p-2 text-center transition-colors last:border-r-0 hover:bg-black/[0.02] dark:border-white/[0.06] dark:hover:bg-white/[0.03]"
                         >
-                          <div className="whitespace-nowrap text-lg font-medium leading-tight tabular-nums text-[#075EA8] dark:text-[#77B4EA]">
+                          <div className="whitespace-nowrap text-base font-medium leading-tight tabular-nums text-[#075EA8] dark:text-[#77B4EA]">
                             {entry.figureText}
                           </div>
                           <div className="mt-1 whitespace-nowrap text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1606,19 +1596,19 @@ export function PlayerDetailPage() {
                   <div
                     role="group"
                     aria-label="Filter career stats by format"
-                    className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-black/[0.05] p-0.5 dark:bg-white/[0.08]"
+                    className="apple-segmented inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-full"
                   >
-                    <span className="px-2 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+                    <span className="shrink-0 px-2 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
                       Format
                     </span>
                     <button
                       type="button"
                       onClick={() => setSelectedCareerStatsKey(null)}
                       aria-pressed={activeCareerStatsKey === null}
-                      className={`cursor-pointer rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                      className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-[10px] font-medium transition-colors ${
                         activeCareerStatsKey === null
                           ? 'apple-segment-active'
-                          : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:text-white'
+                          : 'text-[#6E6E73] hover:bg-black/[0.04] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:bg-white/[0.05] dark:hover:text-white'
                       }`}
                     >
                       All
@@ -1629,10 +1619,10 @@ export function PlayerDetailPage() {
                         type="button"
                         onClick={() => setSelectedCareerStatsKey(row.key)}
                         aria-pressed={activeCareerStatsKey === row.key}
-                        className={`cursor-pointer rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                        className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-[10px] font-medium transition-colors ${
                           activeCareerStatsKey === row.key
                             ? 'apple-segment-active'
-                            : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:text-white'
+                            : 'text-[#6E6E73] hover:bg-black/[0.04] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:bg-white/[0.05] dark:hover:text-white'
                         }`}
                       >
                         {row.label}
@@ -2123,9 +2113,138 @@ export function PlayerDetailPage() {
           </div>
         </section>
       )}
-          {formatMatchScores.length > 0 && (
+        </div>
+      )}
+
+      {activePageTab === 'performance' && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
+                Detailed Performance
+              </h2>
+              {FormatSelector}
+            </div>
+            <span className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+              {filteredFormatMatchScores.length}{' '}
+              {filteredFormatMatchScores.length === 1 ? 'match' : 'matches'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+              League / Tournament
+              <select
+                aria-label="Filter matches by league or tournament"
+                value={matchLeagueFilter}
+                onChange={(event) => setMatchLeagueFilter(event.target.value)}
+                className="apple-input w-full px-2.5 py-2 text-xs"
+              >
+                <option value="all">All leagues / tournaments</option>
+                {matchFilterOptions.competitions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+              Year / Season
+              <select
+                aria-label="Filter matches by year or season"
+                value={matchSeasonFilter}
+                onChange={(event) => setMatchSeasonFilter(event.target.value)}
+                className="apple-input w-full px-2.5 py-2 text-xs"
+              >
+                <option value="all">All years / seasons</option>
+                {matchFilterOptions.seasons.map((season) => (
+                  <option key={season} value={season}>
+                    {season}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+              Opponent
+              <select
+                aria-label="Filter matches by opponent"
+                value={matchOpponentFilter}
+                onChange={(event) => setMatchOpponentFilter(event.target.value)}
+                className="apple-input w-full px-2.5 py-2 text-xs"
+              >
+                <option value="all">All opponents</option>
+                {matchFilterOptions.opponents.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+              Venue
+              <select
+                aria-label="Filter matches by venue"
+                value={matchVenueFilter}
+                onChange={(event) => setMatchVenueFilter(event.target.value)}
+                className="apple-input w-full px-2.5 py-2 text-xs"
+              >
+                <option value="all">All venues</option>
+                {matchFilterOptions.venues.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {filteredFormatMatchScores.length === 0 && (
+            <div className="apple-card bg-white p-5 text-center text-xs text-[#6E6E73] dark:bg-[#1C1C21] dark:text-[#A1A1AA]">
+              {formatMatchScores.length === 0
+                ? `No ${activeFormat} match data is available for detailed performance.`
+                : 'No matches match the selected filters.'}
+            </div>
+          )}
+
+          <details className="apple-card overflow-hidden bg-white dark:bg-[#1C1C21]">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[#1D1D1F] dark:text-white">
+              Opponent &amp; venue career breakdown
+            </summary>
+            <div className="grid grid-cols-1 gap-5 border-t border-black/[0.06] p-4 dark:border-white/[0.08] xl:grid-cols-2">
+              <MatchContextBreakdownTable
+                title="Career vs. opponent"
+                rows={careerContextBreakdowns.opponents}
+              />
+              <MatchContextBreakdownTable
+                title="Career by venue"
+                rows={careerContextBreakdowns.venues}
+              />
+            </div>
+          </details>
+
+          <details className="apple-card overflow-hidden bg-white dark:bg-[#1C1C21]">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[#1D1D1F] dark:text-white">
+              Dismissal &amp; wicket types
+            </summary>
+            <div className="grid grid-cols-1 gap-5 border-t border-black/[0.06] p-4 dark:border-white/[0.08] sm:grid-cols-2 xl:grid-cols-3">
+              <MatchCategoryCountTable
+                title="Dismissal types (batting)"
+                rows={dismissalBreakdowns.batting}
+              />
+              <MatchCategoryCountTable
+                title="Wicket types (bowling)"
+                rows={dismissalBreakdowns.bowling}
+              />
+              <MatchCategoryCountTable
+                title="Batsmen dismissed by hand"
+                rows={dismissalBreakdowns.batterHands}
+              />
+            </div>
+          </details>
+
+          {filteredFormatMatchScores.length > 0 && (
             <section className="space-y-4">
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <AnalyticsMetricGroup
                   title="Batting insights"
                   metrics={[
@@ -2231,7 +2350,7 @@ export function PlayerDetailPage() {
                 />
               </div>
 
-              <div className="apple-card bg-white dark:bg-[#1C1C21] p-4 space-y-3">
+              <div className="apple-card space-y-3 bg-white p-4 dark:bg-[#1C1C21]">
                 <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-white">
                   Player archetypes
                 </h3>
@@ -2240,7 +2359,7 @@ export function PlayerDetailPage() {
                     {matchAnalytics.archetypes.map((archetype) => (
                       <span
                         key={archetype}
-                        className="rounded-full border border-[#007AFF]/20 bg-[#EEF5FF] dark:bg-[#142A48] px-3 py-1 text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]"
+                        className="rounded-full border border-[#007AFF]/20 bg-[#EEF5FF] px-3 py-1 text-xs font-medium text-[#1D1D1F] dark:bg-[#142A48] dark:text-[#F5F5F7]"
                       >
                         {archetype}
                       </span>
@@ -2253,11 +2372,11 @@ export function PlayerDetailPage() {
                 )}
               </div>
 
-              <details className="apple-card bg-white dark:bg-[#1C1C21] overflow-hidden">
-                <summary className="px-4 py-3 cursor-pointer text-sm font-semibold text-[#1D1D1F] dark:text-white">
+              <details className="apple-card overflow-hidden bg-white dark:bg-[#1C1C21]">
+                <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[#1D1D1F] dark:text-white">
                   Rolling form &amp; consistency
                 </summary>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 border-t border-black/[0.06] dark:border-white/[0.08] p-4">
+                <div className="grid grid-cols-1 gap-4 border-t border-black/[0.06] p-4 dark:border-white/[0.08] lg:grid-cols-2">
                   {[
                     { label: 'Last 5', stats: matchAnalytics.batting.lastFive },
                     { label: 'Last 10', stats: matchAnalytics.batting.lastTen },
@@ -2304,11 +2423,11 @@ export function PlayerDetailPage() {
                 </div>
               </details>
 
-              <details className="apple-card bg-white dark:bg-[#1C1C21] overflow-hidden">
-                <summary className="px-4 py-3 cursor-pointer text-sm font-semibold text-[#1D1D1F] dark:text-white">
+              <details className="apple-card overflow-hidden bg-white dark:bg-[#1C1C21]">
+                <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[#1D1D1F] dark:text-white">
                   Performance splits
                 </summary>
-                <div className="space-y-5 border-t border-black/[0.06] dark:border-white/[0.08] p-4">
+                <div className="space-y-5 border-t border-black/[0.06] p-4 dark:border-white/[0.08]">
                   <PerformanceSplitTable title="By opponent" rows={matchAnalytics.splits.opponents} />
                   <PerformanceSplitTable title="By year / season" rows={matchAnalytics.splits.seasons} />
                   <PerformanceSplitTable
@@ -2321,7 +2440,7 @@ export function PlayerDetailPage() {
               </details>
             </section>
           )}
-        </div>
+        </section>
       )}
 
       {/* MATCHES TAB: Match Scores for Active Format grouped by Series / Year */}
@@ -2335,121 +2454,16 @@ export function PlayerDetailPage() {
               {FormatSelector}
             </div>
             <span className="text-[10px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] ">
-              {filteredFormatMatchScores.length}{' '}
-              {filteredFormatMatchScores.length === 1 ? 'Match' : 'Matches'} ·{' '}
+              {formatMatchScores.length}{' '}
+              {formatMatchScores.length === 1 ? 'Match' : 'Matches'} ·{' '}
               {groupedMatchScores.length}{' '}
               {groupedMatchScores.length === 1 ? 'Series' : 'Series'}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-              League / Tournament
-              <select
-                aria-label="Filter matches by league or tournament"
-                value={matchLeagueFilter}
-                onChange={(event) => setMatchLeagueFilter(event.target.value)}
-                className="apple-input w-full px-2.5 py-2 text-xs"
-              >
-                <option value="all">All leagues / tournaments</option>
-                {matchFilterOptions.competitions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-              Year / Season
-              <select
-                aria-label="Filter matches by year or season"
-                value={matchSeasonFilter}
-                onChange={(event) => setMatchSeasonFilter(event.target.value)}
-                className="apple-input w-full px-2.5 py-2 text-xs"
-              >
-                <option value="all">All years / seasons</option>
-                {matchFilterOptions.seasons.map((season) => (
-                  <option key={season} value={season}>
-                    {season}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-              Opponent
-              <select
-                aria-label="Filter matches by opponent"
-                value={matchOpponentFilter}
-                onChange={(event) => setMatchOpponentFilter(event.target.value)}
-                className="apple-input w-full px-2.5 py-2 text-xs"
-              >
-                <option value="all">All opponents</option>
-                {matchFilterOptions.opponents.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-              Venue
-              <select
-                aria-label="Filter matches by venue"
-                value={matchVenueFilter}
-                onChange={(event) => setMatchVenueFilter(event.target.value)}
-                className="apple-input w-full px-2.5 py-2 text-xs"
-              >
-                <option value="all">All venues</option>
-                {matchFilterOptions.venues.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <details className="apple-card bg-white dark:bg-[#1C1C21] overflow-hidden">
-            <summary className="px-4 py-3 cursor-pointer text-sm font-semibold text-[#1D1D1F] dark:text-white">
-              Opponent &amp; venue career breakdown
-            </summary>
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 border-t border-black/[0.06] dark:border-white/[0.08] p-4">
-              <MatchContextBreakdownTable
-                title="Career vs. opponent"
-                rows={careerContextBreakdowns.opponents}
-              />
-              <MatchContextBreakdownTable
-                title="Career by venue"
-                rows={careerContextBreakdowns.venues}
-              />
-            </div>
-          </details>
-
-          <details className="apple-card bg-white dark:bg-[#1C1C21] overflow-hidden">
-            <summary className="px-4 py-3 cursor-pointer text-sm font-semibold text-[#1D1D1F] dark:text-white">
-              Dismissal &amp; wicket types
-            </summary>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 border-t border-black/[0.06] dark:border-white/[0.08] p-4">
-              <MatchCategoryCountTable
-                title="Dismissal types (batting)"
-                rows={dismissalBreakdowns.batting}
-              />
-              <MatchCategoryCountTable
-                title="Wicket types (bowling)"
-                rows={dismissalBreakdowns.bowling}
-              />
-              <MatchCategoryCountTable
-                title="Batsmen dismissed by hand"
-                rows={dismissalBreakdowns.batterHands}
-              />
-            </div>
-          </details>
-
-          {filteredFormatMatchScores.length === 0 ? (
+          {formatMatchScores.length === 0 ? (
             <div className="apple-card bg-white dark:bg-[#1C1C21] p-8 text-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-              {formatMatchScores.length === 0
-                ? `No ${activeFormat} match scorecards linked to ${player.name} yet.`
-                : 'No matches match the selected filters.'}
+              No {activeFormat} match scorecards linked to {player.name} yet.
             </div>
           ) : null}
 
