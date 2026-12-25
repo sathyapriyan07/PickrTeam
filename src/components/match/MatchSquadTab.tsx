@@ -87,7 +87,11 @@ function SquadCardImage({ player }: { player: SquadRowPlayer }) {
   const usingPlaceholder = !photoUrl || failed;
   const src = photoUrl && !failed ? photoUrl : DEFAULT_PLAYER_CARD_IMAGE;
   return (
-    <div className="w-9 h-10 sm:w-10 sm:h-11 shrink-0 self-end flex items-end justify-center overflow-hidden">
+    <div
+      className={`w-8 h-8 sm:w-9 sm:h-9 shrink-0 self-center flex items-center justify-center overflow-hidden rounded-md ${
+        usingPlaceholder ? 'bg-[#243247] dark:bg-black' : 'bg-[#F2F4F7] dark:bg-[#25252B]'
+      }`}
+    >
       <img
         src={src}
         alt={player.name}
@@ -97,9 +101,7 @@ function SquadCardImage({ player }: { player: SquadRowPlayer }) {
         onError={() => {
           if (photoUrl && !failed) setFailed(true);
         }}
-        className={`w-full h-full object-contain object-bottom block select-none ${
-          usingPlaceholder ? 'bg-[#243247] dark:bg-black' : ''
-        }`}
+        className="w-full h-full object-cover object-center block select-none"
       />
     </div>
   );

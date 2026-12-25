@@ -161,6 +161,35 @@ function formatInningsOrdinal(inningsNumber: number): string {
   return `${inningsNumber}${suffix}`;
 }
 
+function abbreviatePlayerName(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length < 2) return name;
+
+  const surnameParticles = new Set(['al', 'bin', 'da', 'de', 'del', 'di', 'la', 'le', 'van', 'von']);
+  let surnameStart = parts.length - 1;
+  while (surnameStart > 0 && surnameParticles.has(parts[surnameStart - 1].toLowerCase())) {
+    surnameStart -= 1;
+  }
+
+  const initials = parts
+    .slice(0, surnameStart)
+    .map((part) => part[0].toUpperCase())
+    .join(' ');
+  return `${initials} ${parts.slice(surnameStart).join(' ')}`;
+}
+
+function formatDismissalText(
+  dismissalText: string,
+  playerNames: Array<string | null | undefined>
+): string {
+  return [...new Set(playerNames.filter((name): name is string => Boolean(name?.trim())))]
+    .sort((a, b) => b.length - a.length)
+    .reduce((text, name) => {
+      const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return text.replace(new RegExp(escapedName, 'gi'), abbreviatePlayerName(name));
+    }, dismissalText);
+}
+
 function formatHeroDate(dateStr?: string | null): string {
   if (!dateStr) return '—';
   const d = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
@@ -201,7 +230,7 @@ function TeamCrest({
   size = 'default',
 }: {
   side: HeroTeamSide;
-  size?: 'default' | 'form' | 'large';
+  size?: 'default' | 'form' | 'large' | 'scoreHeader';
 }) {
   const logo = sanitizeUrl(side.team?.logo_url);
   const sizeClass =
@@ -209,7 +238,9 @@ function TeamCrest({
       ? 'w-12 h-12 sm:w-16 sm:h-16 rounded-full text-sm'
       : size === 'form'
       ? 'w-9 h-9 sm:w-10 sm:h-10 rounded-full text-xs'
-      : 'w-6 h-6 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-md sm:rounded-xl text-[9px] sm:text-xs md:text-sm';
+      : size === 'scoreHeader'
+      ? 'w-9 h-9 sm:w-10 sm:h-10 text-xs'
+      : 'w-8 h-8 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded-md sm:rounded-xl text-[9px] sm:text-xs md:text-sm';
   if (logo) {
     return (
       <img
@@ -605,7 +636,6 @@ export function MatchScorecardView({
   const [activeTab, setActiveTab] = useState<'summary' | 'scorecard' | 'info'>('summary');
   const [activeInningsIdx, setActiveInningsIdx] = useState(0);
   const [showDeliveries, setShowDeliveries] = useState(false);
-  const [scorecardDetailMode, setScorecardDetailMode] = useState<'basic' | 'advanced'>('basic');
   const [expandedSummaryRows, setExpandedSummaryRows] = useState<Record<string, boolean>>({});
   const [expandedTeamFormRows, setExpandedTeamFormRows] = useState<Record<string, boolean>>({});
   const [showAllHeadToHead, setShowAllHeadToHead] = useState(false);
@@ -832,92 +862,90 @@ export function MatchScorecardView({
   return (
     <div className="space-y-4">
       {/* Match result header */}
-      <section className="bg-white dark:bg-[#1C1C21]">
-        <div className="px-4 sm:px-6 py-3 sm:py-4 space-y-4">
+      <section className="overflow-hidden rounded-md border border-[#D8DEE5] bg-white dark:border-white/[0.1] dark:bg-[#1C1C21]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8DEE5] bg-[#F3F5F7] px-3 py-2.5 dark:border-white/[0.1] dark:bg-[#252B33] sm:px-4">
           {/* Top Breadcrumb + Admin Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <h1 className="text-[11px] sm:text-[13px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] tracking-[0.01em] truncate">
-              {heroBreadcrumb} Scorecard
-            </h1>
+          <h1 className="min-w-0 truncate text-[11px] sm:text-xs font-medium text-[#586474] dark:text-[#A1A1AA]">
+            {heroBreadcrumb} Scorecard
+          </h1>
 
-            {(onEditScorecard || publicLinkTo) && (
-              <div className="flex items-center gap-2 shrink-0">
-                {onEditScorecard && (
-                  <button
-                    type="button"
-                    onClick={onEditScorecard}
-                    className="rounded-lg px-2.5 py-1 text-[11px] font-medium bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/10 dark:hover:bg-white/20 text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/15 inline-flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    <ClipboardEdit className="w-3.5 h-3.5" />
-                    <span>{innings.length === 0 ? 'Add Scorecard' : 'Edit Scorecard'}</span>
-                  </button>
-                )}
-                {publicLinkTo && (
-                  <Link
-                    to={publicLinkTo}
-                    className="rounded-lg px-2.5 py-1 text-[11px] font-medium bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/10 dark:hover:bg-white/20 text-[#1D1D1F] dark:text-white border border-black/[0.08] dark:border-white/15 inline-flex items-center gap-1 transition-colors"
-                  >
-                    <span>Open Page</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </Link>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-5">
-            <div className="flex min-w-0 flex-col items-end gap-1 sm:flex-row sm:justify-end sm:gap-3">
-              <span className="w-full truncate text-right font-display text-[9px] leading-tight sm:w-auto sm:whitespace-normal sm:text-base md:text-xl font-black uppercase text-[#1D1D1F] dark:text-white">
-                {leftSide.name}
-              </span>
-              <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-                <TeamCrest side={leftSide} />
-                <div className="text-right">
-                  <span className="block whitespace-nowrap text-xl sm:text-3xl md:text-4xl font-black tabular-nums text-[#1D1D1F] dark:text-white">
-                    {leftScore.score}
-                  </span>
-                  {leftScore.overs && (
-                    <span className="block text-[9px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-                      {leftScore.overs}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div
-              aria-label="versus"
-              className="flex h-8 w-8 sm:h-12 sm:w-12 items-center justify-center rounded-full border-2 border-[#FF2A73] text-[10px] sm:text-base font-semibold text-[#FF2A73]"
-            >
-              vs
-            </div>
-
-            <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:gap-3">
-              <span className="w-full truncate text-left font-display text-[9px] leading-tight sm:order-last sm:w-auto sm:whitespace-normal sm:text-base md:text-xl font-black uppercase text-[#1D1D1F] dark:text-white">
-                {rightSide.name}
-              </span>
-              <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-                <div>
-                  <span className="block whitespace-nowrap text-xl sm:text-3xl md:text-4xl font-black tabular-nums text-[#1D1D1F] dark:text-white">
-                    {rightScore.score}
-                  </span>
-                  {rightScore.overs && (
-                    <span className="block text-[9px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-                      {rightScore.overs}
-                    </span>
-                  )}
-                </div>
-                <TeamCrest side={rightSide} />
-              </div>
-            </div>
-          </div>
-          {(match.match_result || match.match_date || !hasWinner) && (
-            <div className="text-center text-[10px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-              {match.match_result || match.status}
-              {!match.match_result && match.match_date && ` · ${formatHeroDate(match.match_date)}`}
+          {(onEditScorecard || publicLinkTo) && (
+            <div className="flex shrink-0 items-center gap-2">
+              {onEditScorecard && (
+                <button
+                  type="button"
+                  onClick={onEditScorecard}
+                  className="rounded border border-[#D8DEE5] bg-white px-2 py-1 text-[11px] font-medium text-[#1D1D1F] transition-colors hover:bg-[#F7F9FA] dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.08]"
+                >
+                  <span>{innings.length === 0 ? 'Add Scorecard' : 'Edit Scorecard'}</span>
+                </button>
+              )}
+              {publicLinkTo && (
+                <Link
+                  to={publicLinkTo}
+                  className="inline-flex items-center gap-1 rounded border border-[#D8DEE5] bg-white px-2 py-1 text-[11px] font-medium text-[#1D1D1F] transition-colors hover:bg-[#F7F9FA] dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.08]"
+                >
+                  <span>Open Page</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Link>
+              )}
             </div>
           )}
         </div>
+
+        <div className="grid grid-cols-1 items-center divide-y divide-[#E6E9ED] dark:divide-white/[0.08] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:divide-y-0 sm:gap-5 sm:px-4 sm:py-5">
+          <div className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 sm:justify-end sm:px-0 sm:py-0">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <TeamCrest side={leftSide} size="scoreHeader" />
+              <span className="truncate text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-base">
+                {leftSide.name}
+              </span>
+            </div>
+            <div className="shrink-0 text-right">
+              <span className="block whitespace-nowrap text-xl font-bold tabular-nums text-[#1D1D1F] dark:text-white sm:text-2xl">
+                {leftScore.score}
+              </span>
+              {leftScore.overs && (
+                <span className="block text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                  {leftScore.overs}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div
+            aria-label="versus"
+            className="hidden h-8 w-8 items-center justify-center rounded-full bg-[#E9EDF1] text-[10px] font-semibold uppercase text-[#586474] dark:bg-white/[0.08] dark:text-[#A1A1AA] sm:flex"
+          >
+            vs
+          </div>
+
+          <div className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 sm:flex-row-reverse sm:px-0 sm:py-0">
+            <div className="flex min-w-0 items-center gap-2.5 sm:flex-row-reverse sm:gap-3">
+              <TeamCrest side={rightSide} size="scoreHeader" />
+              <span className="truncate text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-base">
+                {rightSide.name}
+              </span>
+            </div>
+            <div className="shrink-0 text-right">
+              <span className="block whitespace-nowrap text-xl font-bold tabular-nums text-[#1D1D1F] dark:text-white sm:text-2xl">
+                {rightScore.score}
+              </span>
+              {rightScore.overs && (
+                <span className="block text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                  {rightScore.overs}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {(match.match_result || match.match_date || !hasWinner) && (
+          <div className="border-t border-[#E6E9ED] bg-[#F7F9FA] px-3 py-2 text-xs font-medium text-[#2864A5] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-[#8ABEFF] sm:px-4">
+            {match.match_result || match.status}
+            {!match.match_result && match.match_date && ` · ${formatHeroDate(match.match_date)}`}
+          </div>
+        )}
       </section>
 
       {/* Tab Controller: Summary | Scorecard | Match Info */}
@@ -1278,34 +1306,6 @@ export function MatchScorecardView({
             </div>
           </div>
 
-          {!showDeliveries && (
-            <div
-              className="grid grid-cols-2 border-b border-black/[0.08] dark:border-white/[0.1] text-center"
-              role="tablist"
-              aria-label="Scorecard detail level"
-            >
-              {(['basic', 'advanced'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  role="tab"
-                  aria-selected={scorecardDetailMode === mode}
-                  onClick={() => setScorecardDetailMode(mode)}
-                  className={`relative px-4 py-3 text-xs sm:text-sm font-semibold transition-colors ${
-                    scorecardDetailMode === mode
-                      ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
-                      : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
-                  }`}
-                >
-                  {mode === 'basic' ? 'Basic' : 'Advanced'}
-                  {scorecardDetailMode === mode && (
-                    <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#FF2A73]" />
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-
           {showDeliveries ? (
             <div className="space-y-1">
               <div className="py-2.5 border-b border-black/[0.08] dark:border-white/[0.1] flex items-center justify-between">
@@ -1360,134 +1360,85 @@ export function MatchScorecardView({
           ) : (
             <>
               {/* Batting Table */}
-              <section>
-                <div className="py-3 border-b border-black/[0.08] dark:border-white/[0.1]">
-                  <div className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.08em] text-[#FF2A73]">
-                    Batting
-                  </div>
-                  <h3 className="mt-1 font-display text-xl sm:text-2xl font-black uppercase text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight">
+              <section className="overflow-hidden rounded-md border border-[#D8DEE5] dark:border-white/[0.1] bg-white dark:bg-[#1C1C21]">
+                <div className="flex items-center justify-between gap-3 bg-[#E9EDF1] dark:bg-[#252B33] px-3 py-2.5">
+                  <h3 className="min-w-0 truncate text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {activeInnings.batting_team_name}
                   </h3>
+                  <span className="shrink-0 text-xs font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    {activeInnings.total_runs}/{activeInnings.total_wickets} ({activeInnings.overs} ov)
+                  </span>
                 </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[390px] text-left text-xs sm:text-sm">
-                    <thead>
-                      <tr className="border-b border-black/[0.08] dark:border-white/[0.1] text-[#6E6E73] dark:text-[#A1A1AA]">
-                        <th className="py-2.5 pl-2 pr-4 sm:pl-4 sm:pr-6 font-semibold text-sm sm:text-base">Player</th>
-                        <th className="py-2.5 px-2 sm:px-3 font-semibold text-right text-sm sm:text-base">Runs</th>
-                        <th className="py-2.5 px-2 sm:px-3 font-semibold text-right text-sm sm:text-base">Balls</th>
-                        {scorecardDetailMode === 'advanced' && (
-                          <>
-                            <th className="py-2.5 px-2 sm:px-3 font-semibold text-right">4s</th>
-                            <th className="py-2.5 px-2 sm:px-3 font-semibold text-right">6s</th>
-                            <th className="py-2.5 pl-2 pr-4 sm:pr-6 font-semibold text-right">SR</th>
-                          </>
-                        )}
+                <div className="overflow-x-hidden md:overflow-x-auto">
+                  <table className="w-full table-fixed text-left text-[11px] sm:text-xs md:min-w-[620px]">
+                    <thead className="bg-[#F3F5F7] dark:bg-white/[0.04]">
+                      <tr className="border-b border-[#D8DEE5] dark:border-white/[0.1] text-[#586474] dark:text-[#A1A1AA]">
+                        <th className="w-[34%] py-2 px-2 sm:px-3 font-semibold">Batter</th>
+                        <th className="w-[10%] py-2 px-1 sm:px-2 font-semibold text-right">R</th>
+                        <th className="w-[10%] py-2 px-1 sm:px-2 font-semibold text-right">B</th>
+                        <th className="w-[10%] py-2 px-1 sm:px-2 font-semibold text-right">4s</th>
+                        <th className="w-[10%] py-2 px-1 sm:px-2 font-semibold text-right">6s</th>
+                        <th className="w-[20%] py-2 px-2 sm:px-3 font-semibold text-right">SR</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                    <tbody className="text-[#1D1D1F] dark:text-[#F5F5F7]">
                       {(activeInnings.batting ?? [])
                         .filter((b) => !b.did_not_bat)
                         .map((b) => (
-                          <tr key={b.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.03]">
-                            <td className="py-0 pr-3 pl-2 sm:pl-4 sm:pr-6 font-medium text-[#1D1D1F] dark:text-[#F5F5F7] min-w-[190px]">
-                              <div className="flex items-center gap-2 sm:gap-3">
-                                <img
-                                  src={
-                                    b.player_id && playerImages[b.player_id]
-                                      ? sanitizeUrl(playerImages[b.player_id]) || DEFAULT_PLAYER_CARD_IMAGE
-                                      : DEFAULT_PLAYER_CARD_IMAGE
-                                  }
-                                  alt=""
-                                  referrerPolicy="no-referrer"
-                                  className="w-10 h-11 sm:w-11 sm:h-[52px] shrink-0 object-contain object-bottom"
-                                />
-                                <div className="min-w-0">
-                                  <div className="flex items-start gap-1 whitespace-nowrap">
-                                    {!b.is_not_out && (
-                                      <span
-                                        className="mt-0.5 text-lg sm:text-xl font-black leading-none text-[#FF2A73]"
-                                        aria-label="Out"
-                                      >
-                                        ×
-                                      </span>
-                                    )}
-                                    {b.player_id ? (
-                                      <Link
-                                        to={`/players/${b.player_id}`}
-                                        className="text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline text-sm sm:text-lg font-black uppercase tracking-[0.01em]"
-                                      >
-                                        {b.player_name}
-                                      </Link>
-                                    ) : (
-                                      <span className="text-[#1D1D1F] dark:text-[#F5F5F7] text-sm sm:text-lg font-black uppercase tracking-[0.01em]">
-                                        {b.player_name}
-                                      </span>
-                                    )}
-                                    {b.is_not_out && (
-                                      <span className="text-[#1D1D1F] dark:text-[#F5F5F7] font-semibold">*</span>
-                                    )}
-                                  </div>
-                                  {b.dismissal_text && (
-                                    <div className="text-[10px] sm:text-xs text-[#A6A6C2] mt-0.5 leading-snug truncate max-w-[190px] sm:max-w-[260px]">
-                                      {b.dismissal_text}
-                                    </div>
-                                  )}
-                                </div>
+                          <tr key={b.id} className="border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08] hover:bg-[#F7F9FA] dark:hover:bg-white/[0.03]">
+                            <td className="min-w-0 py-2 px-2 sm:px-3">
+                              <div className="truncate font-semibold">
+                                {b.player_id ? (
+                                  <Link to={`/players/${b.player_id}`} className="hover:underline">
+                                    {b.player_name}
+                                  </Link>
+                                ) : (
+                                  b.player_name
+                                )}
+                              </div>
+                              <div className="mt-0.5 break-words text-[10px] leading-3.5 text-[#586474] dark:text-[#A1A1AA]">
+                                {b.dismissal_text
+                                  ? formatDismissalText(b.dismissal_text, [b.bowler_name, b.fielder_name])
+                                  : b.is_not_out
+                                  ? 'not out'
+                                  : '—'}
                               </div>
                             </td>
-                            <td className="py-2.5 px-2 sm:px-3 text-right align-middle font-black text-base sm:text-xl text-[#1D1D1F] dark:text-[#F5F5F7]">
+                            <td className="py-2 px-1 sm:px-2 text-right align-middle font-semibold tabular-nums">
                               {b.runs}
                             </td>
-                            <td className="py-2.5 px-2 sm:px-3 text-right align-middle font-semibold text-base sm:text-xl text-[#6E6E73] dark:text-[#D8D8E8]">
+                            <td className="py-2 px-1 sm:px-2 text-right align-middle tabular-nums">
                               {b.balls}
                             </td>
-                            {scorecardDetailMode === 'advanced' && (
-                              <>
-                                <td className="py-2.5 px-2 sm:px-3 text-right align-middle font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">{b.fours}</td>
-                                <td className="py-2.5 px-2 sm:px-3 text-right align-middle font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">{b.sixes}</td>
-                                <td className="py-2.5 pl-2 pr-4 sm:pr-6 text-right align-middle text-[#6E6E73] dark:text-[#D8D8E8]">
-                                  {Number(b.strike_rate).toFixed(2)}
-                                </td>
-                              </>
-                            )}
+                            <td className="py-2 px-1 sm:px-2 text-right align-middle tabular-nums">{b.fours}</td>
+                            <td className="py-2 px-1 sm:px-2 text-right align-middle tabular-nums">{b.sixes}</td>
+                            <td className="py-2 px-2 sm:px-3 text-right align-middle tabular-nums">
+                              {Number(b.strike_rate).toFixed(2)}
+                            </td>
                           </tr>
                         ))}
 
-                      {/* Extras Row */}
                       {activeInnings.extras && (
-                        <tr className="border-t border-black/[0.06] dark:border-white/[0.08] text-xs">
-                          <td className="py-3 px-4 sm:px-6">
-                            <div className="font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">Extras</div>
-                            <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
-                              No Balls {activeInnings.extras.no_balls} · Wides {activeInnings.extras.wides} · Byes {activeInnings.extras.byes} · Leg Byes {activeInnings.extras.leg_byes}
-                            </div>
+                        <tr className="border-b border-[#E6E9ED] dark:border-white/[0.08]">
+                          <td className="py-2 px-2 sm:px-3 font-semibold">
+                            Extras <span className="font-normal text-[#586474] dark:text-[#A1A1AA]">
+                              (b {activeInnings.extras.byes}, lb {activeInnings.extras.leg_byes}, w {activeInnings.extras.wides}, nb {activeInnings.extras.no_balls})
+                            </span>
                           </td>
-                          <td
-                            className="py-3 pl-2 pr-4 sm:pr-6 text-right align-middle font-black text-base text-[#1D1D1F] dark:text-[#F5F5F7]"
-                            colSpan={scorecardDetailMode === 'advanced' ? 5 : 2}
-                          >
+                          <td colSpan={5} className="py-2 px-3 text-right font-semibold tabular-nums">
                             {activeInnings.extras.total_extras}
                           </td>
                         </tr>
                       )}
 
-                      {/* Innings Total Row */}
-                      <tr className="border-t border-black/[0.08] dark:border-white/[0.1] font-semibold text-xs text-[#1D1D1F] dark:text-[#F5F5F7]">
-                        <td className="py-3 px-4 sm:px-6">
-                          <div className="font-black text-sm">Total</div>
-                          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
-                            {activeInnings.overs} overs · Run Rate{' '}
-                            {Number(activeInnings.run_rate).toFixed(2)}
-                            {activeInnings.target_runs
-                              ? ` · Target ${activeInnings.target_runs}`
-                              : ''}
-                          </div>
+                      <tr className="bg-[#F3F5F7] dark:bg-white/[0.04] font-semibold">
+                        <td className="py-2.5 px-2 sm:px-3">
+                          Total <span className="font-normal text-[#586474] dark:text-[#A1A1AA]">
+                            ({activeInnings.overs} overs, RR {Number(activeInnings.run_rate).toFixed(2)}
+                            {activeInnings.target_runs ? `, Target ${activeInnings.target_runs}` : ''})
+                          </span>
                         </td>
-                        <td
-                          className="py-3 pl-2 pr-4 sm:pr-6 text-right align-middle text-lg font-black text-[#1D1D1F] dark:text-[#F5F5F7]"
-                          colSpan={scorecardDetailMode === 'advanced' ? 5 : 2}
-                        >
+                        <td colSpan={5} className="py-2.5 px-3 text-right font-bold tabular-nums">
                           {activeInnings.total_runs}/{activeInnings.total_wickets}
                         </td>
                       </tr>
@@ -1508,75 +1459,57 @@ export function MatchScorecardView({
               </section>
 
               {/* Bowling Table */}
-              <section>
-                <div className="py-3 border-b border-black/[0.08] dark:border-white/[0.1]">
-                  <div className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.08em] text-[#FF2A73]">
-                    Bowling
-                  </div>
-                  <h3 className="mt-1 font-display text-xl sm:text-2xl font-black uppercase text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight">
+              <section className="overflow-hidden rounded-md border border-[#D8DEE5] dark:border-white/[0.1] bg-white dark:bg-[#1C1C21]">
+                <div className="bg-[#E9EDF1] dark:bg-[#252B33] px-3 py-2.5">
+                  <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {activeInnings.bowling_team_name}
                   </h3>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[570px] text-left text-xs sm:text-sm">
-                    <thead>
-                      <tr className="border-b border-black/[0.08] dark:border-white/[0.1] text-[#6E6E73] dark:text-[#A1A1AA]">
-                        <th className="py-2.5 px-4 sm:px-6 font-semibold">Bowler</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Overs</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Maidens</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Runs</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Wickets</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Economy</th>
-                        {scorecardDetailMode === 'advanced' && (
-                          <>
-                            <th className="py-2.5 px-3 font-semibold text-right">Wides</th>
-                            <th className="py-2.5 pl-3 pr-4 sm:pr-6 font-semibold text-right">No Balls</th>
-                          </>
-                        )}
+                  <table className="w-full min-w-[620px] text-left text-xs">
+                    <thead className="bg-[#F3F5F7] dark:bg-white/[0.04]">
+                      <tr className="border-b border-[#D8DEE5] dark:border-white/[0.1] text-[#586474] dark:text-[#A1A1AA]">
+                        <th className="min-w-[150px] py-2 px-3 font-semibold">Bowler</th>
+                        <th className="w-12 py-2 px-2 font-semibold text-right">O</th>
+                        <th className="w-12 py-2 px-2 font-semibold text-right">M</th>
+                        <th className="w-12 py-2 px-2 font-semibold text-right">R</th>
+                        <th className="w-12 py-2 px-2 font-semibold text-right">W</th>
+                        <th className="w-16 py-2 px-2 font-semibold text-right">ECON</th>
+                        <th className="w-12 py-2 px-2 font-semibold text-right">0s</th>
+                        <th className="w-12 py-2 px-2 font-semibold text-right">WD</th>
+                        <th className="w-12 py-2 px-3 font-semibold text-right">NB</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                    <tbody className="text-[#1D1D1F] dark:text-[#F5F5F7]">
                       {(activeInnings.bowling ?? []).map((bw) => (
-                        <tr key={bw.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.03]">
-                          <td className="py-2 pr-4 pl-4 sm:px-6 font-medium text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-nowrap">
-                            <div className="inline-flex items-center gap-3">
-                              <ScorecardPlayerImage
-                                name={bw.player_name}
-                                imageUrl={bw.player_id ? playerImages[bw.player_id] : null}
-                              />
-                              {bw.player_id ? (
-                                <Link
-                                  to={`/players/${bw.player_id}`}
-                                  className="text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline font-black uppercase"
-                                >
-                                  {bw.player_name}
-                                </Link>
-                              ) : (
-                                <span className="font-black uppercase">{bw.player_name}</span>
-                              )}
-                            </div>
+                        <tr key={bw.id} className="border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08] hover:bg-[#F7F9FA] dark:hover:bg-white/[0.03]">
+                          <td className="whitespace-nowrap py-2 px-3 font-semibold">
+                            {bw.player_id ? (
+                              <Link to={`/players/${bw.player_id}`} className="hover:underline">
+                                {bw.player_name}
+                              </Link>
+                            ) : (
+                              bw.player_name
+                            )}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          <td className="py-2 px-2 text-right tabular-nums">
                             {bw.overs}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-[#6E6E73] dark:text-[#D8D8E8]">
+                          <td className="py-2 px-2 text-right tabular-nums">
                             {bw.maidens}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          <td className="py-2 px-2 text-right tabular-nums">
                             {bw.runs_conceded}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-black text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          <td className="py-2 px-2 text-right font-semibold tabular-nums">
                             {bw.wickets}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-[#6E6E73] dark:text-[#D8D8E8]">
+                          <td className="py-2 px-2 text-right tabular-nums">
                             {Number(bw.economy).toFixed(2)}
                           </td>
-                          {scorecardDetailMode === 'advanced' && (
-                            <>
-                              <td className="py-2.5 px-3 text-right text-[#6E6E73] dark:text-[#D8D8E8]">{bw.wides}</td>
-                              <td className="py-2.5 pl-3 pr-4 sm:pr-6 text-right text-[#6E6E73] dark:text-[#D8D8E8]">{bw.no_balls}</td>
-                            </>
-                          )}
+                          <td className="py-2 px-2 text-right tabular-nums">{bw.dots}</td>
+                          <td className="py-2 px-2 text-right tabular-nums">{bw.wides}</td>
+                          <td className="py-2 px-3 text-right tabular-nums">{bw.no_balls}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1587,89 +1520,91 @@ export function MatchScorecardView({
               {/* Fall of Wickets & Partnerships */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Fall of Wickets */}
-                <div className="space-y-2.5">
-                  <h3 className="font-display text-sm font-semibold text-[#1D1D1F] border-b border-black/[0.06] pb-2">
+                <section className="overflow-hidden rounded-md border border-[#D8DEE5] dark:border-white/[0.1] bg-white dark:bg-[#1C1C21]">
+                  <h3 className="bg-[#E9EDF1] dark:bg-[#252B33] px-3 py-2.5 text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     Fall of Wickets
                   </h3>
                   {(activeInnings.fall_of_wickets ?? []).length === 0 ? (
-                    <div className="text-xs text-[#6E6E73]">
+                    <div className="px-3 py-3 text-xs text-[#586474] dark:text-[#A1A1AA]">
                       No fall-of-wickets timeline recorded.
                     </div>
                   ) : (
-                    <div className="divide-y divide-black/[0.06] text-xs">
-                      {(activeInnings.fall_of_wickets ?? []).map((f) => (
-                        <div
-                          key={f.id}
-                          className="flex items-center gap-2 py-2"
-                        >
-                          <span className="font-semibold text-[#1D1D1F]">
-                            {f.score}-{f.wicket_number}
-                          </span>{' '}
-                          <span className="text-[#6E6E73]">
-                            ({f.out_player_name}, {f.overs} ov)
-                          </span>
-                        </div>
-                      ))}
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[360px] text-left text-xs">
+                        <thead className="bg-[#F3F5F7] dark:bg-white/[0.04] text-[#586474] dark:text-[#A1A1AA]">
+                          <tr className="border-b border-[#D8DEE5] dark:border-white/[0.1]">
+                            <th className="py-2 px-3 font-semibold">Wkt</th>
+                            <th className="py-2 px-3 font-semibold text-right">Score</th>
+                            <th className="py-2 px-3 font-semibold">Batter</th>
+                            <th className="py-2 px-3 font-semibold text-right">Overs</th>
+                          </tr>
+                        </thead>
+                        <tbody className="text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          {(activeInnings.fall_of_wickets ?? []).map((f) => (
+                            <tr key={f.id} className="border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08]">
+                              <td className="py-2 px-3 tabular-nums">{f.wicket_number}</td>
+                              <td className="py-2 px-3 text-right tabular-nums">{f.score}</td>
+                              <td className="py-2 px-3 font-medium">{f.out_player_name}</td>
+                              <td className="py-2 px-3 text-right tabular-nums">{f.overs}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   )}
-                </div>
+                </section>
 
                 {/* Partnerships */}
-                <div className="space-y-2.5">
-                  <h3 className="font-display text-sm font-semibold text-[#1D1D1F] border-b border-black/[0.06] pb-2">
+                <section className="overflow-hidden rounded-md border border-[#D8DEE5] dark:border-white/[0.1] bg-white dark:bg-[#1C1C21]">
+                  <h3 className="bg-[#E9EDF1] dark:bg-[#252B33] px-3 py-2.5 text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     Partnerships
                   </h3>
                   {(activeInnings.partnerships ?? []).length === 0 ? (
-                    <div className="text-xs text-[#6E6E73]">
+                    <div className="px-3 py-3 text-xs text-[#586474] dark:text-[#A1A1AA]">
                       No partnership data recorded.
                     </div>
                   ) : (
-                    <div className="divide-y divide-black/[0.06] text-xs">
-                      {(activeInnings.partnerships ?? []).map((p) => {
-                        const total = Math.max(1, p.runs);
-                        const leftPct = Math.min(100, Math.round((p.batter1_runs / total) * 100));
-                        return (
-                          <div
-                            key={p.id}
-                            className="py-2.5 space-y-1.5"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[#6E6E73]">
-                                <span className="font-semibold text-[#1D1D1F]">
-                                  Wkt {p.wicket_number}:
-                                </span>
-                                <ScorecardPlayerImage
-                                  name={p.batter1_name}
-                                  imageUrl={p.batter1_player_id ? playerImages[p.batter1_player_id] : null}
-                                />
-                                <span>
-                                  {p.batter1_name} ({p.batter1_runs})
-                                </span>
-                                <span aria-hidden="true">&amp;</span>
-                                <ScorecardPlayerImage
-                                  name={p.batter2_name}
-                                  imageUrl={p.batter2_player_id ? playerImages[p.batter2_player_id] : null}
-                                />
-                                <span>
-                                  {p.batter2_name} ({p.batter2_runs})
-                                </span>
-                              </div>
-                              <span className="font-semibold text-[#1D1D1F]  shrink-0">
-                                {p.runs} ({p.balls})
-                              </span>
-                            </div>
-                            <div className="h-1.5 rounded-full bg-black/[0.08] overflow-hidden flex">
-                              <div
-                                className="h-full bg-[#007AFF]"
-                                style={{ width: `${leftPct}%` }}
-                              />
-                            </div>
-                          </div>
-                        );
-                      })}
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[440px] text-left text-xs">
+                        <thead className="bg-[#F3F5F7] dark:bg-white/[0.04] text-[#586474] dark:text-[#A1A1AA]">
+                          <tr className="border-b border-[#D8DEE5] dark:border-white/[0.1]">
+                            <th className="py-2 px-3 font-semibold">Wkt</th>
+                            <th className="py-2 px-3 font-semibold">Batters (runs)</th>
+                            <th className="py-2 px-3 font-semibold text-right">Runs</th>
+                            <th className="py-2 px-3 font-semibold text-right">Balls</th>
+                          </tr>
+                        </thead>
+                        <tbody className="text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          {(activeInnings.partnerships ?? []).map((p) => (
+                            <tr key={p.id} className="border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08]">
+                              <td className="py-2 px-3 tabular-nums">{p.wicket_number}</td>
+                              <td className="py-2 px-3">
+                                {p.batter1_player_id ? (
+                                  <Link to={`/players/${p.batter1_player_id}`} className="font-medium hover:underline">
+                                    {p.batter1_name}
+                                  </Link>
+                                ) : (
+                                  <span className="font-medium">{p.batter1_name}</span>
+                                )}{' '}
+                                ({p.batter1_runs}) &amp;{' '}
+                                {p.batter2_player_id ? (
+                                  <Link to={`/players/${p.batter2_player_id}`} className="font-medium hover:underline">
+                                    {p.batter2_name}
+                                  </Link>
+                                ) : (
+                                  <span className="font-medium">{p.batter2_name}</span>
+                                )}{' '}
+                                ({p.batter2_runs})
+                              </td>
+                              <td className="py-2 px-3 text-right font-semibold tabular-nums">{p.runs}</td>
+                              <td className="py-2 px-3 text-right tabular-nums">{p.balls}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   )}
-                </div>
+                </section>
               </div>
             </>
           )}
