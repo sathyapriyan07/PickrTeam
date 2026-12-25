@@ -3009,10 +3009,10 @@ export function PlayersManager() {
                       <img
                         src={formBannerImageUrl}
                         alt=""
-                        className="h-10 w-20 rounded-md border border-black/[0.08] object-cover"
+                        className="aspect-video w-20 rounded-md border border-black/[0.08] object-cover"
                       />
                     ) : (
-                      <div className="h-10 w-20 rounded-md border border-dashed border-black/[0.16] bg-white/50" />
+                      <div className="aspect-video w-20 rounded-md border border-dashed border-black/[0.16] bg-white/50" />
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">

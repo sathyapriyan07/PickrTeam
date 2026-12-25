@@ -1362,7 +1362,7 @@ export function PlayerDetailPage() {
       {/* Player identity and section tabs */}
       <section className="space-y-5">
         {bannerImageUrl && !bannerImageFailed && (
-          <div className="relative h-28 overflow-hidden rounded-xl border border-black/[0.08] bg-[#F5F5F7] sm:h-40 dark:border-white/[0.08] dark:bg-[#222523]">
+          <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-black/[0.08] bg-[#F5F5F7] dark:border-white/[0.08] dark:bg-[#222523]">
             <img
               src={bannerImageUrl}
               alt=""
