@@ -866,20 +866,22 @@ export function MatchScorecardView({
           </div>
 
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-5">
-            <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-3">
-              <span className="min-w-0 text-right font-display text-[11px] sm:text-lg md:text-2xl font-black uppercase leading-[1.05] text-[#1D1D1F] dark:text-white">
+            <div className="flex min-w-0 flex-col items-end gap-1 sm:flex-row sm:justify-end sm:gap-3">
+              <span className="w-full truncate text-right font-display text-[9px] leading-tight sm:w-auto sm:whitespace-normal sm:text-base md:text-xl font-black uppercase text-[#1D1D1F] dark:text-white">
                 {leftSide.name}
               </span>
-              <TeamCrest side={leftSide} />
-              <div className="shrink-0 text-right">
-                <span className="block whitespace-nowrap text-xl sm:text-3xl md:text-4xl font-black tabular-nums text-[#1D1D1F] dark:text-white">
-                  {leftScore.score}
-                </span>
-                {leftScore.overs && (
-                  <span className="block text-[9px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-                    {leftScore.overs}
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+                <TeamCrest side={leftSide} />
+                <div className="text-right">
+                  <span className="block whitespace-nowrap text-xl sm:text-3xl md:text-4xl font-black tabular-nums text-[#1D1D1F] dark:text-white">
+                    {leftScore.score}
                   </span>
-                )}
+                  {leftScore.overs && (
+                    <span className="block text-[9px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                      {leftScore.overs}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -890,21 +892,23 @@ export function MatchScorecardView({
               vs
             </div>
 
-            <div className="flex min-w-0 items-center justify-start gap-1.5 sm:gap-3">
-              <div className="shrink-0">
-                <span className="block whitespace-nowrap text-xl sm:text-3xl md:text-4xl font-black tabular-nums text-[#1D1D1F] dark:text-white">
-                  {rightScore.score}
-                </span>
-                {rightScore.overs && (
-                  <span className="block text-[9px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-                    {rightScore.overs}
-                  </span>
-                )}
-              </div>
-              <TeamCrest side={rightSide} />
-              <span className="min-w-0 text-left font-display text-[11px] sm:text-lg md:text-2xl font-black uppercase leading-[1.05] text-[#1D1D1F] dark:text-white">
+            <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:gap-3">
+              <span className="w-full truncate text-left font-display text-[9px] leading-tight sm:order-last sm:w-auto sm:whitespace-normal sm:text-base md:text-xl font-black uppercase text-[#1D1D1F] dark:text-white">
                 {rightSide.name}
               </span>
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+                <div>
+                  <span className="block whitespace-nowrap text-xl sm:text-3xl md:text-4xl font-black tabular-nums text-[#1D1D1F] dark:text-white">
+                    {rightScore.score}
+                  </span>
+                  {rightScore.overs && (
+                    <span className="block text-[9px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                      {rightScore.overs}
+                    </span>
+                  )}
+                </div>
+                <TeamCrest side={rightSide} />
+              </div>
             </div>
           </div>
           {(match.match_result || match.match_date || !hasWinner) && (
