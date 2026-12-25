@@ -1,7 +1,7 @@
-import { memo, useState, type MouseEvent } from 'react';
+import { memo, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart3, Lock, Plane, X } from 'lucide-react';
-import { DEFAULT_PLAYER_CARD_IMAGE, ROLE_META, sanitizeUrl } from '../lib/constants';
+import { ROLE_META, sanitizeUrl } from '../lib/constants';
 import {
   getBattingHandTag,
   getRatingBadgeClasses,
@@ -10,7 +10,12 @@ import {
 } from '../lib/playerCardUtils';
 import type { Player } from '../types/database';
 import { NationalityFlag } from './NationalityFlag';
-import { formatPlayerStyle, PlayerRoleStats } from './PlayerRoleStats';
+import { PlayerJerseyAvatar } from './player/PlayerJerseyAvatar';
+import {
+  formatPlayerStyle,
+  getPlayerStyleTooltip,
+  PlayerRoleStats,
+} from './PlayerRoleStats';
 
 export interface PlayerCardBaseProps {
   player: Player;
@@ -61,7 +66,6 @@ export type PlayerCardProps =
 
 function PlayerCardComponent(props: PlayerCardProps) {
   const { player, variant, className = '' } = props;
-  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
 
   const compact = variant === 'selected';
   const isSelected = variant === 'pool' ? props.isSelected : false;
@@ -78,7 +82,6 @@ function PlayerCardComponent(props: PlayerCardProps) {
   const isAddBlocked = isOverseasBlocked || isSquadBlocked;
 
   const photoUrl = sanitizeUrl(player.card_image_url) || sanitizeUrl(player.image_url);
-  const imgFailed = Boolean(photoUrl && failedPhotoUrl === photoUrl);
   const teamLogo = sanitizeUrl(player.team?.logo_url);
   const roleMeta = ROLE_META[player.role];
   const { first, last } = splitPlayerName(player.name);
@@ -91,6 +94,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
       : player.team
       ? [player.team]
       : [];
+  const avatarTeam = player.team ?? assignedTeams[0] ?? null;
   const extraTeamsCount = Math.max(0, assignedTeams.length - 1);
   const teamsTooltip =
     assignedTeams.length > 0 ? assignedTeams.map((t) => t.name).join(' · ') : undefined;
@@ -332,24 +336,16 @@ function PlayerCardComponent(props: PlayerCardProps) {
           {/* Left: Portrait (No Container/Background, Flush to Bottom Line) */}
           <Link
             to={`/players/${player.id}`}
-              className={`flex items-end justify-center relative shrink-0 self-end rounded-tl-xl overflow-hidden border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] ${
-              compact ? 'w-14 h-16 sm:w-16 sm:h-20' : 'w-24 h-28 sm:w-28 sm:h-32'
+            className={`relative block shrink-0 self-end overflow-hidden rounded-tl-xl border border-black/[0.08] dark:border-white/[0.08] ${
+              compact ? 'w-14 aspect-square sm:w-16' : 'w-24 aspect-square sm:w-28'
             } group`}
           >
-            <img
-              src={photoUrl && !imgFailed ? photoUrl : DEFAULT_PLAYER_CARD_IMAGE}
-              alt={player.name}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={() => {
-                if (photoUrl) setFailedPhotoUrl(photoUrl);
-              }}
-              className={`h-full w-full block transition-opacity duration-150 group-hover:opacity-90 select-none ${
-                photoUrl && !imgFailed
-                  ? 'object-cover object-bottom'
-                  : 'object-contain object-bottom bg-[#243247] dark:bg-black'
-              }`}
+            <PlayerJerseyAvatar
+              name={player.name}
+              avatarUrl={photoUrl}
+              jerseyUrl={avatarTeam?.jersey_image_url}
+              teamColor={avatarTeam?.color_hex}
+              className="h-full w-full transition-opacity duration-150 group-hover:opacity-90"
             />
           </Link>
 
@@ -466,7 +462,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
                   nationality={player.nationality}
                   size={compact ? 'xs' : 'sm'}
                 />
-                <span className="truncate">
+                <span className="truncate" title={getPlayerStyleTooltip(player)}>
                   {player.nationality}
                   {!compact && ` · ${formatPlayerStyle(player)}`}
                 </span>

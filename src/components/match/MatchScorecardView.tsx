@@ -16,11 +16,12 @@ import {
   useMatchDeliveries,
   useMatchPlayerImages,
   useMatchTeamInsights,
+  type MatchPlayerImageInfo,
   type MatchTeamInsight,
 } from '../../hooks/useMatchQueries';
-import { DEFAULT_PLAYER_CARD_IMAGE, sanitizeUrl } from '../../lib/constants';
+import { sanitizeUrl } from '../../lib/constants';
 import { MatchSquadTab } from './MatchSquadTab';
-import { PlayerAvatar } from '../PlayerAvatar';
+import { PlayerJerseyAvatar } from '../player/PlayerJerseyAvatar';
 import type { CricketMatch, MatchFullScorecard, MatchInnings, Team } from '../../types/database';
 
 interface MatchScorecardViewProps {
@@ -32,40 +33,27 @@ interface MatchScorecardViewProps {
 
 function ScorecardPlayerImage({
   name,
-  imageUrl,
+  image,
   size = 'sm',
-  team,
 }: {
   name: string;
-  imageUrl?: string | null;
+  image?: MatchPlayerImageInfo | null;
   size?: 'sm' | 'lg';
-  team?: string | null;
 }) {
-  const [failed, setFailed] = useState(false);
-  const safeImageUrl = sanitizeUrl(imageUrl);
-
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex ${
+      className={`inline-flex overflow-hidden ${
         size === 'lg' ? 'w-16 h-16 rounded-full text-sm' : 'w-7 h-7 rounded-md text-[9px]'
-      } shrink-0 items-center justify-center overflow-hidden bg-[#E8EDF3] dark:bg-[#2B3038] font-semibold text-[#586474] dark:text-[#CBD5E1]`}
+      } shrink-0 items-center justify-center`}
     >
-      {safeImageUrl && !failed ? (
-        <img
-          src={safeImageUrl}
-          alt=""
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        <img
-          src={DEFAULT_PLAYER_CARD_IMAGE}
-          alt={name}
-          className="h-full w-full object-contain bg-[#243247] dark:bg-black"
-        />
-      )}
+      <PlayerJerseyAvatar
+        name={name}
+        avatarUrl={image?.avatarUrl}
+        jerseyUrl={image?.jerseyUrl}
+        teamColor={image?.teamColor}
+        className="h-full w-full"
+      />
     </span>
   );
 }
@@ -862,7 +850,7 @@ export function MatchScorecardView({
   return (
     <div className="space-y-4">
       {/* Match result header */}
-      <section className="overflow-hidden rounded-md border border-[#D8DEE5] bg-white dark:border-white/[0.1] dark:bg-[#1C1C21]">
+      <section className="overflow-hidden rounded-md border border-[#D8DEE5] bg-white shadow-sm dark:border-white/[0.1] dark:bg-[#1C1C21] dark:shadow-black/20">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8DEE5] bg-[#F3F5F7] px-3 py-2.5 dark:border-white/[0.1] dark:bg-[#252B33] sm:px-4">
           {/* Top Breadcrumb + Admin Actions */}
           <h1 className="min-w-0 truncate text-[11px] sm:text-xs font-medium text-[#586474] dark:text-[#A1A1AA]">
@@ -1008,7 +996,7 @@ export function MatchScorecardView({
               <div className="flex items-center gap-4">
                 <ScorecardPlayerImage
                   name={match.player_of_match_name}
-                  imageUrl={
+                  image={
                     match.player_of_match_player_id
                       ? playerImages[match.player_of_match_player_id]
                       : null
@@ -1147,7 +1135,7 @@ export function MatchScorecardView({
                                   <div className="flex items-center gap-3">
                                     <ScorecardPlayerImage
                                       name={performer.name}
-                                      imageUrl={
+                                      image={
                                         performer.playerId
                                           ? playerImages[performer.playerId]
                                           : null
@@ -1360,7 +1348,7 @@ export function MatchScorecardView({
           ) : (
             <>
               {/* Batting Table */}
-              <section className="overflow-hidden rounded-md border border-[#D8DEE5] dark:border-white/[0.1] bg-white dark:bg-[#1C1C21]">
+              <section className="overflow-hidden rounded-md border border-[#D8DEE5] bg-white shadow-sm dark:border-white/[0.1] dark:bg-[#1C1C21] dark:shadow-black/20">
                 <div className="flex items-center justify-between gap-3 bg-[#E9EDF1] dark:bg-[#252B33] px-3 py-2.5">
                   <h3 className="min-w-0 truncate text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {activeInnings.batting_team_name}
@@ -1385,7 +1373,16 @@ export function MatchScorecardView({
                       {(activeInnings.batting ?? [])
                         .filter((b) => !b.did_not_bat)
                         .map((b) => (
-                          <tr key={b.id} className="border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08] hover:bg-[#F7F9FA] dark:hover:bg-white/[0.03]">
+                          <tr
+                            key={b.id}
+                            className={`border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08] hover:bg-[#F7F9FA] dark:hover:bg-white/[0.03] ${
+                              b.runs >= 100 && b.is_not_out
+                                ? 'bg-[#FFF6DF] dark:bg-[#3A2D12]'
+                                : b.runs >= 50
+                                ? 'bg-[#F2F8FF] dark:bg-[#142A48]'
+                                : ''
+                            }`}
+                          >
                             <td className="min-w-0 py-2 px-2 sm:px-3">
                               <div className="truncate font-semibold">
                                 {b.player_id ? (
@@ -1411,7 +1408,15 @@ export function MatchScorecardView({
                               {b.balls}
                             </td>
                             <td className="py-2 px-1 sm:px-2 text-right align-middle tabular-nums">{b.fours}</td>
-                            <td className="py-2 px-1 sm:px-2 text-right align-middle tabular-nums">{b.sixes}</td>
+                            <td
+                              className={`py-2 px-1 sm:px-2 text-right align-middle tabular-nums ${
+                                b.sixes === 0
+                                  ? 'text-[#A1A1AA] dark:text-[#71717A]'
+                                  : ''
+                              }`}
+                            >
+                              {b.sixes}
+                            </td>
                             <td className="py-2 px-2 sm:px-3 text-right align-middle tabular-nums">
                               {Number(b.strike_rate).toFixed(2)}
                             </td>
@@ -1420,8 +1425,9 @@ export function MatchScorecardView({
 
                       {activeInnings.extras && (
                         <tr className="border-b border-[#E6E9ED] dark:border-white/[0.08]">
-                          <td className="py-2 px-2 sm:px-3 font-semibold">
-                            Extras <span className="font-normal text-[#586474] dark:text-[#A1A1AA]">
+                          <td className="py-2 px-2 sm:px-3 font-semibold leading-4">
+                            <span className="block">Extras</span>
+                            <span className="block break-words text-[10px] font-normal leading-3.5 text-[#586474] dark:text-[#A1A1AA]">
                               (b {activeInnings.extras.byes}, lb {activeInnings.extras.leg_byes}, w {activeInnings.extras.wides}, nb {activeInnings.extras.no_balls})
                             </span>
                           </td>
@@ -1432,8 +1438,9 @@ export function MatchScorecardView({
                       )}
 
                       <tr className="bg-[#F3F5F7] dark:bg-white/[0.04] font-semibold">
-                        <td className="py-2.5 px-2 sm:px-3">
-                          Total <span className="font-normal text-[#586474] dark:text-[#A1A1AA]">
+                        <td className="py-2.5 px-2 sm:px-3 leading-4">
+                          <span className="block">Total</span>
+                          <span className="block break-words text-[10px] font-normal leading-3.5 text-[#586474] dark:text-[#A1A1AA]">
                             ({activeInnings.overs} overs, RR {Number(activeInnings.run_rate).toFixed(2)}
                             {activeInnings.target_runs ? `, Target ${activeInnings.target_runs}` : ''})
                           </span>
@@ -1448,18 +1455,26 @@ export function MatchScorecardView({
 
                 {/* Did Not Bat */}
                 {(activeInnings.batting ?? []).some((b) => b.did_not_bat) && (
-                  <div className="py-3 px-4 sm:px-6 border-t border-black/[0.06] dark:border-white/[0.08] text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-                    <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] mr-1.5">Did not bat:</span>
+                  <div className="flex flex-wrap items-center gap-1.5 border-t border-black/[0.06] px-3 py-3 text-xs text-[#6E6E73] dark:border-white/[0.08] dark:text-[#A1A1AA] sm:px-4">
+                    <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      Did not bat:
+                    </span>
                     {(activeInnings.batting ?? [])
                       .filter((b) => b.did_not_bat)
-                      .map((b) => b.player_name)
-                      .join(', ')}
+                      .map((b) => (
+                        <span
+                          key={b.id}
+                          className="rounded bg-[#F3F5F7] px-1.5 py-0.5 text-[11px] leading-4 dark:bg-white/[0.06]"
+                        >
+                          {b.player_name}
+                        </span>
+                      ))}
                   </div>
                 )}
               </section>
 
               {/* Bowling Table */}
-              <section className="overflow-hidden rounded-md border border-[#D8DEE5] dark:border-white/[0.1] bg-white dark:bg-[#1C1C21]">
+              <section className="overflow-hidden rounded-md border border-[#D8DEE5] bg-white shadow-sm dark:border-white/[0.1] dark:bg-[#1C1C21] dark:shadow-black/20">
                 <div className="bg-[#E9EDF1] dark:bg-[#252B33] px-3 py-2.5">
                   <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {activeInnings.bowling_team_name}
@@ -1482,7 +1497,18 @@ export function MatchScorecardView({
                     </thead>
                     <tbody className="text-[#1D1D1F] dark:text-[#F5F5F7]">
                       {(activeInnings.bowling ?? []).map((bw) => (
-                        <tr key={bw.id} className="border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08] hover:bg-[#F7F9FA] dark:hover:bg-white/[0.03]">
+                        <tr
+                          key={bw.id}
+                          className={`border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08] hover:bg-[#F7F9FA] dark:hover:bg-white/[0.03] ${
+                            bw.wickets >= 5
+                              ? 'bg-[#FFF6DF] dark:bg-[#3A2D12]'
+                              : bw.wickets >= 3
+                              ? 'bg-[#F2F8FF] dark:bg-[#142A48]'
+                              : bw.balls_bowled > 0 && Number(bw.economy) <= 6
+                              ? 'bg-[#F1F8F3] dark:bg-[#13271A]'
+                              : ''
+                          }`}
+                        >
                           <td className="whitespace-nowrap py-2 px-3 font-semibold">
                             {bw.player_id ? (
                               <Link to={`/players/${bw.player_id}`} className="hover:underline">
@@ -1495,7 +1521,13 @@ export function MatchScorecardView({
                           <td className="py-2 px-2 text-right tabular-nums">
                             {bw.overs}
                           </td>
-                          <td className="py-2 px-2 text-right tabular-nums">
+                          <td
+                            className={`py-2 px-2 text-right tabular-nums ${
+                              bw.maidens === 0
+                                ? 'text-[#A1A1AA] dark:text-[#71717A]'
+                                : ''
+                            }`}
+                          >
                             {bw.maidens}
                           </td>
                           <td className="py-2 px-2 text-right tabular-nums">
@@ -1509,7 +1541,15 @@ export function MatchScorecardView({
                           </td>
                           <td className="py-2 px-2 text-right tabular-nums">{bw.dots}</td>
                           <td className="py-2 px-2 text-right tabular-nums">{bw.wides}</td>
-                          <td className="py-2 px-3 text-right tabular-nums">{bw.no_balls}</td>
+                          <td
+                            className={`py-2 px-3 text-right tabular-nums ${
+                              bw.no_balls === 0
+                                ? 'text-[#A1A1AA] dark:text-[#71717A]'
+                                : ''
+                            }`}
+                          >
+                            {bw.no_balls}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1520,7 +1560,7 @@ export function MatchScorecardView({
               {/* Fall of Wickets & Partnerships */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Fall of Wickets */}
-                <section className="overflow-hidden rounded-md border border-[#D8DEE5] dark:border-white/[0.1] bg-white dark:bg-[#1C1C21]">
+                <section className="overflow-hidden rounded-md border border-[#D8DEE5] bg-white shadow-sm dark:border-white/[0.1] dark:bg-[#1C1C21] dark:shadow-black/20">
                   <h3 className="bg-[#E9EDF1] dark:bg-[#252B33] px-3 py-2.5 text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     Fall of Wickets
                   </h3>
@@ -1555,7 +1595,7 @@ export function MatchScorecardView({
                 </section>
 
                 {/* Partnerships */}
-                <section className="overflow-hidden rounded-md border border-[#D8DEE5] dark:border-white/[0.1] bg-white dark:bg-[#1C1C21]">
+                <section className="overflow-hidden rounded-md border border-[#D8DEE5] bg-white shadow-sm dark:border-white/[0.1] dark:bg-[#1C1C21] dark:shadow-black/20">
                   <h3 className="bg-[#E9EDF1] dark:bg-[#252B33] px-3 py-2.5 text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     Partnerships
                   </h3>

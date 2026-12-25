@@ -707,43 +707,70 @@ export function useMatchScorecard(matchId?: string) {
   });
 }
 
+export interface MatchPlayerImageInfo {
+  avatarUrl: string | null;
+  jerseyUrl: string | null;
+  teamColor: string | null;
+}
+
 export function useMatchPlayerImages(playerIds: string[]) {
   const uniquePlayerIds = Array.from(new Set(playerIds.filter(Boolean))).sort();
 
-  return useQuery<Record<string, string | null>>({
+  return useQuery<Record<string, MatchPlayerImageInfo>>({
     queryKey: matchQueryKeys.scorecardPlayerImages(uniquePlayerIds),
     enabled: isSupabaseConfigured && uniquePlayerIds.length > 0,
     queryFn: async () => {
       const sb = getSupabase();
-      const withCardImages = await sb
-        .from('players')
-        .select('id, image_url, card_image_url')
-        .in('id', uniquePlayerIds);
-      let players: Array<{
-        id: string;
-        image_url: string | null;
-        card_image_url?: string | null;
-      }>;
-
-      if (withCardImages.error) {
-        if (!withCardImages.error.message.toLowerCase().includes('card_image_url')) {
-          throw new Error(withCardImages.error.message);
-        }
-        const withoutCardImages = await sb
+      let includeCardImage = true;
+      let includeJerseyImage = true;
+      let players: Array<Record<string, unknown>> = [];
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const { data, error } = await sb
           .from('players')
-          .select('id, image_url')
+          .select<string, Record<string, unknown>>(
+            `id, image_url${includeCardImage ? ', card_image_url' : ''}, team:teams!players_team_id_fkey(color_hex${includeJerseyImage ? ', jersey_image_url' : ''})`
+          )
           .in('id', uniquePlayerIds);
-        if (withoutCardImages.error) throw new Error(withoutCardImages.error.message);
-        players = withoutCardImages.data ?? [];
-      } else {
-        players = withCardImages.data ?? [];
+        if (!error) {
+          players = (data ?? []) as Array<Record<string, unknown>>;
+          break;
+        }
+        const message = error.message.toLowerCase();
+        const missingCardImage =
+          includeCardImage && message.includes('card_image_url');
+        const missingJerseyImage =
+          includeJerseyImage &&
+          message.includes('jersey_image_url') &&
+          (message.includes('column') ||
+            message.includes('schema cache') ||
+            message.includes('does not exist') ||
+            message.includes('could not find'));
+        if (!missingCardImage && !missingJerseyImage) {
+          throw new Error(error.message);
+        }
+        if (missingCardImage) includeCardImage = false;
+        if (missingJerseyImage) includeJerseyImage = false;
+        if (attempt === 2) throw new Error(error.message);
       }
-
       return Object.fromEntries(
-        players.map((player) => [
-          player.id,
-          player.card_image_url || player.image_url || null,
-        ])
+        players.map((player) => {
+          const rawTeam = Array.isArray(player.team) ? player.team[0] : player.team;
+          const team =
+            rawTeam && typeof rawTeam === 'object'
+              ? (rawTeam as Record<string, unknown>)
+              : {};
+          return [
+            String(player.id),
+            {
+              avatarUrl:
+                (player.card_image_url as string | null | undefined) ??
+                (player.image_url as string | null | undefined) ??
+                null,
+              jerseyUrl: (team.jersey_image_url as string | null | undefined) ?? null,
+              teamColor: (team.color_hex as string | null | undefined) ?? null,
+            },
+          ];
+        })
       );
     },
   });

@@ -55,6 +55,7 @@ export const teamFormSchema = z.object({
     .trim()
     .regex(/^#[0-9A-Fa-f]{6}$/, 'Color must be a 6-digit hex code like #FFE500'),
   logo_url: optionalUrlSchema,
+  jersey_image_url: optionalUrlSchema,
   is_active: z.boolean(),
 });
 

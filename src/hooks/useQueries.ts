@@ -178,11 +178,11 @@ export function useTeams(leagueId?: string, activeOnly = false) {
     enabled: isSupabaseConfigured,
     queryFn: async () => {
       const sb = getSupabase();
-      const buildQuery = () => {
+      const buildQuery = (includeJersey: boolean) => {
         let query = sb
           .from('teams')
-          .select(
-            'id, league_id, name, short_code, color_hex, logo_url, is_active, created_at, updated_at, league:leagues(id, code, name)'
+          .select<string, Record<string, unknown>>(
+            `id, league_id, name, short_code, color_hex, logo_url${includeJersey ? ', jersey_image_url' : ''}, is_active, created_at, updated_at, league:leagues(id, code, name)`
           )
           .order('name', { ascending: true })
           .order('id', { ascending: true });
@@ -192,9 +192,18 @@ export function useTeams(leagueId?: string, activeOnly = false) {
         return query;
       };
 
-      const data = await fetchAllPages((from, to) => buildQuery().range(from, to));
+      let data: Array<Record<string, unknown>>;
+      try {
+        data = await fetchAllPages((from, to) => buildQuery(true).range(from, to));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (!isMissingTeamJerseyColumn(message)) throw error;
+        data = await fetchAllPages((from, to) => buildQuery(false).range(from, to));
+      }
       return data.map((row) => ({
         ...row,
+        jersey_image_url:
+          (row.jersey_image_url as string | null | undefined) ?? null,
         league: Array.isArray(row.league) ? row.league[0] : row.league,
       })) as Team[];
     },
@@ -244,6 +253,18 @@ function isMissingBannerImageColumn(message?: string): boolean {
   return Boolean(message && message.toLowerCase().includes('banner_image_url'));
 }
 
+function isMissingTeamJerseyColumn(message?: string): boolean {
+  if (!message) return false;
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('jersey_image_url') &&
+    (lower.includes('column') ||
+      lower.includes('schema cache') ||
+      lower.includes('does not exist') ||
+      lower.includes('could not find'))
+  );
+}
+
 function isMissingPlayerTeamsTable(message?: string): boolean {
   if (!message) return false;
   const lower = message.toLowerCase();
@@ -266,6 +287,7 @@ function parseTeamSummary(raw: unknown): PlayerTeamSummary | null {
     short_code: String(obj.short_code ?? ''),
     color_hex: String(obj.color_hex ?? '#007AFF'),
     logo_url: (obj.logo_url as string | null | undefined) ?? null,
+    jersey_image_url: (obj.jersey_image_url as string | null | undefined) ?? null,
     league: (rawLeague as PlayerTeamSummary['league']) ?? null,
   };
 }
@@ -278,13 +300,22 @@ async function fetchPlayerTeamsMap(
 ): Promise<Map<string, PlayerTeamSummary[]>> {
   const map = new Map<string, PlayerTeamSummary[]>();
   if (playerIds && playerIds.length === 0) return map;
-  const buildQuery = (ids?: string[]) => {
+  const buildQuery = (ids: string[] | undefined, includeJersey: boolean) => {
+    const teamColumns = [
+      'id',
+      'league_id',
+      'name',
+      'short_code',
+      'color_hex',
+      'logo_url',
+      ...(includeJersey ? ['jersey_image_url'] : []),
+    ].join(', ');
     let query = sb
       .from('player_teams')
-      .select(
+      .select<string, Record<string, unknown>>(
         includeLeague
-          ? 'player_id, team_id, team:teams(id, league_id, name, short_code, color_hex, logo_url, league:leagues(id, code, name))'
-          : 'player_id, team_id, team:teams(id, league_id, name, short_code, color_hex, logo_url)'
+          ? `player_id, team_id, team:teams(${teamColumns}, league:leagues(id, code, name))`
+          : `player_id, team_id, team:teams(${teamColumns})`
       )
       .order('player_id')
       .order('team_id');
@@ -293,21 +324,48 @@ async function fetchPlayerTeamsMap(
     return query;
   };
   let data: Array<{ player_id: string; team: unknown }>;
-  try {
+  const fetchTeams = async (includeJersey: boolean) => {
     if (playerIds) {
-      data = [];
+      const rows: Array<{ player_id: string; team: unknown }> = [];
       for (let index = 0; index < playerIds.length; index += 500) {
         const ids = playerIds.slice(index, index + 500);
-        data.push(
-          ...(await fetchAllPages((from, to) => buildQuery(ids).range(from, to)))
+        const pageRows = await fetchAllPages<Record<string, unknown>>((from, to) =>
+          buildQuery(ids, includeJersey).range(from, to)
+        );
+        rows.push(
+          ...pageRows.map((row) => ({
+            player_id: String(row.player_id ?? ''),
+            team: row.team,
+          }))
         );
       }
-    } else {
-      data = await fetchAllPages((from, to) => buildQuery().range(from, to));
+      return rows;
     }
+    const pageRows = await fetchAllPages<Record<string, unknown>>((from, to) =>
+      buildQuery(undefined, includeJersey).range(from, to)
+    );
+    return pageRows.map((row) => ({
+      player_id: String(row.player_id ?? ''),
+      team: row.team,
+    }));
+  };
+  try {
+    data = await fetchTeams(true);
   } catch (error) {
-    if (isMissingPlayerTeamsTable(error instanceof Error ? error.message : '')) return map;
-    throw error;
+    const message = error instanceof Error ? error.message : String(error);
+    if (isMissingTeamJerseyColumn(message)) {
+      try {
+        data = await fetchTeams(false);
+      } catch (fallbackError) {
+        const fallbackMessage =
+          fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
+        if (isMissingPlayerTeamsTable(fallbackMessage)) return map;
+        throw fallbackError;
+      }
+    } else {
+      if (isMissingPlayerTeamsTable(message)) return map;
+      throw error;
+    }
   }
   for (const row of data) {
     const summary = parseTeamSummary(row.team);
@@ -655,6 +713,7 @@ function normalizePlayerRow(
           short_code: contextualTeam.short_code,
           color_hex: contextualTeam.color_hex,
           logo_url: contextualTeam.logo_url,
+          jersey_image_url: contextualTeam.jersey_image_url ?? null,
         }
       : null,
     league: Array.isArray(row.league)
@@ -673,10 +732,10 @@ export function usePlayers(
     enabled: isSupabaseConfigured,
     queryFn: async () => {
       const sb = getSupabase();
-      const buildQuery = (cols: string) => {
+      const buildQuery = (cols: string, includeTeamJersey: boolean) => {
         const relations = directoryOnly
-          ? 'team:teams!players_team_id_fkey(id, league_id, name, short_code, color_hex, logo_url)'
-          : 'team:teams!players_team_id_fkey(id, league_id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)';
+          ? `team:teams!players_team_id_fkey(id, league_id, name, short_code, color_hex, logo_url${includeTeamJersey ? ', jersey_image_url' : ''})`
+          : `team:teams!players_team_id_fkey(id, league_id, name, short_code, color_hex, logo_url${includeTeamJersey ? ', jersey_image_url' : ''}), league:leagues(id, code, name)`;
         let query = sb
           .from('players')
           .select<string, Record<string, unknown>>(
@@ -695,7 +754,8 @@ export function usePlayers(
         let includeFormatStats = true;
         let includeCardImage = true;
         let includeBannerImage = !directoryOnly;
-        for (let attempt = 0; attempt < 6; attempt += 1) {
+        let includeTeamJersey = true;
+        for (let attempt = 0; attempt < 7; attempt += 1) {
           try {
             return await fetchAllPages((from, to) =>
               buildQuery(
@@ -705,7 +765,8 @@ export function usePlayers(
                   includeFormatStats,
                   includeCardImage,
                   includeBannerImage
-                )
+                ),
+                includeTeamJersey
               ).range(from, to)
             );
           } catch (error) {
@@ -715,12 +776,15 @@ export function usePlayers(
             const missingFormat = includeFormatStats && isMissingFormatStatsColumn(message);
             const missingCardImage = includeCardImage && isMissingCardImageColumn(message);
             const missingBannerImage = includeBannerImage && isMissingBannerImageColumn(message);
+            const missingTeamJersey =
+              includeTeamJersey && isMissingTeamJerseyColumn(message);
             if (
               !missingRating &&
               !missingBest &&
               !missingFormat &&
               !missingCardImage &&
-              !missingBannerImage
+              !missingBannerImage &&
+              !missingTeamJersey
             ) {
               throw error;
             }
@@ -729,6 +793,7 @@ export function usePlayers(
             if (missingFormat) includeFormatStats = false;
             if (missingCardImage) includeCardImage = false;
             if (missingBannerImage) includeBannerImage = false;
+            if (missingTeamJersey) includeTeamJersey = false;
           }
         }
         throw new Error('Unable to load players after checking supported database columns.');
@@ -772,11 +837,11 @@ export function usePlayerById(playerId?: string) {
     enabled: isSupabaseConfigured && Boolean(playerId),
     queryFn: async () => {
       const sb = getSupabase();
-      const runQuery = (cols: string) =>
+      const runQuery = (cols: string, includeTeamJersey: boolean) =>
         sb
           .from('players')
           .select<string, Record<string, unknown>>(
-            `${cols}, team:teams!players_team_id_fkey(id, league_id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)`
+            `${cols}, team:teams!players_team_id_fkey(id, league_id, name, short_code, color_hex, logo_url${includeTeamJersey ? ', jersey_image_url' : ''}), league:leagues(id, code, name)`
           )
           .eq('id', playerId as string)
           .maybeSingle();
@@ -787,6 +852,7 @@ export function usePlayerById(playerId?: string) {
         let includeFormatStats = true;
         let includeCardImage = true;
         let includeBannerImage = true;
+        let includeTeamJersey = true;
         let res = await runQuery(
           getPlayerCols(
             includeRating,
@@ -794,20 +860,24 @@ export function usePlayerById(playerId?: string) {
             includeFormatStats,
             includeCardImage,
             includeBannerImage
-          )
+          ),
+          includeTeamJersey
         );
-        for (let attempt = 0; attempt < 4 && res.error; attempt += 1) {
+        for (let attempt = 0; attempt < 6 && res.error; attempt += 1) {
           const missingRating = includeRating && isMissingOverallRatingColumn(res.error.message);
           const missingBest = includeBest && isMissingBestBowlingColumn(res.error.message);
           const missingFormat = includeFormatStats && isMissingFormatStatsColumn(res.error.message);
           const missingCardImage = includeCardImage && isMissingCardImageColumn(res.error.message);
           const missingBannerImage = includeBannerImage && isMissingBannerImageColumn(res.error.message);
+          const missingTeamJersey =
+            includeTeamJersey && isMissingTeamJerseyColumn(res.error.message);
           if (
             !missingRating &&
             !missingBest &&
             !missingFormat &&
             !missingCardImage &&
-            !missingBannerImage
+            !missingBannerImage &&
+            !missingTeamJersey
           ) {
             break;
           }
@@ -816,6 +886,7 @@ export function usePlayerById(playerId?: string) {
           if (missingFormat) includeFormatStats = false;
           if (missingCardImage) includeCardImage = false;
           if (missingBannerImage) includeBannerImage = false;
+          if (missingTeamJersey) includeTeamJersey = false;
           res = await runQuery(
             getPlayerCols(
               includeRating,
@@ -823,7 +894,8 @@ export function usePlayerById(playerId?: string) {
               includeFormatStats,
               includeCardImage,
               includeBannerImage
-            )
+            ),
+            includeTeamJersey
           );
         }
         return res;
@@ -952,10 +1024,11 @@ export function useUpsertTeamMutation() {
       short_code: string;
       color_hex: string;
       logo_url?: string | null;
+      jersey_image_url?: string | null;
       is_active: boolean;
     }) => {
       const sb = getSupabase();
-      const payload = {
+      const basePayload = {
         league_id: input.league_id,
         name: input.name.trim(),
         short_code: input.short_code.trim().toUpperCase(),
@@ -963,12 +1036,27 @@ export function useUpsertTeamMutation() {
         logo_url: input.logo_url?.trim() || null,
         is_active: input.is_active,
       };
-      if (input.id) {
-        const { error } = await sb.from('teams').update(payload).eq('id', input.id);
+      const jerseyImageUrl = input.jersey_image_url?.trim() || null;
+      const save = async (includeJersey: boolean) => {
+        const payload = includeJersey
+          ? { ...basePayload, jersey_image_url: jerseyImageUrl }
+          : basePayload;
+        const { error } = input.id
+          ? await sb.from('teams').update(payload).eq('id', input.id)
+          : await sb.from('teams').insert(payload);
         if (error) throw new Error(error.message);
-      } else {
-        const { error } = await sb.from('teams').insert(payload);
-        if (error) throw new Error(error.message);
+      };
+      try {
+        await save(true);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (!isMissingTeamJerseyColumn(message)) throw error;
+        if (jerseyImageUrl) {
+          throw new Error(
+            'Run supabase/migrations/016_team_jersey_image.sql before saving a team jersey image.'
+          );
+        }
+        await save(false);
       }
     },
     onSuccess: () => {

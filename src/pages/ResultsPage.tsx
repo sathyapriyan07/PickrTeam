@@ -485,6 +485,15 @@ export function ResultsPage() {
     >();
     let firstInnSum = 0;
     let firstInnCount = 0;
+    let decidedLimitedOversMatches = 0;
+    let battingFirstWins = 0;
+    let chasingWins = 0;
+    let winningFirstInnSum = 0;
+    let winningFirstInnCount = 0;
+    let highestSuccessfulChase: number | null = null;
+    let lowestSuccessfulDefense: number | null = null;
+    let batterRunsFromScorecards = 0;
+    let teamRunsFromScorecards = 0;
     let highestTotal: {
       runs: number;
       wickets: number;
@@ -512,6 +521,12 @@ export function ResultsPage() {
           if (bowlingTeam) {
             bowlingTeam.runsAgainst += inn.total_runs;
             bowlingTeam.ballsBowled += balls;
+          }
+          if ((inn.batting ?? []).length > 0) {
+            batterRunsFromScorecards += (inn.batting ?? [])
+              .filter((entry) => !entry.did_not_bat)
+              .reduce((sum, entry) => sum + entry.runs, 0);
+            teamRunsFromScorecards += inn.total_runs;
           }
         }
         const winner = m.winning_team?.trim() ?? '';
@@ -564,11 +579,12 @@ export function ResultsPage() {
       const sortedInnings = [...(m.innings ?? [])].sort(
         (a, b) => a.innings_number - b.innings_number
       );
-      if (sortedInnings[0] && sortedInnings[0].total_runs > 0) {
-        firstInnSum += sortedInnings[0].total_runs;
+      const regularInnings = sortedInnings.filter((inn) => !inn.super_over);
+      if (regularInnings[0] && regularInnings[0].total_runs > 0) {
+        firstInnSum += regularInnings[0].total_runs;
         firstInnCount += 1;
       }
-      for (const inn of sortedInnings) {
+      for (const inn of regularInnings) {
         if (!highestTotal || inn.total_runs > highestTotal.runs) {
           highestTotal = {
             runs: inn.total_runs,
@@ -578,6 +594,38 @@ export function ResultsPage() {
             opponent: inn.bowling_team_name,
             matchId: m.id,
           };
+        }
+      }
+
+      const winner = m.winning_team?.trim() ?? '';
+      if (
+        m.status === 'Completed' &&
+        winner &&
+        m.format.toLowerCase() !== 'test' &&
+        !sortedInnings.some((inn) => inn.super_over) &&
+        regularInnings.length === 2
+      ) {
+        const [firstInnings, secondInnings] = regularInnings;
+        if (
+          teamMatchesWinner(winner, firstInnings.batting_team_name, null)
+        ) {
+          decidedLimitedOversMatches += 1;
+          battingFirstWins += 1;
+          winningFirstInnSum += firstInnings.total_runs;
+          winningFirstInnCount += 1;
+          lowestSuccessfulDefense =
+            lowestSuccessfulDefense === null
+              ? firstInnings.total_runs
+              : Math.min(lowestSuccessfulDefense, firstInnings.total_runs);
+        } else if (
+          teamMatchesWinner(winner, secondInnings.batting_team_name, null)
+        ) {
+          decidedLimitedOversMatches += 1;
+          chasingWins += 1;
+          highestSuccessfulChase =
+            highestSuccessfulChase === null
+              ? secondInnings.total_runs
+              : Math.max(highestSuccessfulChase, secondInnings.total_runs);
         }
       }
     }
@@ -610,6 +658,14 @@ export function ResultsPage() {
 
     const avgFirstInnings =
       firstInnCount > 0 ? Math.round(firstInnSum / firstInnCount) : null;
+    const avgWinningFirstInningsScore =
+      winningFirstInnCount > 0
+        ? Math.round(winningFirstInnSum / winningFirstInnCount)
+        : null;
+    const battingContributionPercentage =
+      teamRunsFromScorecards > 0
+        ? (batterRunsFromScorecards / teamRunsFromScorecards) * 100
+        : null;
 
     const availableTeams = [...winsMap.keys()].sort((a, b) => a.localeCompare(b));
     const availableFormats = [...new Set(list.map((m) => m.format))].sort();
@@ -618,6 +674,19 @@ export function ResultsPage() {
       teamStandings,
       topPotm,
       avgFirstInnings,
+      battingFirstWinPercentage:
+        decidedLimitedOversMatches > 0
+          ? (battingFirstWins / decidedLimitedOversMatches) * 100
+          : null,
+      chaseWinPercentage:
+        decidedLimitedOversMatches > 0
+          ? (chasingWins / decidedLimitedOversMatches) * 100
+          : null,
+      avgWinningFirstInningsScore,
+      highestSuccessfulChase,
+      lowestSuccessfulDefense,
+      battingContributionPercentage,
+      decidedLimitedOversMatches,
       highestTotal,
       availableTeams,
       availableFormats,
@@ -1118,6 +1187,85 @@ export function ResultsPage() {
         </div>
       </div>
 
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="apple-card p-4 dark:bg-[#0A0A0A]">
+          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            Bat 1st vs Chase Wins
+          </div>
+          <div className="mt-1 flex items-baseline gap-2 font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
+            <span>
+              {yearAnalytics.battingFirstWinPercentage === null
+                ? '—'
+                : `${yearAnalytics.battingFirstWinPercentage.toFixed(1)}%`}
+            </span>
+            <span className="text-[10px] font-normal text-[#6E6E73] dark:text-[#A1A1AA]">
+              /
+            </span>
+            <span>
+              {yearAnalytics.chaseWinPercentage === null
+                ? '—'
+                : `${yearAnalytics.chaseWinPercentage.toFixed(1)}%`}
+            </span>
+          </div>
+          <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+            Bat first / chase · {yearAnalytics.decidedLimitedOversMatches} decided
+          </div>
+        </div>
+
+        <div className="apple-card p-4 dark:bg-[#0A0A0A]">
+          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            Avg Winning 1st Innings
+          </div>
+          <div className="mt-1 font-display text-xl font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
+            {yearAnalytics.avgWinningFirstInningsScore ?? '—'}
+          </div>
+          <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+            Bat-first wins only
+          </div>
+        </div>
+
+        <div className="apple-card p-4 dark:bg-[#0A0A0A]">
+          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            Highest Chase
+          </div>
+          <div className="mt-1 font-display text-xl font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
+            {yearAnalytics.highestSuccessfulChase ?? '—'}
+          </div>
+          <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+            Successful second innings
+          </div>
+        </div>
+
+        <div className="apple-card p-4 dark:bg-[#0A0A0A]">
+          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            Lowest Defended
+          </div>
+          <div className="mt-1 font-display text-xl font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
+            {yearAnalytics.lowestSuccessfulDefense ?? '—'}
+          </div>
+          <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+            Successful bat-first total
+          </div>
+        </div>
+
+        <div
+          className="apple-card p-4 dark:bg-[#0A0A0A]"
+          title="Batter runs divided by team runs across completed innings with recorded batting scorecards."
+        >
+          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            Batting Contribution
+          </div>
+          <div className="mt-1 font-display text-xl font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
+            {yearAnalytics.battingContributionPercentage === null
+              ? '—'
+              : `${yearAnalytics.battingContributionPercentage.toFixed(1)}%`}
+          </div>
+          <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+            Batter runs / team runs
+          </div>
+        </div>
+      </div>
+
       <div className="apple-card rounded-2xl dark:bg-[#0A0A0A] p-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div className="space-y-1.5 min-w-0">
           <h2 className="text-[13px] font-semibold text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1411,20 +1559,22 @@ export function ResultsPage() {
               const awayInn = sortedInnings.find(
                 (i) => i.batting_team_name.trim().toLowerCase() === m.away_team_name.trim().toLowerCase()
               );
-              const homeWon =
-                Boolean(m.winning_team) &&
-                m.winning_team!.trim().toLowerCase() === m.home_team_name.trim().toLowerCase();
-              const awayWon =
-                Boolean(m.winning_team) &&
-                m.winning_team!.trim().toLowerCase() === m.away_team_name.trim().toLowerCase();
+              const homeWon = Boolean(
+                m.winning_team && teamMatchesWinner(m.winning_team, m.home_team_name, m.home_team)
+              );
+              const awayWon = Boolean(
+                m.winning_team && teamMatchesWinner(m.winning_team, m.away_team_name, m.away_team)
+              );
+              const homeMeta = teamMetaByName.get(normalizeTeamName(m.home_team_name));
+              const awayMeta = teamMetaByName.get(normalizeTeamName(m.away_team_name));
 
               return (
                 <Link
                   key={m.id}
                   to={`/matches/${m.id}`}
-                  className="apple-card group p-5 flex flex-col justify-between gap-3 hover:border-[#007AFF]/40 dark:hover:border-[#0A84FF]/50 transition-colors"
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-[#D8DEE5] bg-white transition-colors hover:border-[#007AFF]/40 dark:border-white/[0.12] dark:bg-[#0A0A0A] dark:hover:border-[#0A84FF]/50"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E9ED] bg-[#F7F9FA] px-4 py-3 text-[11px] text-[#6E6E73] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-[#A1A1AA]">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {m.format}
@@ -1452,51 +1602,53 @@ export function ResultsPage() {
                   </div>
 
                   {/* Teams & Scores */}
-                  <div className="space-y-2 py-1">
+                  <div className="space-y-3 px-4 py-3">
                     <div className="flex items-center justify-between gap-3">
-                      <span
-                        className={`text-sm truncate ${
+                      <span className="flex min-w-0 items-center gap-2">
+                        <TeamMark name={m.home_team_name} meta={homeMeta} />
+                        <span className={`truncate text-sm ${
                           homeWon
                             ? 'font-semibold text-[#15803D] dark:text-[#4CC38A]'
                             : 'font-medium text-[#3A3A3C] dark:text-[#D1D1D6]'
-                        }`}
-                      >
-                        {m.home_team_name}
+                        }`}>
+                          {m.home_team_name}
+                        </span>
                       </span>
-                      <span className="text-sm font-semibold  text-[#1D1D1F] dark:text-white whitespace-nowrap">
+                      <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
                         {homeInn
-                          ? `${homeInn.total_runs}/${homeInn.total_wickets} (${homeInn.overs})`
+                          ? <>{homeInn.total_runs}/{homeInn.total_wickets} <span className="font-normal text-[#6E6E73] dark:text-[#A1A1AA]">({homeInn.overs})</span></>
                           : '—'}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between gap-3">
-                      <span
-                        className={`text-sm truncate ${
+                      <span className="flex min-w-0 items-center gap-2">
+                        <TeamMark name={m.away_team_name} meta={awayMeta} />
+                        <span className={`truncate text-sm ${
                           awayWon
                             ? 'font-semibold text-[#15803D] dark:text-[#4CC38A]'
                             : 'font-medium text-[#3A3A3C] dark:text-[#D1D1D6]'
-                        }`}
-                      >
-                        {m.away_team_name}
+                        }`}>
+                          {m.away_team_name}
+                        </span>
                       </span>
-                      <span className="text-sm font-semibold  text-[#1D1D1F] dark:text-white whitespace-nowrap">
+                      <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
                         {awayInn
-                          ? `${awayInn.total_runs}/${awayInn.total_wickets} (${awayInn.overs})`
+                          ? <>{awayInn.total_runs}/{awayInn.total_wickets} <span className="font-normal text-[#6E6E73] dark:text-[#A1A1AA]">({awayInn.overs})</span></>
                           : '—'}
                       </span>
                     </div>
                   </div>
 
                   {/* Result & Footer */}
-                  <div className="border-t border-black/[0.06] dark:border-white/[0.08] pt-3 space-y-1.5 text-xs">
+                  <div className="mt-auto border-t border-[#E6E9ED] px-4 py-3 dark:border-white/[0.08] text-xs">
                     {m.match_result && (
-                      <div className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      <div className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {m.match_result}
                       </div>
                     )}
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                      <div className="flex items-center gap-3 min-w-0">
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
                         {m.venue && (
                           <span className="inline-flex items-center gap-1 truncate">
                             <MapPin className="w-3 h-3 shrink-0" />
@@ -1505,7 +1657,7 @@ export function ResultsPage() {
                         )}
                         {m.player_of_match_name && (
                           <span className="inline-flex items-center gap-1 shrink-0">
-                            <Award className="w-3 h-3 text-[#1D1D1F] shrink-0" />
+                            <Award className="w-3 h-3 text-[#6E6E73] dark:text-[#A1A1AA] shrink-0" />
                             <span>{m.player_of_match_name}</span>
                           </span>
                         )}

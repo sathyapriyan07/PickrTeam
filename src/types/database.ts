@@ -48,6 +48,7 @@ export interface Team {
   short_code: string;
   color_hex: string;
   logo_url: string | null;
+  jersey_image_url?: string | null;
   is_active: boolean;
   created_at?: string;
   updated_at?: string;
@@ -61,6 +62,7 @@ export interface PlayerTeamSummary {
   short_code: string;
   color_hex: string;
   logo_url: string | null;
+  jersey_image_url?: string | null;
   league?: Pick<League, 'id' | 'code' | 'name'> | null;
 }
 
@@ -192,7 +194,10 @@ export interface Player {
   is_active: boolean;
   created_at?: string;
   updated_at?: string;
-  team?: Pick<Team, 'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url'> | null;
+  team?: Pick<
+    Team,
+    'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url' | 'jersey_image_url'
+  > | null;
   league?: Pick<League, 'id' | 'code' | 'name'> | null;
 }
 

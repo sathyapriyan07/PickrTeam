@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Award, ChevronDown, ChevronRight, ExternalLink, Shield } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
+import { PlayerJerseyAvatar } from '../components/player/PlayerJerseyAvatar';
+import { expandPlayerStyleLabel } from '../components/PlayerRoleStats';
 import { SetupBanner } from '../components/SetupBanner';
 import { usePlayerMatchScores, type PlayerMatchScoreEntry } from '../hooks/useMatchQueries';
 import { useLeagues, usePlayerById } from '../hooks/useQueries';
-import { DEFAULT_PLAYER_CARD_IMAGE, ROLE_META, sanitizeUrl } from '../lib/constants';
+import { ROLE_META, sanitizeUrl } from '../lib/constants';
 import { getAvailablePlayerFormats, getPlayerFormatStats } from '../lib/formatStats';
 import {
   calculatePlayerMatchAnalytics,
@@ -577,7 +579,7 @@ function AnalyticsMetricGroup({
             className="min-w-0 px-3 py-2.5 bg-white dark:bg-[#1A1C1B]"
           >
             <dt className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">{metric.label}</dt>
-            <dd className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <dd className="text-sm font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
               {metric.value}
             </dd>
           </div>
@@ -620,16 +622,16 @@ function PerformanceSplitTable({
                   className="border-b border-black/[0.05] dark:border-white/[0.06] text-[#1D1D1F] dark:text-[#E5E5EA]"
                 >
                   <td className="px-2 py-2 font-medium">{row.label}</td>
-                  <td className="px-2 py-2 text-right">{row.matches}</td>
-                  <td className="px-2 py-2 text-right">{row.runs}</td>
-                  <td className="px-2 py-2 text-right">{row.battingAverage?.toFixed(2) ?? '—'}</td>
-                  <td className="px-2 py-2 text-right">{row.strikeRate?.toFixed(2) ?? '—'}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{row.matches}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{row.runs}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{row.battingAverage?.toFixed(2) ?? '—'}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{row.strikeRate?.toFixed(2) ?? '—'}</td>
                   <td className="px-2 py-2 text-right">{row.highestScore ?? '—'}</td>
-                  <td className="px-2 py-2 text-right">{row.wickets}</td>
-                  <td className="px-2 py-2 text-right">
+                  <td className="px-2 py-2 text-right tabular-nums">{row.wickets}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">
                     {row.bowlingAverage?.toFixed(2) ?? '—'}
                   </td>
-                  <td className="px-2 py-2 text-right">{row.economy?.toFixed(2) ?? '—'}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{row.economy?.toFixed(2) ?? '—'}</td>
                   <td className="px-2 py-2 text-right">{row.bestBowling ?? '—'}</td>
                 </tr>
               ))}
@@ -652,7 +654,6 @@ export function PlayerDetailPage() {
   const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [seriesCraftTabs, setSeriesCraftTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
-  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
   const [failedBannerImageUrl, setFailedBannerImageUrl] = useState<string | null>(null);
   const [matchLeagueFilter, setMatchLeagueFilter] = useState('all');
   const [matchSeasonFilter, setMatchSeasonFilter] = useState('all');
@@ -1190,9 +1191,6 @@ export function PlayerDetailPage() {
     );
   }
 
-  const photoUrl =
-    sanitizeUrl(player.card_image_url) || sanitizeUrl(player.image_url);
-  const photoFailed = Boolean(photoUrl && failedPhotoUrl === photoUrl);
   const bannerImageUrl = sanitizeUrl(player.banner_image_url);
   const bannerImageFailed = Boolean(bannerImageUrl && failedBannerImageUrl === bannerImageUrl);
   const roleMeta = ROLE_META[player.role];
@@ -1214,6 +1212,12 @@ export function PlayerDetailPage() {
   const isBatterOrWicketKeeper = player.role === 'BAT' || player.role === 'WK';
 
   const formatStats = getPlayerFormatStats(player, activeFormat);
+  const showCareerBowling =
+    !isBatterOrWicketKeeper ||
+    formatStats.wickets > 0 ||
+    formatStats.economy > 0 ||
+    formatStats.bowling_avg > 0 ||
+    formatStats.best_bowling !== '0/0';
   const recentTournamentsForFormat = (player.recent_tournaments ?? []).filter(
     (t) => t.format === activeFormat
   );
@@ -1221,6 +1225,13 @@ export function PlayerDetailPage() {
   const battingStats = [
     { label: 'Innings', value: formatStats.innings },
     { label: 'Runs', value: formatStats.runs },
+    {
+      label: 'Runs/Match',
+      value:
+        formatStats.matches > 0
+          ? (formatStats.runs / formatStats.matches).toFixed(2)
+          : '—',
+    },
     { label: 'Not Outs', value: formatStats.not_outs },
     { label: 'Highest Score', value: formatStats.highest || '0' },
     { label: 'Batting Avg', value: formatStats.avg.toFixed(2) },
@@ -1229,6 +1240,17 @@ export function PlayerDetailPage() {
     { label: '100s', value: formatStats.hundreds },
     { label: '4s', value: formatStats.fours },
     { label: '6s', value: formatStats.sixes },
+    {
+      label: 'Boundary %',
+      value:
+        formatStats.runs > 0
+          ? `${(
+              ((formatStats.fours * 4 + formatStats.sixes * 6) /
+                formatStats.runs) *
+              100
+            ).toFixed(1)}%`
+          : '—',
+    },
   ];
 
   const bowlingStats = [
@@ -1258,7 +1280,9 @@ export function PlayerDetailPage() {
   const BattingBreakdownCard = (
     <section
       key="batting-career"
-      className="lg:col-span-7 apple-card bg-white overflow-hidden"
+      className={`apple-card bg-white overflow-hidden ${
+        showCareerBowling ? 'lg:col-span-7' : 'lg:col-span-12'
+      }`}
     >
       <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex items-center justify-between gap-2">
         <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
@@ -1275,7 +1299,7 @@ export function PlayerDetailPage() {
             className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
           >
             <dt className="text-[10px] font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <dd className="text-[14px] font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
               {stat.value}
             </dd>
           </div>
@@ -1304,7 +1328,7 @@ export function PlayerDetailPage() {
             className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
           >
             <dt className="text-[10px] font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <dd className="text-[14px] font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
               {stat.value}
             </dd>
           </div>
@@ -1385,21 +1409,15 @@ export function PlayerDetailPage() {
           </div>
         )}
         <div className="flex flex-row items-center gap-4 sm:gap-5 text-left py-2">
-          <div className="w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#222523] overflow-hidden">
-            <img
-              src={photoUrl && !photoFailed ? photoUrl : DEFAULT_PLAYER_CARD_IMAGE}
-              alt={player.name}
-              loading="eager"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                if (photoUrl && !photoFailed) setFailedPhotoUrl(photoUrl);
-              }}
-              className={`w-full h-full block select-none ${
-                photoUrl && !photoFailed
-                  ? 'object-cover object-top'
-                  : 'object-contain object-bottom bg-[#243247] dark:bg-black'
-              }`}
+          <div className="w-24 aspect-square sm:w-32 shrink-0 overflow-hidden rounded-xl border border-black/[0.08] dark:border-white/[0.08]">
+            <PlayerJerseyAvatar
+              name={player.name}
+              avatarUrl={
+                sanitizeUrl(player.card_image_url) || sanitizeUrl(player.image_url)
+              }
+              jerseyUrl={(player.team ?? assignedTeams[0])?.jersey_image_url}
+              teamColor={(player.team ?? assignedTeams[0])?.color_hex}
+              className="h-full w-full"
             />
           </div>
 
@@ -1712,7 +1730,7 @@ export function PlayerDetailPage() {
                           <dt className="text-[10px] font-normal text-[#6E6E73]">
                             {stat.label}
                           </dt>
-                          <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          <dd className="text-[14px] font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
                             {stat.value}
                           </dd>
                         </div>
@@ -1866,7 +1884,7 @@ export function PlayerDetailPage() {
                 ) : (
                   <>
                     {BattingBreakdownCard}
-                    {BowlingBreakdownCard}
+                    {showCareerBowling && BowlingBreakdownCard}
                   </>
                 )}
               </div>
@@ -2709,8 +2727,22 @@ export function PlayerDetailPage() {
                   </span>
                 ),
               },
-              { label: 'Batting Style', value: player.batting_style || 'Not specified' },
-              { label: 'Bowling Style', value: player.bowling_style || 'Not specified' },
+              {
+                label: 'Batting Style',
+                value: (
+                  <span title={expandPlayerStyleLabel(player.batting_style)}>
+                    {player.batting_style || 'Not specified'}
+                  </span>
+                ),
+              },
+              {
+                label: 'Bowling Style',
+                value: (
+                  <span title={expandPlayerStyleLabel(player.bowling_style)}>
+                    {player.bowling_style || 'Not specified'}
+                  </span>
+                ),
+              },
               {
                 label: 'Teams',
                 value:

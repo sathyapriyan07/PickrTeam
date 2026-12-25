@@ -157,7 +157,7 @@ interface TableColumn<T> {
   render: (row: T, index: number) => ReactNode;
 }
 
-function LeaderboardCard<T extends { key: string; teamColor: string }>({
+function LeaderboardCard<T extends { key: string }>({
   title,
   subtitle,
   rows,
@@ -188,28 +188,51 @@ function LeaderboardCard<T extends { key: string; teamColor: string }>({
           {emptyText}
         </div>
       ) : (
-        <div className="space-y-0.5">
-          {rows.map((row, idx) => {
-            const playerColumn = columns.find((column) => column.header === 'Player');
-            const statColumn =
-              columns.find((column) => column.highlight) ??
-              columns.find((column) => column.header !== 'Player');
-
-            if (!playerColumn || !statColumn) return null;
-
-            return (
-              <div
-                key={row.key}
-                style={{ backgroundColor: row.teamColor }}
-                className="flex min-h-9 sm:min-h-10 items-center justify-between gap-1 px-[7px] sm:px-2 text-white"
-              >
-                {playerColumn.render(row, idx)}
-                <div className="shrink-0 text-[15px] sm:text-base font-bold leading-none">
-                  {statColumn.render(row, idx)}
-                </div>
-              </div>
-            );
-          })}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[420px] text-left text-xs">
+            <thead className="bg-[#F3F5F7] dark:bg-white/[0.04]">
+              <tr className="border-b border-[#D8DEE5] dark:border-white/[0.1] text-[#586474] dark:text-[#A1A1AA]">
+                <th scope="col" className="w-10 py-2.5 px-3 font-semibold">#</th>
+                {columns.map((column) => (
+                  <th
+                    key={column.header}
+                    scope="col"
+                    className={`py-2.5 px-3 font-semibold ${
+                      column.align === 'right' ? 'text-right' : 'text-left'
+                    } ${column.className ?? ''}`}
+                  >
+                    {column.header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="text-[#1D1D1F] dark:text-[#F5F5F7]">
+              {rows.map((row, idx) => (
+                <tr
+                  key={row.key}
+                  className="border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08] hover:bg-[#F7F9FA] dark:hover:bg-white/[0.03]"
+                >
+                  <td className="py-2.5 px-3 text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
+                    {idx + 1}
+                  </td>
+                  {columns.map((column) => (
+                    <td
+                      key={column.header}
+                      className={`py-2.5 px-3 ${
+                        column.align === 'right' ? 'text-right tabular-nums' : 'text-left'
+                      } ${
+                        column.highlight
+                          ? 'font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]'
+                          : 'text-[#586474] dark:text-[#C4C4CC]'
+                      } ${column.className ?? ''}`}
+                    >
+                      {column.render(row, idx)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
@@ -232,6 +255,8 @@ function PlayerCell({
   const nameParts = name.trim().split(/\s+/).filter(Boolean);
   const firstName = nameParts.slice(0, -1).join(' ');
   const lastName = nameParts[nameParts.length - 1] ?? name;
+  const playerNameClass =
+    'min-w-0 truncate text-[11px] sm:text-[13px] md:text-[15px] text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline leading-tight';
 
   return (
     <div className="flex items-center gap-1 min-w-0 flex-1">
@@ -255,13 +280,13 @@ function PlayerCell({
       {playerId ? (
         <Link
           to={`/players/${playerId}`}
-          className="min-w-0 truncate text-[11px] sm:text-[13px] md:text-[15px] text-white hover:underline leading-tight"
+          className={playerNameClass}
         >
           <span className="font-normal opacity-80">{firstName ? `${firstName} ` : ''}</span>
           <span className="font-bold">{lastName}</span>
         </Link>
       ) : (
-        <span className="min-w-0 truncate text-[11px] sm:text-[13px] md:text-[15px] text-white leading-tight">
+        <span className={playerNameClass}>
           <span className="font-normal opacity-80">{firstName ? `${firstName} ` : ''}</span>
           <span className="font-bold">{lastName}</span>
         </span>

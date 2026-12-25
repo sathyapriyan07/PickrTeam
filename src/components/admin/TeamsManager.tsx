@@ -12,6 +12,7 @@ import { teamFormSchema } from '../../lib/validation';
 import type { Team } from '../../types/database';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { PlayerAvatar } from '../PlayerAvatar';
+import { PlayerJerseyAvatar } from '../player/PlayerJerseyAvatar';
 
 const PAGE_SIZE = 10;
 
@@ -36,9 +37,11 @@ export function TeamsManager() {
   const [formShortCode, setFormShortCode] = useState('');
   const [formColorHex, setFormColorHex] = useState('#007AFF');
   const [formLogoUrl, setFormLogoUrl] = useState('');
+  const [formJerseyUrl, setFormJerseyUrl] = useState('');
   const [formActive, setFormActive] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingJersey, setUploadingJersey] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<Team | null>(null);
 
@@ -75,6 +78,7 @@ export function TeamsManager() {
     setFormShortCode('');
     setFormColorHex('#007AFF');
     setFormLogoUrl('');
+    setFormJerseyUrl('');
     setFormActive(true);
     setFormError(null);
     setModalOpen(true);
@@ -87,6 +91,7 @@ export function TeamsManager() {
     setFormShortCode(team.short_code);
     setFormColorHex(team.color_hex);
     setFormLogoUrl(team.logo_url ?? '');
+    setFormJerseyUrl(team.jersey_image_url ?? '');
     setFormActive(team.is_active);
     setFormError(null);
     setModalOpen(true);
@@ -102,6 +107,7 @@ export function TeamsManager() {
       short_code: formShortCode,
       color_hex: formColorHex,
       logo_url: formLogoUrl || null,
+      jersey_image_url: formJerseyUrl || null,
       is_active: formActive,
     });
 
@@ -135,6 +141,24 @@ export function TeamsManager() {
       );
     } finally {
       setUploadingLogo(false);
+    }
+  };
+
+  const handleJerseyFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFormError(null);
+    setUploadingJersey(true);
+    try {
+      const publicUrl = await uploadAssetImage(file, 'teams');
+      setFormJerseyUrl(publicUrl);
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Failed to upload team jersey image'
+      );
+    } finally {
+      setUploadingJersey(false);
+      e.target.value = '';
     }
   };
 
@@ -346,7 +370,7 @@ export function TeamsManager() {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4">
-          <div className="apple-sheet w-full max-w-lg p-6">
+          <div className="apple-sheet w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
             <div className="flex items-center justify-between border-b border-black/[0.08] pb-3.5 mb-4">
               <h3 className="font-display text-lg text-[#1D1D1F]">
                 {editing ? `Edit Team (${editing.short_code})` : 'Create Team'}
@@ -453,6 +477,43 @@ export function TeamsManager() {
                 />
               </div>
 
+              <div className="apple-surface p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <span className="block text-xs font-semibold text-[#1D1D1F]">
+                      Common Jersey Image
+                    </span>
+                    <span className="text-[10px] text-[#6E6E73]">
+                      Transparent PNG/WebP works best for player cards.
+                    </span>
+                  </div>
+                  <PlayerJerseyAvatar
+                    name={formName || formShortCode || 'Team'}
+                    jerseyUrl={formJerseyUrl}
+                    teamColor={formColorHex}
+                    className="h-14 w-14 shrink-0 rounded-lg border border-black/10"
+                  />
+                </div>
+                <label className="apple-btn-white px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploadingJersey ? 'Uploading' : 'Upload PNG/JPG/WebP'}</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleJerseyFile}
+                    disabled={uploadingJersey}
+                    className="hidden"
+                  />
+                </label>
+                <input
+                  type="url"
+                  value={formJerseyUrl}
+                  onChange={(e) => setFormJerseyUrl(e.target.value)}
+                  placeholder="Or paste https:// jersey image URL"
+                  className="apple-input bg-white w-full px-3 py-1.5 text-xs"
+                />
+              </div>
+
               <label className="flex items-center gap-2.5 pt-1 cursor-pointer">
                 <input
                   type="checkbox"
@@ -479,7 +540,9 @@ export function TeamsManager() {
                 </button>
                 <button
                   type="submit"
-                  disabled={upsertMutation.isPending || uploadingLogo}
+                  disabled={
+                    upsertMutation.isPending || uploadingLogo || uploadingJersey
+                  }
                   className="apple-btn-primary px-5 py-2 text-xs"
                 >
                   {upsertMutation.isPending ? 'Saving' : 'Save Team'}
