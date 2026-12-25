@@ -1412,9 +1412,7 @@ export function PlayerDetailPage() {
           <div className="w-24 aspect-square sm:w-32 shrink-0 overflow-hidden rounded-xl border border-black/[0.08] dark:border-white/[0.08]">
             <PlayerJerseyAvatar
               name={player.name}
-              avatarUrl={
-                sanitizeUrl(player.card_image_url) || sanitizeUrl(player.image_url)
-              }
+              avatarUrl={sanitizeUrl(player.image_url)}
               jerseyUrl={(player.team ?? assignedTeams[0])?.jersey_image_url}
               teamColor={(player.team ?? assignedTeams[0])?.color_hex}
               className="h-full w-full"

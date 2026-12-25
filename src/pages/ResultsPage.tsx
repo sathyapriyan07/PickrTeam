@@ -1396,7 +1396,7 @@ export function ResultsPage() {
             <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-xs">
               {yearAnalytics.topPotm.map((item) => {
                 const player = playersByName.get(item.name.trim().toLowerCase().replace(/\s+/g, ' '));
-                const photoUrl = sanitizeUrl(player?.card_image_url) || sanitizeUrl(player?.image_url);
+                const photoUrl = sanitizeUrl(player?.image_url);
                 const seasonTeamMeta = item.teamName
                   ? teamMetaByName.get(normalizeTeamName(item.teamName))
                   : undefined;

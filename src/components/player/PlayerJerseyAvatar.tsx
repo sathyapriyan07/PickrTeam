@@ -27,7 +27,7 @@ export function PlayerJerseyAvatar({
   jerseyUrl,
   teamColor,
   className = '',
-  avatarScale = 1,
+  avatarScale = 1.08,
   avatarOffsetY = 0,
   jerseyScale = 1,
   jerseyOffsetY = 0,
@@ -42,10 +42,18 @@ export function PlayerJerseyAvatar({
   const showJersey = Boolean(safeJerseyUrl && failedJerseyUrl !== safeJerseyUrl);
   const avatarStyle: CSSProperties = {
     top: `calc(4% + ${avatarOffsetY}px)`,
-    transform: `translateX(-50%) scale(${avatarScale})`,
+    transform: `translate(-50%, 12%) scale(${avatarScale})`,
   };
   const jerseyStyle: CSSProperties = {
     transform: `translateY(${jerseyOffsetY}px) scale(${jerseyScale})`,
+  };
+  const jerseyImageStyle: CSSProperties = {
+    ...jerseyStyle,
+    clipPath: 'polygon(0 0, 40% 0, 50% 8%, 60% 0, 100% 0, 100% 100%, 0 100%)',
+  };
+  const avatarImageStyle: CSSProperties = {
+    maskImage: 'linear-gradient(to bottom, black 86%, transparent 100%)',
+    WebkitMaskImage: 'linear-gradient(to bottom, black 86%, transparent 100%)',
   };
 
   return (
@@ -55,8 +63,11 @@ export function PlayerJerseyAvatar({
       className={`relative isolate aspect-square overflow-hidden ${className}`}
       style={{ backgroundColor: `${accentColor}18` }}
     >
-      <div className="absolute inset-0" style={{ backgroundColor: `${accentColor}18` }} />
-      <div className="absolute inset-x-0 bottom-0 top-[22%] flex items-end justify-center">
+      <div
+        className="absolute inset-0 z-0"
+        style={{ backgroundColor: `${accentColor}18` }}
+      />
+      <div className="absolute inset-x-0 bottom-0 top-[22%] z-20 flex items-end justify-center">
         {showJersey ? (
           <img
             src={safeJerseyUrl ?? undefined}
@@ -66,7 +77,7 @@ export function PlayerJerseyAvatar({
             referrerPolicy="no-referrer"
             onError={() => setFailedJerseyUrl(safeJerseyUrl)}
             className="h-full max-w-[94%] object-contain object-bottom"
-            style={jerseyStyle}
+            style={jerseyImageStyle}
           />
         ) : (
           <svg
@@ -90,7 +101,7 @@ export function PlayerJerseyAvatar({
         )}
       </div>
       <div
-        className="absolute left-1/2 z-10 aspect-square w-[56%] overflow-hidden rounded-full border-2 border-white/90 bg-white/70 shadow-sm dark:border-white/80"
+        className="absolute left-1/2 z-10 aspect-square w-[70%]"
         style={avatarStyle}
       >
         {showAvatar ? (
@@ -101,12 +112,12 @@ export function PlayerJerseyAvatar({
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setFailedAvatarUrl(safeAvatarUrl)}
-            className="h-full w-full object-cover object-[center_18%]"
+            className="h-full w-full bg-transparent object-contain object-bottom"
+            style={avatarImageStyle}
           />
         ) : (
           <div
-            className="flex h-full w-full items-center justify-center font-semibold text-white"
-            style={{ backgroundColor: accentColor }}
+            className="flex h-full w-full items-end justify-center bg-transparent pb-[12%] font-semibold text-[#1D1D1F] dark:text-white"
           >
             {initialsFor(name)}
           </div>

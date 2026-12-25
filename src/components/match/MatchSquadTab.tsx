@@ -265,7 +265,7 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
         name: displayName,
         roleLabel: getRoleLabel(info?.role),
         isOverseas: Boolean(info?.is_overseas),
-        imageUrl: info?.card_image_url || info?.image_url || null,
+        imageUrl: info?.image_url || null,
         isWicketKeeper: info?.role === 'WK',
         change: null,
       };

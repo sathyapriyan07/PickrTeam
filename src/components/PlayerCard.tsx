@@ -81,7 +81,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
     variant === 'pool' && !props.isSelected && Boolean(props.isSquadFull);
   const isAddBlocked = isOverseasBlocked || isSquadBlocked;
 
-  const photoUrl = sanitizeUrl(player.card_image_url) || sanitizeUrl(player.image_url);
+  const photoUrl = sanitizeUrl(player.image_url);
   const teamLogo = sanitizeUrl(player.team?.logo_url);
   const roleMeta = ROLE_META[player.role];
   const { first, last } = splitPlayerName(player.name);

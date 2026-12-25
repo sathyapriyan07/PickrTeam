@@ -435,7 +435,7 @@ function TeamLeaderboardCard({
 }: {
   entry: TeamLeaderboardEntry;
   accent: string;
-  playerById: Map<string, { image_url: string | null; card_image_url?: string | null }>;
+  playerById: Map<string, { image_url: string | null }>;
 }) {
   return (
     <section className="apple-card overflow-hidden rounded-2xl bg-white dark:bg-[#1C1C21]">
@@ -454,7 +454,7 @@ function TeamLeaderboardCard({
               <>
                 <PlayerAvatar
                   name={player.name}
-                  imageUrl={profile?.card_image_url || profile?.image_url}
+                  imageUrl={profile?.image_url}
                   accentHex={accent}
                   size="sm"
                   fallbackToPlayerPlaceholder
@@ -981,7 +981,7 @@ export function TeamDetailPage() {
                     >
                       <PlayerAvatar
                         name={player.name}
-                        imageUrl={player.card_image_url || player.image_url}
+                        imageUrl={player.image_url}
                         accentHex={accent}
                         size="sm"
                         fallbackToPlayerPlaceholder
