@@ -76,16 +76,24 @@ function createCroppedFile(
     throw new Error('Could not prepare the cropped image.');
   }
 
-  const encodeCanvas = (quality: number) =>
+  const encodeCanvas = (type: string, quality: number) =>
     new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve, 'image/webp', quality);
+      canvas.toBlob(resolve, type, quality);
     });
 
   return (async () => {
     let outputMaxDimension = Math.min(1200, maxSourceDimension);
     let blob: Blob | null = null;
+    const maxOutputBytes = 1.9 * 1024 * 1024;
+    const createFile = (output: Blob) => {
+      const baseName = file.name.replace(/\.[^.]+$/, '') || 'player-card';
+      const extension = output.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
+      return new File([output], `${baseName}-cropped.${extension}`, {
+        type: output.type || 'image/png',
+      });
+    };
 
-    while (outputMaxDimension >= 256) {
+    while (outputMaxDimension > 0) {
       const outputScale = outputMaxDimension / maxSourceDimension;
       canvas.width = Math.max(1, Math.round(sourceWidth * outputScale));
       canvas.height = Math.max(1, Math.round(sourceHeight * outputScale));
@@ -102,20 +110,23 @@ function createCroppedFile(
         canvas.height
       );
 
-      for (const quality of [0.9, 0.8, 0.7]) {
-        blob = await encodeCanvas(quality);
-        if (!blob || blob.size <= 1.9 * 1024 * 1024) break;
-        if (blob.type !== 'image/webp') break;
+      for (const type of ['image/webp', 'image/jpeg']) {
+        for (const quality of [0.9, 0.8, 0.7, 0.6, 0.5]) {
+          blob = await encodeCanvas(type, quality);
+          if (!blob) continue;
+          if (blob.type !== type) {
+            if (blob.type === 'image/png' && blob.size <= maxOutputBytes) {
+              return createFile(blob);
+            }
+            break;
+          }
+          if (blob.size <= maxOutputBytes) return createFile(blob);
+        }
       }
 
-      if (blob && blob.size <= 1.9 * 1024 * 1024) {
-        const baseName = file.name.replace(/\.[^.]+$/, '') || 'player-card';
-        const extension = blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
-        return new File([blob], `${baseName}-cropped.${extension}`, {
-          type: blob.type || 'image/png',
-        });
-      }
-      outputMaxDimension = Math.floor(outputMaxDimension * 0.75);
+      if (outputMaxDimension <= 64) break;
+      blob = null;
+      outputMaxDimension = Math.max(64, Math.floor(outputMaxDimension * 0.75));
     }
 
     throw new Error('Could not reduce the cropped image below the 2 MB upload limit.');

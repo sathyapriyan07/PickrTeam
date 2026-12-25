@@ -4,19 +4,10 @@
 @import "shadcn/tailwind.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@font-face {
-  font-family: "Hundred Display";
-  src: url("/Hundred%20Display%20Web%20Regular.ttf") format("truetype");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
 @theme {
   --font-display: "Google Sans", sans-serif;
   --font-sans: "Google Sans", sans-serif;
   --font-mono: "Google Sans", sans-serif;
-  --font-caps: "Hundred Display", sans-serif;
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -99,12 +90,6 @@
     font-family: var(--font-display);
     font-weight: 600;
     letter-spacing: -0.01em;
-  }
-
-  @layer utilities {
-    .uppercase {
-      font-family: var(--font-caps);
-    }
   }
 
   .apple-card {
