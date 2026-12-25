@@ -212,14 +212,14 @@ function LeaderboardCard<T extends { key: string }>({
                   key={row.key}
                   className="border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08] hover:bg-[#F7F9FA] dark:hover:bg-white/[0.03]"
                 >
-                  <td className="py-2.5 px-3 text-[#6E6E73] dark:text-[#A1A1AA] tabular-nums">
+                  <td className="py-2.5 px-3 text-[#6E6E73] dark:text-[#A1A1AA] proportional-nums">
                     {idx + 1}
                   </td>
                   {columns.map((column) => (
                     <td
                       key={column.header}
                       className={`py-2.5 px-3 ${
-                        column.align === 'right' ? 'text-right tabular-nums' : 'text-left'
+                        column.align === 'right' ? 'text-right proportional-nums' : 'text-left'
                       } ${
                         column.highlight
                           ? 'font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]'

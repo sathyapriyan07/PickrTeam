@@ -476,7 +476,7 @@ function CareerStatsTable({
                 {columns.map((column, index) => (
                   <td
                     key={column.header}
-                    className={`whitespace-nowrap px-3 py-3 tabular-nums ${
+                    className={`whitespace-nowrap px-3 py-3 proportional-nums ${
                       index === 0
                         ? 'text-left font-medium'
                         : 'text-right'
@@ -592,7 +592,7 @@ function AnalyticsMetricGroup({
             className="min-w-0 px-3 py-2.5 bg-white dark:bg-[#1A1C1B]"
           >
             <dt className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">{metric.label}</dt>
-            <dd className="text-sm font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <dd className="text-sm font-semibold proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
               {metric.value}
             </dd>
           </div>
@@ -635,16 +635,16 @@ function PerformanceSplitTable({
                   className="border-b border-black/[0.05] dark:border-white/[0.06] text-[#1D1D1F] dark:text-[#E5E5EA]"
                 >
                   <td className="px-2 py-2 font-medium">{row.label}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{row.matches}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{row.runs}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{row.battingAverage?.toFixed(2) ?? '—'}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{row.strikeRate?.toFixed(2) ?? '—'}</td>
+                  <td className="px-2 py-2 text-right proportional-nums">{row.matches}</td>
+                  <td className="px-2 py-2 text-right proportional-nums">{row.runs}</td>
+                  <td className="px-2 py-2 text-right proportional-nums">{row.battingAverage?.toFixed(2) ?? '—'}</td>
+                  <td className="px-2 py-2 text-right proportional-nums">{row.strikeRate?.toFixed(2) ?? '—'}</td>
                   <td className="px-2 py-2 text-right">{row.highestScore ?? '—'}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{row.wickets}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">
+                  <td className="px-2 py-2 text-right proportional-nums">{row.wickets}</td>
+                  <td className="px-2 py-2 text-right proportional-nums">
                     {row.bowlingAverage?.toFixed(2) ?? '—'}
                   </td>
-                  <td className="px-2 py-2 text-right tabular-nums">{row.economy?.toFixed(2) ?? '—'}</td>
+                  <td className="px-2 py-2 text-right proportional-nums">{row.economy?.toFixed(2) ?? '—'}</td>
                   <td className="px-2 py-2 text-right">{row.bestBowling ?? '—'}</td>
                 </tr>
               ))}
@@ -1323,7 +1323,7 @@ export function PlayerDetailPage() {
             className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
           >
             <dt className="text-[10px] font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-[14px] font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <dd className="text-[14px] font-semibold proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
               {stat.value}
             </dd>
           </div>
@@ -1352,7 +1352,7 @@ export function PlayerDetailPage() {
             className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
           >
             <dt className="text-[10px] font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-[14px] font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <dd className="text-[14px] font-semibold proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
               {stat.value}
             </dd>
           </div>
@@ -1571,7 +1571,7 @@ export function PlayerDetailPage() {
                           to={`/matches/${entry.match.id}`}
                           className="flex h-[104px] w-[104px] flex-none flex-col items-center justify-center border-r border-black/[0.06] p-2 text-center transition-colors last:border-r-0 hover:bg-black/[0.02] dark:border-white/[0.06] dark:hover:bg-white/[0.03]"
                         >
-                          <div className="whitespace-nowrap text-base font-medium leading-tight tabular-nums text-[#075EA8] dark:text-[#77B4EA]">
+                          <div className="whitespace-nowrap text-base font-medium leading-tight proportional-nums text-[#075EA8] dark:text-[#77B4EA]">
                             {entry.figureText}
                           </div>
                           <div className="mt-1 whitespace-nowrap text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1750,7 +1750,7 @@ export function PlayerDetailPage() {
                           <dt className="text-[10px] font-normal text-[#6E6E73]">
                             {stat.label}
                           </dt>
-                          <dd className="text-[14px] font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          <dd className="text-[14px] font-semibold proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
                             {stat.value}
                           </dd>
                         </div>

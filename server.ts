@@ -350,7 +350,7 @@ async function createServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Team11Squad server listening on http://0.0.0.0:${PORT}`);
+    console.log(`the20twenty server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

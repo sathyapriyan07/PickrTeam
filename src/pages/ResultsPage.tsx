@@ -1192,7 +1192,7 @@ export function ResultsPage() {
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Bat 1st vs Chase Wins
           </div>
-          <div className="mt-1 flex items-baseline gap-2 font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 flex items-baseline gap-2 font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
             <span>
               {yearAnalytics.battingFirstWinPercentage === null
                 ? '—'
@@ -1216,7 +1216,7 @@ export function ResultsPage() {
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Avg Winning 1st Innings
           </div>
-          <div className="mt-1 font-display text-xl font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
             {yearAnalytics.avgWinningFirstInningsScore ?? '—'}
           </div>
           <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1228,7 +1228,7 @@ export function ResultsPage() {
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Highest Chase
           </div>
-          <div className="mt-1 font-display text-xl font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
             {yearAnalytics.highestSuccessfulChase ?? '—'}
           </div>
           <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1240,7 +1240,7 @@ export function ResultsPage() {
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Lowest Defended
           </div>
-          <div className="mt-1 font-display text-xl font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
             {yearAnalytics.lowestSuccessfulDefense ?? '—'}
           </div>
           <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1255,7 +1255,7 @@ export function ResultsPage() {
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Batting Contribution
           </div>
-          <div className="mt-1 font-display text-xl font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
             {yearAnalytics.battingContributionPercentage === null
               ? '—'
               : `${yearAnalytics.battingContributionPercentage.toFixed(1)}%`}
@@ -1614,7 +1614,7 @@ export function ResultsPage() {
                           {m.home_team_name}
                         </span>
                       </span>
-                      <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
+                      <span className="shrink-0 whitespace-nowrap text-sm font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
                         {homeInn
                           ? <>{homeInn.total_runs}/{homeInn.total_wickets} <span className="font-normal text-[#6E6E73] dark:text-[#A1A1AA]">({homeInn.overs})</span></>
                           : '—'}
@@ -1632,7 +1632,7 @@ export function ResultsPage() {
                           {m.away_team_name}
                         </span>
                       </span>
-                      <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-[#1D1D1F] dark:text-white">
+                      <span className="shrink-0 whitespace-nowrap text-sm font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
                         {awayInn
                           ? <>{awayInn.total_runs}/{awayInn.total_wickets} <span className="font-normal text-[#6E6E73] dark:text-[#A1A1AA]">({awayInn.overs})</span></>
                           : '—'}

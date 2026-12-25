@@ -37,7 +37,7 @@ export function Navbar() {
           to="/"
           className="font-display text-base sm:text-lg font-semibold tracking-tight text-[#1D1D1F] dark:text-white whitespace-nowrap shrink-0"
         >
-          Team11Squad
+          the20twenty
         </Link>
 
         {/* Zone 2: Concise single-line nav links */}

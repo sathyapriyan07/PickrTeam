@@ -1,4 +1,4 @@
-# T20 League Squad Builder
+# the20twenty
 
 A full-stack Neo-Brutalist T20 cricket fantasy squad builder for **IPL**, **BBL**, **SA20**, and **MLC**, built with React, Vite, TypeScript, Tailwind CSS, React Query, Zod, and Supabase (Postgres + Auth + RLS + Storage).
 

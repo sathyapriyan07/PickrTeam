@@ -427,7 +427,7 @@ export function ScorecardDownloaderPage() {
   ];
 
   return (
-    <div className="scorecard-downloader min-h-[calc(100vh-3.5rem)] bg-[#000033] text-zinc-100">
+    <div className="scorecard-downloader min-h-[calc(100vh-3.5rem)] bg-background text-foreground">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Sidebar Navigation */}

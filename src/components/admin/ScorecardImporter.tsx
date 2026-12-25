@@ -1283,7 +1283,7 @@ export function ScorecardImporter() {
                 <tr>
                   <th className="py-2.5 px-3 font-semibold">External Player</th>
                   <th className="py-2.5 px-3 font-semibold">Match Status</th>
-                  <th className="py-2.5 px-3 font-semibold">Team11Squad Player</th>
+                  <th className="py-2.5 px-3 font-semibold">the20twenty Player</th>
                   <th className="py-2.5 px-3 font-semibold text-right">Quick Create</th>
                 </tr>
               </thead>

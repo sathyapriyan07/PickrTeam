@@ -1085,7 +1085,7 @@ export function MatchScorecardEditorModal({
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="text-xs text-[#6E6E73]">
-                          Type any player name or pick an existing Team11Squad player to auto-link stats.
+                          Type any player name or pick an existing the20twenty player to auto-link stats.
                         </div>
                         <button
                           type="button"
@@ -1170,7 +1170,7 @@ export function MatchScorecardEditorModal({
                                       {linked && (
                                         <Link2
                                           className="w-3 h-3 text-[#1D1D1F] absolute right-2 pointer-events-none"
-                                          aria-label="Linked to Team11Squad player"
+                                          aria-label="Linked to the20twenty player"
                                         />
                                       )}
                                     </div>
@@ -1436,7 +1436,7 @@ export function MatchScorecardEditorModal({
                                         {linked && (
                                           <Link2
                                             className="w-3 h-3 text-[#1D1D1F] absolute right-2 pointer-events-none"
-                                            aria-label="Linked to Team11Squad player"
+                                            aria-label="Linked to the20twenty player"
                                           />
                                         )}
                                       </div>

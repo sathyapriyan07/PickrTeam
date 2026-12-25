@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Plane } from 'lucide-react';
 import {
   useMatchPlayingXIPlayers,
+  type MatchPlayerImageInfo,
   type SquadPlayerInfo,
 } from '../../hooks/useMatchQueries';
 import { DEFAULT_PLAYER_CARD_IMAGE, sanitizeUrl } from '../../lib/constants';
@@ -20,6 +21,7 @@ interface MatchSquadTabProps {
   innings: MatchInnings[];
   leftTeam: SquadTeamMeta;
   rightTeam: SquadTeamMeta;
+  playerImages: Record<string, MatchPlayerImageInfo>;
 }
 
 interface SquadRowPlayer {
@@ -181,7 +183,13 @@ function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'l
   );
 }
 
-export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSquadTabProps) {
+export function MatchSquadTab({
+  match,
+  innings,
+  leftTeam,
+  rightTeam,
+  playerImages,
+}: MatchSquadTabProps) {
   // Derive ordered Playing XI raw entries per team from regulation innings (batting order incl. DNB, then bowlers)
   const rawLineups = useMemo(() => {
     const regulation = innings.filter((inn) => !inn.super_over);
@@ -265,7 +273,8 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
         name: displayName,
         roleLabel: getRoleLabel(info?.role),
         isOverseas: Boolean(info?.is_overseas),
-        imageUrl: info?.image_url || null,
+        imageUrl:
+          (pid ? playerImages[pid]?.cardImageUrl : null) || info?.image_url || null,
         isWicketKeeper: info?.role === 'WK',
         change: null,
       };
@@ -275,7 +284,7 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
       leftXI: rawLineups.leftRaw.map((r, i) => toRow(r, i)),
       rightXI: rawLineups.rightRaw.map((r, i) => toRow(r, i)),
     };
-  }, [rawLineups, xiData]);
+  }, [playerImages, rawLineups, xiData]);
 
   const xiRows = Math.max(leftXI.length, rightXI.length);
 
