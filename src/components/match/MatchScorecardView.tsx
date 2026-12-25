@@ -119,10 +119,6 @@ function toShortTeamCode(name?: string | null, explicitCode?: string | null): st
   return clean.slice(0, 3).toUpperCase();
 }
 
-function getTeamAccent(color?: string | null): string {
-  return color && /^#[\da-f]{6}$/i.test(color) ? color : '#64748B';
-}
-
 function teamNamesMatch(a?: string | null, b?: string | null): boolean {
   const na = (a ?? '').trim().toLowerCase();
   const nb = (b ?? '').trim().toLowerCase();
@@ -702,8 +698,6 @@ export function MatchScorecardView({
   const leftScore = formatTeamScore(leftSide.innings);
   const rightScore = formatTeamScore(rightSide.innings);
   const hasWinner = leftSide.isWinner || rightSide.isWinner;
-  const leftAccent = getTeamAccent(leftSide.team?.color_hex);
-  const rightAccent = getTeamAccent(rightSide.team?.color_hex);
 
   const seriesLabel = buildSeriesLabel(match);
   const matchOrdinal = formatMatchOrdinal(match.match_number, match.format);
@@ -837,16 +831,9 @@ export function MatchScorecardView({
 
   return (
     <div className="space-y-4">
-      {/* Dark Navy Matchup Hero */}
-      <section className="relative overflow-hidden rounded-2xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#1A1C1B]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background: `radial-gradient(ellipse at 10% 48%, ${leftAccent}20 0%, transparent 36%), radial-gradient(ellipse at 90% 48%, ${rightAccent}20 0%, transparent 36%)`,
-          }}
-        />
-        <div className="relative px-4 sm:px-6 pt-3 sm:pt-4 pb-4 sm:pb-6 space-y-4 sm:space-y-6">
+      {/* Match result header */}
+      <section className="bg-white dark:bg-[#1C1C21]">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 space-y-4">
           {/* Top Breadcrumb + Admin Actions */}
           <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
             <h1 className="text-[11px] sm:text-[13px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] tracking-[0.01em] truncate">
@@ -878,88 +865,54 @@ export function MatchScorecardView({
             )}
           </div>
 
-          {/* 3-Column Matchup Strip (same horizontal layout on mobile & desktop) */}
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] items-center gap-2 sm:gap-5 md:gap-6">
-            {/* Left Team */}
-            <div className="flex items-center justify-start gap-2 sm:gap-3.5 min-w-0">
-              <div className="hidden sm:block shrink-0">
-                <TeamCrest side={leftSide} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1 sm:gap-1.5 text-[12px] sm:text-[16px] font-medium text-[#6E6E73] dark:text-[#A1A1AA] leading-tight">
-                  <div className="sm:hidden shrink-0">
-                    <TeamCrest side={leftSide} />
-                  </div>
-                  <span className="truncate">{leftSide.shortCode}</span>
-                  {leftSide.isWinner && (
-                    <Trophy
-                      className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#15803D] dark:text-[#4CC38A] shrink-0"
-                      aria-label="Winner"
-                    />
-                  )}
-                </div>
-                <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5  leading-tight mt-1 sm:mt-0.5">
-                  <span className="text-[18px] sm:text-[28px] md:text-[32px] font-semibold text-[#1D1D1F] dark:text-white tracking-tight whitespace-nowrap">
-                    {leftScore.score}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-5">
+            <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-3">
+              <span className="min-w-0 text-right font-display text-[11px] sm:text-lg md:text-2xl font-black uppercase leading-[1.05] text-[#1D1D1F] dark:text-white">
+                {leftSide.name}
+              </span>
+              <TeamCrest side={leftSide} />
+              <div className="shrink-0 text-right">
+                <span className="block whitespace-nowrap text-xl sm:text-3xl md:text-4xl font-black tabular-nums text-[#1D1D1F] dark:text-white">
+                  {leftScore.score}
+                </span>
+                {leftScore.overs && (
+                  <span className="block text-[9px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                    {leftScore.overs}
                   </span>
-                  {leftScore.overs && (
-                    <span className="text-[10px] sm:text-[15px] md:text-[16px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] whitespace-nowrap">
-                      {leftScore.overs}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Center Result */}
-            <div className="text-center px-0.5 sm:px-2 min-w-0">
-              <div className="text-[12px] sm:text-[22px] md:text-[26px] font-semibold text-[#1D1D1F] dark:text-white leading-snug tracking-tight">
-                {match.match_result || match.status}
-                {hasWinner && match.match_result && (
-                  <Trophy
-                    className="inline-block w-3.5 h-3.5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-[#15803D] dark:text-[#4CC38A] ml-1 sm:ml-2 -mt-0.5 sm:-mt-1 align-middle"
-                    aria-hidden="true"
-                  />
                 )}
               </div>
-              {!match.match_result && match.match_date && (
-                <div className="text-[10px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 sm:mt-1 ">
-                  {formatHeroDate(match.match_date)}
-                </div>
-              )}
             </div>
 
-            {/* Right Team */}
-            <div className="flex items-center justify-end gap-2 sm:gap-3.5 min-w-0">
-              <div className="min-w-0 text-right">
-                <div className="flex items-center justify-end gap-1 sm:gap-1.5 text-[12px] sm:text-[16px] font-medium text-[#6E6E73] dark:text-[#A1A1AA] leading-tight">
-                  {rightSide.isWinner && (
-                    <Trophy
-                      className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1D1D1F] dark:text-white/90 shrink-0"
-                      aria-label="Winner"
-                    />
-                  )}
-                  <span className="truncate">{rightSide.shortCode}</span>
-                  <div className="sm:hidden shrink-0">
-                    <TeamCrest side={rightSide} />
-                  </div>
-                </div>
-                <div className="flex flex-col-reverse sm:flex-row sm:items-baseline justify-end sm:gap-1.5  leading-tight mt-1 sm:mt-0.5">
-                  {rightScore.overs && (
-                    <span className="text-[10px] sm:text-[15px] md:text-[16px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] whitespace-nowrap">
-                      {rightScore.overs}
-                    </span>
-                  )}
-                  <span className="text-[18px] sm:text-[28px] md:text-[32px] font-semibold text-[#1D1D1F] dark:text-white tracking-tight whitespace-nowrap">
-                    {rightScore.score}
+            <div
+              aria-label="versus"
+              className="flex h-8 w-8 sm:h-12 sm:w-12 items-center justify-center rounded-full border-2 border-[#FF2A73] text-[10px] sm:text-base font-semibold text-[#FF2A73]"
+            >
+              vs
+            </div>
+
+            <div className="flex min-w-0 items-center justify-start gap-1.5 sm:gap-3">
+              <div className="shrink-0">
+                <span className="block whitespace-nowrap text-xl sm:text-3xl md:text-4xl font-black tabular-nums text-[#1D1D1F] dark:text-white">
+                  {rightScore.score}
+                </span>
+                {rightScore.overs && (
+                  <span className="block text-[9px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                    {rightScore.overs}
                   </span>
-                </div>
+                )}
               </div>
-              <div className="hidden sm:block shrink-0">
-                <TeamCrest side={rightSide} />
-              </div>
+              <TeamCrest side={rightSide} />
+              <span className="min-w-0 text-left font-display text-[11px] sm:text-lg md:text-2xl font-black uppercase leading-[1.05] text-[#1D1D1F] dark:text-white">
+                {rightSide.name}
+              </span>
             </div>
           </div>
+          {(match.match_result || match.match_date || !hasWinner) && (
+            <div className="text-center text-[10px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+              {match.match_result || match.status}
+              {!match.match_result && match.match_date && ` · ${formatHeroDate(match.match_date)}`}
+            </div>
+          )}
         </div>
       </section>
 
@@ -1433,7 +1386,7 @@ export function MatchScorecardView({
                         .filter((b) => !b.did_not_bat)
                         .map((b) => (
                           <tr key={b.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.03]">
-                            <td className="py-1 pr-3 pl-2 sm:pl-4 sm:pr-6 font-medium text-[#1D1D1F] dark:text-[#F5F5F7] min-w-[190px]">
+                            <td className="py-0 pr-3 pl-2 sm:pl-4 sm:pr-6 font-medium text-[#1D1D1F] dark:text-[#F5F5F7] min-w-[190px]">
                               <div className="flex items-center gap-2 sm:gap-3">
                                 <img
                                   src={
@@ -1443,7 +1396,7 @@ export function MatchScorecardView({
                                   }
                                   alt=""
                                   referrerPolicy="no-referrer"
-                                  className="w-9 h-10 sm:w-10 sm:h-12 shrink-0 object-contain object-bottom"
+                                  className="w-10 h-11 sm:w-11 sm:h-[52px] shrink-0 object-contain object-bottom"
                                 />
                                 <div className="min-w-0">
                                   <div className="flex items-start gap-1 whitespace-nowrap">
