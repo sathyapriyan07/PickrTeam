@@ -16,6 +16,7 @@ type SortOption =
   | 'WICKETS_DESC'
   | 'SR_DESC';
 type OverseasFilter = 'ALL' | 'DOMESTIC' | 'OVERSEAS';
+const PAGE_SIZE = 30;
 
 export function PlayersPage() {
   const [searchParams] = useSearchParams();
@@ -27,7 +28,7 @@ export function PlayersPage() {
     isError,
     error,
     refetch,
-  } = usePlayers(undefined, true);
+  } = usePlayers(undefined, true, true);
 
   const [search, setSearch] = useState('');
   const [leagueFilter, setLeagueFilter] = useState('ALL');
@@ -35,6 +36,7 @@ export function PlayersPage() {
   const [roleFilter, setRoleFilter] = useState<PlayerRole | 'ALL'>('ALL');
   const [overseasFilter, setOverseasFilter] = useState<OverseasFilter>('ALL');
   const [sortBy, setSortBy] = useState<SortOption>('NAME_ASC');
+  const [page, setPage] = useState(1);
   const [statsPlayer, setStatsPlayer] = useState<Player | null>(null);
 
   useEffect(() => {
@@ -48,6 +50,10 @@ export function PlayersPage() {
       setTeamFilter('ALL');
     }
   }, [searchParams, leagues]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, leagueFilter, teamFilter, roleFilter, overseasFilter, sortBy]);
 
   const handleViewStats = useCallback((p: Player) => {
     setStatsPlayer(p);
@@ -123,6 +129,14 @@ export function PlayersPage() {
       return a.name.localeCompare(b.name);
     });
   }, [players, search, leagueFilter, teamFilter, roleFilter, overseasFilter, sortBy]);
+  const pageCount = Math.max(1, Math.ceil(filteredPlayers.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const visiblePlayers = filteredPlayers.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+  const firstVisiblePlayer = filteredPlayers.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const lastVisiblePlayer = Math.min(currentPage * PAGE_SIZE, filteredPlayers.length);
 
   const clearFilters = () => {
     setSearch('');
@@ -332,7 +346,7 @@ export function PlayersPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
-          {filteredPlayers.map((player) => (
+          {visiblePlayers.map((player) => (
             <PlayerCard
               key={player.id}
               player={player}
@@ -341,6 +355,38 @@ export function PlayersPage() {
             />
           ))}
         </div>
+      )}
+
+      {!isLoading && !isError && filteredPlayers.length > PAGE_SIZE && (
+        <nav
+          aria-label="Player pages"
+          className="flex flex-wrap items-center justify-between gap-3"
+        >
+          <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+            Showing {firstVisiblePlayer}–{lastVisiblePlayer} of {filteredPlayers.length} players
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={currentPage === 1}
+              className="apple-btn-white px-3 py-1.5 text-xs disabled:opacity-50"
+            >
+              Previous
+            </button>
+            <span className="min-w-16 text-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+              {currentPage} / {pageCount}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+              disabled={currentPage === pageCount}
+              className="apple-btn-white px-3 py-1.5 text-xs disabled:opacity-50"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
       )}
 
       <PlayerStatsModal player={statsPlayer} onClose={handleCloseStats} />

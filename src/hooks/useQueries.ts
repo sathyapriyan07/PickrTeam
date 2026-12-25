@@ -32,8 +32,8 @@ export const queryKeys = {
   leagues: (activeOnly?: boolean) => ['leagues', { activeOnly }] as const,
   leagueByCode: (code: string) => ['league', code.toUpperCase()] as const,
   teams: (leagueId?: string, activeOnly?: boolean) => ['teams', { leagueId, activeOnly }] as const,
-  players: (leagueId?: string, activeOnly?: boolean) =>
-    ['players', { leagueId, activeOnly }] as const,
+  players: (leagueId?: string, activeOnly?: boolean, directoryOnly?: boolean) =>
+    ['players', { leagueId, activeOnly, directoryOnly }] as const,
   playerById: (playerId?: string) => ['player', playerId] as const,
   tournaments: (activeOnly?: boolean) => ['tournaments', { activeOnly }] as const,
   playerTournaments: (playerId?: string) => ['player-tournaments', playerId] as const,
@@ -272,23 +272,39 @@ function parseTeamSummary(raw: unknown): PlayerTeamSummary | null {
 
 async function fetchPlayerTeamsMap(
   sb: ReturnType<typeof getSupabase>,
-  playerId?: string
+  playerId?: string,
+  playerIds?: string[],
+  includeLeague = true
 ): Promise<Map<string, PlayerTeamSummary[]>> {
   const map = new Map<string, PlayerTeamSummary[]>();
-  const buildQuery = () => {
+  if (playerIds && playerIds.length === 0) return map;
+  const buildQuery = (ids?: string[]) => {
     let query = sb
       .from('player_teams')
       .select(
-        'player_id, team_id, team:teams(id, league_id, name, short_code, color_hex, logo_url, league:leagues(id, code, name))'
+        includeLeague
+          ? 'player_id, team_id, team:teams(id, league_id, name, short_code, color_hex, logo_url, league:leagues(id, code, name))'
+          : 'player_id, team_id, team:teams(id, league_id, name, short_code, color_hex, logo_url)'
       )
       .order('player_id')
       .order('team_id');
     if (playerId) query = query.eq('player_id', playerId);
+    else if (ids) query = query.in('player_id', ids);
     return query;
   };
   let data: Array<{ player_id: string; team: unknown }>;
   try {
-    data = await fetchAllPages((from, to) => buildQuery().range(from, to));
+    if (playerIds) {
+      data = [];
+      for (let index = 0; index < playerIds.length; index += 500) {
+        const ids = playerIds.slice(index, index + 500);
+        data.push(
+          ...(await fetchAllPages((from, to) => buildQuery(ids).range(from, to)))
+        );
+      }
+    } else {
+      data = await fetchAllPages((from, to) => buildQuery().range(from, to));
+    }
   } catch (error) {
     if (isMissingPlayerTeamsTable(error instanceof Error ? error.message : '')) return map;
     throw error;
@@ -647,17 +663,24 @@ function normalizePlayerRow(
   };
 }
 
-export function usePlayers(leagueId?: string, activeOnly = false) {
+export function usePlayers(
+  leagueId?: string,
+  activeOnly = false,
+  directoryOnly = false
+) {
   return useQuery<Player[]>({
-    queryKey: queryKeys.players(leagueId, activeOnly),
+    queryKey: queryKeys.players(leagueId, activeOnly, directoryOnly),
     enabled: isSupabaseConfigured,
     queryFn: async () => {
       const sb = getSupabase();
       const buildQuery = (cols: string) => {
+        const relations = directoryOnly
+          ? 'team:teams!players_team_id_fkey(id, league_id, name, short_code, color_hex, logo_url)'
+          : 'team:teams!players_team_id_fkey(id, league_id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)';
         let query = sb
           .from('players')
           .select<string, Record<string, unknown>>(
-            `${cols}, team:teams!players_team_id_fkey(id, league_id, name, short_code, color_hex, logo_url), league:leagues(id, code, name)`
+            `${cols}, ${relations}`
           )
           .order('name', { ascending: true })
           .order('id', { ascending: true });
@@ -671,7 +694,7 @@ export function usePlayers(leagueId?: string, activeOnly = false) {
         let includeBest = true;
         let includeFormatStats = true;
         let includeCardImage = true;
-        let includeBannerImage = true;
+        let includeBannerImage = !directoryOnly;
         for (let attempt = 0; attempt < 6; attempt += 1) {
           try {
             return await fetchAllPages((from, to) =>
@@ -711,9 +734,20 @@ export function usePlayers(leagueId?: string, activeOnly = false) {
         throw new Error('Unable to load players after checking supported database columns.');
       };
 
+      const playerRowsPromise = runPlayers();
+      const playerTeamsPromise = directoryOnly
+        ? playerRowsPromise.then((rows) =>
+            fetchPlayerTeamsMap(
+              sb,
+              undefined,
+              rows.map((row) => String((row as Record<string, unknown>).id ?? '')).filter(Boolean),
+              false
+            )
+          )
+        : fetchPlayerTeamsMap(sb);
       const [playerRows, playerTeamsMap] = await Promise.all([
-        runPlayers(),
-        fetchPlayerTeamsMap(sb),
+        playerRowsPromise,
+        playerTeamsPromise,
       ]);
 
       const normalized = playerRows.map((row) => {

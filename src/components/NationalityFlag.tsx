@@ -37,6 +37,8 @@ export function NationalityFlag({
       src={resolvedUrl}
       alt={nationality ? `${nationality} flag` : 'Flag'}
       title={nationality ?? undefined}
+      loading="lazy"
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailedUrl(resolvedUrl)}
       className={`${SIZE_CLASSES[size]} object-contain shrink-0 inline-block ${className}`}

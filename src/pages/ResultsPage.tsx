@@ -839,14 +839,14 @@ export function ResultsPage() {
                       <span className="text-[#6E6E73] dark:text-[#A1A1AA]">Not recorded</span>
                     )}
                   </div>
-                  <div className="grid grid-cols-[68px_minmax(0,1fr)] items-start gap-1.5 text-[#1D1D1F] dark:text-[#E5E5EA]">
-                    <span className="text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
-                      Qualified:
+                  <div className="space-y-1.5 text-[#1D1D1F] dark:text-[#E5E5EA]">
+                    <span className="block text-[#6E6E73] dark:text-[#A1A1AA]">
+                      Qualified
                     </span>
                     {summary.qualifiedTeams.length > 0 ? (
-                      <div className="flex flex-wrap gap-x-2 gap-y-1 min-w-0">
+                      <div className="grid grid-cols-2 gap-1.5 min-w-0">
                         {summary.qualifiedTeams.map((team) => (
-                          <span key={team} className="inline-flex items-center gap-1 max-w-full min-w-0 rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-2 py-1">
+                          <span key={team} title={team} className="inline-flex items-center gap-1 max-w-full min-w-0 rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-2 py-1">
                             <TeamMark
                               name={team}
                               meta={summary.teamMetaByName.get(normalizeTeamName(team))}

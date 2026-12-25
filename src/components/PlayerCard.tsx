@@ -339,6 +339,8 @@ function PlayerCardComponent(props: PlayerCardProps) {
             <img
               src={photoUrl && !imgFailed ? photoUrl : DEFAULT_PLAYER_CARD_IMAGE}
               alt={player.name}
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               onError={() => {
                 if (photoUrl) setFailedPhotoUrl(photoUrl);
@@ -379,6 +381,8 @@ function PlayerCardComponent(props: PlayerCardProps) {
                           <img
                             src={teamLogo}
                             alt={player.team?.short_code ?? 'Club'}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-3.5 h-3.5 rounded-full object-cover"
                           />
