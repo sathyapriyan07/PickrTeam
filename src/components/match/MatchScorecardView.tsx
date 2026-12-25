@@ -20,6 +20,7 @@ import {
 } from '../../hooks/useMatchQueries';
 import { DEFAULT_PLAYER_CARD_IMAGE, sanitizeUrl } from '../../lib/constants';
 import { MatchSquadTab } from './MatchSquadTab';
+import { PlayerAvatar } from '../PlayerAvatar';
 import type { CricketMatch, MatchFullScorecard, MatchInnings, Team } from '../../types/database';
 
 interface MatchScorecardViewProps {
@@ -33,10 +34,12 @@ function ScorecardPlayerImage({
   name,
   imageUrl,
   size = 'sm',
+  team,
 }: {
   name: string;
   imageUrl?: string | null;
   size?: 'sm' | 'lg';
+  team?: string | null;
 }) {
   const [failed, setFailed] = useState(false);
   const safeImageUrl = sanitizeUrl(imageUrl);
@@ -1413,14 +1416,14 @@ export function MatchScorecardView({
                   <table className="w-full min-w-[390px] text-left text-xs sm:text-sm">
                     <thead>
                       <tr className="border-b border-black/[0.08] dark:border-white/[0.1] text-[#6E6E73] dark:text-[#A1A1AA]">
-                        <th className="py-3 px-4 sm:px-6 font-semibold text-sm sm:text-base">Player</th>
-                        <th className="py-3 px-2 sm:px-3 font-semibold text-right text-sm sm:text-base">Runs</th>
-                        <th className="py-3 px-2 sm:px-3 font-semibold text-right text-sm sm:text-base">Balls</th>
+                        <th className="py-2.5 pl-2 pr-4 sm:pl-4 sm:pr-6 font-semibold text-sm sm:text-base">Player</th>
+                        <th className="py-2.5 px-2 sm:px-3 font-semibold text-right text-sm sm:text-base">Runs</th>
+                        <th className="py-2.5 px-2 sm:px-3 font-semibold text-right text-sm sm:text-base">Balls</th>
                         {scorecardDetailMode === 'advanced' && (
                           <>
-                            <th className="py-3 px-2 sm:px-3 font-semibold text-right">4s</th>
-                            <th className="py-3 px-2 sm:px-3 font-semibold text-right">6s</th>
-                            <th className="py-3 pl-2 pr-4 sm:pr-6 font-semibold text-right">SR</th>
+                            <th className="py-2.5 px-2 sm:px-3 font-semibold text-right">4s</th>
+                            <th className="py-2.5 px-2 sm:px-3 font-semibold text-right">6s</th>
+                            <th className="py-2.5 pl-2 pr-4 sm:pr-6 font-semibold text-right">SR</th>
                           </>
                         )}
                       </tr>
@@ -1430,24 +1433,18 @@ export function MatchScorecardView({
                         .filter((b) => !b.did_not_bat)
                         .map((b) => (
                           <tr key={b.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.03]">
-                            <td className="py-1 pr-3 pl-4 sm:px-6 font-medium text-[#1D1D1F] dark:text-[#F5F5F7] min-w-[190px]">
+                            <td className="py-1 pr-3 pl-2 sm:pl-4 sm:pr-6 font-medium text-[#1D1D1F] dark:text-[#F5F5F7] min-w-[190px]">
                               <div className="flex items-center gap-2 sm:gap-3">
-                                <span className="w-10 h-12 sm:w-12 sm:h-14 shrink-0 overflow-hidden inline-flex items-end justify-center bg-[#F5F5F7] dark:bg-[#25252B]">
-                                  {b.player_id && playerImages[b.player_id] ? (
-                                    <img
-                                      src={sanitizeUrl(playerImages[b.player_id]) || DEFAULT_PLAYER_CARD_IMAGE}
-                                      alt=""
-                                      referrerPolicy="no-referrer"
-                                      className="h-full w-full object-contain object-bottom"
-                                    />
-                                  ) : (
-                                    <img
-                                      src={DEFAULT_PLAYER_CARD_IMAGE}
-                                      alt=""
-                                      className="h-full w-full object-contain object-bottom"
-                                    />
-                                  )}
-                                </span>
+                                <img
+                                  src={
+                                    b.player_id && playerImages[b.player_id]
+                                      ? sanitizeUrl(playerImages[b.player_id]) || DEFAULT_PLAYER_CARD_IMAGE
+                                      : DEFAULT_PLAYER_CARD_IMAGE
+                                  }
+                                  alt=""
+                                  referrerPolicy="no-referrer"
+                                  className="w-9 h-10 sm:w-10 sm:h-12 shrink-0 object-contain object-bottom"
+                                />
                                 <div className="min-w-0">
                                   <div className="flex items-start gap-1 whitespace-nowrap">
                                     {!b.is_not_out && (
@@ -1482,17 +1479,17 @@ export function MatchScorecardView({
                                 </div>
                               </div>
                             </td>
-                            <td className="py-3 px-2 sm:px-3 text-right align-middle font-black text-base sm:text-xl text-[#1D1D1F] dark:text-[#F5F5F7]">
+                            <td className="py-2.5 px-2 sm:px-3 text-right align-middle font-black text-base sm:text-xl text-[#1D1D1F] dark:text-[#F5F5F7]">
                               {b.runs}
                             </td>
-                            <td className="py-3 px-2 sm:px-3 text-right align-middle font-semibold text-base sm:text-xl text-[#6E6E73] dark:text-[#D8D8E8]">
+                            <td className="py-2.5 px-2 sm:px-3 text-right align-middle font-semibold text-base sm:text-xl text-[#6E6E73] dark:text-[#D8D8E8]">
                               {b.balls}
                             </td>
                             {scorecardDetailMode === 'advanced' && (
                               <>
-                                <td className="py-3 px-2 sm:px-3 text-right align-middle font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">{b.fours}</td>
-                                <td className="py-3 px-2 sm:px-3 text-right align-middle font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">{b.sixes}</td>
-                                <td className="py-3 pl-2 pr-4 sm:pr-6 text-right align-middle text-[#6E6E73] dark:text-[#D8D8E8]">
+                                <td className="py-2.5 px-2 sm:px-3 text-right align-middle font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">{b.fours}</td>
+                                <td className="py-2.5 px-2 sm:px-3 text-right align-middle font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">{b.sixes}</td>
+                                <td className="py-2.5 pl-2 pr-4 sm:pr-6 text-right align-middle text-[#6E6E73] dark:text-[#D8D8E8]">
                                   {Number(b.strike_rate).toFixed(2)}
                                 </td>
                               </>
@@ -1567,16 +1564,16 @@ export function MatchScorecardView({
                   <table className="w-full min-w-[570px] text-left text-xs sm:text-sm">
                     <thead>
                       <tr className="border-b border-black/[0.08] dark:border-white/[0.1] text-[#6E6E73] dark:text-[#A1A1AA]">
-                        <th className="py-3 px-4 sm:px-6 font-semibold">Bowler</th>
-                        <th className="py-3 px-3 font-semibold text-right">Overs</th>
-                        <th className="py-3 px-3 font-semibold text-right">Maidens</th>
-                        <th className="py-3 px-3 font-semibold text-right">Runs</th>
-                        <th className="py-3 px-3 font-semibold text-right">Wickets</th>
-                        <th className="py-3 px-3 font-semibold text-right">Economy</th>
+                        <th className="py-2.5 px-4 sm:px-6 font-semibold">Bowler</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Overs</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Maidens</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Runs</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Wickets</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Economy</th>
                         {scorecardDetailMode === 'advanced' && (
                           <>
-                            <th className="py-3 px-3 font-semibold text-right">Wides</th>
-                            <th className="py-3 pl-3 pr-4 sm:pr-6 font-semibold text-right">No Balls</th>
+                            <th className="py-2.5 px-3 font-semibold text-right">Wides</th>
+                            <th className="py-2.5 pl-3 pr-4 sm:pr-6 font-semibold text-right">No Balls</th>
                           </>
                         )}
                       </tr>
@@ -1602,25 +1599,25 @@ export function MatchScorecardView({
                               )}
                             </div>
                           </td>
-                          <td className="py-3 px-3 text-right font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          <td className="py-2.5 px-3 text-right font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                             {bw.overs}
                           </td>
-                          <td className="py-3 px-3 text-right text-[#6E6E73] dark:text-[#D8D8E8]">
+                          <td className="py-2.5 px-3 text-right text-[#6E6E73] dark:text-[#D8D8E8]">
                             {bw.maidens}
                           </td>
-                          <td className="py-3 px-3 text-right font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          <td className="py-2.5 px-3 text-right font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                             {bw.runs_conceded}
                           </td>
-                          <td className="py-3 px-3 text-right font-black text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          <td className="py-2.5 px-3 text-right font-black text-[#1D1D1F] dark:text-[#F5F5F7]">
                             {bw.wickets}
                           </td>
-                          <td className="py-3 px-3 text-right text-[#6E6E73] dark:text-[#D8D8E8]">
+                          <td className="py-2.5 px-3 text-right text-[#6E6E73] dark:text-[#D8D8E8]">
                             {Number(bw.economy).toFixed(2)}
                           </td>
                           {scorecardDetailMode === 'advanced' && (
                             <>
-                              <td className="py-3 px-3 text-right text-[#6E6E73] dark:text-[#D8D8E8]">{bw.wides}</td>
-                              <td className="py-3 pl-3 pr-4 sm:pr-6 text-right text-[#6E6E73] dark:text-[#D8D8E8]">{bw.no_balls}</td>
+                              <td className="py-2.5 px-3 text-right text-[#6E6E73] dark:text-[#D8D8E8]">{bw.wides}</td>
+                              <td className="py-2.5 pl-3 pr-4 sm:pr-6 text-right text-[#6E6E73] dark:text-[#D8D8E8]">{bw.no_balls}</td>
                             </>
                           )}
                         </tr>
