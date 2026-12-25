@@ -167,6 +167,7 @@ export interface Player {
   overall_rating: number | null;
   image_url: string | null;
   card_image_url?: string | null;
+  banner_image_url?: string | null;
   batting_style: string | null;
   bowling_style: string | null;
   t20_matches: number;

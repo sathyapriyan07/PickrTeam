@@ -281,6 +281,7 @@ export function PlayersManager() {
   const [formOverallRating, setFormOverallRating] = useState('');
   const [formImageUrl, setFormImageUrl] = useState('');
   const [formCardImageUrl, setFormCardImageUrl] = useState('');
+  const [formBannerImageUrl, setFormBannerImageUrl] = useState('');
   const [cardImageToCrop, setCardImageToCrop] = useState<File | null>(null);
   const [formBattingStyle, setFormBattingStyle] = useState<string>('');
   const [formBowlingStyle, setFormBowlingStyle] = useState<string>('');
@@ -297,6 +298,7 @@ export function PlayersManager() {
   const [importingSingleStats, setImportingSingleStats] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingCardImage, setUploadingCardImage] = useState(false);
+  const [uploadingBannerImage, setUploadingBannerImage] = useState(false);
   const [uploadingFlag, setUploadingFlag] = useState(false);
 
   const {
@@ -517,6 +519,7 @@ export function PlayersManager() {
     setFormOverallRating('');
     setFormImageUrl('');
     setFormCardImageUrl('');
+    setFormBannerImageUrl('');
     setFormBattingStyle('');
     setFormBowlingStyle('');
     setActiveStatFormat('T20');
@@ -552,6 +555,7 @@ export function PlayersManager() {
     );
     setFormImageUrl(player.image_url ?? '');
     setFormCardImageUrl(player.card_image_url ?? '');
+    setFormBannerImageUrl(player.banner_image_url ?? '');
     setFormBattingStyle(player.batting_style ?? '');
     setFormBowlingStyle(player.bowling_style ?? '');
     const availableFormats = getAvailablePlayerFormats(player);
@@ -721,6 +725,23 @@ export function PlayersManager() {
       );
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleBannerImageFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFormError(null);
+    setUploadingBannerImage(true);
+    try {
+      const publicUrl = await uploadPlayerImage(file);
+      setFormBannerImageUrl(publicUrl);
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Failed to upload banner image to Supabase Storage'
+      );
+    } finally {
+      setUploadingBannerImage(false);
     }
   };
 
@@ -929,6 +950,7 @@ export function PlayersManager() {
       overall_rating: formOverallRating,
       image_url: formImageUrl || null,
       card_image_url: formCardImageUrl || null,
+      banner_image_url: formBannerImageUrl || null,
       batting_style: formBattingStyle || null,
       bowling_style: formBowlingStyle || null,
       t20_matches: t20State.matches,
@@ -1905,7 +1927,7 @@ export function PlayersManager() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#6E6E73] mb-1">
                     League (Optional)
@@ -2875,8 +2897,8 @@ export function PlayersManager() {
                 )}
               </div>
 
-              {/* Supabase Storage Image Uploads (Profile Photo + Card Image) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Supabase Storage Image Uploads (Profile Photo, Card Image, and Banner) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 <div className="apple-surface p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div>
@@ -2969,6 +2991,57 @@ export function PlayersManager() {
                     value={formCardImageUrl}
                     onChange={(e) => setFormCardImageUrl(e.target.value)}
                     placeholder="Or paste https:// card image URL"
+                    className="apple-input bg-white w-full px-3 py-1.5 text-xs"
+                  />
+                </div>
+
+                <div className="apple-surface p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-semibold text-[#1D1D1F] block">
+                        Player Banner (Optional)
+                      </span>
+                      <span className="text-[10px] text-[#6E6E73]">
+                        Displayed across the player detail header
+                      </span>
+                    </div>
+                    {formBannerImageUrl ? (
+                      <img
+                        src={formBannerImageUrl}
+                        alt=""
+                        className="h-10 w-20 rounded-md border border-black/[0.08] object-cover"
+                      />
+                    ) : (
+                      <div className="h-10 w-20 rounded-md border border-dashed border-black/[0.16] bg-white/50" />
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label className="apple-btn-white px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingBannerImage ? 'Uploading' : 'Upload Banner'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleBannerImageFile}
+                        disabled={uploadingBannerImage}
+                        className="hidden"
+                      />
+                    </label>
+                    {formBannerImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setFormBannerImageUrl('')}
+                        className="text-[11px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] px-1.5 py-1"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="url"
+                    value={formBannerImageUrl}
+                    onChange={(e) => setFormBannerImageUrl(e.target.value)}
+                    placeholder="Or paste https:// banner image URL"
                     className="apple-input bg-white w-full px-3 py-1.5 text-xs"
                   />
                 </div>

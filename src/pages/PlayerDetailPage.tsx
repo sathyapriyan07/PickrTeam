@@ -436,40 +436,37 @@ function CareerStatsTable({
       <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
         {title}
       </h2>
-      <div className="overflow-x-auto border border-black/[0.06] dark:border-white/[0.08]">
-        <table className="w-full min-w-[720px] border-collapse text-xs">
-          <thead className="bg-[#F8FAFC] dark:bg-white/[0.04]">
-            <tr>
-              {columns.map((column, index) => (
-                <th
+      <div className="space-y-2.5">
+        {rows.map((row) => (
+          <article
+            key={row.key}
+            className="overflow-hidden rounded-xl border border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#1C1C21]"
+          >
+            <div className="flex items-center gap-2 border-b border-black/[0.06] bg-[#F8FAFC] px-3 py-2 dark:border-white/[0.08] dark:bg-white/[0.04]">
+              <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+                Format
+              </span>
+              <span className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                {row.label}
+              </span>
+            </div>
+            <dl className="grid grid-cols-2 gap-px bg-black/[0.06] sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6 dark:bg-white/[0.08]">
+              {columns.slice(1).map((column) => (
+                <div
                   key={column.header}
-                  className={`px-3 py-2.5 font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] ${
-                    index === 0 ? 'text-left' : 'text-right'
-                  }`}
+                  className="min-w-0 bg-white px-3 py-2.5 dark:bg-[#1A1C1B]"
                 >
-                  {column.header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr
-                key={row.key}
-                className="border-t border-black/[0.06] dark:border-white/[0.08] text-[#6E6E73] dark:text-[#A1A1AA]"
-              >
-                {columns.map((column, index) => (
-                  <td
-                    key={column.header}
-                    className={`px-3 py-2.5 ${index === 0 ? 'text-left font-medium' : 'text-right'}`}
-                  >
+                  <dt className="truncate text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+                    {column.header}
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {column.value(row)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </article>
+        ))}
       </div>
     </section>
   );
@@ -643,11 +640,13 @@ export function PlayerDetailPage() {
   const { data: matchScores = [] } = usePlayerMatchScores(id);
   const { data: leagues = [] } = useLeagues(false);
   const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('T20');
+  const [selectedCareerStatsKey, setSelectedCareerStatsKey] = useState<string | null>(null);
   const [activePageTab, setActivePageTab] = useState<'overview' | 'matches' | 'info'>('overview');
   const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [seriesCraftTabs, setSeriesCraftTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
+  const [failedBannerImageUrl, setFailedBannerImageUrl] = useState<string | null>(null);
   const [matchLeagueFilter, setMatchLeagueFilter] = useState('all');
   const [matchSeasonFilter, setMatchSeasonFilter] = useState('all');
   const [matchOpponentFilter, setMatchOpponentFilter] = useState('all');
@@ -1140,6 +1139,12 @@ export function PlayerDetailPage() {
 
     return [...leagueRows, ...formatRows];
   }, [activeFormat, availableFormats, leagueCareerGroups, matchScores, player]);
+  const activeCareerStatsKey = careerFormatRows.some((row) => row.key === selectedCareerStatsKey)
+    ? selectedCareerStatsKey
+    : null;
+  const visibleCareerFormatRows = activeCareerStatsKey
+    ? careerFormatRows.filter((row) => row.key === activeCareerStatsKey)
+    : careerFormatRows;
 
   if (!isSupabaseConfigured) {
     return (
@@ -1180,6 +1185,8 @@ export function PlayerDetailPage() {
   const photoUrl =
     sanitizeUrl(player.card_image_url) || sanitizeUrl(player.image_url);
   const photoFailed = Boolean(photoUrl && failedPhotoUrl === photoUrl);
+  const bannerImageUrl = sanitizeUrl(player.banner_image_url);
+  const bannerImageFailed = Boolean(bannerImageUrl && failedBannerImageUrl === bannerImageUrl);
   const roleMeta = ROLE_META[player.role];
   const assignedTeams: PlayerTeamSummary[] =
     player.teams && player.teams.length > 0
@@ -1354,6 +1361,20 @@ export function PlayerDetailPage() {
 
       {/* Player identity and section tabs */}
       <section className="space-y-5">
+        {bannerImageUrl && !bannerImageFailed && (
+          <div className="relative h-28 overflow-hidden rounded-xl border border-black/[0.08] bg-[#F5F5F7] sm:h-40 dark:border-white/[0.08] dark:bg-[#222523]">
+            <img
+              src={bannerImageUrl}
+              alt=""
+              loading="eager"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => setFailedBannerImageUrl(bannerImageUrl)}
+              className="h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
+          </div>
+        )}
         <div className="flex flex-row items-center gap-4 sm:gap-5 text-left py-2">
           <div className="w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#222523] overflow-hidden">
             <img
@@ -1520,9 +1541,52 @@ export function PlayerDetailPage() {
           {/* Career stats by format */}
           {careerFormatRows.length > 0 ? (
             <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
+                  Career Stats
+                </h2>
+                {careerFormatRows.length > 1 && (
+                  <div
+                    role="group"
+                    aria-label="Filter career stats by format"
+                    className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-black/[0.05] p-0.5 dark:bg-white/[0.08]"
+                  >
+                    <span className="px-2 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+                      Format
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCareerStatsKey(null)}
+                      aria-pressed={activeCareerStatsKey === null}
+                      className={`cursor-pointer rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                        activeCareerStatsKey === null
+                          ? 'apple-segment-active'
+                          : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:text-white'
+                      }`}
+                    >
+                      All
+                    </button>
+                    {careerFormatRows.map((row) => (
+                      <button
+                        key={row.key}
+                        type="button"
+                        onClick={() => setSelectedCareerStatsKey(row.key)}
+                        aria-pressed={activeCareerStatsKey === row.key}
+                        className={`cursor-pointer rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                          activeCareerStatsKey === row.key
+                            ? 'apple-segment-active'
+                            : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:text-white'
+                        }`}
+                      >
+                        {row.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
               <CareerStatsTable
                 title="Batting"
-                rows={careerFormatRows}
+                rows={visibleCareerFormatRows}
                 columns={[
                   { header: 'Format', value: (row) => row.label },
                   { header: 'Mat', value: (row) => row.matches },
@@ -1541,7 +1605,7 @@ export function PlayerDetailPage() {
               />
               <CareerStatsTable
                 title="Bowling"
-                rows={careerFormatRows}
+                rows={visibleCareerFormatRows}
                 columns={[
                   { header: 'Format', value: (row) => row.label },
                   { header: 'Mat', value: (row) => row.matches },

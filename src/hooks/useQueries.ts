@@ -205,13 +205,15 @@ function getPlayerCols(
   includeRating: boolean,
   includeBestBowling: boolean,
   includeFormatStats: boolean,
-  includeCardImage: boolean
+  includeCardImage: boolean,
+  includeBannerImage: boolean
 ): string {
   const cols = [
     'id, team_id, league_id, name, role, nationality, is_overseas, credits',
     ...(includeRating ? ['overall_rating'] : []),
     'image_url',
     ...(includeCardImage ? ['card_image_url'] : []),
+    ...(includeBannerImage ? ['banner_image_url'] : []),
     'batting_style, bowling_style',
     't20_matches, t20_innings, t20_runs, t20_not_outs, t20_highest, t20_avg, t20_50s, t20_100s, t20_strike_rate, t20_4s, t20_6s',
     't20_wickets, t20_economy, t20_bowling_avg',
@@ -236,6 +238,10 @@ function isMissingFormatStatsColumn(message?: string): boolean {
 
 function isMissingCardImageColumn(message?: string): boolean {
   return Boolean(message && message.toLowerCase().includes('card_image_url'));
+}
+
+function isMissingBannerImageColumn(message?: string): boolean {
+  return Boolean(message && message.toLowerCase().includes('banner_image_url'));
 }
 
 function isMissingPlayerTeamsTable(message?: string): boolean {
@@ -607,6 +613,7 @@ function normalizePlayerRow(
     credits: Number(row.credits ?? 0),
     overall_rating: Number.isFinite(overallRating) ? overallRating : null,
     card_image_url: (row.card_image_url as string | null | undefined) ?? null,
+    banner_image_url: (row.banner_image_url as string | null | undefined) ?? null,
     batting_style: (row.batting_style as string | null) ?? null,
     bowling_style: (row.bowling_style as string | null) ?? null,
     t20_matches: t20Matches,
@@ -664,11 +671,18 @@ export function usePlayers(leagueId?: string, activeOnly = false) {
         let includeBest = true;
         let includeFormatStats = true;
         let includeCardImage = true;
-        for (let attempt = 0; attempt < 5; attempt += 1) {
+        let includeBannerImage = true;
+        for (let attempt = 0; attempt < 6; attempt += 1) {
           try {
             return await fetchAllPages((from, to) =>
               buildQuery(
-                getPlayerCols(includeRating, includeBest, includeFormatStats, includeCardImage)
+                getPlayerCols(
+                  includeRating,
+                  includeBest,
+                  includeFormatStats,
+                  includeCardImage,
+                  includeBannerImage
+                )
               ).range(from, to)
             );
           } catch (error) {
@@ -677,11 +691,21 @@ export function usePlayers(leagueId?: string, activeOnly = false) {
             const missingBest = includeBest && isMissingBestBowlingColumn(message);
             const missingFormat = includeFormatStats && isMissingFormatStatsColumn(message);
             const missingCardImage = includeCardImage && isMissingCardImageColumn(message);
-            if (!missingRating && !missingBest && !missingFormat && !missingCardImage) throw error;
+            const missingBannerImage = includeBannerImage && isMissingBannerImageColumn(message);
+            if (
+              !missingRating &&
+              !missingBest &&
+              !missingFormat &&
+              !missingCardImage &&
+              !missingBannerImage
+            ) {
+              throw error;
+            }
             if (missingRating) includeRating = false;
             if (missingBest) includeBest = false;
             if (missingFormat) includeFormatStats = false;
             if (missingCardImage) includeCardImage = false;
+            if (missingBannerImage) includeBannerImage = false;
           }
         }
         throw new Error('Unable to load players after checking supported database columns.');
@@ -728,21 +752,44 @@ export function usePlayerById(playerId?: string) {
         let includeBest = true;
         let includeFormatStats = true;
         let includeCardImage = true;
+        let includeBannerImage = true;
         let res = await runQuery(
-          getPlayerCols(includeRating, includeBest, includeFormatStats, includeCardImage)
+          getPlayerCols(
+            includeRating,
+            includeBest,
+            includeFormatStats,
+            includeCardImage,
+            includeBannerImage
+          )
         );
         for (let attempt = 0; attempt < 4 && res.error; attempt += 1) {
           const missingRating = includeRating && isMissingOverallRatingColumn(res.error.message);
           const missingBest = includeBest && isMissingBestBowlingColumn(res.error.message);
           const missingFormat = includeFormatStats && isMissingFormatStatsColumn(res.error.message);
           const missingCardImage = includeCardImage && isMissingCardImageColumn(res.error.message);
-          if (!missingRating && !missingBest && !missingFormat && !missingCardImage) break;
+          const missingBannerImage = includeBannerImage && isMissingBannerImageColumn(res.error.message);
+          if (
+            !missingRating &&
+            !missingBest &&
+            !missingFormat &&
+            !missingCardImage &&
+            !missingBannerImage
+          ) {
+            break;
+          }
           if (missingRating) includeRating = false;
           if (missingBest) includeBest = false;
           if (missingFormat) includeFormatStats = false;
           if (missingCardImage) includeCardImage = false;
+          if (missingBannerImage) includeBannerImage = false;
           res = await runQuery(
-            getPlayerCols(includeRating, includeBest, includeFormatStats, includeCardImage)
+            getPlayerCols(
+              includeRating,
+              includeBest,
+              includeFormatStats,
+              includeCardImage,
+              includeBannerImage
+            )
           );
         }
         return res;
@@ -948,6 +995,7 @@ export function useUpsertPlayerMutation() {
       overall_rating?: number | null;
       image_url?: string | null;
       card_image_url?: string | null;
+      banner_image_url?: string | null;
       batting_style?: string | null;
       bowling_style?: string | null;
       t20_matches: number;
@@ -1057,18 +1105,21 @@ export function useUpsertPlayerMutation() {
           ? null
           : Number(input.overall_rating);
       const cardImageVal = input.card_image_url?.trim() || null;
+      const bannerImageVal = input.banner_image_url?.trim() || null;
 
       const buildPayload = (
         withRating: boolean,
         withBest: boolean,
         withFormatStats: boolean,
-        withCardImage: boolean
+        withCardImage: boolean,
+        withBannerImage: boolean
       ) => ({
         ...basePayload,
         ...(withRating ? { overall_rating: overallRatingVal } : {}),
         ...(withBest ? { t20_best_bowling: bestBowlingVal } : {}),
         ...(withFormatStats ? { format_stats: compactedFormatStats } : {}),
         ...(withCardImage ? { card_image_url: cardImageVal } : {}),
+        ...(withBannerImage ? { banner_image_url: bannerImageVal } : {}),
       });
 
       const writePayload = async (body: Record<string, unknown>) =>
@@ -1080,11 +1131,12 @@ export function useUpsertPlayerMutation() {
       let withBest = true;
       let withFormatStats = true;
       let withCardImage = true;
+      let withBannerImage = true;
       let res = await writePayload(
-        buildPayload(withRating, withBest, withFormatStats, withCardImage)
+        buildPayload(withRating, withBest, withFormatStats, withCardImage, withBannerImage)
       );
 
-      for (let attempt = 0; attempt < 4 && res.error; attempt += 1) {
+      for (let attempt = 0; attempt < 5 && res.error; attempt += 1) {
         if (withRating && isMissingOverallRatingColumn(res.error.message)) {
           if (overallRatingVal !== null) {
             throw new Error(
@@ -1113,11 +1165,18 @@ export function useUpsertPlayerMutation() {
             );
           }
           withCardImage = false;
+        } else if (withBannerImage && isMissingBannerImageColumn(res.error.message)) {
+          if (bannerImageVal !== null) {
+            throw new Error(
+              'Run supabase/migrations/015_player_banner_image.sql in your Supabase SQL Editor to save player banner images.'
+            );
+          }
+          withBannerImage = false;
         } else {
           break;
         }
         res = await writePayload(
-          buildPayload(withRating, withBest, withFormatStats, withCardImage)
+          buildPayload(withRating, withBest, withFormatStats, withCardImage, withBannerImage)
         );
       }
       if (res.error) throw new Error(res.error.message);

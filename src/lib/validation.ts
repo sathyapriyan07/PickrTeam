@@ -230,6 +230,7 @@ export const playerFormSchema = z.object({
   overall_rating: optionalRating,
   image_url: optionalUrlSchema,
   card_image_url: optionalUrlSchema,
+  banner_image_url: optionalUrlSchema,
   batting_style: z.string().trim().optional().nullable(),
   bowling_style: z.string().trim().optional().nullable(),
   t20_matches: nonNegInt,
