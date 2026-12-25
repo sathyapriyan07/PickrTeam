@@ -42,7 +42,7 @@ export function PlayerJerseyAvatar({
   const showJersey = Boolean(safeJerseyUrl && failedJerseyUrl !== safeJerseyUrl);
   const avatarStyle: CSSProperties = {
     top: `calc(4% + ${avatarOffsetY}px)`,
-    transform: `translate(-50%, 12%) scale(${avatarScale})`,
+    transform: `translate(-50%, 9%) scale(${avatarScale})`,
   };
   const jerseyStyle: CSSProperties = {
     transform: `translateY(${jerseyOffsetY}px) scale(${jerseyScale})`,
@@ -101,7 +101,7 @@ export function PlayerJerseyAvatar({
         )}
       </div>
       <div
-        className="absolute left-1/2 z-10 aspect-square w-[70%]"
+        className="absolute left-1/2 z-10 aspect-square w-[73%]"
         style={avatarStyle}
       >
         {showAvatar ? (
