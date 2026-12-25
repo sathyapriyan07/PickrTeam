@@ -7,6 +7,7 @@ export interface PlayerJerseyAvatarProps {
   jerseyUrl?: string | null;
   teamColor?: string | null;
   className?: string;
+  showBackdrop?: boolean;
   avatarScale?: number;
   avatarOffsetY?: number;
   jerseyScale?: number;
@@ -27,6 +28,7 @@ export function PlayerJerseyAvatar({
   jerseyUrl,
   teamColor,
   className = '',
+  showBackdrop = true,
   avatarScale = 1.08,
   avatarOffsetY = 0,
   jerseyScale = 1,
@@ -61,12 +63,14 @@ export function PlayerJerseyAvatar({
       role="img"
       aria-label={`${name} player portrait`}
       className={`relative isolate aspect-square overflow-hidden ${className}`}
-      style={{ backgroundColor: `${accentColor}18` }}
+      style={showBackdrop ? { backgroundColor: `${accentColor}18` } : undefined}
     >
-      <div
-        className="absolute inset-0 z-0"
-        style={{ backgroundColor: `${accentColor}18` }}
-      />
+      {showBackdrop && (
+        <div
+          className="absolute inset-0 z-0"
+          style={{ backgroundColor: `${accentColor}18` }}
+        />
+      )}
       <div className="absolute inset-x-0 bottom-0 top-[22%] z-20 flex items-end justify-center">
         {showJersey ? (
           <img
