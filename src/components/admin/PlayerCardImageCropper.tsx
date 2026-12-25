@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 
 interface PlayerCardImageCropperProps {
   file: File;
+  cropType?: 'card' | 'banner';
   onCancel: () => void;
   onApply: (file: File) => Promise<void>;
 }
@@ -135,6 +136,7 @@ function createCroppedFile(
 
 export function PlayerCardImageCropper({
   file,
+  cropType = 'card',
   onCancel,
   onApply,
 }: PlayerCardImageCropperProps) {
@@ -206,14 +208,15 @@ export function PlayerCardImageCropper({
         }
       : null;
   const boundedOffset = metrics ? clampOffset(offset, metrics) : offset;
-  const cropFrameSize = Math.min(frameSize.width, frameSize.height) * cropSize;
+  const cropAspectRatio = cropType === 'banner' ? 16 / 9 : 1;
+  const cropFrameHeight =
+    Math.min(frameSize.height, frameSize.width / cropAspectRatio) * cropSize;
+  const cropFrameWidth = cropFrameHeight * cropAspectRatio;
   const cropLimits = {
-    x: (frameSize.width - cropFrameSize) / 2,
-    y: (frameSize.height - cropFrameSize) / 2,
+    x: (frameSize.width - cropFrameWidth) / 2,
+    y: (frameSize.height - cropFrameHeight) / 2,
   };
   const boundedCropOffset = clampCropOffset(cropOffset, cropLimits);
-  const cropFrameWidth = cropFrameSize;
-  const cropFrameHeight = cropFrameSize;
   const cropFrameLeft = cropLimits.x + boundedCropOffset.x;
   const cropFrameTop = cropLimits.y + boundedCropOffset.y;
 
@@ -314,19 +317,21 @@ export function PlayerCardImageCropper({
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="player-card-crop-title"
+      aria-labelledby="player-image-crop-title"
     >
       <div className="apple-sheet w-full max-w-md p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2
-              id="player-card-crop-title"
+              id="player-image-crop-title"
               className="font-display text-lg tracking-tight text-[#1D1D1F]"
             >
-              Crop Card Image
+              {cropType === 'banner' ? 'Crop Player Banner' : 'Crop Card Image'}
             </h2>
             <p className="mt-1 text-xs text-[#6E6E73]">
-              Adjust the image or crop frame, then crop and upload.
+              {cropType === 'banner'
+                ? 'Adjust the image inside the 16:9 frame, then crop and upload.'
+                : 'Adjust the image or crop frame, then crop and upload.'}
             </p>
           </div>
           <button
@@ -343,7 +348,9 @@ export function PlayerCardImageCropper({
         <div className="mt-5 flex justify-center">
           <div
             ref={frameRef}
-            className="relative w-full max-w-[320px] aspect-[6/7] sm:aspect-[7/8] overflow-hidden rounded-xl bg-black touch-none cursor-grab active:cursor-grabbing"
+            className={`relative w-full max-w-[320px] ${
+              cropType === 'banner' ? 'aspect-video' : 'aspect-[6/7] sm:aspect-[7/8]'
+            } overflow-hidden rounded-xl bg-black touch-none cursor-grab active:cursor-grabbing`}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={() => {

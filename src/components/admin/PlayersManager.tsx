@@ -283,6 +283,7 @@ export function PlayersManager() {
   const [formCardImageUrl, setFormCardImageUrl] = useState('');
   const [formBannerImageUrl, setFormBannerImageUrl] = useState('');
   const [cardImageToCrop, setCardImageToCrop] = useState<File | null>(null);
+  const [bannerImageToCrop, setBannerImageToCrop] = useState<File | null>(null);
   const [formBattingStyle, setFormBattingStyle] = useState<string>('');
   const [formBowlingStyle, setFormBowlingStyle] = useState<string>('');
   const [activeStatFormat, setActiveStatFormat] = useState<CricketFormat>('T20');
@@ -730,16 +731,23 @@ export function PlayersManager() {
 
   const handleBannerImageFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setFormError(null);
+    setBannerImageToCrop(file);
+  };
+
+  const handleCroppedBannerImage = async (file: File) => {
     setUploadingBannerImage(true);
     try {
       const publicUrl = await uploadPlayerImage(file);
       setFormBannerImageUrl(publicUrl);
+      setBannerImageToCrop(null);
     } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : 'Failed to upload banner image to Supabase Storage'
-      );
+      const message =
+        err instanceof Error ? err.message : 'Failed to upload banner image to Supabase Storage';
+      setFormError(message);
+      throw new Error(message);
     } finally {
       setUploadingBannerImage(false);
     }
@@ -3018,7 +3026,9 @@ export function PlayersManager() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <label className="apple-btn-white px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
                       <Upload className="w-3.5 h-3.5" />
-                      <span>{uploadingBannerImage ? 'Uploading' : 'Upload Banner'}</span>
+                      <span>
+                        {uploadingBannerImage ? 'Uploading' : 'Select & Crop Banner'}
+                      </span>
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
@@ -3299,6 +3309,15 @@ export function PlayersManager() {
           file={cardImageToCrop}
           onCancel={() => setCardImageToCrop(null)}
           onApply={handleCroppedCardImage}
+        />
+      )}
+
+      {bannerImageToCrop && (
+        <PlayerCardImageCropper
+          file={bannerImageToCrop}
+          cropType="banner"
+          onCancel={() => setBannerImageToCrop(null)}
+          onApply={handleCroppedBannerImage}
         />
       )}
 

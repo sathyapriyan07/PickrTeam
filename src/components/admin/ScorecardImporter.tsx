@@ -1528,10 +1528,16 @@ export function ScorecardImporter() {
                       Import {jobResult.status.toUpperCase()} — {jobResult.imported} imported ·{' '}
                       {jobResult.updated} updated · {jobResult.skipped} skipped ·{' '}
                       {jobResult.failed} failed
-                      {(jobResult.playersCreated > 0 || jobResult.playersLinkedExisting > 0) && (
+                      {(jobResult.teamsCreated > 0 ||
+                        jobResult.playersCreated > 0 ||
+                        jobResult.playersLinkedExisting > 0) && (
                         <>
-                          {' '}· {jobResult.playersCreated} players created ·{' '}
-                          {jobResult.playersLinkedExisting} linked existing
+                          {jobResult.teamsCreated > 0 &&
+                            ` · ${jobResult.teamsCreated} teams created`}
+                          {jobResult.playersCreated > 0 &&
+                            ` · ${jobResult.playersCreated} players created`}
+                          {jobResult.playersLinkedExisting > 0 &&
+                            ` · ${jobResult.playersLinkedExisting} players linked existing`}
                         </>
                       )}
                     </span>

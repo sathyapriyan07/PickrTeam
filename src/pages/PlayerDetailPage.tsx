@@ -422,6 +422,19 @@ interface CareerFormatRow {
   bowlingStrikeRate: number;
 }
 
+function hasCareerBowlingStats(row: CareerFormatRow): boolean {
+  return (
+    row.bowlingInnings > 0 ||
+    row.wickets > 0 ||
+    row.economy > 0 ||
+    row.bowlingAvg > 0 ||
+    row.bowlingStrikeRate > 0 ||
+    row.threeWickets > 0 ||
+    row.fiveWickets > 0 ||
+    !['', '0/0', '-'].includes(row.bestBowling.trim())
+  );
+}
+
 function CareerStatsTable({
   title,
   rows,
@@ -438,23 +451,17 @@ function CareerStatsTable({
       </h2>
       <div className="space-y-2.5">
         {rows.map((row) => (
-          <article
-            key={row.key}
-            className="overflow-hidden rounded-xl border border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#1C1C21]"
-          >
-            <div className="flex items-center gap-2 border-b border-black/[0.06] bg-[#F8FAFC] px-3 py-2 dark:border-white/[0.08] dark:bg-white/[0.04]">
-              <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-                Format
-              </span>
-              <span className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+          <div key={row.key} className="space-y-2">
+            {rows.length > 1 && (
+              <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
                 {row.label}
-              </span>
-            </div>
-            <dl className="grid grid-cols-2 gap-px bg-black/[0.06] sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6 dark:bg-white/[0.08]">
+              </p>
+            )}
+            <dl className="grid grid-cols-3 gap-2 lg:grid-cols-4 2xl:grid-cols-6">
               {columns.slice(1).map((column) => (
                 <div
                   key={column.header}
-                  className="min-w-0 bg-white px-3 py-2.5 dark:bg-[#1A1C1B]"
+                  className="min-w-0 rounded-lg border border-black/[0.08] bg-white px-3 py-2.5 dark:border-white/[0.08] dark:bg-[#1A1C1B]"
                 >
                   <dt className="truncate text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
                     {column.header}
@@ -465,7 +472,7 @@ function CareerStatsTable({
                 </div>
               ))}
             </dl>
-          </article>
+          </div>
         ))}
       </div>
     </section>
@@ -1145,6 +1152,7 @@ export function PlayerDetailPage() {
   const visibleCareerFormatRows = activeCareerStatsKey
     ? careerFormatRows.filter((row) => row.key === activeCareerStatsKey)
     : careerFormatRows;
+  const careerBowlingRows = visibleCareerFormatRows.filter(hasCareerBowlingStats);
 
   if (!isSupabaseConfigured) {
     return (
@@ -1203,6 +1211,7 @@ export function PlayerDetailPage() {
   );
   const builderLeagueCode = player.league?.code ?? leagueCodes[0] ?? 'IPL';
   const isBowler = player.role === 'BOWL';
+  const isBatterOrWicketKeeper = player.role === 'BAT' || player.role === 'WK';
 
   const formatStats = getPlayerFormatStats(player, activeFormat);
   const recentTournamentsForFormat = (player.recent_tournaments ?? []).filter(
@@ -1603,22 +1612,24 @@ export function PlayerDetailPage() {
                   { header: 'Avg', value: (row) => row.battingAvg.toFixed(2) },
                 ]}
               />
-              <CareerStatsTable
-                title="Bowling"
-                rows={visibleCareerFormatRows}
-                columns={[
-                  { header: 'Format', value: (row) => row.label },
-                  { header: 'Mat', value: (row) => row.matches },
-                  { header: 'Inn', value: (row) => row.bowlingInnings },
-                  { header: 'W', value: (row) => row.wickets },
-                  { header: 'Econ', value: (row) => row.economy.toFixed(2) },
-                  { header: 'Avg', value: (row) => row.bowlingAvg.toFixed(2) },
-                  { header: 'Best', value: (row) => row.bestBowling },
-                  { header: '3W', value: (row) => row.threeWickets },
-                  { header: '5W', value: (row) => row.fiveWickets },
-                  { header: 'SR', value: (row) => row.bowlingStrikeRate.toFixed(2) },
-                ]}
-              />
+              {(!isBatterOrWicketKeeper || careerBowlingRows.length > 0) && (
+                <CareerStatsTable
+                  title="Bowling"
+                  rows={isBatterOrWicketKeeper ? careerBowlingRows : visibleCareerFormatRows}
+                  columns={[
+                    { header: 'Format', value: (row) => row.label },
+                    { header: 'Mat', value: (row) => row.matches },
+                    { header: 'Inn', value: (row) => row.bowlingInnings },
+                    { header: 'W', value: (row) => row.wickets },
+                    { header: 'Econ', value: (row) => row.economy.toFixed(2) },
+                    { header: 'Avg', value: (row) => row.bowlingAvg.toFixed(2) },
+                    { header: 'Best', value: (row) => row.bestBowling },
+                    { header: '3W', value: (row) => row.threeWickets },
+                    { header: '5W', value: (row) => row.fiveWickets },
+                    { header: 'SR', value: (row) => row.bowlingStrikeRate.toFixed(2) },
+                  ]}
+                />
+              )}
             </div>
           ) : leagueCareerGroups.length > 0 ? (
             <div className="space-y-6">
