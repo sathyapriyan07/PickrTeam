@@ -1,11 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Plane } from 'lucide-react';
+import { Plane } from 'lucide-react';
 import {
   useMatchPlayingXIPlayers,
-  useMatchPreviousLineups,
-  useMatchSquadPlayers,
-  type PreviousTeamLineup,
   type SquadPlayerInfo,
 } from '../../hooks/useMatchQueries';
 import { DEFAULT_PLAYER_CARD_IMAGE, sanitizeUrl } from '../../lib/constants';
@@ -116,28 +113,6 @@ function formatDisplayName(player: SquadRowPlayer): string {
   return base;
 }
 
-function ChangeArrow({ change }: { change?: 'in' | 'out' | null }) {
-  if (change === 'in') {
-    return (
-      <ArrowUp
-        className="w-3 h-3 text-[#1D1D1F] dark:text-[#F5F5F7] shrink-0"
-        strokeWidth={2.5}
-        aria-label="Included from previous match"
-      />
-    );
-  }
-  if (change === 'out') {
-    return (
-      <ArrowDown
-        className="w-3 h-3 text-[#6E6E73] dark:text-[#AEAEB2] shrink-0"
-        strokeWidth={2.5}
-        aria-label="Dropped from previous match"
-      />
-    );
-  }
-  return null;
-}
-
 function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'left' | 'right' }) {
   if (!player) {
     return <div className="px-2 sm:px-3.5 min-h-[42px]" aria-hidden="true" />;
@@ -157,24 +132,15 @@ function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'l
     </span>
   );
 
-  const changeTooltip =
-    player.change === 'in'
-      ? 'Included from previous match'
-      : player.change === 'out'
-      ? 'Dropped from previous match'
-      : undefined;
-
   if (align === 'left') {
     return (
       <div
         className="px-2 sm:px-3.5 pt-0.5 pb-0 flex items-center gap-1.5 sm:gap-2.5 min-w-0 min-h-[42px] hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors"
-        title={changeTooltip}
       >
         <SquadCardImage player={player} />
         <div className="min-w-0 flex-1 py-1.5">
           <div className="flex items-center gap-1 min-w-0">
             {nameText}
-            <ChangeArrow change={player.change} />
           </div>
           <div className="text-[9.5px] sm:text-[10.5px] font-normal text-[#6E6E73] dark:text-[#AEAEB2] truncate leading-tight mt-0.5">
             {player.roleLabel}
@@ -193,7 +159,6 @@ function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'l
   return (
     <div
       className="px-2 sm:px-3.5 pt-0.5 pb-0 flex items-center justify-end gap-1.5 sm:gap-2.5 min-w-0 min-h-[42px] hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors"
-      title={changeTooltip}
     >
       {player.isOverseas && (
         <Plane
@@ -203,7 +168,6 @@ function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'l
       )}
       <div className="min-w-0 flex-1 text-right py-1.5">
         <div className="flex items-center justify-end gap-1 min-w-0">
-          <ChangeArrow change={player.change} />
           {nameText}
         </div>
         <div className="text-[9.5px] sm:text-[10.5px] font-normal text-[#6E6E73] dark:text-[#AEAEB2] truncate leading-tight mt-0.5">
@@ -267,18 +231,6 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
     return { leftRaw, rightRaw, allIds };
   }, [innings, leftTeam.name, rightTeam.name]);
 
-  const matchYear = useMemo(() => {
-    const fromDate = (match.match_date ?? '').match(/^(\d{4})/);
-    if (fromDate) return fromDate[1];
-    const fromSeason = (match.season ?? '').match(/(\d{4})/);
-    return fromSeason ? fromSeason[1] : '';
-  }, [match.match_date, match.season]);
-
-  const playingNames = useMemo(
-    () => [...rawLineups.leftRaw, ...rawLineups.rightRaw].map((x) => x.name),
-    [rawLineups]
-  );
-
   // Fast single query so Playing XI card images load immediately
   const { data: xiData, isLoading: xiLoading } = useMatchPlayingXIPlayers({
     matchId: match.id,
@@ -286,67 +238,25 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
     enabled: true,
   });
 
-  // Year-scoped bench query runs in parallel without blocking Playing XI
-  const { data: squadData } = useMatchSquadPlayers({
-    matchId: match.id,
-    matchYear,
-    tournamentId: match.tournament_id,
-    format: match.format,
-    leftTeamName: leftTeam.name,
-    rightTeamName: rightTeam.name,
-    playerIds: rawLineups.allIds,
-    playingPlayerIds: rawLineups.allIds,
-    playingNames,
-    enabled: true,
-  });
-
-  // Previous match Playing XI per team to indicate inclusions (↑) and drops (↓)
-  const { data: prevLineups } = useMatchPreviousLineups({
-    matchId: match.id,
-    matchDate: match.match_date,
-    matchYear,
-    tournamentId: match.tournament_id,
-    format: match.format,
-    leftTeamName: leftTeam.name,
-    rightTeamName: rightTeam.name,
-    enabled: true,
-  });
-
   const isLoading = xiLoading;
 
-  const { leftXI, rightXI, leftBench, rightBench } = useMemo(() => {
+  const { leftXI, rightXI } = useMemo(() => {
     const byId = {
-      ...(squadData?.playersById ?? {}),
       ...(xiData?.playersById ?? {}),
     };
     const byName = {
-      ...(squadData?.playersByNormName ?? {}),
       ...(xiData?.playersByNormName ?? {}),
-    };
-
-    const wasInPrev = (
-      prev: PreviousTeamLineup | null | undefined,
-      playerId: string | null,
-      name: string
-    ): boolean | null => {
-      if (!prev) return null;
-      if (playerId && prev.playerIds.includes(playerId)) return true;
-      const norm = normalizeName(name);
-      if (norm && prev.playerNames.includes(norm)) return true;
-      return false;
     };
 
     const toRow = (
       raw: { playerId: string | null; name: string },
-      idx: number,
-      prev: PreviousTeamLineup | null | undefined
+      idx: number
     ): SquadRowPlayer => {
       const info =
         (raw.playerId ? byId[raw.playerId] : undefined) ??
         byName[normalizeName(raw.name)];
       const pid = info?.id ?? raw.playerId;
       const displayName = raw.name || info?.name || 'Unknown';
-      const inPrev = wasInPrev(prev, pid, displayName);
       return {
         key: info?.id ?? `${normalizeName(raw.name)}-${idx}`,
         playerId: pid,
@@ -355,46 +265,22 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
         isOverseas: Boolean(info?.is_overseas),
         imageUrl: info?.card_image_url || info?.image_url || null,
         isWicketKeeper: info?.role === 'WK',
-        change: inPrev === false ? 'in' : null,
-      };
-    };
-
-    const toBenchRow = (
-      item: { playerId: string | null; name: string; info: SquadPlayerInfo | null },
-      idx: number,
-      prev: PreviousTeamLineup | null | undefined
-    ): SquadRowPlayer => {
-      const info = item.info ?? byName[normalizeName(item.name)] ?? null;
-      const pid = info?.id ?? item.playerId;
-      const displayName = item.name || info?.name || 'Unknown';
-      const inPrev = wasInPrev(prev, pid, displayName);
-      return {
-        key: info?.id ?? `bench-${normalizeName(item.name)}-${idx}`,
-        playerId: pid,
-        name: displayName,
-        roleLabel: getRoleLabel(info?.role),
-        isOverseas: Boolean(info?.is_overseas),
-        imageUrl: info?.card_image_url || info?.image_url || null,
-        isWicketKeeper: info?.role === 'WK',
-        change: inPrev === true ? 'out' : null,
+        change: null,
       };
     };
 
     return {
-      leftXI: rawLineups.leftRaw.map((r, i) => toRow(r, i, prevLineups?.left)),
-      rightXI: rawLineups.rightRaw.map((r, i) => toRow(r, i, prevLineups?.right)),
-      leftBench: (squadData?.benchLeft ?? []).map((b, i) => toBenchRow(b, i, prevLineups?.left)),
-      rightBench: (squadData?.benchRight ?? []).map((b, i) => toBenchRow(b, i, prevLineups?.right)),
+      leftXI: rawLineups.leftRaw.map((r, i) => toRow(r, i)),
+      rightXI: rawLineups.rightRaw.map((r, i) => toRow(r, i)),
     };
-  }, [rawLineups, xiData, squadData, prevLineups]);
+  }, [rawLineups, xiData]);
 
   const xiRows = Math.max(leftXI.length, rightXI.length);
-  const benchRows = Math.max(leftBench.length, rightBench.length);
 
-  if (xiRows === 0 && benchRows === 0 && !isLoading) {
+  if (xiRows === 0 && !isLoading) {
     return (
       <section className="py-8 text-center text-sm text-[#6E6E73] dark:text-[#AEAEB2]">
-        No Playing XI or squad records available for this match yet.
+        No Playing XI records available for this match yet.
       </section>
     );
   }
@@ -417,11 +303,6 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
         </div>
       </div>
 
-      {/* Playing XI Header */}
-      <div className="bg-[#ECECEE] dark:bg-[#323236] py-1 text-center text-[11px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] border-b border-black/[0.06] dark:border-white/[0.08]">
-        Playing XI
-      </div>
-
       <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
         {Array.from({ length: xiRows }).map((_, idx) => (
           <div
@@ -434,25 +315,6 @@ export function MatchSquadTab({ match, innings, leftTeam, rightTeam }: MatchSqua
         ))}
       </div>
 
-      {/* Bench Section (players who appeared for each team in the respective year) */}
-      {benchRows > 0 && (
-        <>
-          <div className="bg-[#ECECEE] dark:bg-[#323236] py-1 text-center text-[11px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] border-y border-black/[0.06] dark:border-white/[0.08]">
-            {matchYear ? `Bench · ${matchYear}` : 'Bench'}
-          </div>
-          <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
-            {Array.from({ length: benchRows }).map((_, idx) => (
-              <div
-                key={`bench-${idx}`}
-                className="grid grid-cols-2 divide-x divide-black/[0.08] dark:divide-white/[0.08]"
-              >
-                <SquadCell player={leftBench[idx] ?? null} align="left" />
-                <SquadCell player={rightBench[idx] ?? null} align="right" />
-              </div>
-            ))}
-          </div>
-        </>
-      )}
     </section>
   );
 }
