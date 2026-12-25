@@ -1355,9 +1355,6 @@ export function PlayerDetailPage() {
   const recentFormMatches = [...formatMatchScores]
     .sort((a, b) => (b.match.match_date || '').localeCompare(a.match.match_date || ''))
     .slice(0, 6);
-  const lastPlayedDate = recentFormMatches[0]?.match.match_date
-    ? formatDayMonth(recentFormMatches[0].match.match_date)
-    : '';
   const recentBattingForm = recentFormMatches.flatMap((entry) => {
     const activeBattingEntries = entry.battingEntries.filter((batting) => !batting.did_not_bat);
     const latestBattingEntry = activeBattingEntries[activeBattingEntries.length - 1];
@@ -1394,10 +1391,6 @@ export function PlayerDetailPage() {
   const playerNameParts = player.name.trim().split(/\s+/).filter(Boolean);
   const playerFirstName = playerNameParts.slice(0, -1).join(' ');
   const playerLastName = playerNameParts[playerNameParts.length - 1] ?? '';
-  const playerStyleLabels = [
-    player.batting_style ? expandPlayerStyleLabel(player.batting_style) : null,
-    player.bowling_style ? expandPlayerStyleLabel(player.bowling_style) : null,
-  ].filter((style): style is string => Boolean(style));
 
   const FormatSelector =
     availableFormats.length > 1 ? (
@@ -1435,7 +1428,7 @@ export function PlayerDetailPage() {
         )}
         <div className="absolute inset-0 bg-gradient-to-r from-[#10191D] via-[#10191D]/90 to-[#10191D]/45" />
 
-        <div className="relative mx-auto flex min-h-[264px] max-w-7xl items-end px-4 pt-16 sm:min-h-[320px] sm:px-8">
+        <div className="relative mx-auto flex min-h-[216px] max-w-7xl items-end px-4 pt-12 sm:min-h-[264px] sm:px-8 sm:pt-14">
           <Link
             to="/players"
             aria-label="Back to players"
@@ -1444,19 +1437,19 @@ export function PlayerDetailPage() {
             <ArrowLeft className="h-6 w-6" />
           </Link>
 
-          <div className="relative z-10 w-[56%] max-w-xl pb-6 sm:w-[60%] sm:pb-8">
+          <div className="relative z-10 w-[56%] max-w-xl pb-4 sm:w-[60%] sm:pb-6">
             <h1 className="font-display leading-[1.05] text-white">
               {playerFirstName ? (
                 <span className="flex max-w-full flex-col items-start">
-                  <span className="text-3xl font-medium sm:text-4xl">{playerFirstName}</span>
-                  <span className="text-4xl font-semibold sm:text-5xl">{playerLastName}</span>
+                  <span className="text-2xl font-medium sm:text-3xl">{playerFirstName}</span>
+                  <span className="text-3xl font-semibold sm:text-4xl">{playerLastName}</span>
                 </span>
               ) : (
-                <span className="text-4xl font-semibold sm:text-5xl">{player.name}</span>
+                <span className="text-3xl font-semibold sm:text-4xl">{player.name}</span>
               )}
             </h1>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-medium text-white/85 sm:text-base">
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-white/85 sm:text-sm">
               {assignedTeams.length > 0 ? (
                 assignedTeams.map((team) => {
                   const logoUrl = sanitizeUrl(team.logo_url);
@@ -1467,7 +1460,7 @@ export function PlayerDetailPage() {
                           src={logoUrl}
                           alt=""
                           referrerPolicy="no-referrer"
-                          className="h-6 w-6 shrink-0 object-contain"
+                          className="h-5 w-5 shrink-0 object-contain sm:h-6 sm:w-6"
                         />
                       )}
                       <span>{team.short_code}</span>
@@ -1485,18 +1478,12 @@ export function PlayerDetailPage() {
               )}
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/75 sm:text-base">
+            <div className="mt-2 text-xs text-white/75 sm:text-sm">
               <span>{roleChipLabel}</span>
-              {playerStyleLabels.map((style, index) => (
-                <span key={`${style}-${index}`} className="inline-flex items-center gap-2">
-                  <span aria-hidden="true" className="text-white/45">·</span>
-                  <span>{style}</span>
-                </span>
-              ))}
             </div>
           </div>
 
-          <div className="pointer-events-none absolute bottom-0 right-2 z-10 aspect-square w-[42%] max-w-[360px] sm:right-6">
+          <div className="pointer-events-none absolute bottom-0 right-2 z-10 aspect-square w-[40%] max-w-[248px] sm:right-6">
             <PlayerJerseyAvatar
               name={player.name}
               avatarUrl={sanitizeUrl(player.image_url)}
@@ -1566,49 +1553,38 @@ export function PlayerDetailPage() {
 
           {/* Recent Form Strip */}
           {(recentBattingForm.length > 0 || recentBowlingForm.length > 0) && (
-            <section className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-baseline gap-1.5">
-                  <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-white">
-                    Recent Form
-                  </h2>
-                  {lastPlayedDate && (
-                    <span className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-                      Last played {lastPlayedDate}
-                    </span>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setActivePageTab('matches')}
-                  className="shrink-0 cursor-pointer text-xs font-medium text-[#1D1D1F] hover:underline dark:text-[#F5F5F7]"
-                >
-                  All matches
-                </button>
-              </div>
-
+            <section className="space-y-4">
               {[
                 { label: 'Batting', entries: recentBattingForm },
                 { label: 'Bowling', entries: recentBowlingForm },
               ]
                 .filter((group) => group.entries.length > 0)
                 .map((group) => (
-                  <div key={group.label} className="space-y-2.5">
-                    <h3 className="text-sm font-medium text-[#1D1D1F] dark:text-[#E5E5EA]">
-                      {group.label}
-                    </h3>
-                    <div className="flex gap-3 overflow-x-auto pb-1">
+                  <div key={group.label} className="space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="text-sm font-medium text-[#1D1D1F] dark:text-[#E5E5EA]">
+                        {group.label}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setActivePageTab('matches')}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 text-xs font-medium text-[#075EA8] hover:underline dark:text-[#77B4EA]"
+                      >
+                        Recent Form
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="flex w-fit max-w-full overflow-x-auto rounded-md border border-black/[0.08] dark:border-white/[0.08]">
                       {group.entries.map((entry) => (
                         <Link
                           key={entry.match.id}
                           to={`/matches/${entry.match.id}`}
-                          className="min-w-[148px] max-w-[200px] flex-1 shrink-0 rounded-lg border border-black/[0.08] bg-white px-4 py-4 text-left transition-colors hover:bg-[#F8F8F6] dark:border-white/[0.08] dark:bg-[#1A1C1B] dark:hover:bg-[#222523] sm:min-w-[168px]"
+                          className="flex h-28 w-28 flex-none flex-col items-center justify-center border-r border-black/[0.06] p-2 text-center transition-colors last:border-r-0 hover:bg-black/[0.02] dark:border-white/[0.06] dark:hover:bg-white/[0.03]"
                         >
-                          <div className="whitespace-nowrap text-lg font-semibold leading-tight tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          <div className="whitespace-nowrap text-lg font-medium leading-tight tabular-nums text-[#075EA8] dark:text-[#77B4EA]">
                             {entry.figureText}
                           </div>
-                          <div className="mt-2 whitespace-nowrap text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                          <div className="mt-1 whitespace-nowrap text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
                             vs {toShortTeamCode(entry.opponentName)}, {entry.match.format}
                           </div>
                         </Link>
