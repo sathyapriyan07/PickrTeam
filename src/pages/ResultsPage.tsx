@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 import { SeasonLeaderboards } from '../components/results/SeasonLeaderboards';
 import { PlayerAvatar } from '../components/PlayerAvatar';
-import { useAllMatchesForResults } from '../hooks/useMatchQueries';
-import { useLeagues, usePlayers } from '../hooks/useQueries';
+import { useAllMatchesForResults, useYearMatchStats } from '../hooks/useMatchQueries';
+import { useLeagues, usePlayers, useTeams, useTournaments } from '../hooks/useQueries';
 import { sanitizeUrl } from '../lib/constants';
 import { oversToBalls } from '../lib/scorecardParsers';
 import {
@@ -26,9 +26,17 @@ import {
 import type { CricketFormat, CricketMatch, MatchStatus } from '../types/database';
 
 function getMatchYear(m: CricketMatch): string {
+  const seasonValues = [m.tournament?.season, m.season, m.league?.season]
+    .map((season) => season?.trim() ?? '')
+    .filter(Boolean);
+  const multiYearSeason = seasonValues.find((season) =>
+    /^\d{4}\s*\/\s*\d{2,4}$/.test(season)
+  );
+  if (multiYearSeason) return multiYearSeason.replace(/\s*\/\s*/, '/');
+
   const fromDate = (m.match_date ?? '').match(/^(\d{4})/);
   if (fromDate) return fromDate[1];
-  const fromSeason = (m.season ?? '').match(/(\d{4})/);
+  const fromSeason = seasonValues.join(' ').match(/(\d{4})/);
   return fromSeason ? fromSeason[1] : 'Unknown';
 }
 
@@ -51,6 +59,35 @@ function formatFullDate(dateStr?: string | null): string {
     day: 'numeric',
     year: 'numeric',
   });
+}
+
+function formatWeekdayDate(dateStr?: string | null): string {
+  if (!dateStr) return 'Date unavailable';
+  const d = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+}
+
+function formatMatchOrdinal(matchNumber?: string | null): string {
+  const cleanMatchNumber = matchNumber?.trim() ?? '';
+  const number = Number.parseInt(cleanMatchNumber, 10);
+  if (!Number.isInteger(number)) return cleanMatchNumber;
+  const lastTwoDigits = number % 100;
+  const suffix =
+    lastTwoDigits >= 11 && lastTwoDigits <= 13
+      ? 'th'
+      : number % 10 === 1
+        ? 'st'
+        : number % 10 === 2
+          ? 'nd'
+          : number % 10 === 3
+            ? 'rd'
+            : 'th';
+  return `${number}${suffix}`;
 }
 
 interface ResultsTeamMeta {
@@ -97,7 +134,15 @@ function getMatchWinnerName(match: CricketMatch): string | null {
   return winner;
 }
 
-function TeamMark({ name, meta }: { name: string; meta?: ResultsTeamMeta }) {
+function TeamMark({
+  name,
+  meta,
+  sizeClass = 'w-4 h-4',
+}: {
+  name: string;
+  meta?: ResultsTeamMeta;
+  sizeClass?: string;
+}) {
   if (meta?.logoUrl) {
     return (
       <img
@@ -105,7 +150,7 @@ function TeamMark({ name, meta }: { name: string; meta?: ResultsTeamMeta }) {
         alt=""
         aria-hidden="true"
         referrerPolicy="no-referrer"
-        className="w-4 h-4 object-contain shrink-0"
+        className={`${sizeClass} object-contain shrink-0`}
       />
     );
   }
@@ -123,7 +168,7 @@ function TeamMark({ name, meta }: { name: string; meta?: ResultsTeamMeta }) {
   return (
     <span
       aria-hidden="true"
-      className="w-4 h-4 rounded flex items-center justify-center text-[7px] font-bold text-white shrink-0"
+      className={`${sizeClass} rounded flex items-center justify-center text-[7px] font-bold text-white shrink-0`}
       style={{ backgroundColor: meta?.colorHex || '#475569' }}
     >
       {initials}
@@ -236,11 +281,16 @@ export function ResultsPage() {
   const { data: matches = [], isLoading, error } = useAllMatchesForResults();
   const { data: dbLeagues = [] } = useLeagues(false);
   const { data: players = [] } = usePlayers(undefined, false);
+  const { data: dbTeams = [] } = useTeams(undefined, false);
+  const { data: tournaments = [] } = useTournaments(false);
 
   const [search, setSearch] = useState('');
   const [formatFilter, setFormatFilter] = useState<CricketFormat | ''>('');
   const [teamFilter, setTeamFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<MatchStatus | ''>('');
+  const [activeResultsTab, setActiveResultsTab] = useState<
+    'overview' | 'matches' | 'squad' | 'standings' | 'details'
+  >('overview');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [visibleLimit, setVisibleLimit] = useState(50);
 
@@ -432,11 +482,180 @@ export function ResultsPage() {
     }
     return activeYearSummary.leagues[0];
   }, [activeYearSummary, requestedLeagueKey]);
-
-  const teamMetaByName = useMemo(
-    () => buildTeamMetaByName(activeLeague?.matches ?? []),
+  const activeMatchIds = useMemo(
+    () => (activeLeague?.matches ?? []).map((match) => match.id),
     [activeLeague]
   );
+  const {
+    data: seasonMatchStats,
+    isLoading: isLoadingSeasonSquads,
+    error: seasonSquadError,
+  } = useYearMatchStats(activeYearSummary?.year, activeMatchIds);
+
+  const teamMetaByName = useMemo(() => {
+    const activeMatches = activeLeague?.matches ?? [];
+    const metaByName = buildTeamMetaByName(activeMatches);
+    const leagueIds = new Set(
+      activeMatches.map((match) => match.league_id).filter((id): id is string => Boolean(id))
+    );
+    const tournamentIds = new Set(
+      activeMatches
+        .map((match) => match.tournament_id)
+        .filter((id): id is string => Boolean(id))
+    );
+    const addTeamMeta = (
+      name: string,
+      logoUrl: string | null | undefined,
+      shortCode: string,
+      colorHex: string
+    ) => {
+      const key = normalizeTeamName(name);
+      if (!key) return;
+      const existing = metaByName.get(key);
+      metaByName.set(key, {
+        logoUrl: existing?.logoUrl || sanitizeUrl(logoUrl),
+        shortCode: existing?.shortCode || shortCode,
+        colorHex: existing?.colorHex || colorHex,
+      });
+    };
+
+    for (const team of dbTeams) {
+      if (leagueIds.size > 0 && !leagueIds.has(team.league_id)) continue;
+      addTeamMeta(team.name, team.logo_url, team.short_code, team.color_hex);
+    }
+
+    for (const tournament of tournaments) {
+      if (!tournamentIds.has(tournament.id)) continue;
+      for (const team of tournament.teams ?? []) {
+        addTeamMeta(team.name, team.logo_url, team.short_code, team.color_hex);
+      }
+    }
+
+    return metaByName;
+  }, [activeLeague, dbTeams, tournaments]);
+
+  const squadRosters = useMemo(() => {
+    const activeMatches = activeLeague?.matches ?? [];
+    const leagueIds = new Set(
+      activeMatches.map((match) => match.league_id).filter((id): id is string => Boolean(id))
+    );
+    const tournamentIds = new Set(
+      activeMatches
+        .map((match) => match.tournament_id)
+        .filter((id): id is string => Boolean(id))
+    );
+    const activeTeamNames = new Set(
+      activeMatches.flatMap((match) => [
+        normalizeTeamName(match.home_team_name),
+        normalizeTeamName(match.away_team_name),
+      ])
+    );
+    const teamsByName = new Map<
+      string,
+      { id: string; name: string; short_code: string; color_hex: string; logo_url: string | null }
+    >();
+
+    for (const team of dbTeams) {
+      if (leagueIds.size > 0 && !leagueIds.has(team.league_id)) continue;
+      const key = normalizeTeamName(team.name);
+      if (activeTeamNames.has(key)) teamsByName.set(key, team);
+    }
+
+    for (const tournament of tournaments) {
+      if (!tournamentIds.has(tournament.id)) continue;
+      for (const team of tournament.teams ?? []) {
+        const key = normalizeTeamName(team.name);
+        if (activeTeamNames.has(key) && !teamsByName.has(key)) {
+          teamsByName.set(key, team);
+        }
+      }
+    }
+
+    for (const match of activeMatches) {
+      for (const name of [match.home_team_name, match.away_team_name]) {
+        const key = normalizeTeamName(name);
+        if (!key || teamsByName.has(key)) continue;
+        const meta = teamMetaByName.get(key);
+        teamsByName.set(key, {
+          id: key,
+          name: name.trim(),
+          short_code: meta?.shortCode ?? '',
+          color_hex: meta?.colorHex || '#475569',
+          logo_url: meta?.logoUrl ?? null,
+        });
+      }
+    }
+
+    const playersById = new Map(players.map((player) => [player.id, player]));
+    const playersByName = new Map(
+      players.map((player) => [normalizeTeamName(player.name), player])
+    );
+    const rosterByTeamName = new Map<
+      string,
+      Map<
+        string,
+        {
+          playerId: string | null;
+          name: string;
+          imageUrl: string | null;
+          role: string | null;
+        }
+      >
+    >();
+    for (const name of activeTeamNames) rosterByTeamName.set(name, new Map());
+
+    const inningsById = new Map<
+      string,
+      { battingTeam: string; bowlingTeam: string }
+    >();
+    for (const match of activeMatches) {
+      for (const innings of match.innings ?? []) {
+        inningsById.set(innings.id, {
+          battingTeam: normalizeTeamName(innings.batting_team_name),
+          bowlingTeam: normalizeTeamName(innings.bowling_team_name),
+        });
+      }
+    }
+
+    const addRosterPlayer = (
+      teamName: string,
+      playerId: string | null,
+      playerName: string
+    ) => {
+      const roster = rosterByTeamName.get(teamName);
+      const cleanName = playerName.trim();
+      if (!roster || !cleanName) return;
+      const player = (playerId ? playersById.get(playerId) : undefined)
+        ?? playersByName.get(normalizeTeamName(cleanName));
+      const resolvedName = player?.full_name?.trim() || player?.name || cleanName;
+      const key = player?.id || playerId || normalizeTeamName(cleanName);
+      if (!key) return;
+      roster.set(key, {
+        playerId: player?.id ?? null,
+        name: resolvedName,
+        imageUrl: player?.image_url ?? null,
+        role: player?.role ?? null,
+      });
+    };
+
+    for (const row of seasonMatchStats?.batting ?? []) {
+      const innings = inningsById.get(row.innings_id);
+      if (innings) addRosterPlayer(innings.battingTeam, row.player_id, row.player_name);
+    }
+    for (const row of seasonMatchStats?.bowling ?? []) {
+      const innings = inningsById.get(row.innings_id);
+      if (innings) addRosterPlayer(innings.bowlingTeam, row.player_id, row.player_name);
+    }
+
+    return [...teamsByName.values()]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((team) => ({
+        team,
+        players: [...(rosterByTeamName.get(normalizeTeamName(team.name))?.values() ?? [])].sort(
+          (a, b) => a.name.localeCompare(b.name)
+        ),
+      }));
+  }, [activeLeague, dbTeams, players, seasonMatchStats, teamMetaByName, tournaments]);
 
   const playersByName = useMemo(() => {
     const map = new Map<string, (typeof players)[number]>();
@@ -457,6 +676,7 @@ export function ResultsPage() {
         played: number;
         wins: number;
         losses: number;
+        noResults: number;
         runsFor: number;
         ballsFaced: number;
         runsAgainst: number;
@@ -472,6 +692,7 @@ export function ResultsPage() {
           played: 0,
           wins: 0,
           losses: 0,
+          noResults: 0,
           runsFor: 0,
           ballsFaced: 0,
           runsAgainst: 0,
@@ -509,9 +730,11 @@ export function ResultsPage() {
     for (const m of list) {
       const home = ensureTeam(m.home_team_name);
       const away = ensureTeam(m.away_team_name);
-      if (m.status === 'Completed') {
+      if (m.status === 'Completed' || m.status === 'Abandoned') {
         if (home) home.played += 1;
         if (away) away.played += 1;
+      }
+      if (m.status === 'Completed') {
         for (const inn of m.innings ?? []) {
           if (inn.super_over) continue;
           const balls = oversToBalls(inn.overs);
@@ -539,7 +762,13 @@ export function ResultsPage() {
         } else if (winner && away && teamMatchesWinner(winner, m.away_team_name, m.away_team)) {
           away.wins += 1;
           if (home) home.losses += 1;
+        } else {
+          if (home) home.noResults += 1;
+          if (away) away.noResults += 1;
         }
+      } else if (m.status === 'Abandoned') {
+        if (home) home.noResults += 1;
+        if (away) away.noResults += 1;
       }
 
       const potm = m.player_of_match_name?.trim();
@@ -643,9 +872,20 @@ export function ResultsPage() {
           runRateFor !== null && runRateAgainst !== null
             ? Number((runRateFor - runRateAgainst).toFixed(3))
             : null;
-        return { name, ...rec, netRunRate };
+        return {
+          name,
+          ...rec,
+          points: rec.wins * 2 + rec.noResults,
+          netRunRate,
+        };
       })
-      .sort((a, b) => b.wins - a.wins || a.losses - b.losses || a.name.localeCompare(b.name));
+      .sort(
+        (a, b) =>
+          b.points - a.points ||
+          (b.netRunRate ?? Number.NEGATIVE_INFINITY) -
+            (a.netRunRate ?? Number.NEGATIVE_INFINITY) ||
+          a.name.localeCompare(b.name)
+      );
 
     const topPotm = [...potmMap.entries()]
       .map(([name, record]) => ({
@@ -724,6 +964,22 @@ export function ResultsPage() {
         return sortOrder === 'desc' ? numB - numA : numA - numB;
       });
   }, [activeLeague, search, formatFilter, teamFilter, statusFilter, sortOrder]);
+
+  const recentMatches = useMemo(
+    () =>
+      (activeLeague?.matches ?? [])
+        .filter((match) => match.status === 'Completed' || match.status === 'Abandoned')
+        .sort((a, b) => {
+          const dateOrder = (b.match_date ?? '').localeCompare(a.match_date ?? '');
+          if (dateOrder !== 0) return dateOrder;
+          return (
+            (parseInt(b.match_number ?? '0', 10) || 0) -
+            (parseInt(a.match_number ?? '0', 10) || 0)
+          );
+        })
+        .slice(0, 3),
+    [activeLeague]
+  );
 
   if (isLoading) {
     return (
@@ -988,119 +1244,316 @@ export function ResultsPage() {
   const mostWinsTeamCode = mostWinsTeam
     ? getTeamDisplayCode(mostWinsTeam.name, mostWinsTeamMeta)
     : '—';
+  const activeLeagueLogoUrl = leagueLogosByKey.get(activeLeague.info.key);
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      {/* Top Breadcrumb + Quick Year Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          to={`/results?league=${encodeURIComponent(activeLeague.info.key)}`}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>All {activeLeague.info.shortCode} Years</span>
-        </Link>
-
-        <div className="flex items-center gap-2 text-xs">
-          <label htmlFor="results-year-switcher" className="text-[#6E6E73] dark:text-[#A1A1AA] font-medium">
-            Jump to year
-          </label>
-          <select
-            id="results-year-switcher"
-            value={activeYearSummary.year}
-            onChange={(e) => {
-              const nextYear = e.target.value;
-              const nextSummary = yearSummaries.find((s) => s.year === nextYear);
-              const matchingLeague = nextSummary?.leagues.find(
-                (l) => l.info.key === activeLeague.info.key
-              );
-              const nextLeagueKey =
-                matchingLeague?.info.key ?? nextSummary?.leagues[0]?.info.key;
-              setTeamFilter('');
-              setFormatFilter('');
-              setStatusFilter('');
-              setSearch('');
-              setVisibleLimit(50);
-              navigate(buildResultsUrl(nextYear, nextLeagueKey));
-            }}
-            className="rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#141418] px-3 py-1.5 font-semibold text-[#1D1D1F] dark:text-white"
+    <main className="min-h-screen w-full bg-[#F5F5F3] pb-8 dark:bg-[#111312]">
+      <section className="relative isolate overflow-hidden bg-[#10191D] text-white">
+        <div className="absolute inset-0 bg-gradient-to-r from-[#10191D] via-[#10191D]/95 to-[#10191D]/60" />
+        <div className="relative mx-auto flex min-h-[176px] max-w-7xl items-end px-4 pt-12 sm:min-h-[216px] sm:px-8 sm:pt-12">
+          <Link
+            to={`/results?league=${encodeURIComponent(activeLeague.info.key)}`}
+            aria-label={`Back to ${activeLeague.info.shortCode} results`}
+            className="absolute left-3 top-3 z-20 inline-flex rounded-md p-1 text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-8 sm:top-4"
           >
-            {yearSummaries
-              .filter((s) => s.leagues.some((l) => l.info.key === activeLeague.info.key))
-              .map((s) => {
-                const leagueCount =
-                  s.leagues.find((l) => l.info.key === activeLeague.info.key)?.matches.length ?? 0;
-                return (
-                  <option key={s.year} value={s.year}>
-                    {s.year} ({leagueCount})
-                  </option>
-                );
-              })}
-          </select>
-        </div>
-      </div>
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
 
-      {/* Year & League Header */}
-      <div className="space-y-3">
-        <div className="space-y-1">
-          <div className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-            {activeLeague.info.shortCode}
-            {activeLeague.formats.length > 0 ? ` · ${activeLeague.formats.join(', ')}` : ''}
+          <div className="absolute right-4 top-3 z-20 flex items-center gap-1.5 text-[10px] sm:right-8 sm:top-4">
+            <label htmlFor="results-year-switcher" className="font-medium text-white/75">
+              Season
+            </label>
+            <select
+              id="results-year-switcher"
+              value={activeYearSummary.year}
+              onChange={(e) => {
+                const nextYear = e.target.value;
+                const nextSummary = yearSummaries.find((s) => s.year === nextYear);
+                const matchingLeague = nextSummary?.leagues.find(
+                  (l) => l.info.key === activeLeague.info.key
+                );
+                const nextLeagueKey =
+                  matchingLeague?.info.key ?? nextSummary?.leagues[0]?.info.key;
+                setTeamFilter('');
+                setFormatFilter('');
+                setStatusFilter('');
+                setSearch('');
+                setVisibleLimit(50);
+                navigate(buildResultsUrl(nextYear, nextLeagueKey));
+              }}
+              className="max-w-[120px] rounded-md border border-white/20 bg-[#10191D]/80 px-1.5 py-1 font-semibold text-white"
+            >
+              {yearSummaries
+                .filter((s) => s.leagues.some((l) => l.info.key === activeLeague.info.key))
+                .map((s) => {
+                  const leagueCount =
+                    s.leagues.find((l) => l.info.key === activeLeague.info.key)?.matches.length ?? 0;
+                  return (
+                    <option key={s.year} value={s.year}>
+                      {s.year} ({leagueCount})
+                    </option>
+                  );
+                })}
+            </select>
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white">
-            {activeLeague.info.shortCode} {activeYearSummary.year} Results
-          </h1>
-          {activeLeague.firstDate && activeLeague.lastDate && (
-            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA] ">
-              {formatFullDate(activeLeague.firstDate)} – {formatFullDate(activeLeague.lastDate)}
-            </p>
+
+          <div className="relative z-10 w-[72%] max-w-2xl pb-4 sm:w-[68%] sm:pb-5">
+            <div className="mb-1 text-[10px] font-medium text-white/75 sm:text-[11px]">
+              {activeLeague.info.shortCode}
+              {activeLeague.formats.length > 0 ? ` · ${activeLeague.formats.join(', ')}` : ''}
+            </div>
+            <h1 className="font-display text-xl font-semibold leading-[1.05] tracking-tight text-white sm:text-2xl">
+              {activeLeague.info.shortCode} {activeYearSummary.year} Results
+            </h1>
+            {activeLeague.firstDate && activeLeague.lastDate && (
+              <p className="mt-1.5 text-[10px] text-white/75 sm:text-[11px]">
+                {formatFullDate(activeLeague.firstDate)} – {formatFullDate(activeLeague.lastDate)}
+              </p>
+            )}
+          </div>
+
+          {activeLeagueLogoUrl && (
+            <div className="pointer-events-none absolute right-3 top-[68%] z-10 aspect-square w-[22%] max-w-[112px] -translate-y-1/2 sm:right-8">
+              <img
+                src={activeLeagueLogoUrl}
+                alt=""
+                aria-hidden="true"
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-contain"
+              />
+            </div>
           )}
         </div>
+      </section>
 
-        {activeYearSummary.leagues.length > 1 && (
-          <div
-            role="tablist"
-            aria-label="Select league"
-            className="inline-flex flex-wrap items-center gap-1.5"
-          >
-            {activeYearSummary.leagues.map((l) => {
-              const selected = l.info.key === activeLeague.info.key;
-              return (
-                <button
-                  key={l.info.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => {
-                    setTeamFilter('');
-                    setFormatFilter('');
-                    setStatusFilter('');
-                    setSearch('');
-                    setVisibleLimit(50);
-                    setSearchParams({ league: l.info.key }, { replace: true });
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    selected
-                      ? 'bg-[#1D1D1F] border-[#1D1D1F] text-white dark:bg-white dark:border-white dark:text-[#111111]'
-                      : 'bg-white dark:bg-[#0A0A0A] border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#E5E5EA] hover:border-[#007AFF]/50'
-                  }`}
-                >
-                  <span>{l.info.code || l.info.shortCode}</span>
+      <div className="border-y border-white/10 bg-[#10191D]">
+        <div
+          role="tablist"
+          aria-label="Results sections"
+          className="mx-auto flex max-w-7xl items-center gap-6 overflow-x-auto px-4 sm:gap-8 sm:px-8"
+        >
+          {(
+            [
+              { key: 'overview', label: 'Overview' },
+              { key: 'matches', label: 'Matches' },
+              { key: 'squad', label: 'Squad' },
+              { key: 'standings', label: 'Standings' },
+              { key: 'details', label: 'Details' },
+            ] as const
+          ).map((tab) => {
+            const isActive = activeResultsTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveResultsTab(tab.key)}
+                className={`relative shrink-0 py-3 text-xs font-medium transition-colors ${
+                  isActive ? 'text-white' : 'text-white/60 hover:text-white/90'
+                }`}
+              >
+                {tab.label}
+                {isActive && (
                   <span
-                    className={` ${
-                      selected ? 'text-white/80' : 'text-[#6E6E73] dark:text-[#A1A1AA]'
-                    }`}
-                  >
-                    {l.matches.length}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#E8808C]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+
+      {activeResultsTab === 'overview' && (
+        <section className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
+              Recent Matches
+            </h2>
+            <button
+              type="button"
+              onClick={() => setActiveResultsTab('matches')}
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:text-white"
+            >
+              View all
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
+          {recentMatches.length === 0 ? (
+            <div className="py-5 text-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+              No recent matches for this season.
+            </div>
+          ) : (
+            <div className="divide-y divide-black/[0.08] dark:divide-white/[0.08]">
+              {recentMatches.map((match) => {
+                const innings = [...(match.innings ?? [])].sort(
+                  (a, b) => a.innings_number - b.innings_number
+                );
+                const homeInnings = innings.find(
+                  (inning) =>
+                    normalizeTeamName(inning.batting_team_name) ===
+                    normalizeTeamName(match.home_team_name)
+                );
+                const awayInnings = innings.find(
+                  (inning) =>
+                    normalizeTeamName(inning.batting_team_name) ===
+                    normalizeTeamName(match.away_team_name)
+                );
+                const homeWon = Boolean(
+                  match.winning_team &&
+                    teamMatchesWinner(
+                      match.winning_team,
+                      match.home_team_name,
+                      match.home_team
+                    )
+                );
+                const awayWon = Boolean(
+                  match.winning_team &&
+                    teamMatchesWinner(
+                      match.winning_team,
+                      match.away_team_name,
+                      match.away_team
+                    )
+                );
+                const homeMeta =
+                  teamMetaByName.get(normalizeTeamName(match.home_team_name)) ??
+                  (match.home_team
+                    ? {
+                      logoUrl: sanitizeUrl(match.home_team.logo_url),
+                      shortCode: match.home_team.short_code,
+                      colorHex: match.home_team.color_hex,
+                    }
+                    : undefined);
+                const awayMeta =
+                  teamMetaByName.get(normalizeTeamName(match.away_team_name)) ??
+                  (match.away_team
+                    ? {
+                      logoUrl: sanitizeUrl(match.away_team.logo_url),
+                      shortCode: match.away_team.short_code,
+                      colorHex: match.away_team.color_hex,
+                    }
+                    : undefined);
+                const winnerName = getMatchWinnerName(match);
+                const winnerMeta = homeWon ? homeMeta : awayWon ? awayMeta : undefined;
+                const winnerCode = winnerName
+                  ? getTeamDisplayCode(winnerName, winnerMeta)
+                  : '';
+                const rawResult = match.match_result?.trim() ?? '';
+                const winnerStart = winnerName
+                  ? rawResult.toLowerCase().indexOf(winnerName.toLowerCase())
+                  : -1;
+                const resultMargin = (
+                  winnerStart >= 0
+                    ? rawResult.slice(winnerStart + (winnerName?.length ?? 0)).trim()
+                    : rawResult
+                ).replace(/^won\s+/i, '');
+                const matchNumber = formatMatchOrdinal(match.match_number);
+                const matchTitle = [
+                  matchNumber,
+                  getMatchDisplayFormat(match),
+                  `${activeLeague.info.shortCode} ${activeYearSummary.year.replace('/', '-')}`,
+                ]
+                  .filter(Boolean)
+                  .join(', ');
+
+                return (
+                  <Link
+                    key={match.id}
+                    to={`/matches/${match.id}`}
+                    className="block py-3.5 transition-colors hover:bg-[#F5F5F7]/50 dark:hover:bg-white/[0.025] sm:py-4"
+                  >
+                    <div className="text-[13px] text-[#3A3A3C] dark:text-[#E5E5EA]">
+                      {formatWeekdayDate(match.match_date)}
+                    </div>
+                    <div className="mt-3 text-[10px] text-[#86868B] dark:text-[#A1A1AA]">
+                      {matchTitle}
+                    </div>
+                    <div className="mt-3 grid grid-cols-[minmax(0,1fr)_92px_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] sm:gap-4">
+                      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                        <TeamMark name={match.home_team_name} meta={homeMeta} sizeClass="h-6 w-6 sm:h-7 sm:w-7" />
+                        <div className="min-w-0">
+                          <div className="truncate text-[13px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                            {getTeamDisplayCode(match.home_team_name, homeMeta)}
+                          </div>
+                          <div className="whitespace-nowrap text-[13px] text-[#1D1D1F] dark:text-white">
+                            <span className="font-semibold">
+                              {homeInnings
+                                ? `${homeInnings.total_runs}/${homeInnings.total_wickets}`
+                                : '—'}
+                            </span>
+                            {homeInnings && (
+                              <span className="ml-1 text-[#86868B] dark:text-[#A1A1AA]">
+                                {homeInnings.overs}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="min-w-0 text-center">
+                        {winnerName ? (
+                          <>
+                            <div
+                              className="truncate text-[13px] font-semibold"
+                              style={{ color: winnerMeta?.colorHex || '#E8808C' }}
+                            >
+                              {winnerCode} Won
+                            </div>
+                            {resultMargin && (
+                              <div className="mt-0.5 truncate text-[11px] text-[#86868B] dark:text-[#A1A1AA]">
+                                {resultMargin}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <div className="truncate text-[13px] font-semibold text-[#6E6E73] dark:text-[#A1A1AA]">
+                              No Result
+                            </div>
+                            {rawResult && (
+                              <div className="mt-0.5 truncate text-[11px] text-[#86868B] dark:text-[#A1A1AA]">
+                                {rawResult}
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                      <div className="flex min-w-0 items-center justify-end gap-2 text-right sm:gap-3">
+                        <div className="min-w-0">
+                          <div className="truncate text-[13px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                            {getTeamDisplayCode(match.away_team_name, awayMeta)}
+                          </div>
+                          <div className="whitespace-nowrap text-[13px] text-[#1D1D1F] dark:text-white">
+                            <span className="font-semibold">
+                              {awayInnings
+                                ? `${awayInnings.total_runs}/${awayInnings.total_wickets}`
+                                : '—'}
+                            </span>
+                            {awayInnings && (
+                              <span className="ml-1 text-[#86868B] dark:text-[#A1A1AA]">
+                                {awayInnings.overs}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <TeamMark name={match.away_team_name} meta={awayMeta} sizeClass="h-6 w-6 sm:h-7 sm:w-7" />
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Season KPI Strip */}
+      {activeResultsTab === 'details' && (
       <div className="apple-card grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden rounded-2xl dark:bg-[#0A0A0A]">
         <div className="p-4 sm:p-5">
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1189,7 +1642,9 @@ export function ResultsPage() {
           </div>
         </div>
       </div>
+      )}
 
+      {activeResultsTab === 'details' && (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <div className="apple-card p-4 dark:bg-[#0A0A0A]">
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1268,7 +1723,9 @@ export function ResultsPage() {
           </div>
         </div>
       </div>
+      )}
 
+      {activeResultsTab === 'details' && (
       <div className="apple-card rounded-2xl dark:bg-[#0A0A0A] p-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div className="space-y-1.5 min-w-0">
           <h2 className="text-[13px] font-semibold text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1314,11 +1771,13 @@ export function ResultsPage() {
           )}
         </div>
       </div>
+      )}
 
       {/* Standings */}
-      <section className="apple-card p-3 space-y-2">
+      {activeResultsTab === 'standings' && (
+        <section className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
+            <h2 className="font-display text-xs font-semibold text-[#1D1D1F] dark:text-white">
               Standings ({activeLeague.info.shortCode} {activeYearSummary.year})
             </h2>
             {teamFilter && (
@@ -1332,17 +1791,19 @@ export function ResultsPage() {
             )}
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[11px]">
+            <table className="w-full min-w-[520px] text-left text-xs">
               <thead>
-                <tr className="border-b border-black/[0.06] dark:border-white/[0.08] text-[#6E6E73] dark:text-[#A1A1AA]">
-                  <th className="py-1.5 pr-2 font-semibold">Team</th>
-                  <th className="py-1.5 px-1.5 font-semibold text-right">P</th>
-                  <th className="py-1.5 px-1.5 font-semibold text-right">W</th>
-                  <th className="py-1.5 px-1.5 font-semibold text-right">L</th>
-                  <th className="py-1.5 pl-1.5 font-semibold text-right">NRR</th>
+                <tr className="bg-[#F5F5F5] text-[#A1A1A1] dark:bg-white/[0.04] dark:text-[#A1A1AA]">
+                  <th className="py-2 pl-3 pr-2 font-medium">Team</th>
+                  <th className="px-1.5 py-2 font-medium text-right">P</th>
+                  <th className="px-1.5 py-2 font-medium text-right">W</th>
+                  <th className="px-1.5 py-2 font-medium text-right">L</th>
+                  <th className="px-1.5 py-2 font-medium text-right">NR</th>
+                  <th className="px-2 py-2 font-medium text-right">NRR</th>
+                  <th className="py-2 pl-1.5 pr-3 font-medium text-right">Pts</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+              <tbody className="divide-y divide-black/[0.08] dark:divide-white/[0.08]">
                 {yearAnalytics.teamStandings.slice(0, 12).map((row) => {
                   const selected = teamFilter === row.name;
                   return (
@@ -1354,28 +1815,35 @@ export function ResultsPage() {
                           : 'hover:bg-[#F5F5F7]/60 dark:hover:bg-white/[0.04]'
                       }`}
                     >
-                      <td className="py-1.5 pr-2 font-semibold text-[#1D1D1F] dark:text-white">
-                        <span className="flex items-center gap-1.5 min-w-0">
+                      <td className="py-2.5 pl-3 pr-2 font-medium text-[#55565A] dark:text-[#E5E5EA]">
+                        <span className="flex min-w-0 items-center gap-2">
                           <TeamMark
                             name={row.name}
                             meta={teamMetaByName.get(normalizeTeamName(row.name))}
+                            sizeClass="w-5 h-5"
                           />
                           <span className="truncate">{row.name}</span>
                         </span>
                       </td>
-                      <td className="py-1.5 px-1.5 text-right text-[#6E6E73] dark:text-[#A1A1AA]">
+                      <td className="px-1.5 py-2.5 text-right text-[#626267] dark:text-[#D1D1D6]">
                         {row.played}
                       </td>
-                      <td className="py-1.5 px-1.5 text-right font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      <td className="px-1.5 py-2.5 text-right text-[#626267] dark:text-[#D1D1D6]">
                         {row.wins}
                       </td>
-                      <td className="py-1.5 px-1.5 text-right text-[#6E6E73] dark:text-[#A1A1AA]">
+                      <td className="px-1.5 py-2.5 text-right text-[#626267] dark:text-[#D1D1D6]">
                         {row.losses}
                       </td>
-                      <td className="py-1.5 pl-1.5 text-right font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      <td className="px-1.5 py-2.5 text-right text-[#626267] dark:text-[#D1D1D6]">
+                        {row.noResults}
+                      </td>
+                      <td className="px-2 py-2.5 text-right text-[#626267] dark:text-[#D1D1D6]">
                         {row.netRunRate === null
                           ? '—'
                           : `${row.netRunRate > 0 ? '+' : ''}${row.netRunRate.toFixed(3)}`}
+                      </td>
+                      <td className="py-2.5 pl-1.5 pr-3 text-right font-semibold text-[#A35C00] dark:text-[#F5B34C]">
+                        {row.points}
                       </td>
                     </tr>
                   );
@@ -1383,8 +1851,97 @@ export function ResultsPage() {
               </tbody>
             </table>
           </div>
-      </section>
+        </section>
+      )}
 
+      {activeResultsTab === 'squad' && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
+              Team Squads ({activeYearSummary.year})
+            </h2>
+          </div>
+          {seasonSquadError ? (
+            <div className="apple-card p-6 text-center text-xs text-[#B42318] dark:text-[#E98A8E]">
+              Unable to load season squads: {seasonSquadError.message}
+            </div>
+          ) : isLoadingSeasonSquads ? (
+            <div className="apple-card p-6 text-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+              Loading season squads…
+            </div>
+          ) : squadRosters.length === 0 ? (
+            <div className="apple-card p-6 text-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+              No teams were found in this season’s matches.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {squadRosters.map(({ team, players: rosterPlayers }) => (
+                <section key={team.id} className="apple-card overflow-hidden bg-white dark:bg-[#0A0A0A]">
+                  <div className="flex items-center justify-between gap-2 border-b border-black/[0.06] px-3 py-2 dark:border-white/[0.08]">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <TeamMark
+                        name={team.name}
+                        meta={teamMetaByName.get(normalizeTeamName(team.name))}
+                      />
+                      <h3 className="truncate text-xs font-semibold text-[#1D1D1F] dark:text-white">
+                        {team.name}
+                      </h3>
+                    </div>
+                    <span className="shrink-0 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                      {rosterPlayers.length} {rosterPlayers.length === 1 ? 'player' : 'players'}
+                    </span>
+                  </div>
+                  {rosterPlayers.length === 0 ? (
+                    <p className="px-3 py-3 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                      No players assigned to this team.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-black/[0.05] px-3 dark:divide-white/[0.06]">
+                      {rosterPlayers.map((player) => {
+                        const playerContent = (
+                          <>
+                            <PlayerAvatar
+                              name={player.name}
+                              imageUrl={sanitizeUrl(player.imageUrl)}
+                              size="sm"
+                              accentHex={team.color_hex}
+                            />
+                            <span className="min-w-0 flex-1 truncate text-xs font-medium text-[#1D1D1F] dark:text-white">
+                              {player.name}
+                            </span>
+                            {player.role && (
+                              <span className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                                {player.role}
+                              </span>
+                            )}
+                          </>
+                        );
+                        return (
+                          <li key={player.playerId ?? player.name}>
+                            {player.playerId ? (
+                              <Link
+                                to={`/players/${player.playerId}`}
+                                className="flex items-center gap-2 py-2"
+                              >
+                                {playerContent}
+                              </Link>
+                            ) : (
+                              <div className="flex items-center gap-2 py-2">{playerContent}</div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeResultsTab === 'details' && (
+        <div className="space-y-4">
       <section className="apple-card p-5 space-y-3">
           <h2 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-white">
             Most POTM Awards
@@ -1454,8 +2011,11 @@ export function ResultsPage() {
         leagueKey={activeLeague.info.key}
         leagueLabel={activeLeague.info.shortCode}
       />
+        </div>
+      )}
 
       {/* Filters & Match Results List */}
+      {activeResultsTab === 'matches' && (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">
@@ -1685,6 +2245,8 @@ export function ResultsPage() {
             </button>
           </div>
         )}
+      </div>
+      )}
       </div>
     </main>
   );

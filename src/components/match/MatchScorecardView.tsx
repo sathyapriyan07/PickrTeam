@@ -766,8 +766,10 @@ export function MatchScorecardView({
   // Build hero matchup sides (regulation innings only)
   const regulationInnings = innings.filter((inn) => !inn.super_over);
   const hundredMatch = isHundredCompetition(match);
-  const homeShort = toShortTeamCode(match.home_team_name, match.home_team?.short_code);
-  const awayShort = toShortTeamCode(match.away_team_name, match.away_team?.short_code);
+  const homeTeam = match.home_team ?? match.home_tournament_team ?? null;
+  const awayTeam = match.away_team ?? match.away_tournament_team ?? null;
+  const homeShort = toShortTeamCode(match.home_team_name, homeTeam?.short_code);
+  const awayShort = toShortTeamCode(match.away_team_name, awayTeam?.short_code);
   const winnerName = (match.winning_team ?? '').trim();
   const resultLower = (match.match_result ?? '').trim().toLowerCase();
 
@@ -794,7 +796,7 @@ export function MatchScorecardView({
     id: match.home_team_id ?? match.home_team?.id ?? null,
     name: match.home_team_name || 'Team 1',
     shortCode: homeShort,
-    team: match.home_team ?? null,
+    team: homeTeam,
     innings: regulationInnings.filter((inn) =>
       teamNamesMatch(inn.batting_team_name, match.home_team_name)
     ),
@@ -804,7 +806,7 @@ export function MatchScorecardView({
     id: match.away_team_id ?? match.away_team?.id ?? null,
     name: match.away_team_name || 'Team 2',
     shortCode: awayShort,
-    team: match.away_team ?? null,
+    team: awayTeam,
     innings: regulationInnings.filter((inn) =>
       teamNamesMatch(inn.batting_team_name, match.away_team_name)
     ),

@@ -320,7 +320,7 @@ export function useAllMatchesForResults() {
             .select(
               `
               *,
-              league:leagues(id, code, name),
+              league:leagues(id, code, name, season),
               tournament:tournaments(id, name, short_code, format, season),
               home_team:teams!matches_home_team_id_fkey(id, name, short_code, color_hex, logo_url),
               away_team:teams!matches_away_team_id_fkey(id, name, short_code, color_hex, logo_url),
@@ -622,7 +622,9 @@ export function useMatchScorecard(matchId?: string) {
               league:leagues(id, code, name, country),
               tournament:tournaments(id, name, short_code, format, season),
               home_team:teams!matches_home_team_id_fkey(id, name, short_code, color_hex, logo_url),
-              away_team:teams!matches_away_team_id_fkey(id, name, short_code, color_hex, logo_url)
+              away_team:teams!matches_away_team_id_fkey(id, name, short_code, color_hex, logo_url),
+              home_tournament_team:tournament_teams!matches_home_tournament_team_id_fkey(id, name, short_code, color_hex, logo_url),
+              away_tournament_team:tournament_teams!matches_away_tournament_team_id_fkey(id, name, short_code, color_hex, logo_url)
             `
             )
             .eq('id', matchId)

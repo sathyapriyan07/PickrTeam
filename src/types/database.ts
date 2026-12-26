@@ -299,10 +299,21 @@ export interface CricketMatch {
   raw_metadata?: Record<string, unknown>;
   created_at?: string;
   updated_at?: string;
-  league?: (Pick<League, 'id' | 'code' | 'name'> & Partial<Pick<League, 'country'>>) | null;
+  league?: (
+    Pick<League, 'id' | 'code' | 'name'> &
+    Partial<Pick<League, 'country' | 'season'>>
+  ) | null;
   tournament?: Pick<Tournament, 'id' | 'name' | 'short_code' | 'format' | 'season'> | null;
   home_team?: Pick<Team, 'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url'> | null;
   away_team?: Pick<Team, 'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url'> | null;
+  home_tournament_team?: Pick<
+    TournamentTeam,
+    'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url'
+  > | null;
+  away_tournament_team?: Pick<
+    TournamentTeam,
+    'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url'
+  > | null;
   innings?: MatchInnings[];
 }
 
