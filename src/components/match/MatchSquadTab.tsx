@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Plane } from 'lucide-react';
 import {
@@ -32,7 +32,6 @@ interface SquadRowPlayer {
   roleLabel: string;
   isOverseas: boolean;
   imageUrl: string | null;
-  isWicketKeeper: boolean;
   change?: 'in' | 'out' | null;
 }
 
@@ -44,6 +43,15 @@ function teamNamesMatch(a?: string | null, b?: string | null): boolean {
   const na = normalizeName(a);
   const nb = normalizeName(b);
   return Boolean(na && nb && na === nb);
+}
+
+function normalizeCountry(value?: string | null): string {
+  const normalized = (value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (['uae', 'unitedarabemirates'].includes(normalized)) return 'unitedarabemirates';
+  if (['usa', 'unitedstates', 'unitedstatesofamerica'].includes(normalized)) {
+    return 'unitedstates';
+  }
+  return normalized;
 }
 
 function getRoleLabel(role?: SquadPlayerInfo['role'] | null): string {
@@ -110,12 +118,18 @@ function SquadCardImage({ player }: { player: SquadRowPlayer }) {
   );
 }
 
-function formatDisplayName(player: SquadRowPlayer): string {
+function formatDisplayName(player: SquadRowPlayer): ReactNode {
   const base = player.fullName?.trim() || player.name.trim();
-  if (player.isWicketKeeper && !/\(wk\)/i.test(base)) {
-    return `${base} (wk)`;
-  }
-  return base;
+  const name = base.replace(/\s*\(wk\)$/i, '');
+  const parts = name.split(/\s+/).filter(Boolean);
+  const surname = parts.pop();
+
+  return (
+    <>
+      {parts.length > 0 && <span>{parts.join(' ')} </span>}
+      {surname && <span className="font-bold">{surname}</span>}
+    </>
+  );
 }
 
 function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'left' | 'right' }) {
@@ -249,6 +263,7 @@ export function MatchSquadTab({
     enabled: true,
   });
 
+  const leagueCountry = match.league?.country;
   const isLoading = xiLoading;
 
   const { leftXI, rightXI } = useMemo(() => {
@@ -274,10 +289,12 @@ export function MatchSquadTab({
         name: displayName,
         fullName: info?.full_name?.trim() || null,
         roleLabel: getRoleLabel(info?.role),
-        isOverseas: Boolean(info?.is_overseas),
+        isOverseas:
+          info?.nationality && leagueCountry
+            ? normalizeCountry(info.nationality) !== normalizeCountry(leagueCountry)
+            : Boolean(info?.is_overseas),
         imageUrl:
           (pid ? playerImages[pid]?.cardImageUrl : null) || info?.image_url || null,
-        isWicketKeeper: info?.role === 'WK',
         change: null,
       };
     };
@@ -286,7 +303,7 @@ export function MatchSquadTab({
       leftXI: rawLineups.leftRaw.map((r, i) => toRow(r, i)),
       rightXI: rawLineups.rightRaw.map((r, i) => toRow(r, i)),
     };
-  }, [playerImages, rawLineups, xiData]);
+  }, [leagueCountry, playerImages, rawLineups, xiData]);
 
   const xiRows = Math.max(leftXI.length, rightXI.length);
 

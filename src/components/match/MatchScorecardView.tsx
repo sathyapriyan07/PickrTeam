@@ -683,6 +683,21 @@ export function MatchScorecardView({
       ?? playersByName.get(fallbackName.trim().toLowerCase().replace(/\s+/g, ' '));
     return player?.full_name?.trim() || fallbackName;
   };
+  const renderPlayerName = (playerId: string | null, fallbackName: string) => {
+    const fullName = resolvePlayerName(playerId, fallbackName);
+    const name = fullName.replace(/\s*\(wk\)$/i, '');
+    const suffix = fullName.slice(name.length);
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    const surname = parts.pop();
+
+    return (
+      <>
+        {parts.length > 0 && <span>{parts.join(' ')} </span>}
+        {surname && <span className="font-bold">{surname}</span>}
+        {suffix}
+      </>
+    );
+  };
   const {
     data: teamInsightMatches = [],
     isLoading: teamInsightsLoading,
@@ -1031,7 +1046,7 @@ export function MatchScorecardView({
 
       {/* Summary Tab */}
       {activeTab === 'summary' ? (
-        <div className="space-y-6">
+        <div className="flex flex-col gap-6">
           {match.player_of_match_name && (
             <section className="apple-card bg-white dark:bg-[#1C1C21] p-4 sm:p-5">
               <div className="flex items-center gap-4">
@@ -1070,7 +1085,7 @@ export function MatchScorecardView({
             </section>
           )}
 
-          <section className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] overflow-hidden">
+          <section className="order-2 apple-card rounded-2xl bg-white dark:bg-[#1C1C21] overflow-hidden">
             <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03]">
               <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                 Playing XI
@@ -1085,7 +1100,7 @@ export function MatchScorecardView({
             />
           </section>
 
-          <section>
+          <section className="order-1">
             <div className="flex items-center justify-between gap-3 px-1 py-3">
               <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                 Top Performers
@@ -1096,7 +1111,7 @@ export function MatchScorecardView({
                 No innings performance data recorded for this match.
               </div>
             ) : (
-              <div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
                 {[...regulationInnings]
                   .sort((a, b) => a.innings_number - b.innings_number)
                   .map((inn) => {
@@ -1146,11 +1161,11 @@ export function MatchScorecardView({
                           `Economy: ${Number(entry.economy).toFixed(2)}`,
                         ],
                       }));
-                    const performers = [...battingPerformers, ...bowlingPerformers];
                     const battingTeam = toShortTeamCode(inn.batting_team_name);
+                    const performers = [...battingPerformers, ...bowlingPerformers];
 
                     return (
-                      <div key={inn.id}>
+                      <div key={inn.id} className="min-w-0">
                         <div className="flex items-center justify-between gap-3 px-1 py-3 border-b border-black/[0.08] dark:border-white/[0.1] text-sm font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
                           <span>
                             {battingTeam} - {formatInningsOrdinal(inn.innings_number)} Inns
@@ -1361,11 +1376,11 @@ export function MatchScorecardView({
                         </span>
                         <span className="text-[#6E6E73] truncate">
                           <span className="text-[#1D1D1F] dark:text-[#F5F5F7] font-medium">
-                            {resolvePlayerName(d.bowler_player_id, d.bowler_name)}
+                            {renderPlayerName(d.bowler_player_id, d.bowler_name)}
                           </span>{' '}
                           to{' '}
                           <span className="text-[#1D1D1F] dark:text-[#F5F5F7] font-medium">
-                            {resolvePlayerName(d.batter_player_id, d.batter_name)}
+                            {renderPlayerName(d.batter_player_id, d.batter_name)}
                           </span>
                           {d.extras_type ? ` (${d.extras_type})` : ''}
                         </span>
@@ -1434,10 +1449,10 @@ export function MatchScorecardView({
                               <div className="truncate font-semibold">
                                 {b.player_id ? (
                                   <Link to={`/players/${b.player_id}`} className="hover:underline">
-                                    {resolvePlayerName(b.player_id, b.player_name)}
+                                    {renderPlayerName(b.player_id, b.player_name)}
                                   </Link>
                                 ) : (
-                                  resolvePlayerName(b.player_id, b.player_name)
+                                  renderPlayerName(b.player_id, b.player_name)
                                 )}
                               </div>
                               <div className="mt-0.5 break-words text-[10px] leading-3.5 text-[#586474] dark:text-[#A1A1AA]">
@@ -1451,7 +1466,7 @@ export function MatchScorecardView({
                                   : '—'}
                               </div>
                             </td>
-                            <td className="py-2 px-1 sm:px-2 text-right align-middle font-semibold proportional-nums">
+                            <td className="py-2 px-1 sm:px-2 text-right align-middle font-bold proportional-nums">
                               {b.runs}
                             </td>
                             <td className="py-2 px-1 sm:px-2 text-right align-middle proportional-nums">
@@ -1467,7 +1482,7 @@ export function MatchScorecardView({
                             >
                               {b.sixes}
                             </td>
-                            <td className="py-2 px-2 sm:px-3 text-right align-middle proportional-nums">
+                            <td className="py-2 px-2 sm:px-3 text-right align-middle font-bold proportional-nums">
                               {Number(b.strike_rate).toFixed(2)}
                             </td>
                           </tr>
@@ -1516,7 +1531,7 @@ export function MatchScorecardView({
                           key={b.id}
                           className="rounded bg-[#F3F5F7] px-1.5 py-0.5 text-[11px] leading-4 dark:bg-white/[0.06]"
                         >
-                          {resolvePlayerName(b.player_id, b.player_name)}
+                          {renderPlayerName(b.player_id, b.player_name)}
                         </span>
                       ))}
                   </div>
@@ -1562,10 +1577,10 @@ export function MatchScorecardView({
                           <td className="whitespace-nowrap py-2 px-3 font-semibold">
                             {bw.player_id ? (
                               <Link to={`/players/${bw.player_id}`} className="hover:underline">
-                                {resolvePlayerName(bw.player_id, bw.player_name)}
+                                {renderPlayerName(bw.player_id, bw.player_name)}
                               </Link>
                             ) : (
-                              resolvePlayerName(bw.player_id, bw.player_name)
+                              renderPlayerName(bw.player_id, bw.player_name)
                             )}
                           </td>
                           <td className="py-2 px-2 text-right proportional-nums">
@@ -1635,7 +1650,7 @@ export function MatchScorecardView({
                               <td className="py-2 px-3 proportional-nums">{f.wicket_number}</td>
                               <td className="py-2 px-3 text-right proportional-nums">{f.score}</td>
                               <td className="py-2 px-3 font-medium">
-                                {resolvePlayerName(f.out_player_id, f.out_player_name)}
+                                {renderPlayerName(f.out_player_id, f.out_player_name)}
                               </td>
                               <td className="py-2 px-3 text-right proportional-nums">{f.overs}</td>
                             </tr>
@@ -1686,10 +1701,10 @@ export function MatchScorecardView({
                                     to={`/players/${p.batter1_player_id}`}
                                     className="hover:underline"
                                   >
-                                    {resolvePlayerName(p.batter1_player_id, p.batter1_name)}
+                                    {renderPlayerName(p.batter1_player_id, p.batter1_name)}
                                   </Link>
                                 ) : (
-                                  resolvePlayerName(p.batter1_player_id, p.batter1_name)
+                                  renderPlayerName(p.batter1_player_id, p.batter1_name)
                                 )}
                               </div>
                               <div className="mt-1 text-xs proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-sm">
@@ -1734,10 +1749,10 @@ export function MatchScorecardView({
                                     to={`/players/${p.batter2_player_id}`}
                                     className="hover:underline"
                                   >
-                                    {resolvePlayerName(p.batter2_player_id, p.batter2_name)}
+                                    {renderPlayerName(p.batter2_player_id, p.batter2_name)}
                                   </Link>
                                 ) : (
-                                  resolvePlayerName(p.batter2_player_id, p.batter2_name)
+                                  renderPlayerName(p.batter2_player_id, p.batter2_name)
                                 )}
                               </div>
                               <div className="mt-1 text-xs proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-sm">
