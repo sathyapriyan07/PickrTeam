@@ -1668,8 +1668,8 @@ export function MatchScorecardView({
                                     size="xs"
                                   />
                                 )}
-                                <div className="min-w-0 py-3">
-                                  <div className="truncate font-medium text-sm">
+                                <div className="min-w-0 flex-1 py-2">
+                                  <div className="truncate font-medium text-[13px] leading-4">
                                     {b.player_id ? (
                                       <Link to={`/players/${b.player_id}`} className="hover:underline">
                                         {renderPlayerName(b.player_id, b.player_name)}
@@ -1678,7 +1678,7 @@ export function MatchScorecardView({
                                       renderPlayerName(b.player_id, b.player_name)
                                     )}
                                   </div>
-                                  <div className="mt-0.5 break-words text-[10px] leading-4 text-[#586474] dark:text-[#818C92] sm:text-xs">
+                                  <div className="mt-px break-words text-[9px] leading-3.5 text-[#586474] dark:text-[#818C92] sm:text-[11px]">
                                     {b.dismissal_text
                                       ? formatDismissalText(b.dismissal_text, [
                                           resolvePlayerName(b.bowler_player_id, b.bowler_name),
