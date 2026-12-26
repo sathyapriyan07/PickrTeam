@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Award,
@@ -695,6 +695,7 @@ export function MatchScorecardView({
   const [activeInningsIdx, setActiveInningsIdx] = useState(0);
   const [showDeliveries, setShowDeliveries] = useState(false);
   const [expandedSummaryRows, setExpandedSummaryRows] = useState<Record<string, boolean>>({});
+  const [expandedBattingRows, setExpandedBattingRows] = useState<Record<string, boolean>>({});
   const [expandedTeamFormRows, setExpandedTeamFormRows] = useState<Record<string, boolean>>({});
   const [showAllHeadToHead, setShowAllHeadToHead] = useState(false);
   const scorecardPlayerIds = useMemo(
@@ -760,7 +761,8 @@ export function MatchScorecardView({
 
   const { data: deliveries = [], isLoading: delLoading } = useMatchDeliveries(
     match.id,
-    showDeliveries && deliveriesCount > 0
+    (showDeliveries || Object.values(expandedBattingRows).some(Boolean)) &&
+      deliveriesCount > 0
   );
 
   const activeInnings = innings[activeInningsIdx] ?? innings[0] ?? null;
@@ -1597,11 +1599,65 @@ export function MatchScorecardView({
                     <tbody className="text-[#1D1D1F] dark:text-[#D1D5D8]">
                       {(activeInnings.batting ?? [])
                         .filter((b) => !b.did_not_bat)
-                        .map((b) => (
-                          <tr
-                            key={b.id}
-                            className="border-b border-[#E6E9ED] last:border-0 hover:bg-[#F7F9FA] dark:border-[#1D2830] dark:hover:bg-white/[0.025]"
-                          >
+                        .map((b) => {
+                          const expanded = Boolean(expandedBattingRows[b.id]);
+                          const batterDeliveries = inningsDeliveries.filter((delivery) =>
+                            b.player_id
+                              ? delivery.batter_player_id === b.player_id
+                              : delivery.batter_name.trim().toLowerCase().replace(/\s+/g, ' ') ===
+                                b.player_name.trim().toLowerCase().replace(/\s+/g, ' ')
+                          );
+                          const paceRuns = batterDeliveries.reduce((total, delivery) => {
+                            const bowler = delivery.bowler_player_id
+                              ? playersById.get(delivery.bowler_player_id)
+                              : playersByName.get(
+                                  delivery.bowler_name.trim().toLowerCase().replace(/\s+/g, ' ')
+                                );
+                            const style = bowler?.bowling_style?.toLowerCase() ?? '';
+                            return /fast|medium|seam/.test(style)
+                              ? total + delivery.runs_batter
+                              : total;
+                          }, 0);
+                          const spinRuns = batterDeliveries.reduce((total, delivery) => {
+                            const bowler = delivery.bowler_player_id
+                              ? playersById.get(delivery.bowler_player_id)
+                              : playersByName.get(
+                                  delivery.bowler_name.trim().toLowerCase().replace(/\s+/g, ' ')
+                                );
+                            const style = bowler?.bowling_style?.toLowerCase() ?? '';
+                            return /spin|break|orthodox|wrist|chinaman/.test(style)
+                              ? total + delivery.runs_batter
+                              : total;
+                          }, 0);
+                          const runsByBowler = batterDeliveries.reduce(
+                            (totals, delivery) => {
+                              const bowler = delivery.bowler_player_id
+                                ? playersById.get(delivery.bowler_player_id)
+                                : playersByName.get(
+                                    delivery.bowler_name.trim().toLowerCase().replace(/\s+/g, ' ')
+                                  );
+                              const key =
+                                bowler?.id ??
+                                delivery.bowler_player_id ??
+                                delivery.bowler_name.trim().toLowerCase().replace(/\s+/g, ' ');
+                              const current = totals.get(key) ?? {
+                                name: resolvePlayerName(delivery.bowler_player_id, delivery.bowler_name),
+                                runs: 0,
+                              };
+                              current.runs += delivery.runs_batter;
+                              totals.set(key, current);
+                              return totals;
+                            },
+                            new Map<string, { name: string; runs: number }>()
+                          );
+                          const mostRunsAgainstBowler = [...runsByBowler.values()].sort(
+                            (a, b) => b.runs - a.runs || a.name.localeCompare(b.name)
+                          )[0];
+                          const boundaryRuns = b.fours * 4 + b.sixes * 6;
+
+                          return (
+                            <Fragment key={b.id}>
+                              <tr className="border-b border-[#E6E9ED] hover:bg-[#F7F9FA] dark:border-[#1D2830] dark:hover:bg-white/[0.025]">
                             <td className="min-w-0 px-2 py-0 sm:px-3">
                               <div className="flex min-w-0 items-end gap-2">
                                 {b.player_id && (
@@ -1653,11 +1709,72 @@ export function MatchScorecardView({
                             <td className="py-3 px-2 text-right align-middle proportional-nums sm:px-3">
                               {Number(b.strike_rate).toFixed(2)}
                             </td>
-                            <td className="py-3 px-1 text-right text-[#737B80] dark:text-[#66737A]" aria-hidden="true">
-                              <ChevronDown className="ml-auto h-4 w-4" />
+                            <td className="py-2 px-1 text-right text-[#737B80] dark:text-[#66737A]">
+                              <button
+                                type="button"
+                                aria-expanded={expanded}
+                                aria-label={`${expanded ? 'Hide' : 'Show'} ${b.player_name} batting breakdown`}
+                                onClick={() =>
+                                  setExpandedBattingRows((previous) => ({
+                                    ...previous,
+                                    [b.id]: !previous[b.id],
+                                  }))
+                                }
+                                className="inline-flex p-1"
+                              >
+                                <ChevronDown
+                                  className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
+                                />
+                              </button>
                             </td>
                           </tr>
-                        ))}
+                              {expanded && (
+                                <tr className="border-b border-[#E6E9ED] dark:border-[#1D2830]">
+                                  <td colSpan={7} className="px-3 py-2.5">
+                                    {delLoading ? (
+                                      <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                                        Loading batting breakdown…
+                                      </div>
+                                    ) : deliveriesCount === 0 || batterDeliveries.length === 0 ? (
+                                      <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                                        Ball-by-ball data is unavailable for this batter.
+                                      </div>
+                                    ) : (
+                                      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                                        <li className="inline-flex items-center gap-1.5">
+                                          <span>Runs vs pace</span>
+                                          <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">{paceRuns}</strong>
+                                        </li>
+                                        <li className="inline-flex items-center gap-1.5">
+                                          <span>Runs vs spin</span>
+                                          <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">{spinRuns}</strong>
+                                        </li>
+                                        <li className="inline-flex items-center gap-1.5">
+                                          <span>Runs in boundaries</span>
+                                          <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">{boundaryRuns}</strong>
+                                        </li>
+                                        <li className="inline-flex items-center gap-1.5">
+                                          <span>Dot balls</span>
+                                          <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                            {batterDeliveries.filter((delivery) => delivery.runs_total === 0).length}
+                                          </strong>
+                                        </li>
+                                        {mostRunsAgainstBowler && (
+                                          <li className="inline-flex items-center gap-1.5">
+                                            <span>Most runs against</span>
+                                            <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                              {mostRunsAgainstBowler.name} ({mostRunsAgainstBowler.runs})
+                                            </strong>
+                                          </li>
+                                        )}
+                                      </ul>
+                                    )}
+                                  </td>
+                                </tr>
+                              )}
+                            </Fragment>
+                          );
+                        })}
 
                       {activeInnings.extras && (
                         <tr className="border-b border-[#E6E9ED] dark:border-white/[0.08]">
