@@ -5,7 +5,6 @@ import {
   Calendar,
   ChevronDown,
   ClipboardEdit,
-  Coins,
   ExternalLink,
   Info,
   ListOrdered,
@@ -39,7 +38,7 @@ function ScorecardPlayerImage({
 }: {
   name: string;
   image?: MatchPlayerImageInfo | null;
-  size?: 'sm' | 'lg';
+  size?: 'xs' | 'sm' | 'lg';
 }) {
   const [failedCardImageUrl, setFailedCardImageUrl] = useState<string | null>(null);
   const cardImageUrl = sanitizeUrl(image?.cardImageUrl);
@@ -48,7 +47,11 @@ function ScorecardPlayerImage({
     <span
       aria-hidden="true"
       className={`inline-flex overflow-hidden ${
-        size === 'lg' ? 'w-16 h-16 rounded-full text-sm' : 'w-7 h-7 rounded-md text-[9px]'
+        size === 'lg'
+          ? 'w-16 h-16 rounded-full text-sm'
+          : size === 'xs'
+          ? 'w-5 h-5 rounded-sm text-[7px] sm:w-7 sm:h-7 sm:text-[9px]'
+          : 'w-7 h-7 rounded-md text-[9px]'
       } shrink-0 items-center justify-center`}
     >
       {cardImageUrl && failedCardImageUrl !== cardImageUrl ? (
@@ -869,13 +872,6 @@ export function MatchScorecardView({
       icon: <MapPin className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#A1A1AA] shrink-0" />,
     },
     {
-      label: 'Toss',
-      value: match.toss_winner
-        ? `${match.toss_winner}${match.toss_decision ? ` elected to ${match.toss_decision}` : ''}`
-        : 'Not recorded',
-      icon: <Coins className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#A1A1AA] shrink-0" />,
-    },
-    {
       label: 'Result',
       value: match.match_result || match.status,
     },
@@ -1101,8 +1097,8 @@ export function MatchScorecardView({
           </section>
 
           <section className="order-1">
-            <div className="flex items-center justify-between gap-3 px-1 py-3">
-              <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <div className="flex items-center justify-between gap-3 px-1 py-2 sm:py-3">
+              <h2 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-lg">
                 Top Performers
               </h2>
             </div>
@@ -1111,7 +1107,7 @@ export function MatchScorecardView({
                 No innings performance data recorded for this match.
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
+              <div className="grid grid-cols-2 gap-1 sm:gap-6">
                 {[...regulationInnings]
                   .sort((a, b) => a.innings_number - b.innings_number)
                   .map((inn) => {
@@ -1166,21 +1162,13 @@ export function MatchScorecardView({
 
                     return (
                       <div key={inn.id} className="min-w-0">
-                        <div className="flex items-center justify-between gap-3 px-1 py-3 border-b border-black/[0.08] dark:border-white/[0.1] text-sm font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+                        <div className="flex flex-col items-start gap-0.5 px-1 py-1.5 border-b border-black/[0.08] text-[9px] font-medium leading-3 text-[#6E6E73] dark:border-white/[0.1] dark:text-[#A1A1AA] sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-3 sm:text-sm sm:leading-normal">
                           <span>
                             {battingTeam} - {formatInningsOrdinal(inn.innings_number)} Inns
                           </span>
-                          {inn.innings_number === regulationInnings[0]?.innings_number &&
-                            match.toss_winner &&
-                            match.toss_decision && (
-                              <span className="text-right">
-                                {toShortTeamCode(match.toss_winner)} opt to{' '}
-                                {match.toss_decision.toLowerCase()}
-                              </span>
-                            )}
                         </div>
                         {performers.length === 0 ? (
-                          <div className="py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                          <div className="py-2 text-[9px] text-[#6E6E73] dark:text-[#A1A1AA] sm:py-3 sm:text-xs">
                             No batting or bowling figures recorded.
                           </div>
                         ) : (
@@ -1188,8 +1176,8 @@ export function MatchScorecardView({
                             {performers.map((performer) => {
                               const expanded = Boolean(expandedSummaryRows[performer.key]);
                               return (
-                                <div key={performer.key} className="py-3">
-                                  <div className="flex items-center gap-3">
+                                <div key={performer.key} className="py-1.5 sm:py-3">
+                                  <div className="flex items-center gap-1 sm:gap-3">
                                     <ScorecardPlayerImage
                                       name={performer.name}
                                       image={
@@ -1197,21 +1185,22 @@ export function MatchScorecardView({
                                           ? playerImages[performer.playerId]
                                           : null
                                       }
+                                      size="xs"
                                     />
                                     <div className="min-w-0 flex-1">
                                       {performer.playerId ? (
                                         <Link
                                           to={`/players/${performer.playerId}`}
-                                          className="block truncate text-sm sm:text-base font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline"
+                                          className="block truncate text-[10px] font-medium leading-3 text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline sm:text-base sm:leading-normal"
                                         >
-                                          {performer.name}
+                                          {renderPlayerName(performer.playerId, performer.name)}
                                         </Link>
                                       ) : (
-                                        <div className="truncate text-sm sm:text-base font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
-                                          {performer.name}
+                                        <div className="truncate text-[10px] font-medium leading-3 text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-base sm:leading-normal">
+                                          {renderPlayerName(performer.playerId, performer.name)}
                                         </div>
                                       )}
-                                      <div className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                                      <div className="text-[9px] leading-3 text-[#6E6E73] dark:text-[#A1A1AA] sm:text-sm sm:leading-normal">
                                         {performer.metric}
                                       </div>
                                     </div>
@@ -1225,18 +1214,18 @@ export function MatchScorecardView({
                                           [performer.key]: !previous[performer.key],
                                         }))
                                       }
-                                      className="shrink-0 inline-flex items-center gap-1 text-sm sm:text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
+                                      className="shrink-0 inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] sm:gap-1 sm:text-base"
                                     >
                                       <span>{performer.figure}</span>
                                       {expanded ? (
-                                        <ChevronDown className="w-4 h-4 rotate-180" />
+                                        <ChevronDown className="h-3 w-3 rotate-180 sm:h-4 sm:w-4" />
                                       ) : (
-                                        <ChevronDown className="w-4 h-4" />
+                                        <ChevronDown className="h-3 w-3 sm:h-4 sm:w-4" />
                                       )}
                                     </button>
                                   </div>
                                   {expanded && (
-                                    <div className="ml-10 mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                                    <div className="ml-6 mt-1 grid grid-cols-1 gap-1 text-[9px] text-[#6E6E73] dark:text-[#A1A1AA] sm:ml-10 sm:mt-3 sm:grid-cols-3 sm:gap-2 sm:text-xs">
                                       {performer.details.map((detail) => (
                                         <span
                                           key={detail}
