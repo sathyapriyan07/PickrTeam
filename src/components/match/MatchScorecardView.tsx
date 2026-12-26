@@ -22,7 +22,6 @@ import {
 import { usePlayers } from '../../hooks/useQueries';
 import { sanitizeUrl } from '../../lib/constants';
 import { MatchSquadTab } from './MatchSquadTab';
-import { PlayerJerseyAvatar } from '../player/PlayerJerseyAvatar';
 import type { CricketMatch, MatchFullScorecard, MatchInnings, Team } from '../../types/database';
 import {
   buildResultsUrl,
@@ -41,22 +40,16 @@ interface MatchScorecardViewProps {
 }
 
 function ScorecardPlayerImage({
-  name,
   image,
-  teamId,
   bare = false,
   size = 'sm',
 }: {
-  name: string;
   image?: MatchPlayerImageInfo | null;
-  teamId?: string | null;
   bare?: boolean;
   size?: 'xs' | 'sm' | 'lg';
 }) {
   const [failedCardImageUrl, setFailedCardImageUrl] = useState<string | null>(null);
-  const cardImageUrl = sanitizeUrl(
-    (teamId ? image?.teamCardImageUrls[teamId] : null) || image?.avatarUrl
-  );
+  const cardImageUrl = sanitizeUrl(image?.cardImageUrl);
 
   return (
     <span
@@ -66,7 +59,7 @@ function ScorecardPlayerImage({
           ? 'w-11 h-11 self-end text-xs'
           : size === 'xs'
           ? bare
-            ? 'w-14 h-14 self-end text-[10px] sm:w-16 sm:h-16 sm:text-xs'
+            ? 'w-12 h-12 self-end text-[10px] sm:w-14 sm:h-14 sm:text-xs'
             : 'w-5 h-5 rounded-sm border border-black/[0.08] bg-[#F3F5F7] text-[7px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33] sm:w-7 sm:h-7 sm:text-[9px]'
           : 'w-7 h-7 rounded-md border border-black/[0.08] bg-[#F3F5F7] text-[9px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33]'
       } shrink-0 items-center justify-center`}
@@ -81,15 +74,7 @@ function ScorecardPlayerImage({
           onError={() => setFailedCardImageUrl(cardImageUrl)}
           className={`h-full w-full ${bare ? 'object-contain' : 'object-cover'}`}
         />
-      ) : (
-        <PlayerJerseyAvatar
-          name={name}
-          avatarUrl={image?.avatarUrl}
-          jerseyUrl={image?.jerseyUrl}
-          teamColor={image?.teamColor}
-          className="h-full w-full"
-        />
-      )}
+      ) : null}
     </span>
   );
 }
@@ -413,8 +398,8 @@ function MatchTeamFormAndHistory({
 
   return (
     <div className="space-y-3">
-      <section className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] overflow-hidden">
-        <div className="px-3 py-2 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03]">
+      <section className="apple-card rounded-none bg-white dark:bg-[#1C1C21] overflow-hidden">
+        <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03]">
           <h2 className="font-display text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
             Team form{' '}
             <span className="ml-1 font-normal text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -431,7 +416,7 @@ function MatchTeamFormAndHistory({
             Loading team form…
           </p>
         ) : (
-          <div className="px-3">
+          <div className="px-4">
             {[
               { side: leftSide, teamMatches: leftForm },
               { side: rightSide, teamMatches: rightForm },
@@ -443,12 +428,12 @@ function MatchTeamFormAndHistory({
                   key={teamRowKey}
                   className="border-b border-black/[0.06] dark:border-white/[0.08] last:border-0"
                 >
-                <div className="flex flex-wrap items-center gap-1.5 py-2">
+                <div className="flex flex-wrap items-center gap-2 py-3">
                   <TeamCrest side={side} size="form" />
                   <span className="min-w-[2rem] text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {side.shortCode}
                   </span>
-                  <div className="ml-auto flex items-center gap-1">
+                  <div className="ml-auto flex items-center gap-1.5">
                     {teamMatches.length === 0 ? (
                       <span className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
                         No recent matches
@@ -484,7 +469,7 @@ function MatchTeamFormAndHistory({
                           <span
                             key={recentMatch.id}
                             title={`${recentMatch.title || recentMatch.match_result || recentMatch.status} · ${formatHeroDate(recentMatch.match_date)}`}
-                            className={`inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-semibold ${resultClass}`}
+                            className={`inline-flex h-7 w-7 items-center justify-center rounded-none text-[11px] font-semibold ${resultClass}`}
                           >
                             {label}
                           </span>
@@ -532,7 +517,7 @@ function MatchTeamFormAndHistory({
                         <Link
                           key={`${recentMatch.id}-details`}
                           to={`/matches/${recentMatch.id}`}
-                          className="flex items-center justify-between gap-2 rounded-md bg-[#F5F5F7] px-2 py-1 text-[10px] text-[#6E6E73] dark:bg-[#25252B] dark:text-[#A1A1AA]"
+                          className="flex items-center justify-between gap-2 rounded-none bg-[#F5F5F7] px-2 py-1 text-[10px] text-[#6E6E73] dark:bg-[#25252B] dark:text-[#A1A1AA]"
                         >
                           <span>
                             {formatHeroDate(recentMatch.match_date)} ·{' '}
@@ -795,25 +780,6 @@ export function MatchScorecardView({
   const awayTeam = mergeTeamCrestData(match.away_team, match.away_tournament_team);
   const homeShort = toShortTeamCode(match.home_team_name, homeTeam?.short_code);
   const awayShort = toShortTeamCode(match.away_team_name, awayTeam?.short_code);
-  const matchTeamIdForName = (teamName: string) =>
-    teamNamesMatch(teamName, match.home_team_name)
-      ? match.home_team_id ?? match.home_team?.id ?? null
-      : teamNamesMatch(teamName, match.away_team_name)
-        ? match.away_team_id ?? match.away_team?.id ?? null
-        : null;
-  const playerTeamIdForName = (playerId: string | null, teamName: string) => {
-    const matchTeamId = matchTeamIdForName(teamName);
-    if (matchTeamId) return matchTeamId;
-    const assignedTeams = playerId ? playersById.get(playerId)?.teams ?? [] : [];
-    return (
-      assignedTeams.find(
-        (team) =>
-          teamNamesMatch(team.name, teamName) ||
-          teamNamesMatch(team.short_code, teamName) ||
-          team.short_code.toUpperCase() === toShortTeamCode(teamName)
-      )?.id ?? null
-    );
-  };
   const winnerName = (match.winning_team ?? '').trim();
   const resultLower = (match.match_result ?? '').trim().toLowerCase();
 
@@ -1228,33 +1194,19 @@ export function MatchScorecardView({
 
       {/* Summary Tab */}
       {activeTab === 'summary' ? (
-        <div className="flex flex-col gap-6">
+        <div className="mt-3 flex flex-col gap-6">
           {match.player_of_match_name && (
-            <section className="apple-card bg-white dark:bg-[#1C1C21] px-2 pt-1.5 pb-0">
-              <div className="flex items-center gap-2">
+            <section className="apple-card rounded-none bg-white dark:bg-[#1C1C21] px-3 pt-3 pb-0">
+              <div className="flex items-end gap-3">
                 <ScorecardPlayerImage
-                  name={resolvePlayerName(match.player_of_match_player_id, match.player_of_match_name)}
                   image={
                     match.player_of_match_player_id
                       ? playerImages[match.player_of_match_player_id]
                       : null
                   }
-                  teamId={
-                    potmBowling
-                      ? playerTeamIdForName(
-                          match.player_of_match_player_id,
-                          potmBowling.innings.bowling_team_name
-                        )
-                      : potmBatting
-                        ? playerTeamIdForName(
-                            match.player_of_match_player_id,
-                            potmBatting.innings.batting_team_name
-                          )
-                        : null
-                  }
                   size="lg"
                 />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 self-center">
                   {match.player_of_match_player_id ? (
                     <Link
                       to={`/players/${match.player_of_match_player_id}`}
@@ -1272,7 +1224,7 @@ export function MatchScorecardView({
                   </div>
                 </div>
                 {potmFigure && (
-                  <div className="shrink-0 text-right text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  <div className="shrink-0 self-center text-right text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {potmFigure}
                   </div>
                 )}
@@ -1322,7 +1274,6 @@ export function MatchScorecardView({
                       .map((entry) => ({
                         key: `${inn.id}-bat-${entry.id}`,
                         playerId: entry.player_id,
-                        teamId: playerTeamIdForName(entry.player_id, inn.batting_team_name),
                         name: resolvePlayerName(entry.player_id, entry.player_name),
                         figure: `${entry.runs}${entry.is_not_out ? '*' : ''} (${entry.balls})`,
                         metric: `SR: ${Number(entry.strike_rate).toFixed(2)}`,
@@ -1348,7 +1299,6 @@ export function MatchScorecardView({
                       .map((entry) => ({
                         key: `${inn.id}-bowl-${entry.id}`,
                         playerId: entry.player_id,
-                        teamId: playerTeamIdForName(entry.player_id, inn.bowling_team_name),
                         name: resolvePlayerName(entry.player_id, entry.player_name),
                         figure: `${entry.wickets}-${entry.runs_conceded} (${hundredMatch ? formatHundredBalls(entry.overs, entry.balls_bowled) : entry.overs})`,
                         metric: `ER: ${Number(entry.economy).toFixed(2)}`,
@@ -1380,13 +1330,11 @@ export function MatchScorecardView({
                                 <div key={performer.key} className="py-1.5 sm:py-3">
                                   <div className="flex items-center gap-1 sm:gap-3">
                                     <ScorecardPlayerImage
-                                      name={performer.name}
                                       image={
                                         performer.playerId
                                           ? playerImages[performer.playerId]
                                           : null
                                       }
-                                      teamId={performer.teamId}
                                       size="xs"
                                     />
                                     <div className="min-w-0 flex-1">
@@ -1658,12 +1606,7 @@ export function MatchScorecardView({
                               <div className="flex min-w-0 items-end gap-2">
                                 {b.player_id && (
                                   <ScorecardPlayerImage
-                                    name={b.player_name}
                                     image={playerImages[b.player_id]}
-                                    teamId={playerTeamIdForName(
-                                      b.player_id,
-                                      activeInnings.batting_team_name
-                                    )}
                                     bare
                                     size="xs"
                                   />
@@ -1769,71 +1712,60 @@ export function MatchScorecardView({
               </section>
 
               {/* Bowling Table */}
-              <section className="overflow-hidden rounded-md border border-[#D8DEE5] bg-white shadow-sm dark:border-white/[0.1] dark:bg-[#1C1C21] dark:shadow-black/20">
-                <div className="bg-[#E9EDF1] dark:bg-[#252B33] px-3 py-2.5">
-                  <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {activeInnings.bowling_team_name}
-                  </h3>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[620px] text-left text-xs">
-                    <thead className="bg-[#F3F5F7] dark:bg-white/[0.04]">
-                      <tr className="border-b border-[#D8DEE5] dark:border-white/[0.1] text-[#586474] dark:text-[#A1A1AA]">
-                        <th className="min-w-[150px] py-2 px-3 font-semibold">Bowler</th>
-                        <th className={`${hundredMatch ? 'w-16' : 'w-12'} py-2 px-2 font-semibold text-right`}>
+              <section className="overflow-hidden bg-transparent">
+                <div className="overflow-x-hidden md:overflow-x-auto">
+                  <table className="w-full table-fixed text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#D8DEE5] text-[#586474] dark:border-[#1D2830] dark:text-[#657680]">
+                        <th className="w-[38%] py-2 px-2 font-medium sm:px-3">Bowler</th>
+                        <th className="w-[10%] py-2 px-1 font-medium text-right">
                           {hundredMatch ? 'Balls' : 'O'}
                         </th>
-                        <th className="w-12 py-2 px-2 font-semibold text-right">M</th>
-                        <th className="w-12 py-2 px-2 font-semibold text-right">R</th>
-                        <th className="w-12 py-2 px-2 font-semibold text-right">W</th>
-                        <th className="w-16 py-2 px-2 font-semibold text-right">ECON</th>
-                        <th className="w-12 py-2 px-2 font-semibold text-right">0s</th>
-                        <th className="w-12 py-2 px-2 font-semibold text-right">WD</th>
-                        <th className="w-12 py-2 px-3 font-semibold text-right">NB</th>
+                        <th className="w-[6%] py-2 px-1 font-medium text-right">M</th>
+                        <th className="w-[7%] py-2 px-1 font-medium text-right">R</th>
+                        <th className="w-[7%] py-2 px-1 font-medium text-right">W</th>
+                        <th className="w-[12%] py-2 px-1 font-medium text-right">ECON</th>
+                        <th className="w-[7%] py-2 px-1 font-medium text-right">0s</th>
+                        <th className="w-[6%] py-2 px-1 font-medium text-right">WD</th>
+                        <th className="w-[7%] py-2 px-1 font-medium text-right">NB</th>
                       </tr>
                     </thead>
-                    <tbody className="text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    <tbody className="text-[#1D1D1F] dark:text-[#D1D5D8]">
                       {(activeInnings.bowling ?? []).map((bw) => (
                         <tr
                           key={bw.id}
-                          className={`border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08] hover:bg-[#F7F9FA] dark:hover:bg-white/[0.03] ${
-                            bw.wickets >= 5
-                              ? 'bg-[#FFF6DF] dark:bg-[#3A2D12]'
-                              : bw.wickets >= 3
-                              ? 'bg-[#F2F8FF] dark:bg-[#142A48]'
-                              : bw.balls_bowled > 0 && Number(bw.economy) <= 6
-                              ? 'bg-[#F1F8F3] dark:bg-[#13271A]'
-                              : ''
-                          }`}
+                          className="border-b border-[#E6E9ED] last:border-0 hover:bg-[#F7F9FA] dark:border-[#1D2830] dark:hover:bg-white/[0.025]"
                         >
-                          <td className="whitespace-nowrap px-3 py-0 font-semibold">
+                          <td className="min-w-0 px-2 py-0 sm:px-3">
                             <div className="flex items-end gap-2">
                               {bw.player_id && (
                                 <ScorecardPlayerImage
-                                  name={bw.player_name}
                                   image={playerImages[bw.player_id]}
-                                  teamId={playerTeamIdForName(
-                                    bw.player_id,
-                                    activeInnings.bowling_team_name
-                                  )}
                                   bare
                                   size="xs"
                                 />
                               )}
-                              {bw.player_id ? (
-                                <Link to={`/players/${bw.player_id}`} className="hover:underline">
-                                  {renderPlayerName(bw.player_id, bw.player_name)}
-                                </Link>
-                              ) : (
-                                renderPlayerName(bw.player_id, bw.player_name)
-                              )}
+                              <div className="min-w-0 flex-1 py-2">
+                                {bw.player_id ? (
+                                  <Link
+                                    to={`/players/${bw.player_id}`}
+                                    className="block truncate font-medium text-[13px] leading-4 hover:underline"
+                                  >
+                                    {renderPlayerName(bw.player_id, bw.player_name)}
+                                  </Link>
+                                ) : (
+                                  <div className="truncate font-medium text-[13px] leading-4">
+                                    {renderPlayerName(bw.player_id, bw.player_name)}
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           </td>
-                          <td className="py-2 px-2 text-right proportional-nums">
+                          <td className="py-3 px-1 text-right align-middle proportional-nums">
                             {hundredMatch ? bw.balls_bowled : bw.overs}
                           </td>
                           <td
-                            className={`py-2 px-2 text-right proportional-nums ${
+                            className={`py-3 px-1 text-right align-middle proportional-nums ${
                               bw.maidens === 0
                                 ? 'text-[#A1A1AA] dark:text-[#71717A]'
                                 : ''
@@ -1841,19 +1773,27 @@ export function MatchScorecardView({
                           >
                             {bw.maidens}
                           </td>
-                          <td className="py-2 px-2 text-right proportional-nums">
+                          <td className="py-3 px-1 text-right align-middle proportional-nums">
                             {bw.runs_conceded}
                           </td>
-                          <td className="py-2 px-2 text-right font-semibold proportional-nums">
+                          <td className="py-3 px-1 text-right align-middle font-semibold proportional-nums">
                             {bw.wickets}
                           </td>
-                          <td className="py-2 px-2 text-right proportional-nums">
+                          <td className="py-3 px-1 text-right align-middle proportional-nums">
                             {Number(bw.economy).toFixed(2)}
                           </td>
-                          <td className="py-2 px-2 text-right proportional-nums">{bw.dots}</td>
-                          <td className="py-2 px-2 text-right proportional-nums">{bw.wides}</td>
+                          <td className="py-3 px-1 text-right align-middle proportional-nums">
+                            {bw.dots}
+                          </td>
                           <td
-                            className={`py-2 px-3 text-right proportional-nums ${
+                            className={`py-3 px-1 text-right align-middle proportional-nums ${
+                              bw.wides === 0 ? 'text-[#A1A1AA] dark:text-[#71717A]' : ''
+                            }`}
+                          >
+                            {bw.wides}
+                          </td>
+                          <td
+                            className={`py-3 px-1 text-right align-middle proportional-nums ${
                               bw.no_balls === 0
                                 ? 'text-[#A1A1AA] dark:text-[#71717A]'
                                 : ''
