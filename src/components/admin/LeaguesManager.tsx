@@ -163,9 +163,9 @@ export function LeaguesManager() {
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="apple-card bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 flex-1">
-          <div className="relative flex-1 min-w-[200px]">
+      <div className="apple-card bg-white p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3 flex-1">
+          <div className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#86868B]" />
             <input
               type="text"
@@ -185,7 +185,7 @@ export function LeaguesManager() {
               setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE');
               setPage(1);
             }}
-            className="apple-input px-3 py-2 text-xs font-semibold"
+            className="apple-input w-[40%] min-w-[112px] shrink-0 px-2.5 py-2 text-xs font-semibold sm:w-auto sm:px-3"
           >
             <option value="ALL">All Status</option>
             <option value="ACTIVE">Active Only</option>
@@ -196,7 +196,7 @@ export function LeaguesManager() {
         <button
           type="button"
           onClick={openCreate}
-          className="apple-btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+          className="apple-btn-primary self-start px-4 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Add League</span>
@@ -212,7 +212,97 @@ export function LeaguesManager() {
         </div>
       ) : (
         <div className="apple-card bg-white overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="divide-y divide-black/[0.05] sm:hidden">
+            {rows.length === 0 ? (
+              <p className="p-6 text-center text-xs text-[#6E6E73]">
+                No leagues match your filter.
+              </p>
+            ) : (
+              rows.map((league) => (
+                <article key={league.id} className="space-y-3 p-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <PlayerAvatar
+                      name={league.code}
+                      imageUrl={league.logo_url}
+                      accentHex={getLeagueTheme(league.code).accent}
+                      size="sm"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-[#1D1D1F]">
+                        {getDisplayCompetitionName(league.code)}
+                      </p>
+                      <p className="text-xs text-[#6E6E73]">
+                        {getDisplayCompetitionName(league.name)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                    <div className="min-w-0">
+                      <dt className="text-[10px] text-[#86868B]">Country</dt>
+                      <dd className="mt-0.5 flex items-center gap-1.5 text-[#1D1D1F]">
+                        <NationalityFlag nationality={league.country} size="sm" />
+                        <span className="truncate">{league.country}</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] text-[#86868B]">Season</dt>
+                      <dd className="mt-0.5 text-[#1D1D1F]">{league.season}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] text-[#86868B]">Format</dt>
+                      <dd className="mt-0.5 uppercase text-[#1D1D1F]">
+                        {league.format ?? 't20'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] text-[#86868B]">Teams</dt>
+                      <dd className="mt-0.5 text-[#1D1D1F]">{league.team_count}</dd>
+                    </div>
+                  </dl>
+
+                  <div className="flex items-center justify-between border-t border-black/[0.05] pt-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleActiveMutation.mutate({
+                          id: league.id,
+                          is_active: !league.is_active,
+                        })
+                      }
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                        league.is_active
+                          ? 'bg-[#E8F8EE] text-[#1D1D1F] hover:bg-[#D4F3DF]'
+                          : 'bg-[#FEECEE] text-[#1D1D1F] hover:bg-[#FDD8DD]'
+                      }`}
+                    >
+                      {league.is_active ? 'Active' : 'Inactive'}
+                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(league)}
+                        className="inline-flex rounded-lg p-2 text-[#6E6E73] hover:bg-[#EEF5FF] hover:text-[#1D1D1F]"
+                        aria-label={`Edit ${getDisplayCompetitionName(league.code)}`}
+                      >
+                        <Edit3 className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(league)}
+                        className="inline-flex rounded-lg p-2 text-[#6E6E73] hover:bg-[#FEECEE] hover:text-[#1D1D1F]"
+                        aria-label={`Delete ${getDisplayCompetitionName(league.code)}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-xs font-medium text-[#6E6E73]">
@@ -333,7 +423,7 @@ export function LeaguesManager() {
           </div>
 
           {/* Pagination */}
-          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-xs font-normal text-[#6E6E73]">
+          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-normal text-[#6E6E73]">
             <span className="">
               Page {safePage} of {totalPages} ({filtered.length} total)
             </span>

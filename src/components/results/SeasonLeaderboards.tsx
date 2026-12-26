@@ -1080,31 +1080,29 @@ export function SeasonLeaderboards({
   };
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <div>
-            <h2 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-white leading-tight">
+    <section className="space-y-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+            <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white leading-tight">
               Season Leaderboards ({scopeTitle})
             </h2>
-            <p className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+            <p className="text-[9px] leading-tight text-[#6E6E73] dark:text-[#A1A1AA]">
               Top 5 batting and bowling performers across recorded {scopeTitle} matches.
             </p>
-          </div>
         </div>
 
         {/* Group Switcher: Batting / Bowling */}
         <div
           role="tablist"
           aria-label="Leaderboard group"
-          className="apple-segmented inline-flex items-center gap-0.5 text-[10px]"
+          className="apple-segmented inline-flex shrink-0 items-center gap-0.5 text-[9px]"
         >
           <button
             type="button"
             role="tab"
             aria-selected={category === 'batting'}
             onClick={() => setCategory('batting')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2 py-0.5 font-medium transition-colors cursor-pointer ${
               category === 'batting'
                 ? 'apple-segment-active'
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
@@ -1117,7 +1115,7 @@ export function SeasonLeaderboards({
             role="tab"
             aria-selected={category === 'bowling'}
             onClick={() => setCategory('bowling')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2 py-0.5 font-medium transition-colors cursor-pointer ${
               category === 'bowling'
                 ? 'apple-segment-active'
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
@@ -1165,7 +1163,7 @@ export function SeasonLeaderboards({
                       setActiveBowlTab(tab.id as typeof activeBowlTab);
                     }
                   }}
-                  className={`whitespace-nowrap shrink-0 px-2.5 py-1.5 text-[10px] font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
+                  className={`whitespace-nowrap shrink-0 px-2 py-1 text-[9px] font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
                     selected
                       ? category === 'bowling'
                         ? 'border-[#157347] dark:border-[#30D158] text-[#1D1D1F] dark:text-[#F5F5F7]'

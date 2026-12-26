@@ -5,6 +5,7 @@ import {
   Award,
   Check,
   CheckSquare,
+  ChevronDown,
   Download,
   Edit3,
   FileSpreadsheet,
@@ -72,6 +73,149 @@ import { RoleBadge } from '../RoleBadge';
 import { PlayerCardImageCropper } from './PlayerCardImageCropper';
 
 const PAGE_SIZE = 10;
+
+interface InlineSearchOption {
+  value: string;
+  label: string;
+}
+
+function InlineSearchSelect({
+  id,
+  value,
+  options,
+  placeholder,
+  onSelect,
+  required = false,
+}: {
+  id: string;
+  value: string;
+  options: readonly InlineSearchOption[];
+  placeholder: string;
+  onSelect: (value: string) => void;
+  required?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const listId = `${id}-options`;
+  const filteredOptions = options.filter((option) =>
+    option.label.toLowerCase().includes(query.trim().toLowerCase())
+  );
+  const selectedLabel = options.find((option) => option.value === value)?.label ?? value;
+
+  const selectOption = (option: InlineSearchOption) => {
+    onSelect(option.value);
+    setQuery('');
+    setIsOpen(false);
+    setActiveIndex(-1);
+  };
+
+  return (
+    <div
+      className="relative"
+      onBlur={(event) => {
+        const nextTarget = event.relatedTarget;
+        if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+          setIsOpen(false);
+          setQuery('');
+          setActiveIndex(-1);
+        }
+      }}
+    >
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#86868B]" />
+        <input
+          id={id}
+          type="text"
+          value={isOpen ? query : selectedLabel}
+          required={required && !value}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={isOpen}
+          aria-controls={listId}
+          aria-activedescendant={
+            isOpen && activeIndex >= 0 ? `${listId}-option-${activeIndex}` : undefined
+          }
+          onFocus={() => {
+            setQuery('');
+            setIsOpen(true);
+            setActiveIndex(-1);
+          }}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setActiveIndex(-1);
+            setIsOpen(true);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown' && filteredOptions.length > 0) {
+              event.preventDefault();
+              setIsOpen(true);
+              setActiveIndex((index) =>
+                index < filteredOptions.length - 1 ? index + 1 : 0
+              );
+            } else if (event.key === 'ArrowUp' && filteredOptions.length > 0) {
+              event.preventDefault();
+              setIsOpen(true);
+              setActiveIndex((index) =>
+                index > 0 ? index - 1 : filteredOptions.length - 1
+              );
+            } else if (
+              event.key === 'Enter' &&
+              isOpen &&
+              filteredOptions.length > 0
+            ) {
+              event.preventDefault();
+              selectOption(filteredOptions[activeIndex >= 0 ? activeIndex : 0]);
+            } else if (event.key === 'Escape') {
+              setIsOpen(false);
+              setQuery('');
+              setActiveIndex(-1);
+            }
+          }}
+          placeholder={placeholder}
+          className="apple-input w-full py-2 pl-9 pr-3 text-xs font-semibold"
+        />
+        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E6E73]" />
+      </div>
+      {isOpen && (
+        <ul
+          id={listId}
+          role="listbox"
+          className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-black/10 bg-white p-1 shadow-lg"
+        >
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((option, index) => (
+              <li
+                key={option.value}
+                id={`${listId}-option-${index}`}
+                role="option"
+                aria-selected={option.value === value}
+              >
+                <button
+                  type="button"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => selectOption(option)}
+                  className={`w-full rounded-lg px-2.5 py-2 text-left text-xs text-[#1D1D1F] ${
+                    index === activeIndex
+                      ? 'bg-[#EEF5FF]'
+                      : 'hover:bg-[#F5F5F7]'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              </li>
+            ))
+          ) : (
+            <li className="px-2.5 py-2 text-xs text-[#6E6E73]">
+              No matching options.
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 interface FormatStatsFormState {
   matches: string;
@@ -230,7 +374,7 @@ export function PlayersManager() {
   const { data: players = [], isLoading, isError, error } = usePlayers(undefined, false);
   const { data: tournaments = [] } = useTournaments(false);
   const { data: nationalityFlags = [] } = useNationalityFlags();
-  const { data: matchActivity } = usePlayerMatchActivity();
+  const { data: matchActivity, isLoading: isMatchActivityLoading } = usePlayerMatchActivity();
 
   const upsertMutation = useUpsertPlayerMutation();
   const upsertFlagMutation = useUpsertNationalityFlagMutation();
@@ -1320,10 +1464,10 @@ export function PlayersManager() {
     <div className="space-y-4">
       {/* Toolbar */}
       <div className="apple-card bg-white p-4 space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#86868B]" />
+        <div className="flex flex-col gap-3">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="relative w-full">
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#86868B]" />
               <input
                 type="text"
                 value={search}
@@ -1332,114 +1476,118 @@ export function PlayersManager() {
                   setPage(1);
                 }}
                 placeholder="Search player, nationality, or club"
-                className="apple-input w-full pl-10 pr-3.5 py-2 text-xs"
+                className="apple-input w-full py-1.5 pl-9 pr-3 text-[11px]"
               />
             </div>
 
-            <select
-              value={leagueFilter}
-              onChange={(e) => {
-                setLeagueFilter(e.target.value);
-                setTeamFilter('ALL');
-                setPage(1);
-              }}
-              className="apple-input px-3 py-2 text-xs font-semibold"
-            >
-              <option value="ALL">All Leagues</option>
-              <option value="NONE">No League (Global)</option>
-              {leagues.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.code}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={teamFilter}
-              onChange={(e) => {
-                setTeamFilter(e.target.value);
-                setPage(1);
-              }}
-              className="apple-input px-3 py-2 text-xs font-semibold"
-            >
-              <option value="ALL">All Teams</option>
-              <option value="NONE">No Team</option>
-              {teamsInFilterLeague.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.short_code}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={roleFilter}
-              onChange={(e) => {
-                setRoleFilter(e.target.value as PlayerRole | 'ALL');
-                setPage(1);
-              }}
-              className="apple-input px-3 py-2 text-xs font-semibold"
-            >
-              <option value="ALL">All Roles</option>
-              {ROLES_ORDER.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE');
-                setPage(1);
-              }}
-              className="apple-input px-3 py-2 text-xs font-semibold"
-            >
-              <option value="ALL">All Status</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
-
-            {availableMatchYears.length > 0 && (
-              <>
-                <select
-                  value={yearFilter}
-                  onChange={(e) => {
-                    setYearFilter(e.target.value);
-                    setMatchTeamFilter('ALL');
-                    setPage(1);
-                  }}
-                  aria-label="Filter by match year"
-                  className="apple-input px-3 py-2 text-xs font-semibold"
-                >
-                  <option value="ALL">All Years</option>
-                  {availableMatchYears.map((y) => (
-                    <option key={y} value={y}>
-                      {y}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={matchTeamFilter}
-                  onChange={(e) => {
-                    setMatchTeamFilter(e.target.value);
-                    setPage(1);
-                  }}
-                  aria-label="Filter by team played for"
-                  className="apple-input px-3 py-2 text-xs font-semibold max-w-[180px]"
-                >
-                  <option value="ALL">
-                    {yearFilter !== 'ALL' ? `All Teams (${yearFilter})` : 'All Played Teams'}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              <select
+                value={leagueFilter}
+                onChange={(e) => {
+                  setLeagueFilter(e.target.value);
+                  setTeamFilter('ALL');
+                  setPage(1);
+                }}
+                className="apple-input w-full min-w-0 px-2 py-1.5 text-[11px] font-semibold"
+              >
+                <option value="ALL">All Leagues</option>
+                <option value="NONE">No League (Global)</option>
+                {leagues.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.code}
                   </option>
-                  {availableMatchTeams.map((teamName) => (
-                    <option key={teamName} value={teamName}>
-                      {teamName}
-                    </option>
-                  ))}
-                </select>
-              </>
-            )}
+                ))}
+              </select>
+
+              <select
+                value={teamFilter}
+                onChange={(e) => {
+                  setTeamFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="apple-input w-full min-w-0 px-2 py-1.5 text-[11px] font-semibold"
+              >
+                <option value="ALL">All Teams</option>
+                <option value="NONE">No Team</option>
+                {teamsInFilterLeague.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.short_code}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={roleFilter}
+                onChange={(e) => {
+                  setRoleFilter(e.target.value as PlayerRole | 'ALL');
+                  setPage(1);
+                }}
+                className="apple-input w-full min-w-0 px-2 py-1.5 text-[11px] font-semibold"
+              >
+                <option value="ALL">All Roles</option>
+                {ROLES_ORDER.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE');
+                  setPage(1);
+                }}
+                className="apple-input w-full min-w-0 px-2 py-1.5 text-[11px] font-semibold"
+              >
+                <option value="ALL">All Status</option>
+                <option value="ACTIVE">Active</option>
+                <option value="INACTIVE">Inactive</option>
+              </select>
+
+              <select
+                value={yearFilter}
+                onChange={(e) => {
+                  setYearFilter(e.target.value);
+                  setMatchTeamFilter('ALL');
+                  setPage(1);
+                }}
+                aria-label="Filter by match year"
+                disabled={isMatchActivityLoading}
+                className="apple-input w-full min-w-0 px-2 py-1.5 text-[11px] font-semibold disabled:opacity-60"
+              >
+                <option value="ALL">{isMatchActivityLoading ? 'Loading years…' : 'All Years'}</option>
+                {availableMatchYears.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={matchTeamFilter}
+                onChange={(e) => {
+                  setMatchTeamFilter(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Filter by team played for"
+                disabled={isMatchActivityLoading}
+                className="apple-input w-full min-w-0 px-2 py-1.5 text-[11px] font-semibold disabled:opacity-60"
+              >
+                <option value="ALL">
+                  {isMatchActivityLoading
+                    ? 'Loading played teams…'
+                    : yearFilter !== 'ALL'
+                    ? `All Teams (${yearFilter})`
+                    : 'All Played Teams'}
+                </option>
+                {availableMatchTeams.map((teamName) => (
+                  <option key={teamName} value={teamName}>
+                    {teamName}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1447,7 +1595,7 @@ export function PlayersManager() {
               type="button"
               onClick={toggleSelectPage}
               disabled={rows.length === 0}
-              className="apple-btn-white px-3 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="apple-btn-white px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1 whitespace-nowrap"
             >
               {allPageSelected ? (
                 <CheckSquare className="w-4 h-4 text-[#1D1D1F]" />
@@ -1460,7 +1608,7 @@ export function PlayersManager() {
               type="button"
               onClick={toggleSelectAllFiltered}
               disabled={filtered.length === 0}
-              className="apple-btn-white px-3 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="apple-btn-white px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1 whitespace-nowrap"
             >
               {allFilteredSelected ? (
                 <CheckSquare className="w-4 h-4 text-[#1D1D1F]" />
@@ -1477,7 +1625,7 @@ export function PlayersManager() {
               type="button"
               onClick={() => exportPlayersToExcel(filtered.length > 0 ? filtered : players)}
               disabled={players.length === 0}
-              className="apple-btn-white px-3.5 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="apple-btn-white px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1 whitespace-nowrap"
             >
               <Download className="w-4 h-4 text-[#6E6E73]" />
               <span>Export Excel</span>
@@ -1489,7 +1637,7 @@ export function PlayersManager() {
                 setImportSuccessMsg(null);
                 setImportOpen(true);
               }}
-              className="apple-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="apple-btn-secondary px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1 whitespace-nowrap"
             >
               <FileSpreadsheet className="w-4 h-4 text-[#1D1D1F]" />
               <span>Upload Excel / CSV</span>
@@ -1497,7 +1645,7 @@ export function PlayersManager() {
             <button
               type="button"
               onClick={openCreate}
-              className="apple-btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="apple-btn-primary px-3 py-1.5 text-[11px] inline-flex items-center gap-1 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>Add Player</span>
@@ -1750,7 +1898,168 @@ export function PlayersManager() {
         </div>
       ) : (
         <div className="apple-card bg-white overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="sm:hidden">
+            <div className="flex items-center gap-2 border-b border-black/[0.06] bg-[#FAFAFC] px-3 py-2 text-xs text-[#6E6E73]">
+              <input
+                type="checkbox"
+                checked={allPageSelected}
+                onChange={toggleSelectPage}
+                aria-label="Select all players on current page"
+                className="h-3.5 w-3.5 rounded accent-[#007AFF] cursor-pointer"
+              />
+              <span>Select all on this page</span>
+            </div>
+            {rows.length === 0 ? (
+              <p className="p-6 text-center text-xs text-[#6E6E73]">
+                No players match your filters.
+              </p>
+            ) : (
+              rows.map((player) => {
+                const isSelected = selectedIds.has(player.id);
+                const assignedTeams =
+                  player.teams && player.teams.length > 0
+                    ? player.teams
+                    : player.team
+                    ? [player.team]
+                    : [];
+                const teamCodes =
+                  assignedTeams.length > 0
+                    ? assignedTeams.map((team) => team.short_code).join(', ')
+                    : 'Free Agent';
+                const snap = getPlayerActivitySnapshot(player.id);
+                const lastMatchDate = snap.date
+                  ? new Date(`${snap.date}T00:00:00`).toLocaleDateString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })
+                  : '—';
+                const teamObj = snap.team
+                  ? teams.find((team) => team.name.toLowerCase() === snap.team.toLowerCase())
+                  : undefined;
+                const teamLabel = teamObj?.short_code || snap.team;
+
+                return (
+                  <article
+                    key={player.id}
+                    className={`space-y-3 border-b border-black/[0.05] p-3 ${
+                      isSelected ? 'bg-[#007AFF]/[0.07]' : ''
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelectOne(player.id)}
+                        aria-label={`Select ${player.name}`}
+                        className="h-3.5 w-3.5 shrink-0 rounded accent-[#007AFF] cursor-pointer"
+                      />
+                      <PlayerAvatar
+                        name={player.name}
+                        imageUrl={player.image_url}
+                        accentHex={player.team?.color_hex ?? '#007AFF'}
+                        size="sm"
+                        fallbackToPlayerPlaceholder
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold text-[#1D1D1F]">
+                          {player.name}
+                        </p>
+                        {(player.batting_style || player.bowling_style) && (
+                          <p className="truncate text-[10px] text-[#86868B]">
+                            {[player.batting_style, player.bowling_style]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                      <RoleBadge role={player.role} size="sm" />
+                    </div>
+
+                    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 pl-6 text-xs">
+                      <div className="min-w-0">
+                        <dt className="text-[10px] text-[#86868B]">League / Club</dt>
+                        <dd className="mt-0.5 truncate text-[#1D1D1F]">
+                          {player.league?.code ?? 'All'} · {teamCodes}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-[10px] text-[#86868B]">Nationality</dt>
+                        <dd className="mt-0.5 flex items-center gap-1 text-[#1D1D1F]">
+                          <NationalityFlag nationality={player.nationality} size="sm" />
+                          <span className="truncate">{player.nationality}</span>
+                          {player.is_overseas && <span className="shrink-0 text-[10px]">OS</span>}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] text-[#86868B]">Overall rating</dt>
+                        <dd className="mt-0.5 text-[#1D1D1F]">
+                          {player.overall_rating ?? '—'}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-[10px] text-[#86868B]">Last match</dt>
+                        <dd className="mt-0.5 text-[#1D1D1F]">
+                          {lastMatchDate}
+                          {teamLabel && (
+                            <span className="ml-1 text-[10px] text-[#6E6E73]">
+                              {teamLabel}
+                            </span>
+                          )}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <div className="flex items-center justify-between border-t border-black/[0.05] pt-2 pl-6">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toggleActiveMutation.mutate({
+                            id: player.id,
+                            is_active: !player.is_active,
+                          })
+                        }
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                          player.is_active
+                            ? 'bg-[#E8F8EE] text-[#1D1D1F] hover:bg-[#D4F3DF]'
+                            : 'bg-[#FEECEE] text-[#1D1D1F] hover:bg-[#FDD8DD]'
+                        }`}
+                      >
+                        {player.is_active ? 'Active' : 'Inactive'}
+                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setStatsPlayer(player)}
+                          className="apple-btn-white px-2.5 py-1 text-[11px]"
+                        >
+                          Stats
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEdit(player)}
+                          className="inline-flex rounded-lg p-2 text-[#6E6E73] hover:bg-[#EEF5FF] hover:text-[#1D1D1F]"
+                          aria-label={`Edit ${player.name}`}
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(player)}
+                          className="inline-flex rounded-lg p-2 text-[#6E6E73] hover:bg-[#FEECEE] hover:text-[#1D1D1F]"
+                          aria-label={`Delete ${player.name}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-xs font-medium text-[#6E6E73]">
@@ -1965,7 +2274,7 @@ export function PlayersManager() {
             </table>
           </div>
 
-          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-xs font-normal text-[#6E6E73]">
+          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-normal text-[#6E6E73]">
             <span className="">
               Page {safePage} of {totalPages} ({filtered.length} total)
             </span>
@@ -1994,39 +2303,42 @@ export function PlayersManager() {
       {/* Create / Edit Player Page */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-[#F5F5F3] p-4 dark:bg-[#111312] sm:p-8">
-          <div className="apple-card mx-auto w-full max-w-5xl bg-white p-6 dark:bg-[#1C1C21]">
-            <div className="flex items-center justify-between border-b border-black/[0.08] pb-3.5 mb-4">
-              <h3 className="font-display text-lg text-[#1D1D1F]">
+          <div className="apple-card mx-auto w-full max-w-5xl bg-white p-3 sm:p-6 dark:bg-[#1C1C21]">
+            <div className="flex items-center justify-between gap-2 border-b border-black/[0.08] pb-2 sm:pb-3.5 mb-3 sm:mb-4">
+              <h3 className="min-w-0 font-display text-base sm:text-lg text-[#1D1D1F]">
                 {editing ? `Edit Player (${editing.name})` : 'Create Player'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-[#6E6E73] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.06]"
+                aria-label="Back to Players"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium text-[#6E6E73] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.06] sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs"
               >
-                <ArrowLeft className="w-4 h-4" />
-                Back to Players
+                <ArrowLeft className="h-4 w-4" />
+                <span className="sm:hidden">Back</span>
+                <span className="hidden sm:inline">Back to Players</span>
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#6E6E73] mb-1">
                     League (Optional)
                   </label>
-                  <select
+                  <InlineSearchSelect
+                    id="player-league"
                     value={formLeagueId}
-                    onChange={(e) => handleLeagueChangeInModal(e.target.value)}
-                    className="apple-input w-full px-3 py-2 text-xs font-semibold"
-                  >
-                    <option value="">No League — Global (Optional)</option>
-                    {leagues.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.code} — {l.name}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: '', label: 'No League — Global (Optional)' },
+                      ...leagues.map((league) => ({
+                        value: league.id,
+                        label: `${league.code} — ${league.name}`,
+                      })),
+                    ]}
+                    placeholder="Search leagues"
+                    onSelect={handleLeagueChangeInModal}
+                  />
                 </div>
 
                 <div>
@@ -2047,25 +2359,24 @@ export function PlayersManager() {
                       </button>
                     )}
                   </div>
-                  <select
+                  <InlineSearchSelect
+                    id="player-team"
                     value=""
-                    onChange={(e) => handleAddTeam(e.target.value)}
-                    className="apple-input w-full px-3 py-2 text-xs font-semibold"
-                  >
-                    <option value="">
-                      {selectedFormTeams.length === 0
+                    options={availableTeamsForPicker.map((team) => ({
+                      value: team.id,
+                      label: `${team.short_code} — ${team.name}${
+                        team.league?.code
+                          ? ` (${getDisplayCompetitionName(team.league.code)})`
+                          : ''
+                      }`,
+                    }))}
+                    placeholder={
+                      selectedFormTeams.length === 0
                         ? 'Select team(s) (Optional)'
-                        : 'Add another team'}
-                    </option>
-                    {availableTeamsForPicker.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.short_code} — {t.name}
-                        {t.league?.code
-                          ? ` (${getDisplayCompetitionName(t.league.code)})`
-                          : ''}
-                      </option>
-                    ))}
-                  </select>
+                        : 'Add another team'
+                    }
+                    onSelect={handleAddTeam}
+                  />
                   {selectedFormTeams.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {selectedFormTeams.map((t) => (
@@ -2099,7 +2410,7 @@ export function PlayersManager() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3">
                 <div className="sm:col-span-4">
                   <label className="block text-xs font-medium text-[#6E6E73] mb-1">Player Name</label>
                   <input
@@ -2138,7 +2449,7 @@ export function PlayersManager() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#6E6E73] mb-1">Role</label>
                   <select
@@ -2196,72 +2507,68 @@ export function PlayersManager() {
                       </button>
                     </div>
                   ) : (
-                    <select
+                    <InlineSearchSelect
+                      id="player-nationality"
                       value={formNationality}
-                      onChange={(e) => {
-                        if (e.target.value === '__CUSTOM__') {
+                      options={[
+                        ...nationalityOptions.map((nationality) => ({
+                          value: nationality,
+                          label: nationality,
+                        })),
+                        { value: '__CUSTOM__', label: 'Other (Custom)' },
+                      ]}
+                      placeholder="Select Nationality"
+                      required
+                      onSelect={(value) => {
+                        if (value === '__CUSTOM__') {
                           setCustomNationalityMode(true);
                           setFormNationality('');
                         } else {
-                          setFormNationality(e.target.value);
+                          setFormNationality(value);
                         }
                       }}
-                      className="apple-input w-full px-3 py-2 text-xs font-semibold"
-                      required
-                    >
-                      <option value="">Select Nationality</option>
-                      {nationalityOptions.map((nat) => (
-                        <option key={nat} value={nat}>
-                          {nat}
-                        </option>
-                      ))}
-                      <option value="__CUSTOM__">Other (Custom)</option>
-                    </select>
+                    />
                   )}
                 </div>
               </div>
 
               {/* Batting & Bowling Style Dropdowns */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#6E6E73] mb-1">
                     Batting Style
                   </label>
-                  <select
+                  <InlineSearchSelect
+                    id="player-batting-style"
                     value={formBattingStyle}
-                    onChange={(e) => setFormBattingStyle(e.target.value)}
-                    className="apple-input w-full px-3 py-2 text-xs font-semibold"
-                  >
-                    <option value="">Select Batting Style</option>
-                    {BATTING_STYLES.map((style) => (
-                      <option key={style} value={style}>
-                        {style}
-                      </option>
-                    ))}
-                  </select>
+                    options={BATTING_STYLES.map((style) => ({
+                      value: style,
+                      label: style,
+                    }))}
+                    placeholder="Select Batting Style"
+                    onSelect={setFormBattingStyle}
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-[#6E6E73] mb-1">
                     Bowling Style
                   </label>
-                  <select
+                  <InlineSearchSelect
+                    id="player-bowling-style"
                     value={formBowlingStyle}
-                    onChange={(e) => setFormBowlingStyle(e.target.value)}
-                    className="apple-input w-full px-3 py-2 text-xs font-semibold"
-                  >
-                    <option value="">Select Bowling Style</option>
-                    {BOWLING_STYLES.map((style) => (
-                      <option key={style} value={style}>
-                        {style}
-                      </option>
-                    ))}
-                  </select>
+                    options={BOWLING_STYLES.map((style) => ({
+                      value: style,
+                      label: style,
+                    }))}
+                    placeholder="Select Bowling Style"
+                    onSelect={setFormBowlingStyle}
+                  />
                 </div>
               </div>
 
               {/* Multi-Format Career Stats */}
-              <div className="apple-surface p-4 space-y-3">
+              <div className="apple-surface p-3 sm:p-4 space-y-2 sm:space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-2.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {CRICKET_FORMATS.map((fmt) => {

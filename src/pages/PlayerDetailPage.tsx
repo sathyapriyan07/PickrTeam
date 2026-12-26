@@ -590,13 +590,13 @@ function AnalyticsMetricGroup({
   metrics: { label: string; value: string }[];
 }) {
   return (
-    <section className="space-y-2">
+    <section className="space-y-1.5">
       <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-white">{title}</h3>
       <dl className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
         {metrics.map((metric) => (
           <div
             key={metric.label}
-            className="min-w-0 px-3 py-2.5 bg-white dark:bg-[#1A1C1B]"
+            className="min-w-0 px-2.5 py-2 bg-white dark:bg-[#1A1C1B]"
           >
             <dt className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">{metric.label}</dt>
             <dd className="text-sm font-semibold proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -2127,8 +2127,8 @@ export function PlayerDetailPage() {
       )}
 
       {activePageTab === 'performance' && (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
                 Detailed Performance
@@ -2141,14 +2141,14 @@ export function PlayerDetailPage() {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
+            <label className="flex flex-col gap-0.5 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
               League / Tournament
               <select
                 aria-label="Filter matches by league or tournament"
                 value={matchLeagueFilter}
                 onChange={(event) => setMatchLeagueFilter(event.target.value)}
-                className="apple-input w-full px-2.5 py-2 text-xs"
+                className="apple-input w-full px-2.5 py-1.5 text-[11px]"
               >
                 <option value="all">All leagues / tournaments</option>
                 {matchFilterOptions.competitions.map((option) => (
@@ -2158,13 +2158,13 @@ export function PlayerDetailPage() {
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            <label className="flex flex-col gap-0.5 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
               Year / Season
               <select
                 aria-label="Filter matches by year or season"
                 value={matchSeasonFilter}
                 onChange={(event) => setMatchSeasonFilter(event.target.value)}
-                className="apple-input w-full px-2.5 py-2 text-xs"
+                className="apple-input w-full px-2.5 py-1.5 text-[11px]"
               >
                 <option value="all">All years / seasons</option>
                 {matchFilterOptions.seasons.map((season) => (
@@ -2174,13 +2174,13 @@ export function PlayerDetailPage() {
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            <label className="flex flex-col gap-0.5 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
               Opponent
               <select
                 aria-label="Filter matches by opponent"
                 value={matchOpponentFilter}
                 onChange={(event) => setMatchOpponentFilter(event.target.value)}
-                className="apple-input w-full px-2.5 py-2 text-xs"
+                className="apple-input w-full px-2.5 py-1.5 text-[11px]"
               >
                 <option value="all">All opponents</option>
                 {matchFilterOptions.opponents.map((option) => (
@@ -2190,13 +2190,13 @@ export function PlayerDetailPage() {
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            <label className="flex flex-col gap-0.5 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
               Venue
               <select
                 aria-label="Filter matches by venue"
                 value={matchVenueFilter}
                 onChange={(event) => setMatchVenueFilter(event.target.value)}
-                className="apple-input w-full px-2.5 py-2 text-xs"
+                className="apple-input w-full px-2.5 py-1.5 text-[11px]"
               >
                 <option value="all">All venues</option>
                 {matchFilterOptions.venues.map((option) => (
@@ -2217,10 +2217,10 @@ export function PlayerDetailPage() {
           )}
 
           <details className="apple-card overflow-hidden bg-white dark:bg-[#1C1C21]">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[#1D1D1F] dark:text-white">
+            <summary className="cursor-pointer px-3 py-2.5 text-sm font-semibold text-[#1D1D1F] dark:text-white">
               Opponent &amp; venue career breakdown
             </summary>
-            <div className="grid grid-cols-1 gap-5 border-t border-black/[0.06] p-4 dark:border-white/[0.08] xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 border-t border-black/[0.06] p-3 dark:border-white/[0.08] xl:grid-cols-2">
               <MatchContextBreakdownTable
                 title="Career vs. opponent"
                 rows={careerContextBreakdowns.opponents}
@@ -2233,10 +2233,10 @@ export function PlayerDetailPage() {
           </details>
 
           <details className="apple-card overflow-hidden bg-white dark:bg-[#1C1C21]">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[#1D1D1F] dark:text-white">
+            <summary className="cursor-pointer px-3 py-2.5 text-sm font-semibold text-[#1D1D1F] dark:text-white">
               Dismissal &amp; wicket types
             </summary>
-            <div className="grid grid-cols-1 gap-5 border-t border-black/[0.06] p-4 dark:border-white/[0.08] sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 border-t border-black/[0.06] p-3 dark:border-white/[0.08] sm:grid-cols-2 xl:grid-cols-3">
               <MatchCategoryCountTable
                 title="Dismissal types (batting)"
                 rows={dismissalBreakdowns.batting}
@@ -2253,8 +2253,8 @@ export function PlayerDetailPage() {
           </details>
 
           {filteredFormatMatchScores.length > 0 && (
-            <section className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <section className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                 <AnalyticsMetricGroup
                   title="Batting insights"
                   metrics={[
@@ -2360,7 +2360,7 @@ export function PlayerDetailPage() {
                 />
               </div>
 
-              <div className="apple-card space-y-3 bg-white p-4 dark:bg-[#1C1C21]">
+              <div className="apple-card space-y-2 bg-white p-3 dark:bg-[#1C1C21]">
                 <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-white">
                   Player archetypes
                 </h3>
@@ -2383,10 +2383,10 @@ export function PlayerDetailPage() {
               </div>
 
               <details className="apple-card overflow-hidden bg-white dark:bg-[#1C1C21]">
-                <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[#1D1D1F] dark:text-white">
+                <summary className="cursor-pointer px-3 py-2.5 text-sm font-semibold text-[#1D1D1F] dark:text-white">
                   Rolling form &amp; consistency
                 </summary>
-                <div className="grid grid-cols-1 gap-4 border-t border-black/[0.06] p-4 dark:border-white/[0.08] lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 border-t border-black/[0.06] p-3 dark:border-white/[0.08] lg:grid-cols-2">
                   {[
                     { label: 'Last 5', stats: matchAnalytics.batting.lastFive },
                     { label: 'Last 10', stats: matchAnalytics.batting.lastTen },
@@ -2434,10 +2434,10 @@ export function PlayerDetailPage() {
               </details>
 
               <details className="apple-card overflow-hidden bg-white dark:bg-[#1C1C21]">
-                <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[#1D1D1F] dark:text-white">
+                <summary className="cursor-pointer px-3 py-2.5 text-sm font-semibold text-[#1D1D1F] dark:text-white">
                   Performance splits
                 </summary>
-                <div className="space-y-5 border-t border-black/[0.06] p-4 dark:border-white/[0.08]">
+                <div className="space-y-4 border-t border-black/[0.06] p-3 dark:border-white/[0.08]">
                   <PerformanceSplitTable title="By opponent" rows={matchAnalytics.splits.opponents} />
                   <PerformanceSplitTable title="By year / season" rows={matchAnalytics.splits.seasons} />
                   <PerformanceSplitTable
@@ -2629,7 +2629,7 @@ export function PlayerDetailPage() {
                           key={cell.label}
                           className="flex h-12 min-w-0 flex-col items-center justify-center px-1 sm:h-[72px] sm:px-2"
                         >
-                          <div className="inline-flex flex-col items-start">
+                          <div className="inline-flex flex-col items-center text-center">
                             <div className="whitespace-nowrap text-[6px] font-bold leading-2.5 text-[#454545] dark:text-[#A1A1AA] sm:text-[10px] sm:leading-3">
                               {cell.label}
                             </div>

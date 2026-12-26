@@ -14,8 +14,6 @@ import { ConfirmDialog } from '../ConfirmDialog';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { PlayerJerseyAvatar } from '../player/PlayerJerseyAvatar';
 
-const PAGE_SIZE = 10;
-
 export function TeamsManager() {
   const { data: leagues = [] } = useLeagues(false);
   const { data: teams = [], isLoading, isError, error } = useTeams(undefined, false);
@@ -28,7 +26,6 @@ export function TeamsManager() {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [sortField, setSortField] = useState<'short_code' | 'name'>('name');
   const [sortAsc, setSortAsc] = useState(true);
-  const [page, setPage] = useState(1);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Team | null>(null);
@@ -67,9 +64,7 @@ export function TeamsManager() {
       });
   }, [teams, search, leagueFilter, statusFilter, sortField, sortAsc]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const rows = filtered;
 
   const openCreate = () => {
     setEditing(null);
@@ -173,58 +168,57 @@ export function TeamsManager() {
 
   return (
     <div className="space-y-4">
-      <div className="apple-card bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 flex-1">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#86868B]" />
+      <div className="apple-card bg-white p-3 flex flex-col sm:flex-row sm:items-end gap-2.5">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="relative w-full">
+            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#86868B]" />
             <input
               type="text"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
-                setPage(1);
               }}
               placeholder="Search teams"
-              className="apple-input w-full pl-10 pr-3.5 py-2 text-xs"
+              className="apple-input w-full py-1.5 pl-9 pr-3 text-[11px]"
             />
           </div>
 
-          <select
-            value={leagueFilter}
-            onChange={(e) => {
-              setLeagueFilter(e.target.value);
-              setPage(1);
-            }}
-            className="apple-input px-3 py-2 text-xs font-semibold"
-          >
-            <option value="ALL">All Leagues</option>
-            {leagues.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.code}
-              </option>
-            ))}
-          </select>
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={leagueFilter}
+              onChange={(e) => {
+                setLeagueFilter(e.target.value);
+              }}
+              className="apple-input w-full min-w-0 px-2 py-1.5 text-[11px] font-semibold"
+            >
+              <option value="ALL">All Leagues</option>
+              {leagues.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.code}
+                </option>
+              ))}
+            </select>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE');
-              setPage(1);
-            }}
-            className="apple-input px-3 py-2 text-xs font-semibold"
-          >
-            <option value="ALL">All Status</option>
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-          </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE');
+              }}
+              className="apple-input w-full min-w-0 px-2 py-1.5 text-[11px] font-semibold"
+            >
+              <option value="ALL">All Status</option>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={openCreate}
-          className="apple-btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+          className="apple-btn-primary w-full px-3 py-1.5 text-[11px] inline-flex items-center justify-center gap-1 whitespace-nowrap sm:w-auto"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5" />
           <span>Add Team</span>
         </button>
       </div>
@@ -237,7 +231,82 @@ export function TeamsManager() {
         </div>
       ) : (
         <div className="apple-card bg-white overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="divide-y divide-black/[0.05] sm:hidden">
+            {rows.length === 0 ? (
+              <p className="p-6 text-center text-xs text-[#6E6E73]">
+                No teams match your filters.
+              </p>
+            ) : (
+              rows.map((team) => (
+                <article key={team.id} className="space-y-3 p-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <PlayerAvatar
+                      name={team.short_code}
+                      imageUrl={team.logo_url}
+                      accentHex={team.color_hex}
+                      size="sm"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-[#1D1D1F]">
+                        {team.short_code}
+                      </p>
+                      <p className="text-xs text-[#6E6E73]">{team.name}</p>
+                    </div>
+                    <span className="shrink-0 rounded-md bg-[#F5F5F7] px-2 py-1 text-[11px] font-medium text-[#6E6E73]">
+                      {team.league?.code ?? '—'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-black/[0.05] pt-2 pl-11">
+                    <div className="flex items-center gap-2 text-[11px] text-[#6E6E73]">
+                      <span
+                        className="h-3.5 w-3.5 rounded-md border border-black/10"
+                        style={{ backgroundColor: team.color_hex }}
+                        aria-hidden="true"
+                      />
+                      <span>{team.color_hex}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toggleActiveMutation.mutate({
+                            id: team.id,
+                            is_active: !team.is_active,
+                          })
+                        }
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                          team.is_active
+                            ? 'bg-[#E8F8EE] text-[#1D1D1F] hover:bg-[#D4F3DF]'
+                            : 'bg-[#FEECEE] text-[#1D1D1F] hover:bg-[#FDD8DD]'
+                        }`}
+                      >
+                        {team.is_active ? 'Active' : 'Inactive'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(team)}
+                        className="inline-flex rounded-lg p-2 text-[#6E6E73] hover:bg-[#EEF5FF] hover:text-[#1D1D1F]"
+                        aria-label={`Edit ${team.name}`}
+                      >
+                        <Edit3 className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(team)}
+                        className="inline-flex rounded-lg p-2 text-[#6E6E73] hover:bg-[#FEECEE] hover:text-[#1D1D1F]"
+                        aria-label={`Delete ${team.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-xs font-medium text-[#6E6E73]">
@@ -342,28 +411,8 @@ export function TeamsManager() {
             </table>
           </div>
 
-          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 flex items-center justify-between text-xs font-normal text-[#6E6E73]">
-            <span className="">
-              Page {safePage} of {totalPages} ({filtered.length} total)
-            </span>
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                disabled={safePage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="apple-btn-white px-3 py-1 text-xs"
-              >
-                Prev
-              </button>
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="apple-btn-white px-3 py-1 text-xs"
-              >
-                Next
-              </button>
-            </div>
+          <div className="border-t border-black/[0.06] bg-[#FAFAFC] px-3 py-2 text-xs font-normal text-[#6E6E73]">
+            Showing {filtered.length} of {teams.length} teams
           </div>
         </div>
       )}

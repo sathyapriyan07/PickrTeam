@@ -256,8 +256,8 @@ export function PlayersPage() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-1.5 sm:gap-3 overflow-x-auto">
-          <div className="apple-segmented inline-flex shrink-0 items-center gap-0.5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <div className="apple-segmented inline-flex w-fit items-center gap-0.5">
             <button
               type="button"
               onClick={() => setRoleFilter('ALL')}
@@ -285,7 +285,7 @@ export function PlayersPage() {
             ))}
           </div>
 
-          <div className="apple-segmented inline-flex shrink-0 items-center gap-0.5">
+          <div className="apple-segmented inline-flex w-fit items-center gap-0.5">
             {([
               { id: 'ALL', label: 'All' },
               { id: 'DOMESTIC', label: 'Domestic' },
@@ -345,7 +345,7 @@ export function PlayersPage() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-4">
           {visiblePlayers.map((player) => (
             <PlayerCard
               key={player.id}

@@ -654,15 +654,15 @@ export function ScorecardImporter() {
   const previewCard = selectedPayloads[previewMatchIdx] ?? selectedPayloads[0] ?? null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       {/* Header + Stepper */}
-      <div className="apple-card rounded-3xl bg-white p-5 space-y-4">
+      <div className="apple-card rounded-2xl sm:rounded-3xl bg-white p-3 sm:p-5 space-y-3 sm:space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-[11px] font-semibold text-[#1D1D1F]">
               Bulk Scorecard Importer
             </div>
-            <h2 className="font-display text-2xl font-semibold text-[#1D1D1F]">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#1D1D1F]">
               Import Match Scorecards
             </h2>
           </div>
@@ -678,7 +678,7 @@ export function ScorecardImporter() {
         </div>
 
         {/* 4-Step Nav */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
           {[
             { id: 1, label: '1. Source & Scope' },
             { id: 2, label: `2. Match Selection (${parsedMatches.length})` },
@@ -690,7 +690,7 @@ export function ScorecardImporter() {
               type="button"
               disabled={s.id > 1 && parsedMatches.length === 0}
               onClick={() => setStep(s.id as 1 | 2 | 3 | 4)}
-              className={`rounded-xl px-3 py-2 text-xs font-semibold text-left border transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+              className={`rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-semibold text-left border transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                 step === s.id
                   ? 'bg-[#EEF5FF] border-[#007AFF]/40 text-[#1D1D1F]'
                   : 'bg-[#F5F5F7]/70 border-black/[0.06] text-[#6E6E73]'
@@ -716,8 +716,8 @@ export function ScorecardImporter() {
 
       {/* STEP 1: DATA SOURCE, COMPETITION & RETRIEVAL */}
       {step === 1 && (
-        <div className="space-y-4">
-          <div className="apple-card rounded-3xl bg-white p-5 space-y-4">
+        <div className="space-y-3 sm:space-y-4">
+          <div className="apple-card rounded-2xl sm:rounded-3xl bg-white p-3 sm:p-5 space-y-3 sm:space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display text-lg font-semibold text-[#1D1D1F]">
                 Select Data Source
@@ -726,7 +726,7 @@ export function ScorecardImporter() {
                 No external API key required for Cricsheet, Excel, or CSV
               </span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-3">
               {availableDataSources.map((src) => {
                 const active = dataSource === src.id;
                 return (
@@ -734,7 +734,7 @@ export function ScorecardImporter() {
                     key={src.id}
                     type="button"
                     onClick={() => setDataSource(src.id)}
-                    className={`rounded-2xl p-4 text-left border transition-colors cursor-pointer space-y-1.5 ${
+                    className={`rounded-2xl p-3 sm:p-4 text-left border transition-colors cursor-pointer space-y-1 sm:space-y-1.5 ${
                       active
                         ? 'border-[#007AFF] bg-[#EEF5FF]/50'
                         : 'border-black/[0.08] bg-[#F5F5F7]/50 hover:bg-[#F5F5F7]'
@@ -764,7 +764,7 @@ export function ScorecardImporter() {
               })}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3 pt-1.5 sm:pt-2 text-xs">
               <div>
                 <label className="block font-semibold text-[#6E6E73] mb-1">
                   Import Scope
@@ -852,7 +852,7 @@ export function ScorecardImporter() {
           </div>
 
           {/* Upload / Provider Fetch Box */}
-          <div className="apple-card rounded-3xl bg-white p-5 space-y-4">
+          <div className="apple-card rounded-2xl sm:rounded-3xl bg-white p-3 sm:p-5 space-y-3 sm:space-y-4">
             <h3 className="font-display text-lg font-semibold text-[#1D1D1F]">
               Upload or Retrieve Scorecard Payloads
             </h3>
@@ -969,7 +969,7 @@ export function ScorecardImporter() {
 
       {/* STEP 2: MATCH SELECTION TABLE */}
       {step === 2 && (
-        <div className="apple-card rounded-3xl bg-white p-5 space-y-4">
+        <div className="apple-card rounded-2xl sm:rounded-3xl bg-white p-3 sm:p-5 space-y-3 sm:space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-display text-lg font-semibold text-[#1D1D1F]">
@@ -1187,7 +1187,7 @@ export function ScorecardImporter() {
 
       {/* STEP 3: PLAYER IDENTITY MATCHING */}
       {step === 3 && (
-        <div className="apple-card rounded-3xl bg-white p-5 space-y-4">
+        <div className="apple-card rounded-2xl sm:rounded-3xl bg-white p-3 sm:p-5 space-y-3 sm:space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-display text-lg font-semibold text-[#1D1D1F]">
@@ -1388,7 +1388,7 @@ export function ScorecardImporter() {
       {step === 4 && (
         <div className="space-y-4">
           {/* Options & Launch */}
-          <div className="apple-card rounded-3xl bg-white p-5 space-y-4">
+          <div className="apple-card rounded-2xl sm:rounded-3xl bg-white p-3 sm:p-5 space-y-3 sm:space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-display text-lg font-semibold text-[#1D1D1F]">
@@ -1582,7 +1582,7 @@ export function ScorecardImporter() {
 
           {/* Scorecard Preview Inspector */}
           {previewCard && (
-            <div className="apple-card rounded-3xl bg-white p-5 space-y-4">
+            <div className="apple-card rounded-2xl sm:rounded-3xl bg-white p-3 sm:p-5 space-y-3 sm:space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-3">
                 <h3 className="font-display text-base font-semibold text-[#1D1D1F]">
                   Scorecard Preview
@@ -1671,7 +1671,7 @@ export function ScorecardImporter() {
       )}
 
       {/* Import Job Logs History */}
-      <div className="apple-card rounded-3xl bg-white p-5 space-y-3">
+      <div className="apple-card rounded-2xl sm:rounded-3xl bg-white p-3 sm:p-5 space-y-2 sm:space-y-3">
         <div className="flex items-center gap-2 border-b border-black/[0.06] pb-2.5">
           <History className="w-4 h-4 text-[#1D1D1F]" />
           <h3 className="font-display text-base font-semibold text-[#1D1D1F]">

@@ -1946,7 +1946,13 @@ export function MatchScorecardEditorModal({
               className="apple-btn-primary px-5 py-2 text-xs inline-flex items-center gap-1.5"
             >
               <Check className="w-3.5 h-3.5" />
-              <span>{saving ? 'Saving Scorecard' : 'Save Scorecard'}</span>
+              <span>
+                {saveScorecard.isPending
+                  ? 'Saving Scorecard…'
+                  : recalcStats.isPending
+                  ? 'Syncing Player Stats…'
+                  : 'Save Scorecard'}
+              </span>
             </button>
           </div>
         </div>

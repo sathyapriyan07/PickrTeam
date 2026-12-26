@@ -68,6 +68,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
   const { player, variant, className = '' } = props;
 
   const compact = variant === 'selected';
+  const directory = variant === 'directory';
   const isSelected = variant === 'pool' ? props.isSelected : false;
   const isCaptain = variant !== 'directory' ? Boolean(props.isCaptain) : false;
   const isViceCaptain = variant !== 'directory' ? Boolean(props.isViceCaptain) : false;
@@ -330,14 +331,22 @@ function PlayerCardComponent(props: PlayerCardProps) {
         {/* Top Row (Above Line): Left Bare Portrait Touching Line + Right Name & Metadata */}
         <div
           className={`flex flex-row items-end ${
-            compact ? 'px-2 pt-2 pb-0 gap-2.5' : 'px-2.5 pt-2.5 sm:px-3 sm:pt-3 pb-0 gap-3'
+            compact
+              ? 'px-2 pt-2 pb-0 gap-2.5'
+              : directory
+              ? 'px-2 pt-2 pb-0 gap-2 sm:px-3 sm:pt-3 sm:gap-3'
+              : 'px-2.5 pt-2.5 sm:px-3 sm:pt-3 pb-0 gap-3'
           }`}
         >
           {/* Left: Portrait (No Container/Background, Flush to Bottom Line) */}
           <Link
             to={`/players/${player.id}`}
             className={`relative block shrink-0 self-end overflow-hidden rounded-tl-xl border border-black/[0.08] dark:border-white/[0.08] ${
-              compact ? 'w-14 aspect-square sm:w-16' : 'w-24 aspect-square sm:w-28'
+              compact
+                ? 'w-14 aspect-square sm:w-16'
+                : directory
+                ? 'w-20 aspect-square sm:w-28'
+                : 'w-24 aspect-square sm:w-28'
             } group`}
           >
             <PlayerJerseyAvatar
@@ -352,7 +361,11 @@ function PlayerCardComponent(props: PlayerCardProps) {
           {/* Right: Role/Team, OVR Badge, Name, Nationality / Style / OS Pill */}
           <div
             className={`flex-1 min-w-0 ${
-              compact ? 'pb-2 space-y-0.5' : 'pb-2.5 sm:pb-3 space-y-1.5'
+              compact
+                ? 'pb-2 space-y-0.5'
+                : directory
+                ? 'pb-2 space-y-1 sm:pb-3 sm:space-y-1.5'
+                : 'pb-2.5 sm:pb-3 space-y-1.5'
             }`}
           >
             <div className="flex items-start justify-between gap-2">
@@ -398,7 +411,11 @@ function PlayerCardComponent(props: PlayerCardProps) {
                   {first && (
                     <div
                       className={`${
-                        compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'
+                        compact
+                          ? 'text-[10px]'
+                          : directory
+                          ? 'text-[10px] sm:text-xs'
+                          : 'text-[11px] sm:text-xs'
                       } font-normal text-[#6E6E73] dark:text-[#A1A1AA] leading-tight truncate`}
                     >
                       {first}
@@ -406,7 +423,11 @@ function PlayerCardComponent(props: PlayerCardProps) {
                   )}
                   <div
                     className={`font-display ${
-                      compact ? 'text-xs sm:text-sm' : 'text-base sm:text-lg'
+                      compact
+                        ? 'text-xs sm:text-sm'
+                        : directory
+                        ? 'text-sm sm:text-lg'
+                        : 'text-base sm:text-lg'
                     } font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] group-hover:opacity-75 transition-opacity leading-[1.1] tracking-tight truncate`}
                   >
                     {last}
@@ -426,19 +447,29 @@ function PlayerCardComponent(props: PlayerCardProps) {
                     : 'Overall Rating not set'
                 }
                 className={`shrink-0 rounded-lg text-center ${
-                  compact ? 'px-1.5 py-0.5 min-w-8' : 'px-2 py-1 min-w-10'
+                  compact
+                    ? 'px-1.5 py-0.5 min-w-8'
+                    : directory
+                    ? 'px-1.5 py-0.5 min-w-9 sm:px-2 sm:py-1 sm:min-w-10'
+                    : 'px-2 py-1 min-w-10'
                 } ${ratingBadgeClasses}`}
               >
                 <div
                   className={`${
-                    compact ? 'text-[9px]' : 'text-[10px]'
+                    compact
+                      ? 'text-[9px]'
+                      : directory
+                      ? 'text-[9px] sm:text-[10px]'
+                      : 'text-[10px]'
                   } font-semibold text-[#6E6E73] dark:text-[#A1A1AA] leading-none`}
                 >
                   {isCaptain ? '2X' : isViceCaptain ? '1.5X' : 'OVR'}
                 </div>
                 <div
                   className={`font-display ${
-                    compact ? 'text-xs' : 'text-sm sm:text-base'
+                    compact
+                      ? 'text-xs'
+                      : 'text-sm sm:text-base'
                   } font-semibold leading-tight  mt-0.5`}
                 >
                   {isCaptain
@@ -454,7 +485,11 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
             <div
               className={`flex flex-wrap items-center gap-1.5 min-w-0 ${
-                compact ? 'text-[10px] sm:text-[11px]' : 'text-[11px] sm:text-xs'
+                compact
+                  ? 'text-[10px] sm:text-[11px]'
+                  : directory
+                  ? 'text-[10px] sm:text-xs'
+                  : 'text-[11px] sm:text-xs'
               } text-[#6E6E73] dark:text-[#A1A1AA]`}
             >
               <span className="inline-flex items-center gap-1 min-w-0">
@@ -491,7 +526,13 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
         {/* Bottom Section (Below Divider Line): Full-Width Role Stats Grid */}
         {!compact && (
-          <div className="border-t border-black/[0.06] dark:border-white/[0.08] px-2.5 py-2 sm:px-3 sm:py-2.5">
+          <div
+            className={`border-t border-black/[0.06] dark:border-white/[0.08] ${
+              directory
+                ? 'px-2 py-1.5 sm:px-3 sm:py-2.5'
+                : 'px-2.5 py-2 sm:px-3 sm:py-2.5'
+            }`}
+          >
             <PlayerRoleStats player={player} />
           </div>
         )}
@@ -500,7 +541,11 @@ function PlayerCardComponent(props: PlayerCardProps) {
       {/* Variant Action Footer */}
       <div
         className={`border-t border-black/[0.06] dark:border-white/[0.08] rounded-b-2xl ${
-          compact ? 'px-2 py-1.5' : 'px-2.5 sm:px-3 py-2'
+          compact
+            ? 'px-2 py-1.5'
+            : directory
+            ? 'px-2 py-1.5 sm:px-3 sm:py-2'
+            : 'px-2.5 sm:px-3 py-2'
         } ${
           isSelected
             ? 'bg-[#EAF3FF]/60 dark:bg-[#0B192E]'

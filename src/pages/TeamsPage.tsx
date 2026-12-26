@@ -58,20 +58,20 @@ export function TeamsPage() {
   }
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-      <section className="apple-card rounded-3xl bg-white dark:bg-[#1C1C21] p-5 sm:p-7 flex flex-col md:flex-row md:items-end md:justify-between gap-5">
-        <div className="space-y-2">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-10 space-y-4 sm:space-y-6">
+      <section className="apple-card rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C21] p-3 sm:p-7 flex flex-col md:flex-row md:items-end md:justify-between gap-3 sm:gap-5">
+        <div className="space-y-1.5 sm:space-y-2">
           <div className="text-[11px] font-semibold tracking-wide text-[#007AFF] dark:text-[#64B5F6]">
             TEAM DIRECTORY
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+          <h1 className="font-display text-xl sm:text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
             Teams
           </h1>
-          <p className="max-w-2xl text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+          <p className="max-w-2xl text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
             Explore clubs across the leagues and view each team’s active player roster.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+        <div className="flex items-center gap-2 text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
           <Shield className="w-4 h-4" />
           <span>
             {filteredTeams.length} {filteredTeams.length === 1 ? 'team' : 'teams'}
@@ -79,8 +79,8 @@ export function TeamsPage() {
         </div>
       </section>
 
-      <section className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-3 sm:p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_220px] gap-3">
+      <section className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-2.5 sm:p-4">
+        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_220px] gap-2 sm:gap-3">
           <label className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#86868B]" />
             <input
@@ -89,14 +89,14 @@ export function TeamsPage() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search teams or leagues"
               aria-label="Search teams"
-              className="apple-input w-full pl-10 pr-3.5 py-2.5 text-sm"
+              className="apple-input w-full pl-9 sm:pl-10 pr-3 py-2 text-xs sm:text-sm"
             />
           </label>
           <select
             value={leagueFilter}
             onChange={(event) => setLeagueFilter(event.target.value)}
             aria-label="Filter teams by league"
-            className="apple-input w-full px-3 py-2.5 text-sm"
+            className="apple-input w-full px-2.5 sm:px-3 py-2 text-xs sm:text-sm"
           >
             <option value="ALL">All leagues</option>
             {leagues.map((league) => (
@@ -125,11 +125,11 @@ export function TeamsPage() {
           </button>
         </section>
       ) : teamsLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-4">
           {Array.from({ length: 6 }, (_, index) => (
             <div
               key={index}
-              className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] h-36 animate-pulse"
+              className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] h-28 sm:h-36 animate-pulse"
             />
           ))}
         </div>
@@ -143,7 +143,7 @@ export function TeamsPage() {
           </p>
         </section>
       ) : (
-        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-4">
           {filteredTeams.map((team) => {
             const league = leagues.find((item) => item.id === team.league_id) ?? team.league;
             const rosterSize = getRosterSize(team.id);
@@ -151,26 +151,26 @@ export function TeamsPage() {
               <Link
                 key={team.id}
                 to={`/teams/${team.id}`}
-                className="apple-card group rounded-2xl bg-white dark:bg-[#1C1C21] p-4 sm:p-5 flex items-center gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all"
+                className="apple-card group rounded-2xl bg-white dark:bg-[#1C1C21] p-3 sm:p-5 flex items-center gap-3 sm:gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all"
               >
-                <TeamEmblem team={team} size="lg" />
+                <TeamEmblem team={team} size="responsive" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="truncate font-display text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    <span className="truncate font-display text-sm sm:text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                       {team.name}
                     </span>
                     <span className="shrink-0 rounded-md bg-[#F2F4F7] dark:bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-semibold text-[#6E6E73] dark:text-[#C4C4CC]">
                       {team.short_code}
                     </span>
                   </div>
-                  <div className="mt-1 truncate text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                  <div className="mt-0.5 sm:mt-1 truncate text-[11px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
                     {getDisplayCompetitionName(league?.name ?? 'League not set')}
                   </div>
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  <div className="mt-2 sm:mt-3 flex items-center justify-between gap-2">
+                    <span className="text-[11px] sm:text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
                       {playersLoading ? 'Loading roster…' : `${rosterSize} active players`}
                     </span>
-                    <ArrowRight className="w-4 h-4 shrink-0 text-[#86868B] transition-transform group-hover:translate-x-1" />
+                    <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-[#86868B] transition-transform group-hover:translate-x-1" />
                   </div>
                 </div>
               </Link>

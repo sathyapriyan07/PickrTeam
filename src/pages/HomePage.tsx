@@ -223,16 +223,16 @@ export function HomePage() {
                     </div>
                   </div>
 
-                  <div className="border-t border-black/[0.08] bg-white px-4 py-3 flex items-center justify-end gap-2">
+                  <div className="grid min-w-0 grid-cols-2 gap-2 border-t border-black/[0.08] bg-white px-3 py-3">
                     <Link
                       to={`/players?league=${encodeURIComponent(league.code)}`}
-                      className="apple-btn-secondary flex-1 sm:flex-initial px-3.5 py-2 text-xs inline-flex items-center justify-center whitespace-nowrap"
+                      className="apple-btn-secondary min-w-0 px-2 py-2 text-[11px] inline-flex items-center justify-center whitespace-nowrap sm:px-3.5 sm:text-xs"
                     >
                       Players
                     </Link>
                     <Link
                       to={`/results?league=${encodeURIComponent(leagueSlug)}`}
-                      className="apple-btn-primary flex-1 sm:flex-initial px-3.5 py-2 text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      className="apple-btn-primary min-w-0 px-2 py-2 text-[11px] inline-flex items-center justify-center gap-1 whitespace-nowrap sm:px-3.5 sm:gap-1.5 sm:text-xs"
                     >
                       <span>Results</span>
                       <ArrowRight className="w-3.5 h-3.5" />

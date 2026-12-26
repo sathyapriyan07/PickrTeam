@@ -176,15 +176,15 @@ where id = '${user.id}';`}
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Sidebar */}
-        <aside className="lg:col-span-3 apple-card bg-white p-4 space-y-2">
-          <div className="border-b border-black/[0.06] pb-3 mb-2 px-1">
+        <aside className="lg:col-span-3 apple-card bg-white p-3 space-y-1.5">
+          <div className="border-b border-black/[0.06] pb-2 mb-1 px-1">
             <div className="text-[11px] font-semibold text-[#1D1D1F]">
               Admin Console
             </div>
             <h1 className="font-display text-xl text-[#1D1D1F] mt-0.5">League Control</h1>
           </div>
 
-          <nav className="grid grid-cols-2 lg:grid-cols-1 gap-1.5" aria-label="Admin sections">
+          <nav className="grid grid-cols-2 min-[480px]:grid-cols-3 lg:grid-cols-1 gap-1" aria-label="Admin sections">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -193,7 +193,7 @@ where id = '${user.id}';`}
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`min-h-9 px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
+                  className={`min-h-8 px-2 py-1.5 rounded-lg border text-[11px] font-medium flex items-center gap-2 text-left transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#EAF2FF] dark:bg-[#142A48] border-[#007AFF]/20 text-[#005DBA] dark:text-[#B9D7FF]'
                       : 'border-transparent text-[#6E6E73] hover:bg-[#EFEFEE] dark:hover:bg-[#222523] hover:text-[#1D1D1F] dark:hover:text-white'

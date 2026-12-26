@@ -2033,106 +2033,113 @@ export function useSaveMatchScorecardMutation() {
         if (delErr) throw new Error(delErr.message);
 
         const cleanBatting = inn.batting.filter((b) => b.player_name.trim().length > 0);
-        if (cleanBatting.length > 0) {
-          const { error: batErr } = await sb.from('match_batting').insert(
-            cleanBatting.map((b, idx) => ({
-              match_id: input.matchId,
-              innings_id: inningsId,
-              player_id: b.player_id || null,
-              player_name: b.player_name.trim(),
-              batting_position: idx + 1,
-              dismissal_text: b.dismissal_text.trim() || (b.is_not_out ? 'not out' : 'out'),
-              dismissal_kind: b.dismissal_kind.trim() || (b.is_not_out ? 'not out' : 'out'),
-              bowler_player_id: b.bowler_player_id || null,
-              bowler_name: b.bowler_name.trim(),
-              fielder_player_id: b.fielder_player_id || null,
-              fielder_name: b.fielder_name.trim(),
-              runs: b.runs,
-              balls: b.balls,
-              fours: b.fours,
-              sixes: b.sixes,
-              strike_rate: b.strike_rate,
-              is_not_out: b.is_not_out,
-              did_not_bat: b.did_not_bat,
-            }))
-          );
-          if (batErr) throw new Error(batErr.message);
-        }
-
         const cleanBowling = inn.bowling.filter((bw) => bw.player_name.trim().length > 0);
-        if (cleanBowling.length > 0) {
-          const { error: bowlErr } = await sb.from('match_bowling').insert(
-            cleanBowling.map((bw, idx) => ({
-              match_id: input.matchId,
-              innings_id: inningsId,
-              player_id: bw.player_id || null,
-              player_name: bw.player_name.trim(),
-              bowling_order: idx + 1,
-              overs: bw.overs.trim() || '0.0',
-              balls_bowled: bw.balls_bowled,
-              maidens: bw.maidens,
-              runs_conceded: bw.runs_conceded,
-              wickets: bw.wickets,
-              economy: bw.economy,
-              wides: bw.wides,
-              no_balls: bw.no_balls,
-              dots: bw.dots,
-            }))
-          );
-          if (bowlErr) throw new Error(bowlErr.message);
-        }
-
-        const { error: extErr } = await sb.from('match_extras').insert({
-          match_id: input.matchId,
-          innings_id: inningsId,
-          byes: inn.extras.byes,
-          leg_byes: inn.extras.leg_byes,
-          wides: inn.extras.wides,
-          no_balls: inn.extras.no_balls,
-          penalty: inn.extras.penalty,
-          total_extras: inn.extras.total_extras,
-        });
-        if (extErr) throw new Error(extErr.message);
-
         const cleanFow = inn.fall_of_wickets.filter(
           (f) => f.out_player_name.trim().length > 0
         );
-        if (cleanFow.length > 0) {
-          const { error: fowErr } = await sb.from('match_fall_of_wickets').insert(
-            cleanFow.map((f, idx) => ({
-              match_id: input.matchId,
-              innings_id: inningsId,
-              wicket_number: f.wicket_number || idx + 1,
-              score: f.score,
-              overs: f.overs.trim() || '0.0',
-              out_player_id: f.out_player_id || null,
-              out_player_name: f.out_player_name.trim(),
-            }))
-          );
-          if (fowErr) throw new Error(fowErr.message);
-        }
-
         const cleanPart = inn.partnerships.filter(
           (p) => p.batter1_name.trim().length > 0 || p.batter2_name.trim().length > 0
         );
-        if (cleanPart.length > 0) {
-          const { error: partErr } = await sb.from('match_partnerships').insert(
-            cleanPart.map((p, idx) => ({
-              match_id: input.matchId,
-              innings_id: inningsId,
-              wicket_number: p.wicket_number || idx + 1,
-              batter1_player_id: p.batter1_player_id || null,
-              batter1_name: p.batter1_name.trim(),
-              batter2_player_id: p.batter2_player_id || null,
-              batter2_name: p.batter2_name.trim(),
-              runs: p.runs,
-              balls: p.balls,
-              batter1_runs: p.batter1_runs,
-              batter2_runs: p.batter2_runs,
-            }))
-          );
-          if (partErr) throw new Error(partErr.message);
-        }
+
+        const childWrites = [
+          ...(cleanBatting.length > 0
+            ? [
+                sb.from('match_batting').insert(
+                  cleanBatting.map((b, idx) => ({
+                    match_id: input.matchId,
+                    innings_id: inningsId,
+                    player_id: b.player_id || null,
+                    player_name: b.player_name.trim(),
+                    batting_position: idx + 1,
+                    dismissal_text:
+                      b.dismissal_text.trim() || (b.is_not_out ? 'not out' : 'out'),
+                    dismissal_kind:
+                      b.dismissal_kind.trim() || (b.is_not_out ? 'not out' : 'out'),
+                    bowler_player_id: b.bowler_player_id || null,
+                    bowler_name: b.bowler_name.trim(),
+                    fielder_player_id: b.fielder_player_id || null,
+                    fielder_name: b.fielder_name.trim(),
+                    runs: b.runs,
+                    balls: b.balls,
+                    fours: b.fours,
+                    sixes: b.sixes,
+                    strike_rate: b.strike_rate,
+                    is_not_out: b.is_not_out,
+                    did_not_bat: b.did_not_bat,
+                  }))
+                ),
+              ]
+            : []),
+          ...(cleanBowling.length > 0
+            ? [
+                sb.from('match_bowling').insert(
+                  cleanBowling.map((bw, idx) => ({
+                    match_id: input.matchId,
+                    innings_id: inningsId,
+                    player_id: bw.player_id || null,
+                    player_name: bw.player_name.trim(),
+                    bowling_order: idx + 1,
+                    overs: bw.overs.trim() || '0.0',
+                    balls_bowled: bw.balls_bowled,
+                    maidens: bw.maidens,
+                    runs_conceded: bw.runs_conceded,
+                    wickets: bw.wickets,
+                    economy: bw.economy,
+                    wides: bw.wides,
+                    no_balls: bw.no_balls,
+                    dots: bw.dots,
+                  }))
+                ),
+              ]
+            : []),
+          sb.from('match_extras').insert({
+            match_id: input.matchId,
+            innings_id: inningsId,
+            byes: inn.extras.byes,
+            leg_byes: inn.extras.leg_byes,
+            wides: inn.extras.wides,
+            no_balls: inn.extras.no_balls,
+            penalty: inn.extras.penalty,
+            total_extras: inn.extras.total_extras,
+          }),
+          ...(cleanFow.length > 0
+            ? [
+                sb.from('match_fall_of_wickets').insert(
+                  cleanFow.map((f, idx) => ({
+                    match_id: input.matchId,
+                    innings_id: inningsId,
+                    wicket_number: f.wicket_number || idx + 1,
+                    score: f.score,
+                    overs: f.overs.trim() || '0.0',
+                    out_player_id: f.out_player_id || null,
+                    out_player_name: f.out_player_name.trim(),
+                  }))
+                ),
+              ]
+            : []),
+          ...(cleanPart.length > 0
+            ? [
+                sb.from('match_partnerships').insert(
+                  cleanPart.map((p, idx) => ({
+                    match_id: input.matchId,
+                    innings_id: inningsId,
+                    wicket_number: p.wicket_number || idx + 1,
+                    batter1_player_id: p.batter1_player_id || null,
+                    batter1_name: p.batter1_name.trim(),
+                    batter2_player_id: p.batter2_player_id || null,
+                    batter2_name: p.batter2_name.trim(),
+                    runs: p.runs,
+                    balls: p.balls,
+                    batter1_runs: p.batter1_runs,
+                    batter2_runs: p.batter2_runs,
+                  }))
+                ),
+              ]
+            : []),
+        ];
+        const childResults = await Promise.all(childWrites);
+        const childError = childResults.find((result) => result.error)?.error;
+        if (childError) throw new Error(childError.message);
       }
 
       return input.matchId;
