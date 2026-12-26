@@ -162,6 +162,7 @@ export interface Player {
   team_ids?: string[];
   teams?: PlayerTeamSummary[];
   name: string;
+  full_name?: string | null;
   role: PlayerRole;
   nationality: string;
   is_overseas: boolean;

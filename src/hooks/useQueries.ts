@@ -215,10 +215,11 @@ function getPlayerCols(
   includeBestBowling: boolean,
   includeFormatStats: boolean,
   includeCardImage: boolean,
-  includeBannerImage: boolean
+  includeBannerImage: boolean,
+  includeFullName: boolean
 ): string {
   const cols = [
-    'id, team_id, league_id, name, role, nationality, is_overseas, credits',
+    `id, team_id, league_id, name, ${includeFullName ? 'full_name, ' : ''}role, nationality, is_overseas, credits`,
     ...(includeRating ? ['overall_rating'] : []),
     'image_url',
     ...(includeCardImage ? ['card_image_url'] : []),
@@ -251,6 +252,10 @@ function isMissingCardImageColumn(message?: string): boolean {
 
 function isMissingBannerImageColumn(message?: string): boolean {
   return Boolean(message && message.toLowerCase().includes('banner_image_url'));
+}
+
+function isMissingFullNameColumn(message?: string): boolean {
+  return Boolean(message && message.toLowerCase().includes('full_name'));
 }
 
 function isMissingTeamJerseyColumn(message?: string): boolean {
@@ -754,6 +759,7 @@ export function usePlayers(
         let includeFormatStats = true;
         let includeCardImage = true;
         let includeBannerImage = !directoryOnly;
+        let includeFullName = true;
         let includeTeamJersey = true;
         for (let attempt = 0; attempt < 7; attempt += 1) {
           try {
@@ -764,7 +770,8 @@ export function usePlayers(
                   includeBest,
                   includeFormatStats,
                   includeCardImage,
-                  includeBannerImage
+                  includeBannerImage,
+                  includeFullName
                 ),
                 includeTeamJersey
               ).range(from, to)
@@ -776,6 +783,7 @@ export function usePlayers(
             const missingFormat = includeFormatStats && isMissingFormatStatsColumn(message);
             const missingCardImage = includeCardImage && isMissingCardImageColumn(message);
             const missingBannerImage = includeBannerImage && isMissingBannerImageColumn(message);
+            const missingFullName = includeFullName && isMissingFullNameColumn(message);
             const missingTeamJersey =
               includeTeamJersey && isMissingTeamJerseyColumn(message);
             if (
@@ -784,6 +792,7 @@ export function usePlayers(
               !missingFormat &&
               !missingCardImage &&
               !missingBannerImage &&
+              !missingFullName &&
               !missingTeamJersey
             ) {
               throw error;
@@ -793,6 +802,7 @@ export function usePlayers(
             if (missingFormat) includeFormatStats = false;
             if (missingCardImage) includeCardImage = false;
             if (missingBannerImage) includeBannerImage = false;
+            if (missingFullName) includeFullName = false;
             if (missingTeamJersey) includeTeamJersey = false;
           }
         }
@@ -852,6 +862,7 @@ export function usePlayerById(playerId?: string) {
         let includeFormatStats = true;
         let includeCardImage = true;
         let includeBannerImage = true;
+        let includeFullName = true;
         let includeTeamJersey = true;
         let res = await runQuery(
           getPlayerCols(
@@ -859,7 +870,8 @@ export function usePlayerById(playerId?: string) {
             includeBest,
             includeFormatStats,
             includeCardImage,
-            includeBannerImage
+            includeBannerImage,
+            includeFullName
           ),
           includeTeamJersey
         );
@@ -869,6 +881,7 @@ export function usePlayerById(playerId?: string) {
           const missingFormat = includeFormatStats && isMissingFormatStatsColumn(res.error.message);
           const missingCardImage = includeCardImage && isMissingCardImageColumn(res.error.message);
           const missingBannerImage = includeBannerImage && isMissingBannerImageColumn(res.error.message);
+          const missingFullName = includeFullName && isMissingFullNameColumn(res.error.message);
           const missingTeamJersey =
             includeTeamJersey && isMissingTeamJerseyColumn(res.error.message);
           if (
@@ -877,6 +890,7 @@ export function usePlayerById(playerId?: string) {
             !missingFormat &&
             !missingCardImage &&
             !missingBannerImage &&
+            !missingFullName &&
             !missingTeamJersey
           ) {
             break;
@@ -886,6 +900,7 @@ export function usePlayerById(playerId?: string) {
           if (missingFormat) includeFormatStats = false;
           if (missingCardImage) includeCardImage = false;
           if (missingBannerImage) includeBannerImage = false;
+          if (missingFullName) includeFullName = false;
           if (missingTeamJersey) includeTeamJersey = false;
           res = await runQuery(
             getPlayerCols(
@@ -893,7 +908,8 @@ export function usePlayerById(playerId?: string) {
               includeBest,
               includeFormatStats,
               includeCardImage,
-              includeBannerImage
+              includeBannerImage,
+              includeFullName
             ),
             includeTeamJersey
           );
@@ -1110,6 +1126,7 @@ export function useUpsertPlayerMutation() {
       team_id?: string | null;
       team_ids?: string[];
       name: string;
+      full_name?: string | null;
       role: PlayerRole;
       nationality: string;
       is_overseas: boolean;
@@ -1234,9 +1251,11 @@ export function useUpsertPlayerMutation() {
         withBest: boolean,
         withFormatStats: boolean,
         withCardImage: boolean,
-        withBannerImage: boolean
+        withBannerImage: boolean,
+        withFullName: boolean
       ) => ({
         ...basePayload,
+        ...(withFullName ? { full_name: input.full_name?.trim() || null } : {}),
         ...(withRating ? { overall_rating: overallRatingVal } : {}),
         ...(withBest ? { t20_best_bowling: bestBowlingVal } : {}),
         ...(withFormatStats ? { format_stats: compactedFormatStats } : {}),
@@ -1254,8 +1273,9 @@ export function useUpsertPlayerMutation() {
       let withFormatStats = true;
       let withCardImage = true;
       let withBannerImage = true;
+      let withFullName = true;
       let res = await writePayload(
-        buildPayload(withRating, withBest, withFormatStats, withCardImage, withBannerImage)
+        buildPayload(withRating, withBest, withFormatStats, withCardImage, withBannerImage, withFullName)
       );
 
       for (let attempt = 0; attempt < 5 && res.error; attempt += 1) {
@@ -1294,11 +1314,18 @@ export function useUpsertPlayerMutation() {
             );
           }
           withBannerImage = false;
+        } else if (withFullName && isMissingFullNameColumn(res.error.message)) {
+          if (input.full_name?.trim()) {
+            throw new Error(
+              'Run supabase/migrations/017_player_full_name.sql in your Supabase SQL Editor to save player full names.'
+            );
+          }
+          withFullName = false;
         } else {
           break;
         }
         res = await writePayload(
-          buildPayload(withRating, withBest, withFormatStats, withCardImage, withBannerImage)
+          buildPayload(withRating, withBest, withFormatStats, withCardImage, withBannerImage, withFullName)
         );
       }
       if (res.error) throw new Error(res.error.message);

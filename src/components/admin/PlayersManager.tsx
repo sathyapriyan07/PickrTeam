@@ -274,6 +274,7 @@ export function PlayersManager() {
   const [formLeagueId, setFormLeagueId] = useState('');
   const [formTeamIds, setFormTeamIds] = useState<string[]>([]);
   const [formName, setFormName] = useState('');
+  const [formFullName, setFormFullName] = useState('');
   const [formRole, setFormRole] = useState<PlayerRole>('BAT');
   const [formNationality, setFormNationality] = useState('');
   const [customNationalityMode, setCustomNationalityMode] = useState(false);
@@ -513,6 +514,7 @@ export function PlayersManager() {
     setFormLeagueId('');
     setFormTeamIds([]);
     setFormName('');
+    setFormFullName('');
     setFormRole('BAT');
     setFormNationality('');
     setCustomNationalityMode(false);
@@ -545,6 +547,7 @@ export function PlayersManager() {
         : []
     );
     setFormName(player.name);
+    setFormFullName(player.full_name ?? '');
     setFormRole(player.role);
     setFormNationality(player.nationality);
     setCustomNationalityMode(false);
@@ -953,6 +956,7 @@ export function PlayersManager() {
       team_id: formTeamIds[0] ?? '',
       team_ids: formTeamIds,
       name: formName,
+      full_name: formFullName,
       role: formRole,
       nationality: formNationality,
       is_overseas: formOverseas,
@@ -2019,7 +2023,7 @@ export function PlayersManager() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                <div className="sm:col-span-8">
+                <div className="sm:col-span-4">
                   <label className="block text-xs font-medium text-[#6E6E73] mb-1">Player Name</label>
                   <input
                     type="text"
@@ -2028,6 +2032,16 @@ export function PlayersManager() {
                     placeholder="Jasprit Bumrah"
                     className="apple-input w-full px-3 py-2 text-sm"
                     required
+                  />
+                </div>
+                <div className="sm:col-span-4">
+                  <label className="block text-xs font-medium text-[#6E6E73] mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    value={formFullName}
+                    onChange={(e) => setFormFullName(e.target.value)}
+                    placeholder="Jasprit Jasbirsingh Bumrah"
+                    className="apple-input w-full px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="sm:col-span-4">

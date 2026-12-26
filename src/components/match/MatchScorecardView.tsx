@@ -19,6 +19,7 @@ import {
   type MatchPlayerImageInfo,
   type MatchTeamInsight,
 } from '../../hooks/useMatchQueries';
+import { usePlayers } from '../../hooks/useQueries';
 import { sanitizeUrl } from '../../lib/constants';
 import { MatchSquadTab } from './MatchSquadTab';
 import { PlayerJerseyAvatar } from '../player/PlayerJerseyAvatar';
@@ -662,6 +663,26 @@ export function MatchScorecardView({
     [innings, match.player_of_match_player_id]
   );
   const { data: playerImages = {} } = useMatchPlayerImages(scorecardPlayerIds);
+  const { data: players = [] } = usePlayers();
+  const playersById = useMemo(
+    () => new Map(players.map((player) => [player.id, player])),
+    [players]
+  );
+  const playersByName = useMemo(
+    () =>
+      new Map(
+        players.map((player) => [
+          player.name.trim().toLowerCase().replace(/\s+/g, ' '),
+          player,
+        ])
+      ),
+    [players]
+  );
+  const resolvePlayerName = (playerId: string | null, fallbackName: string) => {
+    const player = (playerId ? playersById.get(playerId) : null)
+      ?? playersByName.get(fallbackName.trim().toLowerCase().replace(/\s+/g, ' '));
+    return player?.full_name?.trim() || fallbackName;
+  };
   const {
     data: teamInsightMatches = [],
     isLoading: teamInsightsLoading,
@@ -847,7 +868,7 @@ export function MatchScorecardView({
       ? [
           {
             label: 'Player of the Match',
-            value: match.player_of_match_name,
+            value: resolvePlayerName(match.player_of_match_player_id, match.player_of_match_name),
             isPotm: true,
             icon: <Award className="w-3.5 h-3.5 text-[#1D1D1F] dark:text-white/90 shrink-0" />,
           },
@@ -1015,7 +1036,7 @@ export function MatchScorecardView({
             <section className="apple-card bg-white dark:bg-[#1C1C21] p-4 sm:p-5">
               <div className="flex items-center gap-4">
                 <ScorecardPlayerImage
-                  name={match.player_of_match_name}
+                  name={resolvePlayerName(match.player_of_match_player_id, match.player_of_match_name)}
                   image={
                     match.player_of_match_player_id
                       ? playerImages[match.player_of_match_player_id]
@@ -1029,11 +1050,11 @@ export function MatchScorecardView({
                       to={`/players/${match.player_of_match_player_id}`}
                       className="block truncate text-base sm:text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline"
                     >
-                      {match.player_of_match_name}
+                      {resolvePlayerName(match.player_of_match_player_id, match.player_of_match_name)}
                     </Link>
                   ) : (
                     <div className="truncate text-base sm:text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                      {match.player_of_match_name}
+                      {resolvePlayerName(match.player_of_match_player_id, match.player_of_match_name)}
                     </div>
                   )}
                   <div className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1091,7 +1112,7 @@ export function MatchScorecardView({
                       .map((entry) => ({
                         key: `${inn.id}-bat-${entry.id}`,
                         playerId: entry.player_id,
-                        name: entry.player_name,
+                        name: resolvePlayerName(entry.player_id, entry.player_name),
                         figure: `${entry.runs}${entry.is_not_out ? '*' : ''} (${entry.balls})`,
                         metric: `SR: ${Number(entry.strike_rate).toFixed(2)}`,
                         details: [
@@ -1116,7 +1137,7 @@ export function MatchScorecardView({
                       .map((entry) => ({
                         key: `${inn.id}-bowl-${entry.id}`,
                         playerId: entry.player_id,
-                        name: entry.player_name,
+                        name: resolvePlayerName(entry.player_id, entry.player_name),
                         figure: `${entry.wickets}-${entry.runs_conceded} (${entry.overs})`,
                         metric: `ER: ${Number(entry.economy).toFixed(2)}`,
                         details: [
@@ -1339,8 +1360,13 @@ export function MatchScorecardView({
                           {d.over_number}.{d.ball_number}
                         </span>
                         <span className="text-[#6E6E73] truncate">
-                          <span className="text-[#1D1D1F] dark:text-[#F5F5F7] font-medium">{d.bowler_name}</span> to{' '}
-                          <span className="text-[#1D1D1F] dark:text-[#F5F5F7] font-medium">{d.batter_name}</span>
+                          <span className="text-[#1D1D1F] dark:text-[#F5F5F7] font-medium">
+                            {resolvePlayerName(d.bowler_player_id, d.bowler_name)}
+                          </span>{' '}
+                          to{' '}
+                          <span className="text-[#1D1D1F] dark:text-[#F5F5F7] font-medium">
+                            {resolvePlayerName(d.batter_player_id, d.batter_name)}
+                          </span>
                           {d.extras_type ? ` (${d.extras_type})` : ''}
                         </span>
                       </div>
@@ -1408,15 +1434,18 @@ export function MatchScorecardView({
                               <div className="truncate font-semibold">
                                 {b.player_id ? (
                                   <Link to={`/players/${b.player_id}`} className="hover:underline">
-                                    {b.player_name}
+                                    {resolvePlayerName(b.player_id, b.player_name)}
                                   </Link>
                                 ) : (
-                                  b.player_name
+                                  resolvePlayerName(b.player_id, b.player_name)
                                 )}
                               </div>
                               <div className="mt-0.5 break-words text-[10px] leading-3.5 text-[#586474] dark:text-[#A1A1AA]">
                                 {b.dismissal_text
-                                  ? formatDismissalText(b.dismissal_text, [b.bowler_name, b.fielder_name])
+                                  ? formatDismissalText(b.dismissal_text, [
+                                      resolvePlayerName(b.bowler_player_id, b.bowler_name),
+                                      resolvePlayerName(b.fielder_player_id, b.fielder_name),
+                                    ])
                                   : b.is_not_out
                                   ? 'not out'
                                   : '—'}
@@ -1487,7 +1516,7 @@ export function MatchScorecardView({
                           key={b.id}
                           className="rounded bg-[#F3F5F7] px-1.5 py-0.5 text-[11px] leading-4 dark:bg-white/[0.06]"
                         >
-                          {b.player_name}
+                          {resolvePlayerName(b.player_id, b.player_name)}
                         </span>
                       ))}
                   </div>
@@ -1533,10 +1562,10 @@ export function MatchScorecardView({
                           <td className="whitespace-nowrap py-2 px-3 font-semibold">
                             {bw.player_id ? (
                               <Link to={`/players/${bw.player_id}`} className="hover:underline">
-                                {bw.player_name}
+                                {resolvePlayerName(bw.player_id, bw.player_name)}
                               </Link>
                             ) : (
-                              bw.player_name
+                              resolvePlayerName(bw.player_id, bw.player_name)
                             )}
                           </td>
                           <td className="py-2 px-2 text-right proportional-nums">
@@ -1605,7 +1634,9 @@ export function MatchScorecardView({
                             <tr key={f.id} className="border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08]">
                               <td className="py-2 px-3 proportional-nums">{f.wicket_number}</td>
                               <td className="py-2 px-3 text-right proportional-nums">{f.score}</td>
-                              <td className="py-2 px-3 font-medium">{f.out_player_name}</td>
+                              <td className="py-2 px-3 font-medium">
+                                {resolvePlayerName(f.out_player_id, f.out_player_name)}
+                              </td>
                               <td className="py-2 px-3 text-right proportional-nums">{f.overs}</td>
                             </tr>
                           ))}
@@ -1655,10 +1686,10 @@ export function MatchScorecardView({
                                     to={`/players/${p.batter1_player_id}`}
                                     className="hover:underline"
                                   >
-                                    {p.batter1_name}
+                                    {resolvePlayerName(p.batter1_player_id, p.batter1_name)}
                                   </Link>
                                 ) : (
-                                  p.batter1_name
+                                  resolvePlayerName(p.batter1_player_id, p.batter1_name)
                                 )}
                               </div>
                               <div className="mt-1 text-xs proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-sm">
@@ -1676,7 +1707,7 @@ export function MatchScorecardView({
                               {partnershipWidth > 0 && batterRuns > 0 && (
                                 <div
                                   role="img"
-                                  aria-label={`${p.batter1_name}: ${batter1Runs} runs; ${p.batter2_name}: ${batter2Runs} runs`}
+                                  aria-label={`${resolvePlayerName(p.batter1_player_id, p.batter1_name)}: ${batter1Runs} runs; ${resolvePlayerName(p.batter2_player_id, p.batter2_name)}: ${batter2Runs} runs`}
                                   className="flex h-1.5 max-w-full overflow-hidden rounded-full"
                                   style={{ width: `${partnershipWidth}%` }}
                                 >
@@ -1703,10 +1734,10 @@ export function MatchScorecardView({
                                     to={`/players/${p.batter2_player_id}`}
                                     className="hover:underline"
                                   >
-                                    {p.batter2_name}
+                                    {resolvePlayerName(p.batter2_player_id, p.batter2_name)}
                                   </Link>
                                 ) : (
-                                  p.batter2_name
+                                  resolvePlayerName(p.batter2_player_id, p.batter2_name)
                                 )}
                               </div>
                               <div className="mt-1 text-xs proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-sm">

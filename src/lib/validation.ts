@@ -225,6 +225,13 @@ export const playerFormSchema = z.object({
     .optional()
     .default([]),
   name: z.string().trim().min(2, 'Player name is required').max(80),
+  full_name: z
+    .string()
+    .trim()
+    .max(120, 'Full name must be 120 characters or fewer')
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v : null)),
   role: z.enum(['WK', 'BAT', 'AR', 'BOWL']),
   nationality: z.string().trim().min(2, 'Nationality is required').max(60),
   is_overseas: z.boolean(),
