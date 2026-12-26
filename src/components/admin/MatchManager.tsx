@@ -673,6 +673,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                   scorecard={activeScorecard}
                   showSourceMetadata
                   publicLinkTo={`/matches/${activeScorecard.match.id}`}
+                  compactHeader
                   onEditScorecard={() => {
                     const matchToEdit = activeScorecard.match;
                     setSelectedMatchId(null);

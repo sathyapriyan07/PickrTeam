@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Award,
+  ArrowLeft,
   Calendar,
   ChevronDown,
   ClipboardEdit,
@@ -36,6 +37,7 @@ interface MatchScorecardViewProps {
   showSourceMetadata?: boolean;
   publicLinkTo?: string;
   onEditScorecard?: () => void;
+  compactHeader?: boolean;
 }
 
 function ScorecardPlayerImage({
@@ -255,11 +257,13 @@ function TeamCrest({
   size = 'default',
 }: {
   side: HeroTeamSide;
-  size?: 'default' | 'form' | 'large' | 'scoreHeader';
+  size?: 'default' | 'form' | 'large' | 'scoreHeader' | 'hero';
 }) {
   const logo = sanitizeUrl(side.team?.logo_url);
   const sizeClass =
-    size === 'large'
+    size === 'hero'
+      ? 'h-14 w-14 sm:h-20 sm:w-20'
+      : size === 'large'
       ? 'w-8 h-8 text-[9px]'
       : size === 'form'
       ? 'w-6 h-6 text-[8px]'
@@ -679,6 +683,7 @@ export function MatchScorecardView({
   showSourceMetadata = false,
   publicLinkTo,
   onEditScorecard,
+  compactHeader = false,
 }: MatchScorecardViewProps) {
   const { match, innings, deliveriesCount } = scorecard;
   const [activeTab, setActiveTab] = useState<'summary' | 'scorecard' | 'info'>('summary');
@@ -830,11 +835,6 @@ export function MatchScorecardView({
     match.season?.match(/(\d{4})/)?.[1] ??
     null;
   const seriesHref = buildResultsUrl(matchYear, leagueInfo.key);
-  const heroBreadcrumb =
-    `${leftSide.name} vs ${rightSide.name}, ${matchOrdinal}` +
-    `${match.venue ? ` at ${match.venue}` : ''}, ` +
-    `${leftSide.shortCode} vs ${rightSide.shortCode}` +
-    `${matchDate ? `, ${matchDate}` : ''}`;
   const recentTeamMatches = [...teamInsightMatches].sort(
     (a, b) => b.match_date.localeCompare(a.match_date)
   );
@@ -951,15 +951,31 @@ export function MatchScorecardView({
         ]
       : []),
   ];
+  const activeTabClass = compactHeader
+    ? 'text-[#005DBA] dark:text-[#8ABEFF] border-[#007AFF]'
+    : 'text-white border-white';
+  const inactiveTabClass = compactHeader
+    ? 'text-[#6E6E73] dark:text-[#A1A1AA] border-transparent hover:text-[#1D1D1F] dark:hover:text-white'
+    : 'text-white/60 border-transparent hover:text-white/90';
 
   return (
     <div className="space-y-4">
+      <div
+        className={
+          compactHeader
+            ? ''
+            : 'relative left-1/2 w-screen -translate-x-1/2 bg-[#10191D]'
+        }
+      >
       {/* Match result header */}
+      {compactHeader ? (
       <section>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E9ED] py-1.5 dark:border-white/[0.08]">
           {/* Top Breadcrumb + Admin Actions */}
           <h1 className="min-w-0 truncate text-[10px] font-normal leading-tight text-[#586474] dark:text-[#A1A1AA]">
-            {heroBreadcrumb} - Full Scorecard
+            {leftSide.name} vs {rightSide.name}, {matchOrdinal}
+            {match.venue ? ` at ${match.venue}` : ''}, {leftSide.shortCode} vs {rightSide.shortCode}
+            {matchDate ? `, ${matchDate}` : ''} - Full Scorecard
           </h1>
 
           {(onEditScorecard || publicLinkTo) && (
@@ -1035,13 +1051,105 @@ export function MatchScorecardView({
           </div>
         )}
       </section>
+      ) : (
+        <section className="relative isolate overflow-hidden bg-[#10191D] text-white">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#10191D] via-[#10191D]/90 to-[#10191D]/45" />
+          <div className="relative mx-auto flex min-h-[220px] max-w-7xl items-end px-4 pb-4 pt-12 sm:min-h-[248px] sm:px-8 sm:pb-5">
+            <div className="absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2 sm:inset-x-8 sm:top-4">
+              <Link
+                to={seriesHref}
+                aria-label={`Back to ${seriesLabel || 'results'}`}
+                className="inline-flex min-w-0 items-center gap-1 rounded-md p-1 text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <ArrowLeft className="h-5 w-5 shrink-0" />
+                <span className="truncate text-[11px] font-medium sm:text-xs">
+                  Back to {seriesLabel ? `${seriesLabel} results` : 'Results'}
+                </span>
+              </Link>
+
+              {(onEditScorecard || publicLinkTo) && (
+                <div className="flex shrink-0 items-center gap-2">
+                  {onEditScorecard && (
+                    <button
+                      type="button"
+                      onClick={onEditScorecard}
+                      className="rounded border border-white/20 bg-white/10 px-2 py-1 text-[11px] font-medium text-white transition-colors hover:bg-white/20"
+                    >
+                      {innings.length === 0 ? 'Add Scorecard' : 'Edit Scorecard'}
+                    </button>
+                  )}
+                  {publicLinkTo && (
+                    <Link
+                      to={publicLinkTo}
+                      className="inline-flex items-center gap-1 rounded border border-white/20 bg-white/10 px-2 py-1 text-[11px] font-medium text-white transition-colors hover:bg-white/20"
+                    >
+                      <span>Open Page</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="relative z-10 w-[78%] max-w-3xl pb-1 sm:w-[72%]">
+              <div className="mb-1 text-[10px] font-medium text-white/70 sm:text-xs">
+                {[seriesLabel, matchOrdinal, matchDate].filter(Boolean).join(' · ')}
+              </div>
+              <h1 className="font-display text-xl font-semibold leading-tight text-white sm:text-2xl">
+                {leftSide.name} vs {rightSide.name}
+              </h1>
+
+              <div className="mt-2 space-y-1">
+                {[{ side: leftSide, score: leftScore }, { side: rightSide, score: rightScore }].map(
+                  ({ side, score }) => (
+                    <div
+                      key={side.id ?? side.name}
+                      className={`flex min-w-0 items-center justify-between gap-2 ${
+                        side.isWinner ? 'text-white' : 'text-white/65'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <TeamCrest side={side} size="scoreHeader" />
+                        <span className="truncate text-xs font-semibold sm:text-sm">{side.name}</span>
+                      </div>
+                      <div className="shrink-0 whitespace-nowrap text-right">
+                        {score.overs && (
+                          <span className="mr-1.5 text-[10px] text-white/60">{score.overs}</span>
+                        )}
+                        <span className="text-base font-bold proportional-nums sm:text-lg">
+                          {score.score.replace(/-/g, '/')}
+                        </span>
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+
+              {(match.match_result || !hasWinner) && (
+                <div className="mt-1.5 text-[11px] font-medium text-[#A7C9FF] sm:text-xs">
+                  {match.match_result || match.status}
+                </div>
+              )}
+            </div>
+
+            <div className="pointer-events-none absolute bottom-0 right-1 z-0 flex h-[68%] w-[30%] items-end justify-center gap-1 opacity-70 sm:right-6 sm:gap-3">
+              <TeamCrest side={leftSide} size="hero" />
+              <TeamCrest side={rightSide} size="hero" />
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Tab Controller: Summary | Scorecard | Match Info */}
-      <div className="w-full">
+      <div className={compactHeader ? 'w-full' : 'border-y border-white/10'}>
         <div
           role="tablist"
           aria-label="Match view tabs"
-          className="w-full grid grid-cols-3 items-center gap-1 sm:gap-3 border-b border-black/[0.08] dark:border-white/[0.08]"
+          className={`mx-auto grid w-full grid-cols-3 items-center gap-1 sm:gap-3 ${
+            compactHeader
+              ? 'border-b border-black/[0.08] dark:border-white/[0.08]'
+              : 'max-w-7xl px-4 sm:px-8'
+          }`}
         >
           <button
             type="button"
@@ -1049,9 +1157,7 @@ export function MatchScorecardView({
             aria-selected={activeTab === 'summary'}
             onClick={() => setActiveTab('summary')}
             className={`relative w-full justify-center px-1 sm:px-4 py-3 border-b-2 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
-              activeTab === 'summary'
-                ? 'text-[#005DBA] dark:text-[#8ABEFF] border-[#007AFF]'
-                : 'text-[#6E6E73] dark:text-[#A1A1AA] border-transparent hover:text-[#1D1D1F] dark:hover:text-white'
+              activeTab === 'summary' ? activeTabClass : inactiveTabClass
             }`}
           >
             <Trophy className="w-3.5 h-3.5 shrink-0" />
@@ -1063,9 +1169,7 @@ export function MatchScorecardView({
             aria-selected={activeTab === 'scorecard'}
             onClick={() => setActiveTab('scorecard')}
             className={`relative w-full justify-center px-2 sm:px-4 py-3 border-b-2 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
-              activeTab === 'scorecard'
-                ? 'text-[#005DBA] dark:text-[#8ABEFF] border-[#007AFF]'
-                : 'text-[#6E6E73] dark:text-[#A1A1AA] border-transparent hover:text-[#1D1D1F] dark:hover:text-white'
+              activeTab === 'scorecard' ? activeTabClass : inactiveTabClass
             }`}
           >
             <ListOrdered className="w-3.5 h-3.5 shrink-0" />
@@ -1077,15 +1181,14 @@ export function MatchScorecardView({
             aria-selected={activeTab === 'info'}
             onClick={() => setActiveTab('info')}
             className={`relative w-full justify-center px-2 sm:px-4 py-3 border-b-2 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
-              activeTab === 'info'
-                ? 'text-[#005DBA] dark:text-[#8ABEFF] border-[#007AFF]'
-                : 'text-[#6E6E73] dark:text-[#A1A1AA] border-transparent hover:text-[#1D1D1F] dark:hover:text-white'
+              activeTab === 'info' ? activeTabClass : inactiveTabClass
             }`}
           >
             <Info className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Match Info</span>
           </button>
         </div>
+      </div>
       </div>
 
       {/* Summary Tab */}
