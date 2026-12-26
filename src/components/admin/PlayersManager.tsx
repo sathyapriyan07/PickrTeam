@@ -284,8 +284,13 @@ export function PlayersManager() {
   const [formOverallRating, setFormOverallRating] = useState('');
   const [formImageUrl, setFormImageUrl] = useState('');
   const [formCardImageUrl, setFormCardImageUrl] = useState('');
+  const [formTeamCardImageUrls, setFormTeamCardImageUrls] = useState<Record<string, string>>({});
   const [formBannerImageUrl, setFormBannerImageUrl] = useState('');
   const [cardImageToCrop, setCardImageToCrop] = useState<File | null>(null);
+  const [teamCardImageToCrop, setTeamCardImageToCrop] = useState<{
+    teamId: string;
+    file: File;
+  } | null>(null);
   const [bannerImageToCrop, setBannerImageToCrop] = useState<File | null>(null);
   const [formBattingStyle, setFormBattingStyle] = useState<string>('');
   const [formBowlingStyle, setFormBowlingStyle] = useState<string>('');
@@ -302,6 +307,7 @@ export function PlayersManager() {
   const [importingSingleStats, setImportingSingleStats] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingCardImage, setUploadingCardImage] = useState(false);
+  const [uploadingTeamCardImageFor, setUploadingTeamCardImageFor] = useState<string | null>(null);
   const [uploadingBannerImage, setUploadingBannerImage] = useState(false);
   const [uploadingFlag, setUploadingFlag] = useState(false);
 
@@ -524,6 +530,7 @@ export function PlayersManager() {
     setFormOverallRating('');
     setFormImageUrl('');
     setFormCardImageUrl('');
+    setFormTeamCardImageUrls({});
     setFormBannerImageUrl('');
     setFormBattingStyle('');
     setFormBowlingStyle('');
@@ -561,6 +568,11 @@ export function PlayersManager() {
     );
     setFormImageUrl(player.image_url ?? '');
     setFormCardImageUrl(player.card_image_url ?? '');
+    setFormTeamCardImageUrls(
+      Object.fromEntries(
+        (player.teams ?? []).map((team) => [team.id, team.scorecard_image_url ?? ''])
+      )
+    );
     setFormBannerImageUrl(player.banner_image_url ?? '');
     setFormBattingStyle(player.batting_style ?? '');
     setFormBowlingStyle(player.bowling_style ?? '');
@@ -711,10 +723,16 @@ export function PlayersManager() {
   const handleAddTeam = (teamId: string) => {
     if (!teamId) return;
     setFormTeamIds((prev) => (prev.includes(teamId) ? prev : [...prev, teamId]));
+    setFormTeamCardImageUrls((prev) => ({ ...prev, [teamId]: prev[teamId] ?? '' }));
   };
 
   const handleRemoveTeam = (teamId: string) => {
     setFormTeamIds((prev) => prev.filter((id) => id !== teamId));
+    setFormTeamCardImageUrls((prev) => {
+      const next = { ...prev };
+      delete next[teamId];
+      return next;
+    });
   };
 
   const handleImageFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -780,6 +798,35 @@ export function PlayersManager() {
       throw new Error(message);
     } finally {
       setUploadingCardImage(false);
+    }
+  };
+
+  const handleTeamCardImageFile = (
+    teamId: string,
+    e: ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setFormError(null);
+    setTeamCardImageToCrop({ teamId, file });
+  };
+
+  const handleCroppedTeamCardImage = async (file: File) => {
+    const teamId = teamCardImageToCrop?.teamId;
+    if (!teamId) return;
+    setUploadingTeamCardImageFor(teamId);
+    try {
+      const publicUrl = await uploadPlayerImage(file);
+      setFormTeamCardImageUrls((prev) => ({ ...prev, [teamId]: publicUrl }));
+      setTeamCardImageToCrop(null);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to upload team scorecard image';
+      setFormError(message);
+      throw new Error(message);
+    } finally {
+      setUploadingTeamCardImageFor(null);
     }
   };
 
@@ -1036,12 +1083,32 @@ export function PlayersManager() {
 
     const shouldSyncTournaments =
       !editing || hydratedTournamentPlayerId === editing.id;
+    const scorecardImageUrls = Object.fromEntries(
+      formTeamIds.map((teamId) => [
+        teamId,
+        formTeamCardImageUrls[teamId]?.trim() || null,
+      ])
+    );
+    const invalidTeamImage = Object.entries(scorecardImageUrls).find(([, imageUrl]) => {
+      if (!imageUrl) return false;
+      try {
+        const parsedUrl = new URL(imageUrl);
+        return parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:';
+      } catch {
+        return true;
+      }
+    });
+    if (invalidTeamImage) {
+      setFormError('Enter a valid http or https URL for each team scorecard image.');
+      return;
+    }
 
     try {
       await upsertMutation.mutateAsync({
         id: editing?.id,
         ...parsed.data,
         format_stats: parsed.data.format_stats as PlayerFormatStatsMap | undefined,
+        scorecard_image_urls: scorecardImageUrls,
         recent_tournaments: shouldSyncTournaments ? validatedTournaments : undefined,
       });
       setModalOpen(false);
@@ -1970,7 +2037,10 @@ export function PlayersManager() {
                     {selectedFormTeams.length > 0 && (
                       <button
                         type="button"
-                        onClick={() => setFormTeamIds([])}
+                        onClick={() => {
+                          setFormTeamIds([]);
+                          setFormTeamCardImageUrls({});
+                        }}
                         className="text-[11px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
                       >
                         Clear ({selectedFormTeams.length})
@@ -3026,6 +3096,77 @@ export function PlayersManager() {
                     placeholder="Or paste https:// card image URL"
                     className="apple-input bg-white w-full px-3 py-1.5 text-xs"
                   />
+                  {selectedFormTeams.length > 0 && (
+                    <div className="space-y-2.5 border-t border-black/[0.08] pt-3">
+                      <div>
+                        <span className="block text-xs font-semibold text-[#1D1D1F]">
+                          Team Scorecard Images
+                        </span>
+                        <span className="text-[10px] text-[#6E6E73]">
+                          Optional image used for this player on each team’s match scorecards
+                        </span>
+                      </div>
+                      {selectedFormTeams.map((team) => (
+                        <div
+                          key={team.id}
+                          className="space-y-2 rounded-lg border border-black/[0.08] bg-white/70 p-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold text-[#1D1D1F]">
+                              {team.short_code} · {team.name}
+                            </span>
+                            <PlayerAvatar
+                              name={formName || 'XI'}
+                              imageUrl={formTeamCardImageUrls[team.id] || formCardImageUrl || formImageUrl}
+                              size="sm"
+                              fallbackToPlayerPlaceholder
+                            />
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="apple-btn-white inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-[10px]">
+                              <Upload className="h-3 w-3" />
+                              <span>
+                                {uploadingTeamCardImageFor === team.id ? 'Uploading' : 'Upload & Crop'}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                onChange={(e) => handleTeamCardImageFile(team.id, e)}
+                                disabled={uploadingTeamCardImageFor === team.id}
+                                className="hidden"
+                              />
+                            </label>
+                            {formTeamCardImageUrls[team.id] && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setFormTeamCardImageUrls((prev) => ({
+                                    ...prev,
+                                    [team.id]: '',
+                                  }))
+                                }
+                                className="px-1.5 py-1 text-[10px] font-medium text-[#6E6E73] hover:text-[#1D1D1F]"
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type="url"
+                            value={formTeamCardImageUrls[team.id] ?? ''}
+                            onChange={(e) =>
+                              setFormTeamCardImageUrls((prev) => ({
+                                ...prev,
+                                [team.id]: e.target.value,
+                              }))
+                            }
+                            placeholder={`Or paste ${team.short_code} scorecard image URL`}
+                            className="apple-input w-full bg-white px-2.5 py-1.5 text-[11px]"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="apple-surface p-3.5 space-y-2.5">
@@ -3120,7 +3261,13 @@ export function PlayersManager() {
                 </button>
                 <button
                   type="submit"
-                  disabled={upsertMutation.isPending || uploadingImage || uploadingCardImage}
+                  disabled={
+                    upsertMutation.isPending ||
+                    uploadingImage ||
+                    uploadingCardImage ||
+                    uploadingTeamCardImageFor !== null ||
+                    teamCardImageToCrop !== null
+                  }
                   className="apple-btn-primary px-5 py-2 text-xs"
                 >
                   {upsertMutation.isPending ? 'Saving' : 'Save Player'}
@@ -3335,6 +3482,14 @@ export function PlayersManager() {
           file={cardImageToCrop}
           onCancel={() => setCardImageToCrop(null)}
           onApply={handleCroppedCardImage}
+        />
+      )}
+
+      {teamCardImageToCrop && (
+        <PlayerCardImageCropper
+          file={teamCardImageToCrop.file}
+          onCancel={() => setTeamCardImageToCrop(null)}
+          onApply={handleCroppedTeamCardImage}
         />
       )}
 

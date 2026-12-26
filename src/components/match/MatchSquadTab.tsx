@@ -276,7 +276,8 @@ export function MatchSquadTab({
 
     const toRow = (
       raw: { playerId: string | null; name: string },
-      idx: number
+      idx: number,
+      teamId: string | null
     ): SquadRowPlayer => {
       const info =
         (raw.playerId ? byId[raw.playerId] : undefined) ??
@@ -294,16 +295,21 @@ export function MatchSquadTab({
             ? normalizeCountry(info.nationality) !== normalizeCountry(leagueCountry)
             : Boolean(info?.is_overseas),
         imageUrl:
-          (pid ? playerImages[pid]?.cardImageUrl : null) || info?.image_url || null,
+          (pid
+            ? playerImages[pid]?.teamCardImageUrls[teamId ?? ''] ||
+              playerImages[pid]?.cardImageUrl
+            : null) ||
+          info?.image_url ||
+          null,
         change: null,
       };
     };
 
     return {
-      leftXI: rawLineups.leftRaw.map((r, i) => toRow(r, i)),
-      rightXI: rawLineups.rightRaw.map((r, i) => toRow(r, i)),
+      leftXI: rawLineups.leftRaw.map((r, i) => toRow(r, i, leftTeam.id)),
+      rightXI: rawLineups.rightRaw.map((r, i) => toRow(r, i, rightTeam.id)),
     };
-  }, [leagueCountry, playerImages, rawLineups, xiData]);
+  }, [leagueCountry, leftTeam.id, playerImages, rawLineups, rightTeam.id, xiData]);
 
   const xiRows = Math.max(leftXI.length, rightXI.length);
 

@@ -43,14 +43,18 @@ interface MatchScorecardViewProps {
 function ScorecardPlayerImage({
   name,
   image,
+  teamId,
   size = 'sm',
 }: {
   name: string;
   image?: MatchPlayerImageInfo | null;
+  teamId?: string | null;
   size?: 'xs' | 'sm' | 'lg';
 }) {
   const [failedCardImageUrl, setFailedCardImageUrl] = useState<string | null>(null);
-  const cardImageUrl = sanitizeUrl(image?.cardImageUrl);
+  const cardImageUrl = sanitizeUrl(
+    (teamId ? image?.teamCardImageUrls[teamId] : null) || image?.cardImageUrl
+  );
 
   return (
     <span
@@ -787,6 +791,12 @@ export function MatchScorecardView({
   const awayTeam = mergeTeamCrestData(match.away_team, match.away_tournament_team);
   const homeShort = toShortTeamCode(match.home_team_name, homeTeam?.short_code);
   const awayShort = toShortTeamCode(match.away_team_name, awayTeam?.short_code);
+  const matchTeamIdForName = (teamName: string) =>
+    teamNamesMatch(teamName, match.home_team_name)
+      ? match.home_team_id ?? match.home_team?.id ?? null
+      : teamNamesMatch(teamName, match.away_team_name)
+        ? match.away_team_id ?? match.away_team?.id ?? null
+        : null;
   const winnerName = (match.winning_team ?? '').trim();
   const resultLower = (match.match_result ?? '').trim().toLowerCase();
 
@@ -1212,6 +1222,13 @@ export function MatchScorecardView({
                       ? playerImages[match.player_of_match_player_id]
                       : null
                   }
+                  teamId={
+                    potmBowling
+                      ? matchTeamIdForName(potmBowling.innings.bowling_team_name)
+                      : potmBatting
+                        ? matchTeamIdForName(potmBatting.innings.batting_team_name)
+                        : null
+                  }
                   size="lg"
                 />
                 <div className="min-w-0 flex-1">
@@ -1282,6 +1299,7 @@ export function MatchScorecardView({
                       .map((entry) => ({
                         key: `${inn.id}-bat-${entry.id}`,
                         playerId: entry.player_id,
+                        teamId: matchTeamIdForName(inn.batting_team_name),
                         name: resolvePlayerName(entry.player_id, entry.player_name),
                         figure: `${entry.runs}${entry.is_not_out ? '*' : ''} (${entry.balls})`,
                         metric: `SR: ${Number(entry.strike_rate).toFixed(2)}`,
@@ -1307,6 +1325,7 @@ export function MatchScorecardView({
                       .map((entry) => ({
                         key: `${inn.id}-bowl-${entry.id}`,
                         playerId: entry.player_id,
+                        teamId: matchTeamIdForName(inn.bowling_team_name),
                         name: resolvePlayerName(entry.player_id, entry.player_name),
                         figure: `${entry.wickets}-${entry.runs_conceded} (${hundredMatch ? formatHundredBalls(entry.overs, entry.balls_bowled) : entry.overs})`,
                         metric: `ER: ${Number(entry.economy).toFixed(2)}`,
@@ -1344,6 +1363,7 @@ export function MatchScorecardView({
                                           ? playerImages[performer.playerId]
                                           : null
                                       }
+                                      teamId={performer.teamId}
                                       size="xs"
                                     />
                                     <div className="min-w-0 flex-1">

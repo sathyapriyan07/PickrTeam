@@ -284,6 +284,18 @@ function isMissingTeamJerseyColumn(message?: string): boolean {
   );
 }
 
+function isMissingPlayerTeamScorecardImageColumn(message?: string): boolean {
+  if (!message) return false;
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('scorecard_image_url') &&
+    (lower.includes('column') ||
+      lower.includes('schema cache') ||
+      lower.includes('does not exist') ||
+      lower.includes('could not find'))
+  );
+}
+
 function isMissingPlayerTeamsTable(message?: string): boolean {
   if (!message) return false;
   const lower = message.toLowerCase();
@@ -319,7 +331,11 @@ async function fetchPlayerTeamsMap(
 ): Promise<Map<string, PlayerTeamSummary[]>> {
   const map = new Map<string, PlayerTeamSummary[]>();
   if (playerIds && playerIds.length === 0) return map;
-  const buildQuery = (ids: string[] | undefined, includeJersey: boolean) => {
+  const buildQuery = (
+    ids: string[] | undefined,
+    includeJersey: boolean,
+    includeScorecardImage: boolean
+  ) => {
     const teamColumns = [
       'id',
       'league_id',
@@ -333,8 +349,8 @@ async function fetchPlayerTeamsMap(
       .from('player_teams')
       .select<string, Record<string, unknown>>(
         includeLeague
-          ? `player_id, team_id, team:teams(${teamColumns}, league:leagues(id, code, name))`
-          : `player_id, team_id, team:teams(${teamColumns})`
+          ? `player_id, team_id${includeScorecardImage ? ', scorecard_image_url' : ''}, team:teams(${teamColumns}, league:leagues(id, code, name))`
+          : `player_id, team_id${includeScorecardImage ? ', scorecard_image_url' : ''}, team:teams(${teamColumns})`
       )
       .order('player_id')
       .order('team_id');
@@ -342,18 +358,23 @@ async function fetchPlayerTeamsMap(
     else if (ids) query = query.in('player_id', ids);
     return query;
   };
-  let data: Array<{ player_id: string; team: unknown }>;
-  const fetchTeams = async (includeJersey: boolean) => {
+  let data: Array<{
+    player_id: string;
+    scorecard_image_url?: string | null;
+    team: unknown;
+  }> = [];
+  const fetchTeams = async (includeJersey: boolean, includeScorecardImage: boolean) => {
     if (playerIds) {
       const rows: Array<{ player_id: string; team: unknown }> = [];
       for (let index = 0; index < playerIds.length; index += 500) {
         const ids = playerIds.slice(index, index + 500);
         const pageRows = await fetchAllPages<Record<string, unknown>>((from, to) =>
-          buildQuery(ids, includeJersey).range(from, to)
+          buildQuery(ids, includeJersey, includeScorecardImage).range(from, to)
         );
         rows.push(
           ...pageRows.map((row) => ({
             player_id: String(row.player_id ?? ''),
+            scorecard_image_url: (row.scorecard_image_url as string | null | undefined) ?? null,
             team: row.team,
           }))
         );
@@ -361,29 +382,31 @@ async function fetchPlayerTeamsMap(
       return rows;
     }
     const pageRows = await fetchAllPages<Record<string, unknown>>((from, to) =>
-      buildQuery(undefined, includeJersey).range(from, to)
+      buildQuery(undefined, includeJersey, includeScorecardImage).range(from, to)
     );
     return pageRows.map((row) => ({
       player_id: String(row.player_id ?? ''),
+      scorecard_image_url: (row.scorecard_image_url as string | null | undefined) ?? null,
       team: row.team,
     }));
   };
-  try {
-    data = await fetchTeams(true);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (isMissingTeamJerseyColumn(message)) {
-      try {
-        data = await fetchTeams(false);
-      } catch (fallbackError) {
-        const fallbackMessage =
-          fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
-        if (isMissingPlayerTeamsTable(fallbackMessage)) return map;
-        throw fallbackError;
-      }
-    } else {
+  let includeJersey = true;
+  let includeScorecardImage = true;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      data = await fetchTeams(includeJersey, includeScorecardImage);
+      break;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
       if (isMissingPlayerTeamsTable(message)) return map;
-      throw error;
+      if (includeScorecardImage && isMissingPlayerTeamScorecardImageColumn(message)) {
+        includeScorecardImage = false;
+      } else if (includeJersey && isMissingTeamJerseyColumn(message)) {
+        includeJersey = false;
+      } else {
+        throw error;
+      }
+      if (attempt === 2) throw error;
     }
   }
   for (const row of data) {
@@ -391,7 +414,10 @@ async function fetchPlayerTeamsMap(
     if (!summary) continue;
     const list = map.get(row.player_id) ?? [];
     if (!list.some((t) => t.id === summary.id)) {
-      list.push(summary);
+      list.push({
+        ...summary,
+        scorecard_image_url: row.scorecard_image_url ?? null,
+      });
     }
     map.set(row.player_id, list);
   }
@@ -401,29 +427,72 @@ async function fetchPlayerTeamsMap(
 async function syncPlayerTeams(
   sb: ReturnType<typeof getSupabase>,
   playerId: string,
-  teamIds: string[]
+  teamIds: string[],
+  scorecardImageUrls?: Record<string, string | null>
 ): Promise<void> {
   const uniqueIds = Array.from(new Set(teamIds.filter(Boolean)));
-  const { error: delErr } = await sb
+  const { data: existingRows, error: existingError } = await sb
     .from('player_teams')
-    .delete()
+    .select('team_id')
     .eq('player_id', playerId);
-  if (delErr) {
-    if (isMissingPlayerTeamsTable(delErr.message)) {
-      if (uniqueIds.length > 1) {
+  if (existingError) {
+    if (isMissingPlayerTeamsTable(existingError.message)) {
+      if (
+        uniqueIds.length > 1 ||
+        Object.values(scorecardImageUrls ?? {}).some((url) => Boolean(url?.trim()))
+      ) {
         throw new Error(
-          'Run supabase/migrations/008_player_teams.sql in your Supabase SQL Editor to assign multiple teams to a player.'
+          'Run supabase/migrations/008_player_teams.sql and supabase/migrations/018_player_team_scorecard_image.sql in your Supabase SQL Editor to save team assignments and scorecard images.'
         );
       }
       return;
     }
-    throw new Error(delErr.message);
+    throw new Error(existingError.message);
   }
-  if (uniqueIds.length === 0) return;
-  const { error: insErr } = await sb
-    .from('player_teams')
-    .insert(uniqueIds.map((teamId) => ({ player_id: playerId, team_id: teamId })));
-  if (insErr) throw new Error(insErr.message);
+  const desiredIds = new Set(uniqueIds);
+  const removedIds = (existingRows ?? [])
+    .map((row) => String(row.team_id))
+    .filter((teamId) => !desiredIds.has(teamId));
+
+  if (uniqueIds.length > 0) {
+    const hasTeamImages = Object.values(scorecardImageUrls ?? {}).some((url) =>
+      Boolean(url?.trim())
+    );
+    const rows = uniqueIds.map((teamId) => ({
+      player_id: playerId,
+      team_id: teamId,
+      ...(scorecardImageUrls !== undefined
+        ? { scorecard_image_url: scorecardImageUrls[teamId]?.trim() || null }
+        : {}),
+    }));
+    let { error } = await sb
+      .from('player_teams')
+      .upsert(rows, { onConflict: 'player_id,team_id' });
+    if (error && isMissingPlayerTeamScorecardImageColumn(error.message)) {
+      if (hasTeamImages) {
+        throw new Error(
+          'Run supabase/migrations/018_player_team_scorecard_image.sql in your Supabase SQL Editor to save team-specific scorecard images.'
+        );
+      }
+      const rowsWithoutImages = uniqueIds.map((teamId) => ({
+        player_id: playerId,
+        team_id: teamId,
+      }));
+      ({ error } = await sb
+        .from('player_teams')
+        .upsert(rowsWithoutImages, { onConflict: 'player_id,team_id' }));
+    }
+    if (error) throw new Error(error.message);
+  }
+
+  if (removedIds.length > 0) {
+    const { error } = await sb
+      .from('player_teams')
+      .delete()
+      .eq('player_id', playerId)
+      .in('team_id', removedIds);
+    if (error) throw new Error(error.message);
+  }
 }
 
 function isMissingTournamentsTables(message?: string): boolean {
@@ -1148,6 +1217,7 @@ export function useUpsertPlayerMutation() {
       overall_rating?: number | null;
       image_url?: string | null;
       card_image_url?: string | null;
+      scorecard_image_urls?: Record<string, string | null>;
       banner_image_url?: string | null;
       batting_style?: string | null;
       bowling_style?: string | null;
@@ -1346,7 +1416,12 @@ export function useUpsertPlayerMutation() {
 
       const savedPlayerId = res.data?.id ?? input.id;
       if (savedPlayerId) {
-        await syncPlayerTeams(sb, savedPlayerId, resolvedTeamIds);
+        await syncPlayerTeams(
+          sb,
+          savedPlayerId,
+          resolvedTeamIds,
+          input.scorecard_image_urls
+        );
         if (input.recent_tournaments !== undefined) {
           await syncPlayerTournaments(sb, savedPlayerId, input.recent_tournaments);
         }
@@ -1356,6 +1431,7 @@ export function useUpsertPlayerMutation() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: ['players'] });
       qc.invalidateQueries({ queryKey: ['player'] });
+      qc.invalidateQueries({ queryKey: ['scorecard-player-images'] });
       qc.invalidateQueries({ queryKey: ['leagues'] });
       qc.invalidateQueries({ queryKey: ['player-tournaments'] });
       if (variables.id) {

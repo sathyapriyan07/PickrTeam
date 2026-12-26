@@ -735,6 +735,7 @@ export function useMatchScorecard(matchId?: string) {
 
 export interface MatchPlayerImageInfo {
   cardImageUrl: string | null;
+  teamCardImageUrls: Record<string, string>;
   avatarUrl: string | null;
   jerseyUrl: string | null;
   teamColor: string | null;
@@ -745,6 +746,16 @@ function isMissingOptionalColumn(message: string, column: string): boolean {
   return (
     lowerMessage.includes(column) &&
     ['column', 'schema cache', 'does not exist', 'could not find'].some((phrase) =>
+      lowerMessage.includes(phrase)
+    )
+  );
+}
+
+function isMissingPlayerTeamsTable(message: string): boolean {
+  const lowerMessage = message.toLowerCase();
+  return (
+    lowerMessage.includes('player_teams') &&
+    ['does not exist', 'could not find the table', 'schema cache'].some((phrase) =>
       lowerMessage.includes(phrase)
     )
   );
@@ -784,6 +795,38 @@ export function useMatchPlayerImages(playerIds: string[]) {
         if (missingJerseyImage) includeJerseyImage = false;
         if (attempt === 2) throw new Error(error.message);
       }
+      let teamImageRows: Array<Record<string, unknown>> = [];
+      const { data: teamImages, error: teamImagesError } = await sb
+        .from('player_teams')
+        .select('player_id, team_id, scorecard_image_url')
+        .in('player_id', uniquePlayerIds);
+      if (teamImagesError) {
+        if (isMissingOptionalColumn(teamImagesError.message, 'scorecard_image_url')) {
+          const { data, error } = await sb
+            .from('player_teams')
+            .select('player_id, team_id')
+            .in('player_id', uniquePlayerIds);
+          if (error && !isMissingPlayerTeamsTable(error.message)) {
+            throw new Error(error.message);
+          }
+          teamImageRows = (data ?? []) as Array<Record<string, unknown>>;
+        } else if (!isMissingPlayerTeamsTable(teamImagesError.message)) {
+          throw new Error(teamImagesError.message);
+        }
+      } else {
+        teamImageRows = (teamImages ?? []) as Array<Record<string, unknown>>;
+      }
+      const teamCardImagesByPlayer = new Map<string, Record<string, string>>();
+      for (const row of teamImageRows) {
+        const playerId = String(row.player_id ?? '');
+        const teamId = String(row.team_id ?? '');
+        const imageUrl =
+          typeof row.scorecard_image_url === 'string' ? row.scorecard_image_url.trim() : '';
+        if (!playerId || !teamId || !imageUrl) continue;
+        const images = teamCardImagesByPlayer.get(playerId) ?? {};
+        images[teamId] = imageUrl;
+        teamCardImagesByPlayer.set(playerId, images);
+      }
       return Object.fromEntries(
         players.map((player) => {
           const rawTeam = Array.isArray(player.team) ? player.team[0] : player.team;
@@ -795,6 +838,8 @@ export function useMatchPlayerImages(playerIds: string[]) {
             String(player.id),
             {
               cardImageUrl: (player.card_image_url as string | null | undefined) ?? null,
+              teamCardImageUrls:
+                teamCardImagesByPlayer.get(String(player.id)) ?? {},
               avatarUrl: (player.image_url as string | null | undefined) ?? null,
               jerseyUrl: (team.jersey_image_url as string | null | undefined) ?? null,
               teamColor: (team.color_hex as string | null | undefined) ?? null,

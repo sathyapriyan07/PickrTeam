@@ -63,6 +63,7 @@ export interface PlayerTeamSummary {
   color_hex: string;
   logo_url: string | null;
   jersey_image_url?: string | null;
+  scorecard_image_url?: string | null;
   league?: Pick<League, 'id' | 'code' | 'name'> | null;
 }
 
