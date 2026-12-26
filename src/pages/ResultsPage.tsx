@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Award,
   Calendar,
+  ChevronDown,
   MapPin,
   Search,
   Trophy,
@@ -291,6 +292,9 @@ export function ResultsPage() {
   const [activeResultsTab, setActiveResultsTab] = useState<
     'overview' | 'matches' | 'squad' | 'standings' | 'details'
   >('overview');
+  const [expandedSquadTeamIds, setExpandedSquadTeamIds] = useState<Set<string>>(
+    () => new Set()
+  );
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [visibleLimit, setVisibleLimit] = useState(50);
 
@@ -483,7 +487,7 @@ export function ResultsPage() {
     return activeYearSummary.leagues[0];
   }, [activeYearSummary, requestedLeagueKey]);
   const activeMatchIds = useMemo(
-    () => (activeLeague?.matches ?? []).map((match) => match.id),
+    () => (activeLeague?.matches ?? []).map((match) => match.id).sort(),
     [activeLeague]
   );
   const {
@@ -633,7 +637,7 @@ export function ResultsPage() {
       roster.set(key, {
         playerId: player?.id ?? null,
         name: resolvedName,
-        imageUrl: player?.image_url ?? null,
+        imageUrl: player?.card_image_url || player?.image_url || null,
         role: player?.role ?? null,
       });
     };
@@ -1552,6 +1556,16 @@ export function ResultsPage() {
         </section>
       )}
 
+      {activeResultsTab === 'overview' && (
+        <SeasonLeaderboards
+          year={activeYearSummary.year}
+          matches={activeLeague.matches}
+          leagueLabel={activeLeague.info.shortCode}
+          mode="keyStats"
+          players={players}
+        />
+      )}
+
       {/* Season KPI Strip */}
       {activeResultsTab === 'details' && (
       <div className="apple-card grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden rounded-2xl dark:bg-[#0A0A0A]">
@@ -1855,12 +1869,7 @@ export function ResultsPage() {
       )}
 
       {activeResultsTab === 'squad' && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
-              Team Squads ({activeYearSummary.year})
-            </h2>
-          </div>
+        <section className="space-y-2">
           {seasonSquadError ? (
             <div className="apple-card p-6 text-center text-xs text-[#B42318] dark:text-[#E98A8E]">
               Unable to load season squads: {seasonSquadError.message}
@@ -1874,67 +1883,141 @@ export function ResultsPage() {
               No teams were found in this season’s matches.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {squadRosters.map(({ team, players: rosterPlayers }) => (
-                <section key={team.id} className="apple-card overflow-hidden bg-white dark:bg-[#0A0A0A]">
-                  <div className="flex items-center justify-between gap-2 border-b border-black/[0.06] px-3 py-2 dark:border-white/[0.08]">
-                    <div className="flex min-w-0 items-center gap-2">
+            <div className="space-y-0">
+              {squadRosters.map(({ team, players: rosterPlayers }) => {
+                const isExpanded = expandedSquadTeamIds.has(team.id);
+                const playerGroups = [
+                  {
+                    key: 'BAT',
+                    label: 'Bat',
+                    roleLabel: 'Batsman',
+                    players: rosterPlayers.filter((player) => player.role === 'BAT'),
+                  },
+                  {
+                    key: 'BOWL',
+                    label: 'Bowl',
+                    roleLabel: 'Bowler',
+                    players: rosterPlayers.filter((player) => player.role === 'BOWL'),
+                  },
+                  {
+                    key: 'AR',
+                    label: 'AR',
+                    roleLabel: 'All-Rounder',
+                    players: rosterPlayers.filter((player) => player.role === 'AR'),
+                  },
+                  {
+                    key: 'WK',
+                    label: 'WK',
+                    roleLabel: 'Wicketkeeper',
+                    players: rosterPlayers.filter((player) => player.role === 'WK'),
+                  },
+                  {
+                    key: 'OTHER',
+                    label: 'Other',
+                    roleLabel: 'Player',
+                    players: rosterPlayers.filter(
+                      (player) => !['BAT', 'BOWL', 'AR', 'WK'].includes(player.role ?? '')
+                    ),
+                  },
+                ].filter((group) => group.players.length > 0);
+
+                return (
+                  <section key={team.id} className="border-b border-black/[0.08] dark:border-white/[0.08]">
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-controls={isExpanded ? `squad-roster-${team.id}` : undefined}
+                      onClick={() =>
+                        setExpandedSquadTeamIds((previous) => {
+                          const next = new Set(previous);
+                          if (next.has(team.id)) next.delete(team.id);
+                          else next.add(team.id);
+                          return next;
+                        })
+                      }
+                      className="flex w-full items-center gap-3 py-3 text-left"
+                    >
                       <TeamMark
                         name={team.name}
                         meta={teamMetaByName.get(normalizeTeamName(team.name))}
+                        sizeClass="w-6 h-6"
                       />
-                      <h3 className="truncate text-xs font-semibold text-[#1D1D1F] dark:text-white">
-                        {team.name}
-                      </h3>
-                    </div>
-                    <span className="shrink-0 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                      {rosterPlayers.length} {rosterPlayers.length === 1 ? 'player' : 'players'}
-                    </span>
-                  </div>
-                  {rosterPlayers.length === 0 ? (
-                    <p className="px-3 py-3 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                      No players assigned to this team.
-                    </p>
-                  ) : (
-                    <ul className="divide-y divide-black/[0.05] px-3 dark:divide-white/[0.06]">
-                      {rosterPlayers.map((player) => {
-                        const playerContent = (
-                          <>
-                            <PlayerAvatar
-                              name={player.name}
-                              imageUrl={sanitizeUrl(player.imageUrl)}
-                              size="sm"
-                              accentHex={team.color_hex}
-                            />
-                            <span className="min-w-0 flex-1 truncate text-xs font-medium text-[#1D1D1F] dark:text-white">
-                              {player.name}
-                            </span>
-                            {player.role && (
-                              <span className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                                {player.role}
-                              </span>
-                            )}
-                          </>
-                        );
-                        return (
-                          <li key={player.playerId ?? player.name}>
-                            {player.playerId ? (
-                              <Link
-                                to={`/players/${player.playerId}`}
-                                className="flex items-center gap-2 py-2"
-                              >
-                                {playerContent}
-                              </Link>
-                            ) : (
-                              <div className="flex items-center gap-2 py-2">{playerContent}</div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </section>
-              ))}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-[#55565A] dark:text-white">
+                          {team.name}
+                        </span>
+                        <span className="block text-[10px] text-[#86868B] dark:text-[#A1A1AA]">
+                          {rosterPlayers.length} {rosterPlayers.length === 1 ? 'Player' : 'Players'}
+                        </span>
+                      </span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 shrink-0 text-[#86868B] transition-transform ${
+                          isExpanded ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isExpanded && (
+                      <div id={`squad-roster-${team.id}`}>
+                        {rosterPlayers.length === 0 ? (
+                          <p className="py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                            No players appeared for this team this season.
+                          </p>
+                        ) : (
+                          <div className="space-y-3 pt-3">
+                            {playerGroups.map((group) => (
+                              <section key={group.key}>
+                                <h4 className="mb-1.5 text-xs font-medium text-[#1D1D1F] dark:text-white">
+                                  {group.label} ({group.players.length})
+                                </h4>
+                                <div className="grid grid-cols-3 gap-x-1 sm:gap-x-2">
+                                  {group.players.map((player) => {
+                                    const playerContent = (
+                                      <>
+                                        <PlayerAvatar
+                                          name={player.name}
+                                          imageUrl={sanitizeUrl(player.imageUrl)}
+                                          size="sm"
+                                          accentHex={team.color_hex}
+                                          fallbackToPlayerPlaceholder
+                                        />
+                                        <span className="min-w-0 text-center sm:text-left">
+                                          <span className="block break-words text-[11px] font-medium leading-tight text-[#1D1D1F] dark:text-white sm:text-xs">
+                                            {player.name}
+                                          </span>
+                                          <span className="mt-0.5 block text-[9px] text-[#86868B] dark:text-[#A1A1AA] sm:text-[10px]">
+                                            {group.roleLabel}
+                                          </span>
+                                        </span>
+                                      </>
+                                    );
+
+                                    return player.playerId ? (
+                                      <Link
+                                        key={player.playerId}
+                                        to={`/players/${player.playerId}`}
+                                        className="flex min-w-0 flex-col items-center gap-1 border-b border-black/[0.06] px-1 py-1.5 hover:bg-black/[0.02] dark:border-white/[0.08] dark:hover:bg-white/[0.03] sm:flex-row sm:gap-1.5 sm:text-left"
+                                      >
+                                        {playerContent}
+                                      </Link>
+                                    ) : (
+                                      <div
+                                        key={player.name}
+                                        className="flex min-w-0 flex-col items-center gap-1 border-b border-black/[0.06] px-1 py-1.5 dark:border-white/[0.08] sm:flex-row sm:gap-1.5 sm:text-left"
+                                      >
+                                        {playerContent}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </section>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
             </div>
           )}
         </section>
@@ -2008,7 +2091,6 @@ export function ResultsPage() {
       <SeasonLeaderboards
         year={activeYearSummary.year}
         matches={activeLeague.matches}
-        leagueKey={activeLeague.info.key}
         leagueLabel={activeLeague.info.shortCode}
       />
         </div>

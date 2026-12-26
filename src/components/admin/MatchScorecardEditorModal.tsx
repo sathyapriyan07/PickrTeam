@@ -656,8 +656,12 @@ export function MatchScorecardEditorModal({
     const set = new Set<string>();
     if (match.home_team_name) set.add(match.home_team_name);
     if (match.away_team_name) set.add(match.away_team_name);
+    for (const inn of inningsDrafts) {
+      if (inn.batting_team_name.trim()) set.add(inn.batting_team_name.trim());
+      if (inn.bowling_team_name.trim()) set.add(inn.bowling_team_name.trim());
+    }
     return [...set];
-  }, [match.home_team_name, match.away_team_name]);
+  }, [inningsDrafts, match.home_team_name, match.away_team_name]);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#F5F5F3] dark:bg-[#111312]">
@@ -666,6 +670,11 @@ export function MatchScorecardEditorModal({
         <datalist id="scorecard-players-datalist">
           {players.map((p) => (
             <option key={p.id} value={p.name} />
+          ))}
+        </datalist>
+        <datalist id="scorecard-teams-datalist">
+          {teamOptions.map((team) => (
+            <option key={team} value={team} />
           ))}
         </datalist>
 
@@ -737,18 +746,14 @@ export function MatchScorecardEditorModal({
                   <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                     Toss Winner
                   </label>
-                  <select
+                  <input
+                    type="text"
+                    list="scorecard-teams-datalist"
                     value={tossWinner}
                     onChange={(e) => setTossWinner(e.target.value)}
+                    placeholder="Search or type team"
                     className="apple-input w-full px-2.5 py-1.5 text-xs"
-                  >
-                    <option value="">Select team</option>
-                    {teamOptions.map((tm) => (
-                      <option key={tm} value={tm}>
-                        {tm}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
 
                 <div>
@@ -770,18 +775,14 @@ export function MatchScorecardEditorModal({
                   <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                     Winner
                   </label>
-                  <select
+                  <input
+                    type="text"
+                    list="scorecard-teams-datalist"
                     value={winningTeam}
                     onChange={(e) => setWinningTeam(e.target.value)}
+                    placeholder="Search or type team"
                     className="apple-input w-full px-2.5 py-1.5 text-xs"
-                  >
-                    <option value="">No winner / TBD</option>
-                    {teamOptions.map((tm) => (
-                      <option key={tm} value={tm}>
-                        {tm}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
 
                 <div className="sm:col-span-2 lg:col-span-2">
@@ -797,7 +798,7 @@ export function MatchScorecardEditorModal({
                       setPotmName(val);
                       setPotmId(matchPlayerByName(val)?.id ?? null);
                     }}
-                    placeholder="Type or pick player"
+                    placeholder="Search or type player"
                     className="apple-input w-full px-2.5 py-1.5 text-xs"
                   />
                 </div>
@@ -893,6 +894,7 @@ export function MatchScorecardEditorModal({
                       </label>
                       <input
                         type="text"
+                        list="scorecard-teams-datalist"
                         value={activeInn.batting_team_name}
                         onChange={(e) =>
                           updateActiveInnings((inn) => ({
@@ -925,6 +927,7 @@ export function MatchScorecardEditorModal({
                         </label>
                         <input
                           type="text"
+                          list="scorecard-teams-datalist"
                           value={activeInn.bowling_team_name}
                           onChange={(e) =>
                             updateActiveInnings((inn) => ({
@@ -1169,7 +1172,7 @@ export function MatchScorecardEditorModal({
                                               matchPlayerByName(val)?.id ?? null,
                                           });
                                         }}
-                                        placeholder="Player name"
+                                        placeholder="Search player"
                                         className="apple-input w-full px-2 py-1 text-xs pr-6"
                                       />
                                       {linked && (
@@ -1217,7 +1220,7 @@ export function MatchScorecardEditorModal({
                                             matchPlayerByName(val)?.id ?? null,
                                         });
                                       }}
-                                      placeholder="Bowler"
+                                      placeholder="Search bowler"
                                       className="apple-input w-full px-2 py-1 text-xs disabled:opacity-40"
                                     />
                                   </td>
@@ -1240,7 +1243,7 @@ export function MatchScorecardEditorModal({
                                             matchPlayerByName(val)?.id ?? null,
                                         });
                                       }}
-                                      placeholder="Fielder"
+                                      placeholder="Search fielder"
                                       className="apple-input w-full px-2 py-1 text-xs disabled:opacity-40"
                                     />
                                   </td>
@@ -1435,7 +1438,7 @@ export function MatchScorecardEditorModal({
                                                 matchPlayerByName(val)?.id ?? null,
                                             });
                                           }}
-                                          placeholder="Bowler name"
+                                          placeholder="Search bowler"
                                           className="apple-input w-full px-2 py-1 text-xs pr-6"
                                         />
                                         {linked && (
@@ -1675,7 +1678,7 @@ export function MatchScorecardEditorModal({
                                       ),
                                     }))
                                   }}
-                                  placeholder="Batter out"
+                                  placeholder="Search batter out"
                                   className="col-span-5 apple-input bg-white px-2 py-1 text-xs"
                                 />
                                 <button
@@ -1788,7 +1791,7 @@ export function MatchScorecardEditorModal({
                                         ),
                                       }))
                                     }}
-                                    placeholder="Batter 1"
+                                    placeholder="Search batter 1"
                                     className="col-span-4 apple-input px-2 py-1 text-xs"
                                   />
                                   <input
@@ -1828,7 +1831,7 @@ export function MatchScorecardEditorModal({
                                         ),
                                       }))
                                     }}
-                                    placeholder="Batter 2"
+                                    placeholder="Search batter 2"
                                     className="col-span-4 apple-input px-2 py-1 text-xs"
                                   />
                                   <input

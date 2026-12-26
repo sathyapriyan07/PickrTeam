@@ -1,16 +1,18 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { PlayerAvatar } from '../PlayerAvatar';
 import { useYearMatchStats } from '../../hooks/useMatchQueries';
 import { useTeams } from '../../hooks/useQueries';
 import { sanitizeUrl } from '../../lib/constants';
 import { normalizePlayerName } from '../../lib/playerMatcher';
-import type { CricketMatch } from '../../types/database';
+import type { CricketMatch, Player } from '../../types/database';
 
 interface SeasonLeaderboardsProps {
   year: string;
   matches: CricketMatch[];
-  leagueKey?: string;
   leagueLabel?: string;
+  mode?: 'leaderboards' | 'keyStats';
+  players?: Player[];
 }
 
 const TEAM_SHORT_CODES: Record<string, string> = {
@@ -298,8 +300,9 @@ function PlayerCell({
 export function SeasonLeaderboards({
   year,
   matches,
-  leagueKey,
   leagueLabel,
+  mode = 'leaderboards',
+  players = [],
 }: SeasonLeaderboardsProps) {
   const [category, setCategory] = useState<'batting' | 'bowling'>('batting');
   const [activeBatTab, setActiveBatTab] = useState<
@@ -310,7 +313,10 @@ export function SeasonLeaderboards({
   const scopeTitle = leagueLabel ? `${leagueLabel} ${year}` : year;
 
   const teamMetaByCode = useMemo(() => {
-    const map = new Map<string, { logoUrl: string | null; colorHex: string }>();
+    const map = new Map<
+      string,
+      { logoUrl: string | null; colorHex: string; teamName: string }
+    >();
     const register = (
       name?: string | null,
       shortCode?: string | null,
@@ -319,7 +325,11 @@ export function SeasonLeaderboards({
     ) => {
       const cleanLogo = sanitizeUrl(logo);
       const cleanColor = color?.trim() || '#475569';
-      const entry = { logoUrl: cleanLogo, colorHex: cleanColor };
+      const entry = {
+        logoUrl: cleanLogo,
+        colorHex: cleanColor,
+        teamName: name?.trim() || shortCode?.trim() || '',
+      };
       const keys = [
         (shortCode ?? '').trim().toUpperCase(),
         toShortTeamCode(name),
@@ -374,10 +384,7 @@ export function SeasonLeaderboards({
     return { superOverIds, teamByInnings };
   }, [matches]);
 
-  const { data, isLoading, isError, error } = useYearMatchStats(
-    leagueKey ? `${year}:${leagueKey}` : year,
-    matchIds
-  );
+  const { data, isLoading, isError, error } = useYearMatchStats(year, matchIds);
 
   const boards = useMemo(() => {
     const batRows = data?.batting ?? [];
@@ -655,6 +662,134 @@ export function SeasonLeaderboards({
   }, [data, inningsMeta, teamMetaByCode]);
 
   if (matches.length === 0) return null;
+
+  if (mode === 'keyStats') {
+    if (isLoading) {
+      return (
+        <section className="space-y-2">
+          <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
+            Key Stats
+          </h2>
+          <div className="py-3 text-center text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+            Loading season stats…
+          </div>
+        </section>
+      );
+    }
+
+    if (isError) {
+      return (
+        <section className="space-y-2">
+          <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
+            Key Stats
+          </h2>
+          <div className="py-2 text-[10px] text-[#B42318] dark:text-[#E98A8E]">
+            Unable to load key stats: {error instanceof Error ? error.message : 'Unknown error'}
+          </div>
+        </section>
+      );
+    }
+
+    const keyStats = [
+      { title: 'Most Runs', leader: boards.mostRuns[0], value: boards.mostRuns[0]?.runs, unit: 'Runs' },
+      {
+        title: 'Most Wickets',
+        leader: boards.mostWickets[0],
+        value: boards.mostWickets[0]?.wickets,
+      },
+      { title: 'Most Sixes', leader: boards.mostSixes[0], value: boards.mostSixes[0]?.sixes },
+      {
+        title: 'Best Strike Rate',
+        leader: boards.bestBatSr[0],
+        value: boards.bestBatSr[0]?.strikeRate,
+        decimals: 2,
+      },
+    ];
+
+    return (
+      <section className="space-y-2">
+        <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
+          Key Stats
+        </h2>
+        <div className="space-y-2">
+          {keyStats.map((stat) => {
+            const leader = stat.leader;
+            const player = leader?.playerId
+              ? players.find((candidate) => candidate.id === leader.playerId)
+              : undefined;
+            const displayName = player?.full_name?.trim() || leader?.playerName || '';
+            const teamMeta = leader ? teamMetaByCode.get(leader.teamCode) : undefined;
+            const value =
+              stat.value == null
+                ? '—'
+                : stat.decimals
+                  ? stat.value.toFixed(stat.decimals)
+                  : stat.value;
+            const playerDetails = (
+              <>
+                <PlayerAvatar
+                  name={displayName || 'Player'}
+                  imageUrl={player?.card_image_url || player?.image_url}
+                  accentHex={leader?.teamColor}
+                  size="md"
+                  fallbackToPlayerPlaceholder
+                />
+                <div className="min-w-0 flex-1">
+                  {leader?.playerId ? (
+                    <Link
+                      to={`/players/${leader.playerId}`}
+                      className="block truncate text-sm font-semibold leading-tight text-[#1D1D1F] hover:underline dark:text-white"
+                    >
+                      {displayName}
+                    </Link>
+                  ) : (
+                    <div className="truncate text-sm font-semibold leading-tight text-[#1D1D1F] dark:text-white">
+                      {displayName || 'No leader yet'}
+                    </div>
+                  )}
+                  {leader && (
+                    <div className="mt-0.5 truncate text-[10px] text-[#86868B] dark:text-[#A1A1AA]">
+                      {teamMeta?.teamName || leader.teamCode || '—'}
+                    </div>
+                  )}
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className="font-display text-2xl font-normal leading-none text-[#111111] dark:text-white">
+                    {value}
+                  </div>
+                  {stat.unit && (
+                    <div className="mt-0.5 text-xs text-[#3A3A3C] dark:text-[#D1D1D6]">
+                      {stat.unit}
+                    </div>
+                  )}
+                </div>
+              </>
+            );
+
+            return (
+              <article
+                key={stat.title}
+                className="overflow-hidden border border-[#E5E5E5] bg-white dark:border-white/[0.12] dark:bg-[#0A0A0A]"
+              >
+                <h3 className="border-b border-[#E5E5E5] px-3 py-1.5 text-xs font-normal text-[#86868B] dark:border-white/[0.1] dark:text-[#A1A1AA]">
+                  {stat.title}
+                </h3>
+                {leader ? (
+                  <div className="flex min-h-[56px] items-center gap-2 px-2.5 py-1.5 sm:px-3">
+                    {playerDetails}
+                  </div>
+                ) : (
+                  <div className="px-3 py-3 text-[10px] text-[#86868B] dark:text-[#A1A1AA]">
+                    No recorded stats yet.
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
 
   const battingTabs = [
     { id: 'runs' as const, label: 'Most Runs' },
