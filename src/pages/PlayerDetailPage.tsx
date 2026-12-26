@@ -1398,7 +1398,8 @@ export function PlayerDetailPage() {
       ? `${assignedTeams.map((t) => t.short_code).join(' · ')} · ${activeFormat}`
       : `${builderLeagueCode} · ${activeFormat}`;
 
-  const playerNameParts = player.name.trim().split(/\s+/).filter(Boolean);
+  const playerFullName = player.full_name?.trim() || player.name;
+  const playerNameParts = playerFullName.split(/\s+/).filter(Boolean);
   const playerFirstName = playerNameParts.slice(0, -1).join(' ');
   const playerLastName = playerNameParts[playerNameParts.length - 1] ?? '';
 
@@ -1455,7 +1456,7 @@ export function PlayerDetailPage() {
                   <span className="text-2xl font-semibold sm:text-3xl">{playerLastName}</span>
                 </span>
               ) : (
-                <span className="text-2xl font-semibold sm:text-3xl">{player.name}</span>
+                <span className="text-2xl font-semibold sm:text-3xl">{playerFullName}</span>
               )}
             </h1>
 
@@ -2766,7 +2767,7 @@ export function PlayerDetailPage() {
           </div>
           <dl className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
             {[
-              { label: 'Full Name', value: player.name },
+              { label: 'Full Name', value: playerFullName },
               { label: 'Role', value: roleChipLabel },
               {
                 label: 'Nationality',

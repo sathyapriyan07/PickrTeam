@@ -804,6 +804,7 @@ export function useMatchDeliveries(matchId?: string, enabled = false) {
 export interface SquadPlayerInfo {
   id: string;
   name: string;
+  full_name?: string | null;
   role: 'BAT' | 'BOWL' | 'AR' | 'WK';
   image_url: string | null;
   is_overseas: boolean;
@@ -848,7 +849,7 @@ export function useMatchPlayingXIPlayers(params: {
       const playersById: Record<string, SquadPlayerInfo> = {};
       const playersByNormName: Record<string, SquadPlayerInfo> = {};
       const ambiguousNames = new Set<string>();
-      const cols = 'id, name, role, image_url, is_overseas, batting_style, bowling_style';
+      const cols = 'id, name, full_name, role, image_url, is_overseas, batting_style, bowling_style';
 
       for (let i = 0; i < uniqueIds.length; i += 150) {
         const chunk = uniqueIds.slice(i, i + 150);
@@ -931,7 +932,7 @@ export function useMatchSquadPlayers(params: {
         playersByNormName[norm] = p;
       };
 
-      const cols = 'id, name, role, image_url, is_overseas, batting_style, bowling_style';
+      const cols = 'id, name, full_name, role, image_url, is_overseas, batting_style, bowling_style';
 
       const fetchPlayersByIds = async (ids: string[]) => {
         const missing = [...new Set(ids.filter((id) => id && !playersById[id]))];

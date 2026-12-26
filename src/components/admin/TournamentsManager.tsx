@@ -1,5 +1,6 @@
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
+  ArrowLeft,
   ArrowUpDown,
   ClipboardList,
   Copy,
@@ -65,7 +66,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
   const [sortAsc, setSortAsc] = useState(true);
   const [page, setPage] = useState(1);
 
-  // Create / Edit Tournament Modal
+  // Create / Edit Tournament Page
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Tournament | null>(null);
   const [formName, setFormName] = useState('');
@@ -75,7 +76,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
   const [formActive, setFormActive] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Manage Tournament Teams Modal
+  // Manage Tournament Teams Page
   const [teamsModalTournamentId, setTeamsModalTournamentId] = useState<string | null>(null);
   const [editingTeam, setEditingTeam] = useState<TournamentTeam | null>(null);
   const [teamName, setTeamName] = useState('');
@@ -519,10 +520,11 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
         </div>
       )}
 
-      {/* Create / Edit Tournament Modal */}
+      {/* Create / Edit Tournament Page */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="apple-sheet w-full max-w-md p-6 my-8">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#F5F5F3] p-4 dark:bg-[#111312] sm:p-8">
+          <div className="mx-auto w-full max-w-3xl">
+            <div className="apple-card bg-white p-6 dark:bg-[#1C1C21]">
             <div className="flex items-center justify-between border-b border-black/[0.08] pb-3.5 mb-4">
               <h3 className="font-display text-base font-medium text-[#1D1D1F]">
                 {editing ? `Edit Tournament (${editing.short_code})` : 'Create Tournament'}
@@ -530,9 +532,10 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#6E6E73] flex items-center justify-center"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-[#6E6E73] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.06]"
               >
-                <X className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4" />
+                Back to Tournaments
               </button>
             </div>
 
@@ -632,12 +635,13 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
             </form>
           </div>
         </div>
+        </div>
       )}
 
-      {/* Manage Teams Under Tournament Modal */}
+      {/* Manage Teams Under Tournament Page */}
       {activeTeamsTournament && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="apple-sheet w-full max-w-2xl p-6 my-8 max-h-[90vh] overflow-y-auto space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#F5F5F3] p-4 dark:bg-[#111312] sm:p-8">
+          <div className="apple-card mx-auto w-full max-w-5xl space-y-4 bg-white p-6 dark:bg-[#1C1C21]">
             <div className="flex items-center justify-between border-b border-black/[0.08] pb-3.5">
               <div>
                 <div className="inline-flex items-center gap-2">
@@ -655,9 +659,10 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
               <button
                 type="button"
                 onClick={() => setTeamsModalTournamentId(null)}
-                className="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#6E6E73] flex items-center justify-center shrink-0"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-[#6E6E73] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.06]"
               >
-                <X className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4" />
+                Back
               </button>
             </div>
 

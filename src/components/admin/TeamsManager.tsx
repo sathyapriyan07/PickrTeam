@@ -1,5 +1,5 @@
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
-import { ArrowUpDown, Edit3, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, Edit3, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import {
   uploadAssetImage,
   useDeleteTeamMutation,
@@ -369,8 +369,9 @@ export function TeamsManager() {
       )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4">
-          <div className="apple-sheet w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#F5F5F3] p-4 dark:bg-[#111312] sm:p-8">
+          <div className="mx-auto w-full max-w-3xl">
+            <div className="apple-card bg-white p-6 dark:bg-[#1C1C21]">
             <div className="flex items-center justify-between border-b border-black/[0.08] pb-3.5 mb-4">
               <h3 className="font-display text-lg text-[#1D1D1F]">
                 {editing ? `Edit Team (${editing.short_code})` : 'Create Team'}
@@ -378,9 +379,10 @@ export function TeamsManager() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#6E6E73] flex items-center justify-center"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-[#6E6E73] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.06]"
               >
-                <X className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4" />
+                Back to Teams
               </button>
             </div>
 
@@ -550,6 +552,7 @@ export function TeamsManager() {
               </div>
             </form>
           </div>
+        </div>
         </div>
       )}
 

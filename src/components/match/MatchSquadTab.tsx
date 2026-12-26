@@ -28,6 +28,7 @@ interface SquadRowPlayer {
   key: string;
   playerId: string | null;
   name: string;
+  fullName: string | null;
   roleLabel: string;
   isOverseas: boolean;
   imageUrl: string | null;
@@ -110,7 +111,7 @@ function SquadCardImage({ player }: { player: SquadRowPlayer }) {
 }
 
 function formatDisplayName(player: SquadRowPlayer): string {
-  const base = player.name.trim();
+  const base = player.fullName?.trim() || player.name.trim();
   if (player.isWicketKeeper && !/\(wk\)/i.test(base)) {
     return `${base} (wk)`;
   }
@@ -271,6 +272,7 @@ export function MatchSquadTab({
         key: info?.id ?? `${normalizeName(raw.name)}-${idx}`,
         playerId: pid,
         name: displayName,
+        fullName: info?.full_name?.trim() || null,
         roleLabel: getRoleLabel(info?.role),
         isOverseas: Boolean(info?.is_overseas),
         imageUrl:

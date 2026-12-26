@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowLeftRight,
   Calculator,
   Check,
@@ -658,8 +659,8 @@ export function MatchScorecardEditorModal({
   }, [match.home_team_name, match.away_team_name]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
-      <div className="bg-[#F5F5F7] dark:bg-[#09090B] rounded-2xl border border-black/10 dark:border-white/10 max-w-6xl w-full max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
+    <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#F5F5F3] dark:bg-[#111312]">
+      <div className="flex min-h-full w-full flex-col bg-[#F5F5F7] dark:bg-[#09090B]">
         {/* Shared player datalist for fast auto-complete & linking */}
         <datalist id="scorecard-players-datalist">
           {players.map((p) => (
@@ -688,10 +689,11 @@ export function MatchScorecardEditorModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#6E6E73] hover:bg-[#F5F5F7] hover:text-[#1D1D1F] shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-[#6E6E73] hover:bg-[#F5F5F7] hover:text-[#1D1D1F] shrink-0 cursor-pointer"
             aria-label="Close scorecard editor"
           >
-            <X className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" />
+            Back to Match
           </button>
         </div>
 

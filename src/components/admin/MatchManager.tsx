@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   CheckCircle2,
   ClipboardEdit,
   Edit3,
@@ -619,12 +620,12 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
         </div>
       )}
 
-      {/* Edit / Create Match Modal */}
+      {/* Edit / Create Match Page */}
       {editingForm && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#F5F5F3] p-4 dark:bg-[#111312] sm:p-8">
           <form
             onSubmit={handleSaveForm}
-            className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 border border-black/10"
+            className="apple-card mx-auto w-full max-w-5xl space-y-4 bg-white p-6 dark:bg-[#1C1C21]"
           >
             <div className="flex items-center justify-between border-b border-black/[0.06] pb-3">
               <h3 className="font-display text-xl font-semibold text-[#1D1D1F]">
@@ -633,9 +634,10 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
               <button
                 type="button"
                 onClick={() => setEditingForm(null)}
-                className="p-1.5 rounded-lg hover:bg-[#F5F5F7]"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-[#6E6E73] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.06]"
               >
-                <X className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4" />
+                Back to Matches
               </button>
             </div>
 
