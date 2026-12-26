@@ -50,8 +50,8 @@ function ScorecardPlayerImage({
         size === 'lg'
           ? 'w-16 h-16 rounded-full text-sm'
           : size === 'xs'
-          ? 'w-5 h-5 rounded-sm text-[7px] sm:w-7 sm:h-7 sm:text-[9px]'
-          : 'w-7 h-7 rounded-md text-[9px]'
+          ? 'w-5 h-5 rounded-sm border border-black/[0.08] bg-[#F3F5F7] text-[7px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33] sm:w-7 sm:h-7 sm:text-[9px]'
+          : 'w-7 h-7 rounded-md border border-black/[0.08] bg-[#F3F5F7] text-[9px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33]'
       } shrink-0 items-center justify-center`}
     >
       {cardImageUrl && failedCardImageUrl !== cardImageUrl ? (

@@ -1544,7 +1544,7 @@ export function PlayerDetailPage() {
 
           {/* Recent Form Strip */}
           {(recentBattingForm.length > 0 || recentBowlingForm.length > 0) && (
-            <section className="space-y-4">
+            <section className="space-y-2 sm:space-y-4">
               {[
                 { label: 'Batting', entries: recentBattingForm },
                 { label: 'Bowling', entries: recentBowlingForm },
@@ -2468,7 +2468,7 @@ export function PlayerDetailPage() {
             </div>
           ) : null}
 
-          <div className="space-y-4">
+          <div className="space-y-2 sm:space-y-4">
             {groupedMatchScores.map((group, groupIndex) => {
               const isExpanded = expandedSeries[group.key] ?? groupIndex === 0;
               const resultsHref = buildResultsUrl(group.year, group.leagueKey);
@@ -2494,24 +2494,24 @@ export function PlayerDetailPage() {
               return (
                 <div
                   key={group.key}
-                  className="space-y-3.5 border-b border-black/[0.08] dark:border-white/[0.08] pb-4 last:border-b-0 last:pb-0"
+                  className="space-y-2 border-b border-black/[0.08] pb-2 dark:border-white/[0.08] last:border-b-0 last:pb-0 sm:space-y-3.5 sm:pb-4"
                 >
                   {/* Series Header */}
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                       {group.logoUrl ? (
                         <img
                           src={group.logoUrl}
                           alt={group.title}
                           referrerPolicy="no-referrer"
-                          className="w-11 h-11 sm:w-12 sm:h-12 shrink-0 object-contain select-none"
+                          className="h-8 w-8 shrink-0 object-contain select-none sm:h-12 sm:w-12"
                         />
                       ) : (
                         <div
-                          className={`w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-gradient-to-br ${group.badgeTheme} flex items-center justify-center shadow-xs select-none`}
+                          className={`h-8 w-8 shrink-0 rounded-lg bg-gradient-to-br ${group.badgeTheme} flex items-center justify-center shadow-xs select-none sm:h-12 sm:w-12 sm:rounded-xl`}
                           aria-hidden="true"
                         >
-                          <span className="text-[11px] sm:text-xs font-semibold tracking-tight">
+                          <span className="text-[9px] font-semibold tracking-tight sm:text-xs">
                             {group.badgeLabel}
                           </span>
                         </div>
@@ -2520,11 +2520,11 @@ export function PlayerDetailPage() {
                       <div className="min-w-0">
                         <Link
                           to={resultsHref}
-                          className="block text-[15px] sm:text-[16px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline truncate leading-snug"
+                          className="block truncate text-[12px] font-medium leading-tight text-[#1D1D1F] hover:underline dark:text-[#F5F5F7] sm:text-base sm:leading-snug"
                         >
                           {group.title}
                         </Link>
-                        <div className="text-[12px] sm:text-[13px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0 text-[10px] font-normal leading-tight text-[#6E6E73] dark:text-[#A1A1AA] sm:gap-x-1.5 sm:gap-y-0.5 sm:text-[13px] sm:leading-normal">
                           {group.dateSpan && <span>{group.dateSpan}</span>}
                           {group.dateSpan && group.teamPlayedFor && (
                             <span aria-hidden="true">·</span>
@@ -2546,16 +2546,16 @@ export function PlayerDetailPage() {
                       }
                       aria-expanded={isExpanded}
                       aria-label={isExpanded ? 'Collapse series matches' : 'Expand series matches'}
-                      className="shrink-0 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] transition-colors cursor-pointer"
+                      className="inline-flex shrink-0 items-center gap-0.5 rounded-lg px-1 py-0.5 text-[10px] font-medium text-[#6E6E73] transition-colors hover:bg-black/[0.04] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:bg-white/[0.06] dark:hover:text-[#F5F5F7] sm:gap-1 sm:px-2 sm:py-1 sm:text-[11px]"
                     >
                       <span className="hidden sm:inline ">
                         {group.matches.length}{' '}
                         {group.matches.length === 1 ? 'Match' : 'Matches'}
                       </span>
                       {isExpanded ? (
-                        <ChevronDown className="w-4 h-4" />
+                        <ChevronDown className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       ) : (
-                        <ChevronRight className="w-4 h-4" />
+                        <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       )}
                     </button>
                   </div>
@@ -2564,16 +2564,16 @@ export function PlayerDetailPage() {
                   <div className="border-t border-black/[0.06] dark:border-white/[0.08]" />
 
                   {/* Format Label + Batting / Bowling Tabs + Tinted 4-Column Summary Box */}
-                  <div className="space-y-2.5">
+                  <div className="space-y-1.5 sm:space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="text-[13px] sm:text-[14px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      <div className="text-[11px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-sm">
                         {activeFormat}
                       </div>
 
                       <div
                         role="tablist"
                         aria-label={`${group.title} stats view`}
-                        className="inline-flex items-center gap-0.5 rounded-lg bg-black/[0.05] dark:bg-white/[0.08] p-0.5"
+                        className="inline-flex items-center gap-0.5 rounded-lg bg-black/[0.05] p-0.5 dark:bg-white/[0.08]"
                       >
                         <button
                           type="button"
@@ -2585,7 +2585,7 @@ export function PlayerDetailPage() {
                               [group.key]: 'batting',
                             }))
                           }
-                          className={`px-3 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                          className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer sm:px-3 sm:py-1 sm:text-[11px] ${
                             activeCraft === 'batting'
                               ? 'apple-segment-active'
                               : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
@@ -2603,7 +2603,7 @@ export function PlayerDetailPage() {
                               [group.key]: 'bowling',
                             }))
                           }
-                          className={`px-3 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                          className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer sm:px-3 sm:py-1 sm:text-[11px] ${
                             activeCraft === 'bowling'
                               ? 'apple-segment-active'
                               : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
@@ -2618,13 +2618,13 @@ export function PlayerDetailPage() {
                       {summaryCells.map((cell) => (
                         <div
                           key={cell.label}
-                          className="min-w-0 h-[72px] px-1.5 sm:px-2 flex flex-col items-center justify-center"
+                          className="flex h-12 min-w-0 flex-col items-center justify-center px-1 sm:h-[72px] sm:px-2"
                         >
                           <div className="inline-flex flex-col items-start">
-                            <div className="text-[7px] sm:text-[10px] font-bold text-[#454545] dark:text-[#A1A1AA] leading-3 whitespace-nowrap">
+                            <div className="whitespace-nowrap text-[6px] font-bold leading-2.5 text-[#454545] dark:text-[#A1A1AA] sm:text-[10px] sm:leading-3">
                               {cell.label}
                             </div>
-                            <div className="text-[20px] sm:text-[34px] font-bold text-[#454545] dark:text-[#F5F5F7] leading-6 sm:leading-9 whitespace-nowrap">
+                            <div className="whitespace-nowrap text-base font-bold leading-5 text-[#454545] dark:text-[#F5F5F7] sm:text-[34px] sm:leading-9">
                               {cell.value}
                             </div>
                           </div>
@@ -2638,15 +2638,15 @@ export function PlayerDetailPage() {
                     <div className="overflow-x-auto -mx-4 sm:-mx-5">
                       <table className="w-full text-center border-collapse">
                         <thead>
-                          <tr className="bg-[#ECECEE] dark:bg-white/[0.06] text-[11px] font-medium text-[#64748B] dark:text-[#A1A1AA]">
-                            <th className="py-2 pl-4 sm:pl-5 pr-3 sm:pr-4 text-left font-medium">Match</th>
-                            <th className="py-2 px-3 sm:px-4 text-center font-medium">
+                          <tr className="bg-[#ECECEE] text-[9px] font-medium text-[#64748B] dark:bg-white/[0.06] dark:text-[#A1A1AA] sm:text-[11px]">
+                            <th className="py-1 pl-4 pr-2 text-left font-medium sm:py-2 sm:pl-5 sm:pr-4">Match</th>
+                            <th className="px-2 py-1 text-center font-medium sm:px-4 sm:py-2">
                               {activeCraft === 'bowling' ? 'Figures' : 'Score'}
                             </th>
-                            <th className="py-2 px-3 sm:px-4 font-medium">Date</th>
+                            <th className="px-2 py-1 font-medium sm:px-4 sm:py-2">Date</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06] text-[12px] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        <tbody className="divide-y divide-black/[0.06] text-[10px] text-[#1D1D1F] dark:divide-white/[0.06] dark:text-[#F5F5F7] sm:text-xs">
                           {group.matches.map((entry) => {
                             const activeBatting = entry.battingEntries.filter(
                               (b) => !b.did_not_bat
@@ -2677,24 +2677,24 @@ export function PlayerDetailPage() {
                                 key={entry.match.id}
                                 className="hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
                               >
-                                <td className="py-2.5 pl-4 sm:pl-5 pr-3 sm:pr-4 text-left whitespace-nowrap text-[11px] sm:text-xs font-medium">
+                                <td className="whitespace-nowrap py-1.5 pl-4 pr-2 text-left text-[10px] font-medium sm:py-2.5 sm:pl-5 sm:pr-4 sm:text-xs">
                                   <Link
                                     to={`/matches/${entry.match.id}`}
-                                    className="inline-flex items-center gap-1.5 hover:underline"
+                                    className="inline-flex items-center gap-1 hover:underline"
                                   >
                                     <span>
                                       {matchOrdinal} vs {opponentShort}
                                     </span>
                                     {entry.isPotm && (
                                       <Award
-                                        className="w-3.5 h-3.5 text-[#1D1D1F] dark:text-[#F5F5F7] shrink-0"
+                                        className="h-3 w-3 shrink-0 text-[#1D1D1F] dark:text-[#F5F5F7] sm:h-3.5 sm:w-3.5"
                                         aria-label="Player of the Match"
                                       />
                                     )}
                                     {matchResult && (
                                       <span
                                         aria-label={matchResult === 'W' ? 'Team won' : 'Team lost'}
-                                        className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-bold text-white ${
+                                        className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold text-white sm:h-4 sm:w-4 sm:text-[9px] ${
                                           matchResult === 'W' ? 'bg-[#15803D]' : 'bg-[#B42318]'
                                         }`}
                                       >
@@ -2704,7 +2704,7 @@ export function PlayerDetailPage() {
                                   </Link>
                                 </td>
 
-                                <td className="py-2.5 px-3 sm:px-4 whitespace-nowrap text-center text-[13px] sm:text-sm">
+                                <td className="whitespace-nowrap px-2 py-1.5 text-center text-[10px] sm:px-4 sm:py-2.5 sm:text-sm">
                                   {activeCraft === 'batting' ? (
                                     battingDisplay.length > 0 ? (
                                       <span className="font-medium">
@@ -2740,7 +2740,7 @@ export function PlayerDetailPage() {
                                   )}
                                 </td>
 
-                                <td className="py-2.5 px-3 sm:px-4 whitespace-nowrap text-[11px] sm:text-xs text-[#64748B] dark:text-[#A1A1AA]">
+                                <td className="whitespace-nowrap px-2 py-1.5 text-[10px] text-[#64748B] dark:text-[#A1A1AA] sm:px-4 sm:py-2.5 sm:text-xs">
                                   {formatDayMonth(entry.match.match_date)}
                                 </td>
                               </tr>
