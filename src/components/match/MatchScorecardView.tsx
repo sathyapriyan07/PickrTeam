@@ -252,18 +252,30 @@ interface HeroTeamSide {
   isWinner: boolean;
 }
 
+function mergeTeamCrestData(
+  primary: HeroTeamSide['team'] | null | undefined,
+  fallback: HeroTeamSide['team'] | null | undefined
+): HeroTeamSide['team'] | null {
+  const team = primary ?? fallback;
+  if (!team) return null;
+
+  return {
+    ...team,
+    logo_url: sanitizeUrl(primary?.logo_url) ?? sanitizeUrl(fallback?.logo_url),
+    color_hex: primary?.color_hex || fallback?.color_hex || team.color_hex,
+  };
+}
+
 function TeamCrest({
   side,
   size = 'default',
 }: {
   side: HeroTeamSide;
-  size?: 'default' | 'form' | 'large' | 'scoreHeader' | 'hero';
+  size?: 'default' | 'form' | 'large' | 'scoreHeader';
 }) {
   const logo = sanitizeUrl(side.team?.logo_url);
   const sizeClass =
-    size === 'hero'
-      ? 'h-14 w-14 sm:h-20 sm:w-20'
-      : size === 'large'
+    size === 'large'
       ? 'w-8 h-8 text-[9px]'
       : size === 'form'
       ? 'w-6 h-6 text-[8px]'
@@ -771,8 +783,8 @@ export function MatchScorecardView({
   // Build hero matchup sides (regulation innings only)
   const regulationInnings = innings.filter((inn) => !inn.super_over);
   const hundredMatch = isHundredCompetition(match);
-  const homeTeam = match.home_team ?? match.home_tournament_team ?? null;
-  const awayTeam = match.away_team ?? match.away_tournament_team ?? null;
+  const homeTeam = mergeTeamCrestData(match.home_team, match.home_tournament_team);
+  const awayTeam = mergeTeamCrestData(match.away_team, match.away_tournament_team);
   const homeShort = toShortTeamCode(match.home_team_name, homeTeam?.short_code);
   const awayShort = toShortTeamCode(match.away_team_name, awayTeam?.short_code);
   const winnerName = (match.winning_team ?? '').trim();
@@ -959,7 +971,7 @@ export function MatchScorecardView({
     : 'text-white/60 border-transparent hover:text-white/90';
 
   return (
-    <div className="space-y-4">
+    <div className={compactHeader ? 'space-y-4' : 'space-y-0'}>
       <div
         className={
           compactHeader
@@ -1091,20 +1103,20 @@ export function MatchScorecardView({
               )}
             </div>
 
-            <div className="relative z-10 w-[78%] max-w-3xl pb-1 sm:w-[72%]">
+            <div className="relative z-10 w-full max-w-3xl pb-1">
+              <h1 className="sr-only">
+                {match.title || `${leftSide.name} vs ${rightSide.name}`}
+              </h1>
               <div className="mb-1 text-[10px] font-medium text-white/70 sm:text-xs">
                 {[seriesLabel, matchOrdinal, matchDate].filter(Boolean).join(' · ')}
               </div>
-              <h1 className="font-display text-xl font-semibold leading-tight text-white sm:text-2xl">
-                {leftSide.name} vs {rightSide.name}
-              </h1>
 
-              <div className="mt-2 space-y-1">
+              <div className="mt-2 max-w-2xl space-y-1">
                 {[{ side: leftSide, score: leftScore }, { side: rightSide, score: rightScore }].map(
                   ({ side, score }) => (
                     <div
                       key={side.id ?? side.name}
-                      className={`flex min-w-0 items-center justify-between gap-2 ${
+                      className={`grid min-h-8 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 ${
                         side.isWinner ? 'text-white' : 'text-white/65'
                       }`}
                     >
@@ -1132,10 +1144,6 @@ export function MatchScorecardView({
               )}
             </div>
 
-            <div className="pointer-events-none absolute bottom-0 right-1 z-0 flex h-[68%] w-[30%] items-end justify-center gap-1 opacity-70 sm:right-6 sm:gap-3">
-              <TeamCrest side={leftSide} size="hero" />
-              <TeamCrest side={rightSide} size="hero" />
-            </div>
           </div>
         </section>
       )}
@@ -1156,7 +1164,7 @@ export function MatchScorecardView({
             role="tab"
             aria-selected={activeTab === 'summary'}
             onClick={() => setActiveTab('summary')}
-            className={`relative w-full justify-center px-1 sm:px-4 py-3 border-b-2 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
+            className={`relative w-full justify-center px-1 sm:px-4 py-2.5 border-b-2 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
               activeTab === 'summary' ? activeTabClass : inactiveTabClass
             }`}
           >
@@ -1168,7 +1176,7 @@ export function MatchScorecardView({
             role="tab"
             aria-selected={activeTab === 'scorecard'}
             onClick={() => setActiveTab('scorecard')}
-            className={`relative w-full justify-center px-2 sm:px-4 py-3 border-b-2 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
+            className={`relative w-full justify-center px-2 sm:px-4 py-2.5 border-b-2 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
               activeTab === 'scorecard' ? activeTabClass : inactiveTabClass
             }`}
           >
@@ -1180,7 +1188,7 @@ export function MatchScorecardView({
             role="tab"
             aria-selected={activeTab === 'info'}
             onClick={() => setActiveTab('info')}
-            className={`relative w-full justify-center px-2 sm:px-4 py-3 border-b-2 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
+            className={`relative w-full justify-center px-2 sm:px-4 py-2.5 border-b-2 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
               activeTab === 'info' ? activeTabClass : inactiveTabClass
             }`}
           >
@@ -1458,33 +1466,59 @@ export function MatchScorecardView({
           )}
         </div>
       ) : (
-        <div className="space-y-4">
-          {/* Innings Sub-navigation */}
+        <div
+          className={
+            compactHeader
+              ? 'rounded-2xl bg-white dark:bg-[#1C1C21]'
+              : 'relative left-1/2 w-screen -translate-x-1/2 bg-white dark:bg-[#080D10]'
+          }
+        >
+        <div
+          className={
+            compactHeader
+              ? 'space-y-4 p-3 text-[#1D1D1F] dark:p-4 dark:text-[#D1D5D8] sm:p-5'
+              : 'mx-auto max-w-6xl space-y-2 px-4 pb-2 pt-3 text-[#1D1D1F] dark:text-[#D1D5D8] sm:px-6'
+          }
+        >
+          {/* Team and innings score switcher */}
           <div className="w-full">
-            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto w-full">
+            <div
+              role="group"
+              aria-label="Select innings scorecard"
+              className="flex w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1"
+            >
               {innings.map((inn, idx) => {
-                const batLower = (inn.batting_team_name || '').trim().toLowerCase();
-                const explicitCode =
-                  batLower && batLower === (match.home_team_name || '').trim().toLowerCase()
-                    ? match.home_team?.short_code
-                    : batLower && batLower === (match.away_team_name || '').trim().toLowerCase()
-                    ? match.away_team?.short_code
-                    : null;
-                const code = toShortTeamCode(inn.batting_team_name, explicitCode);
-                const scoreLabel = `${inn.total_runs}/${inn.total_wickets}`;
+                const code = teamNamesMatch(inn.batting_team_name, match.home_team_name)
+                  ? homeShort
+                  : teamNamesMatch(inn.batting_team_name, match.away_team_name)
+                    ? awayShort
+                    : toShortTeamCode(inn.batting_team_name);
+                const scoreLabel = `${inn.total_runs}-${inn.total_wickets}`;
+                const oversLabel = hundredMatch ? formatHundredBalls(inn.overs) : inn.overs;
 
                 return (
                   <button
                     key={inn.id}
                     type="button"
                     onClick={() => setActiveInningsIdx(idx)}
-                    className={`flex-1 min-w-fit px-3 py-1.5 rounded-lg text-xs font-semibold text-center whitespace-nowrap  transition-colors cursor-pointer ${
+                    aria-pressed={idx === activeInningsIdx}
+                    className={`flex min-w-[calc(50%-0.375rem)] flex-1 items-baseline justify-center gap-1 rounded-lg border px-2.5 py-2 text-center whitespace-nowrap transition-colors cursor-pointer ${
                       idx === activeInningsIdx
-                        ? 'bg-[#007AFF] text-white'
-                        : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]'
+                        ? 'border-[#0066A6] bg-[#005486] text-white'
+                        : 'border-black/[0.1] bg-white text-[#66717A] hover:bg-[#F4F7F9] dark:border-[#1D2830] dark:bg-transparent dark:text-[#A7B0B5] dark:hover:bg-white/[0.04]'
                     }`}
                   >
-                    {inn.super_over ? `SO ${code} ${scoreLabel}` : `${code} ${scoreLabel}`}
+                    <span className="text-[13px] font-medium">
+                      {inn.super_over ? `SO ${code}` : code}
+                    </span>
+                    <span className="text-[13px] font-medium">
+                      {scoreLabel}
+                    </span>
+                    {oversLabel && (
+                      <span className="text-[13px] font-medium">
+                        ({oversLabel})
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -1550,47 +1584,35 @@ export function MatchScorecardView({
           ) : (
             <>
               {/* Batting Table */}
-              <section className="overflow-hidden rounded-md border border-[#D8DEE5] bg-white shadow-sm dark:border-white/[0.1] dark:bg-[#1C1C21] dark:shadow-black/20">
-                <div className="flex items-center justify-between gap-3 bg-[#E9EDF1] dark:bg-[#252B33] px-3 py-2.5">
-                  <h3 className="min-w-0 truncate text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {activeInnings.batting_team_name}
-                  </h3>
-                  <span className="shrink-0 text-xs font-semibold proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {activeInnings.total_runs}/{activeInnings.total_wickets} (
-                    {hundredMatch
-                      ? formatHundredBalls(activeInnings.overs)
-                      : `${activeInnings.overs} ov`}
-                    )
-                  </span>
-                </div>
+              <section className="overflow-hidden bg-transparent">
                 <div className="overflow-x-hidden md:overflow-x-auto">
-                  <table className="w-full table-fixed text-left text-[11px] sm:text-xs md:min-w-[620px]">
-                    <thead className="bg-[#F3F5F7] dark:bg-white/[0.04]">
-                      <tr className="border-b border-[#D8DEE5] dark:border-white/[0.1] text-[#586474] dark:text-[#A1A1AA]">
-                        <th className="w-[34%] py-2 px-2 sm:px-3 font-semibold">Batter</th>
-                        <th className="w-[10%] py-2 px-1 sm:px-2 font-semibold text-right">R</th>
-                        <th className="w-[10%] py-2 px-1 sm:px-2 font-semibold text-right">B</th>
-                        <th className="w-[10%] py-2 px-1 sm:px-2 font-semibold text-right">4s</th>
-                        <th className="w-[10%] py-2 px-1 sm:px-2 font-semibold text-right">6s</th>
-                        <th className="w-[20%] py-2 px-2 sm:px-3 font-semibold text-right">SR</th>
+                  <table className="w-full table-fixed text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#D8DEE5] text-[#586474] dark:border-[#1D2830] dark:text-[#657680]">
+                        <th className="w-[46%] py-2 px-2 font-medium sm:px-3">
+                          <span className="inline-flex items-center gap-1 text-[#4F86A5] dark:text-[#5F98BA]">
+                            Batter
+                            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                        </th>
+                        <th className="w-[8%] py-2 px-1 font-medium text-right">R</th>
+                        <th className="w-[8%] py-2 px-1 font-medium text-right">B</th>
+                        <th className="w-[8%] py-2 px-1 font-medium text-right">4s</th>
+                        <th className="w-[8%] py-2 px-1 font-medium text-right">6s</th>
+                        <th className="w-[16%] py-2 px-2 font-medium text-right sm:px-3">SR</th>
+                        <th className="w-[6%] py-2 px-1" aria-hidden="true" />
                       </tr>
                     </thead>
-                    <tbody className="text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    <tbody className="text-[#1D1D1F] dark:text-[#D1D5D8]">
                       {(activeInnings.batting ?? [])
                         .filter((b) => !b.did_not_bat)
                         .map((b) => (
                           <tr
                             key={b.id}
-                            className={`border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08] hover:bg-[#F7F9FA] dark:hover:bg-white/[0.03] ${
-                              b.runs >= 100 && b.is_not_out
-                                ? 'bg-[#FFF6DF] dark:bg-[#3A2D12]'
-                                : b.runs >= 50
-                                ? 'bg-[#F2F8FF] dark:bg-[#142A48]'
-                                : ''
-                            }`}
+                            className="border-b border-[#E6E9ED] last:border-0 hover:bg-[#F7F9FA] dark:border-[#1D2830] dark:hover:bg-white/[0.025]"
                           >
-                            <td className="min-w-0 py-2 px-2 sm:px-3">
-                              <div className="truncate font-semibold">
+                            <td className="min-w-0 py-3 px-2 sm:px-3">
+                              <div className="truncate font-medium text-sm">
                                 {b.player_id ? (
                                   <Link to={`/players/${b.player_id}`} className="hover:underline">
                                     {renderPlayerName(b.player_id, b.player_name)}
@@ -1599,7 +1621,7 @@ export function MatchScorecardView({
                                   renderPlayerName(b.player_id, b.player_name)
                                 )}
                               </div>
-                              <div className="mt-0.5 break-words text-[10px] leading-3.5 text-[#586474] dark:text-[#A1A1AA]">
+                              <div className="mt-0.5 break-words text-[10px] leading-4 text-[#586474] dark:text-[#818C92] sm:text-xs">
                                 {b.dismissal_text
                                   ? formatDismissalText(b.dismissal_text, [
                                       resolvePlayerName(b.bowler_player_id, b.bowler_name),
@@ -1610,15 +1632,15 @@ export function MatchScorecardView({
                                   : '—'}
                               </div>
                             </td>
-                            <td className="py-2 px-1 sm:px-2 text-right align-middle font-bold proportional-nums">
+                            <td className="py-3 px-1 text-right align-middle font-semibold proportional-nums sm:px-2">
                               {b.runs}
                             </td>
-                            <td className="py-2 px-1 sm:px-2 text-right align-middle proportional-nums">
+                            <td className="py-3 px-1 text-right align-middle proportional-nums sm:px-2">
                               {b.balls}
                             </td>
-                            <td className="py-2 px-1 sm:px-2 text-right align-middle proportional-nums">{b.fours}</td>
+                            <td className="py-3 px-1 text-right align-middle proportional-nums sm:px-2">{b.fours}</td>
                             <td
-                              className={`py-2 px-1 sm:px-2 text-right align-middle proportional-nums ${
+                              className={`py-3 px-1 text-right align-middle proportional-nums sm:px-2 ${
                                 b.sixes === 0
                                   ? 'text-[#A1A1AA] dark:text-[#71717A]'
                                   : ''
@@ -1626,8 +1648,11 @@ export function MatchScorecardView({
                             >
                               {b.sixes}
                             </td>
-                            <td className="py-2 px-2 sm:px-3 text-right align-middle font-bold proportional-nums">
+                            <td className="py-3 px-2 text-right align-middle proportional-nums sm:px-3">
                               {Number(b.strike_rate).toFixed(2)}
+                            </td>
+                            <td className="py-3 px-1 text-right text-[#737B80] dark:text-[#66737A]" aria-hidden="true">
+                              <ChevronDown className="ml-auto h-4 w-4" />
                             </td>
                           </tr>
                         ))}
@@ -1640,7 +1665,7 @@ export function MatchScorecardView({
                               (b {activeInnings.extras.byes}, lb {activeInnings.extras.leg_byes}, w {activeInnings.extras.wides}, nb {activeInnings.extras.no_balls})
                             </span>
                           </td>
-                          <td colSpan={5} className="py-2 px-3 text-right font-semibold proportional-nums">
+                          <td colSpan={6} className="py-2 px-3 text-right font-semibold proportional-nums">
                             {activeInnings.extras.total_extras}
                           </td>
                         </tr>
@@ -1656,7 +1681,7 @@ export function MatchScorecardView({
                             {activeInnings.target_runs ? `, Target ${activeInnings.target_runs}` : ''})
                           </span>
                         </td>
-                        <td colSpan={5} className="py-2.5 px-3 text-right font-bold proportional-nums">
+                        <td colSpan={6} className="py-2.5 px-3 text-right font-bold proportional-nums">
                           {activeInnings.total_runs}/{activeInnings.total_wickets}
                         </td>
                       </tr>
@@ -1934,6 +1959,7 @@ export function MatchScorecardView({
               </button>
             </div>
           )}
+        </div>
         </div>
       )}
     </div>
