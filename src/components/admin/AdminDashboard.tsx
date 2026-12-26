@@ -1,6 +1,7 @@
 import { useTheme } from '../../context/ThemeContext';
 import { useAdminSquadCount, useLeagues, usePlayers, useTeams } from '../../hooks/useQueries';
 import { getLeagueTheme, ROLE_META, ROLES_ORDER } from '../../lib/constants';
+import { getDisplayCompetitionName } from '../../lib/resultsLeague';
 
 export function AdminDashboard() {
   const { isDark } = useTheme();
@@ -94,8 +95,12 @@ export function AdminDashboard() {
                 style={{ backgroundColor: theme.tintBg }}
               >
                 <div className="min-w-0">
-                  <div className="font-display text-base font-medium text-[#1D1D1F]">{league.code}</div>
-                  <div className="text-[11px] text-[#6E6E73] truncate">{league.name}</div>
+                  <div className="font-display text-base font-medium text-[#1D1D1F]">
+                    {getDisplayCompetitionName(league.code)}
+                  </div>
+                  <div className="text-[11px] text-[#6E6E73] truncate">
+                    {getDisplayCompetitionName(league.name)}
+                  </div>
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px]  shrink-0">
                   <div className="bg-white/90 rounded-xl border border-black/[0.06] px-2 py-1 text-center">

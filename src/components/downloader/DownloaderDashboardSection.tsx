@@ -1,4 +1,5 @@
 import { ArrowRight, Download, FileSpreadsheet, RotateCcw } from 'lucide-react';
+import { getCompetitionDisplayFormat, getDisplayCompetitionName } from '../../lib/resultsLeague';
 import type { DownloaderStats, HistoryEntry } from '../../types/downloader';
 
 interface DownloaderDashboardSectionProps {
@@ -152,12 +153,17 @@ export function DownloaderDashboardSection({
                     } transition-colors`}
                   >
                     <td className="py-2.5 px-5 font-medium text-zinc-100 max-w-xs truncate">
-                      {entry.title}
+                      {getDisplayCompetitionName(entry.title)}
                     </td>
                     <td className="py-2.5 px-3 text-zinc-400 capitalize">
                       {entry.source.replace('_', ' ')}
                     </td>
-                    <td className="py-2.5 px-3 text-zinc-400">{entry.format || '—'}</td>
+                    <td className="py-2.5 px-3 text-zinc-400">
+                      {getCompetitionDisplayFormat(
+                        entry.format || '—',
+                        entry.scorecard?.match.competition || entry.title
+                      )}
+                    </td>
                     <td className="py-2.5 px-3 text-right text-zinc-300 ">
                       {entry.inningsCount}
                     </td>

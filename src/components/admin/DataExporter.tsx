@@ -15,6 +15,11 @@ import {
 import { usePlayers, useTournaments } from '../../hooks/useQueries';
 import { CRICKET_FORMATS } from '../../lib/constants';
 import {
+  getCompetitionDisplayFormat,
+  getDisplayCompetitionName,
+  getMatchDisplayFormat,
+} from '../../lib/resultsLeague';
+import {
   buildDatasetRowsForKind,
   exportDatasetCsv,
   exportDatasetJson,
@@ -232,7 +237,8 @@ export function DataExporter() {
               <option value="">All Tournaments</option>
               {tournaments.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name} ({t.season || t.format})
+                  {getDisplayCompetitionName(t.name)} (
+                  {t.season || getCompetitionDisplayFormat(t.format, t.name)})
                 </option>
               ))}
             </select>
@@ -390,7 +396,7 @@ export function DataExporter() {
                 />
                 <span className="font-medium text-[#1D1D1F]">{m.title}</span>
                 <span className="text-[#6E6E73] ">
-                  ({m.match_date} · {m.format})
+                  ({m.match_date} · {getMatchDisplayFormat(m)})
                 </span>
               </label>
             ))}

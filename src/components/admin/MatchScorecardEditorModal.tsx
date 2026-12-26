@@ -16,6 +16,7 @@ import {
   type SaveScorecardInningsInput,
 } from '../../hooks/useMatchQueries';
 import { oversToBalls } from '../../lib/scorecardParsers';
+import { getDisplayCompetitionName, getMatchDisplayFormat } from '../../lib/resultsLeague';
 import type {
   CricketMatch,
   MatchStatus,
@@ -672,11 +673,13 @@ export function MatchScorecardEditorModal({
         <div className="px-4 sm:px-6 py-3.5 bg-white dark:bg-[#111114] border-b border-black/[0.06] dark:border-white/10 flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#6E6E73]">
-              <span className="text-[#1D1D1F] font-semibold">{match.format}</span>
+              <span className="text-[#1D1D1F] font-semibold">
+                {getMatchDisplayFormat(match)}
+              </span>
               {match.tournament?.name && (
                 <>
                   <span>·</span>
-                  <span>{match.tournament.name}</span>
+                  <span>{getDisplayCompetitionName(match.tournament.name)}</span>
                 </>
               )}
               <span>·</span>

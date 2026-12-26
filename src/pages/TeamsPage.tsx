@@ -5,6 +5,7 @@ import { SetupBanner } from '../components/SetupBanner';
 import { TeamEmblem } from '../components/TeamEmblem';
 import { useLeagues, usePlayers, useTeams } from '../hooks/useQueries';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { getDisplayCompetitionName } from '../lib/resultsLeague';
 
 export function TeamsPage() {
   const {
@@ -100,7 +101,7 @@ export function TeamsPage() {
             <option value="ALL">All leagues</option>
             {leagues.map((league) => (
               <option key={league.id} value={league.id}>
-                {league.code} · {league.name}
+                {getDisplayCompetitionName(league.code)} · {getDisplayCompetitionName(league.name)}
               </option>
             ))}
           </select>
@@ -163,7 +164,7 @@ export function TeamsPage() {
                     </span>
                   </div>
                   <div className="mt-1 truncate text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-                    {league?.name ?? 'League not set'}
+                    {getDisplayCompetitionName(league?.name ?? 'League not set')}
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">

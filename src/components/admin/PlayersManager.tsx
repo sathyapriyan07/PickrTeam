@@ -54,6 +54,7 @@ import {
   getPlayerFormatStats,
   hasFormatStats,
 } from '../../lib/formatStats';
+import { getCompetitionDisplayFormat, getDisplayCompetitionName } from '../../lib/resultsLeague';
 import { playerFormSchema, playerTournamentEntrySchema } from '../../lib/validation';
 import type {
   CricketFormat,
@@ -1021,7 +1022,7 @@ export function PlayersManager() {
       });
       if (!parsedEntry.success) {
         setFormError(
-          `${tLabel} (${entry.format}): ${
+          `${getDisplayCompetitionName(tLabel)} (${getCompetitionDisplayFormat(entry.format, tLabel)}): ${
             parsedEntry.error.issues[0]?.message ?? 'Invalid tournament stats'
           }`
         );
@@ -1989,7 +1990,9 @@ export function PlayersManager() {
                     {availableTeamsForPicker.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.short_code} — {t.name}
-                        {t.league?.code ? ` (${t.league.code})` : ''}
+                        {t.league?.code
+                          ? ` (${getDisplayCompetitionName(t.league.code)})`
+                          : ''}
                       </option>
                     ))}
                   </select>
@@ -2007,7 +2010,9 @@ export function PlayersManager() {
                           />
                           <span>
                             {t.short_code}
-                            {t.league?.code ? ` · ${t.league.code}` : ''}
+                            {t.league?.code
+                              ? ` · ${getDisplayCompetitionName(t.league.code)}`
+                              : ''}
                           </span>
                           <button
                             type="button"
@@ -2503,7 +2508,7 @@ export function PlayersManager() {
                           <div className="flex items-center justify-between gap-2 border-b border-black/[0.06] pb-2">
                             <div className="flex items-center gap-2 min-w-0">
                               <span className="text-xs font-medium text-[#1D1D1F] truncate">
-                                {tMeta?.name ?? 'Tournament'}
+                                {getDisplayCompetitionName(tMeta?.name ?? 'Tournament')}
                               </span>
                               {tMeta?.season && (
                                 <span className="text-[10px] text-[#6E6E73] ">
@@ -2511,7 +2516,7 @@ export function PlayersManager() {
                                 </span>
                               )}
                               <span className="px-1.5 py-0.5 rounded bg-[#EEF5FF] text-[#1D1D1F] text-[10px] font-medium">
-                                {entry.format}
+                                {getCompetitionDisplayFormat(entry.format, tMeta?.name)}
                               </span>
                             </div>
                             <button

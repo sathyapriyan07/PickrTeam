@@ -8,6 +8,7 @@ import {
   useUpsertLeagueMutation,
 } from '../../hooks/useQueries';
 import { getLeagueTheme } from '../../lib/constants';
+import { getDisplayCompetitionName } from '../../lib/resultsLeague';
 import { leagueFormSchema } from '../../lib/validation';
 import type { LeagueFormat, LeagueWithCounts } from '../../types/database';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -267,10 +268,12 @@ export function LeaguesManager() {
                             accentHex={getLeagueTheme(league.code).accent}
                             size="sm"
                           />
-                          <span className="font-medium">{league.code}</span>
+                          <span className="font-medium">
+                            {getDisplayCompetitionName(league.code)}
+                          </span>
                         </div>
                       </td>
-                      <td className="px-3 py-2 font-medium">{league.name}</td>
+                      <td className="px-3 py-2 font-medium">{getDisplayCompetitionName(league.name)}</td>
                       <td className="px-3 py-2 text-[#6E6E73]">
                         <span className="inline-flex items-center gap-1.5">
                           <NationalityFlag nationality={league.country} size="sm" />
@@ -309,7 +312,7 @@ export function LeaguesManager() {
                           type="button"
                           onClick={() => openEdit(league)}
                           className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#EEF5FF] inline-flex transition-colors"
-                          aria-label={`Edit ${league.code}`}
+                          aria-label={`Edit ${getDisplayCompetitionName(league.code)}`}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -317,7 +320,7 @@ export function LeaguesManager() {
                           type="button"
                           onClick={() => setDeleteTarget(league)}
                           className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#FEECEE] inline-flex transition-colors"
-                          aria-label={`Delete ${league.code}`}
+                          aria-label={`Delete ${getDisplayCompetitionName(league.code)}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

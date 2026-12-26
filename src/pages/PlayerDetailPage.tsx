@@ -12,7 +12,13 @@ import {
   calculatePlayerMatchAnalytics,
   type PlayerMatchAnalyticsSplit,
 } from '../lib/playerMatchAnalytics';
-import { buildResultsUrl, getMatchLeagueInfo } from '../lib/resultsLeague';
+import {
+  buildResultsUrl,
+  getCompetitionDisplayFormat,
+  getDisplayCompetitionName,
+  getMatchDisplayFormat,
+  getMatchLeagueInfo,
+} from '../lib/resultsLeague';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { CricketFormat, CricketMatch, League, PlayerTeamSummary } from '../types/database';
 
@@ -138,13 +144,14 @@ function getMatchCompetitionFilter(match: CricketMatch): { value: string; label:
   const tournamentName = match.tournament?.name?.trim();
   const leagueCode = match.league?.code?.trim();
   const leagueName = match.league?.name?.trim();
-  const label =
+  const rawLabel =
     tournamentCode ||
     tournamentName ||
     leagueCode ||
     leagueName ||
     match.series_name?.trim() ||
     'Other';
+  const label = getDisplayCompetitionName(rawLabel);
   const value = match.tournament_id
     ? `tournament:${match.tournament_id}`
     : match.league_id
@@ -761,11 +768,12 @@ export function PlayerDetailPage() {
 
     for (const entry of formatMatchScores) {
       const m = entry.match;
-      const baseName =
+      const baseName = getDisplayCompetitionName(
         m.tournament?.name?.trim() ||
         m.series_name?.trim() ||
         m.tournament?.short_code?.trim() ||
-        `${m.format} Matches`;
+        `${getMatchDisplayFormat(m)} Matches`
+      );
       const season = (m.tournament?.season || m.season || '').trim();
       const year = getMatchYear(m);
       const seasonKey = season || year;
@@ -784,11 +792,12 @@ export function PlayerDetailPage() {
         (b.match.match_date || '').localeCompare(a.match.match_date || '')
       );
       const sample = sorted[0].match;
-      const baseName =
+      const baseName = getDisplayCompetitionName(
         sample.tournament?.name?.trim() ||
         sample.series_name?.trim() ||
         sample.tournament?.short_code?.trim() ||
-        `${sample.format} Matches`;
+        `${getMatchDisplayFormat(sample)} Matches`
+      );
       const season = (sample.tournament?.season || sample.season || '').trim();
       const year = getMatchYear(sample);
       const title = buildSeriesTitle(baseName, season, year);
@@ -1576,7 +1585,7 @@ export function PlayerDetailPage() {
                             {entry.figureText}
                           </div>
                           <div className="mt-1 whitespace-nowrap text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                            vs {toShortTeamCode(entry.opponentName)}, {entry.match.format}
+                            vs {toShortTeamCode(entry.opponentName)}, {getMatchDisplayFormat(entry.match)}
                           </div>
                         </Link>
                       ))}
@@ -1930,8 +1939,8 @@ export function PlayerDetailPage() {
               const entryKey = tEntry.id ?? tEntry.tournament_id;
               const activeCraftTab: 'batting' | 'bowling' =
                 tournamentTabs[entryKey] ?? (isBowler ? 'bowling' : 'batting');
-              const tName = tEntry.tournament?.name ?? 'Tournament';
-              const tShortCode = tEntry.tournament?.short_code;
+              const tName = getDisplayCompetitionName(tEntry.tournament?.name ?? 'Tournament');
+              const tShortCode = getDisplayCompetitionName(tEntry.tournament?.short_code);
               const tSeason = tEntry.tournament?.season;
 
               const tBattingList = [
@@ -2058,7 +2067,7 @@ export function PlayerDetailPage() {
                                 {figure}
                               </div>
                               <div className="text-[10px] font-normal text-[#6E6E73] whitespace-nowrap">
-                                vs {teamLabel}, {tEntry.format}
+                                vs {teamLabel}, {getCompetitionDisplayFormat(tEntry.format, tName)}
                               </div>
                             </div>
                           );
@@ -2656,7 +2665,7 @@ export function PlayerDetailPage() {
                             const opponentShort = toShortTeamCode(entry.opponentName);
                             const matchOrdinal = formatMatchOrdinal(
                               entry.match.match_number,
-                              entry.match.format
+                              getMatchDisplayFormat(entry.match)
                             );
                             const matchResult = getPlayerMatchResult(entry);
 

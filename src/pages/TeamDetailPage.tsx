@@ -13,6 +13,7 @@ import {
 } from '../hooks/useMatchQueries';
 import { usePlayers, useTeams } from '../hooks/useQueries';
 import { ROLE_META, ROLES_ORDER } from '../lib/constants';
+import { getDisplayCompetitionName } from '../lib/resultsLeague';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { CricketMatch, Team } from '../types/database';
 
@@ -839,7 +840,7 @@ export function TeamDetailPage() {
               </span>
               {team.league && (
                 <span className="rounded-md bg-[#EAF2FF] dark:bg-[#142A48] px-2 py-1 text-[11px] font-semibold text-[#005DBA] dark:text-[#B9D7FF]">
-                  {team.league.code}
+                  {getDisplayCompetitionName(team.league.code)}
                 </span>
               )}
             </div>
@@ -847,7 +848,7 @@ export function TeamDetailPage() {
               {team.name}
             </h1>
             <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-              {team.league?.name ?? 'League not set'} · Active team
+              {getDisplayCompetitionName(team.league?.name ?? 'League not set')} · Active team
             </p>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Download, Search, Trash2 } from 'lucide-react';
+import { getCompetitionDisplayFormat, getDisplayCompetitionName } from '../../lib/resultsLeague';
 import type { HistoryEntry } from '../../types/downloader';
 
 interface DownloaderHistorySectionProps {
@@ -121,9 +122,15 @@ export function DownloaderHistorySection({
                 {filtered.map((entry) => (
                   <tr key={entry.id} className="hover:bg-white/[0.02]">
                     <td className="py-3 px-5 max-w-sm">
-                      <div className="font-medium text-zinc-100 truncate">{entry.title}</div>
+                      <div className="font-medium text-zinc-100 truncate">
+                        {getDisplayCompetitionName(entry.title)}
+                      </div>
                       <div className="text-[11px] text-zinc-500 truncate mt-0.5">
-                        {entry.format || 'Match'} · {entry.inningsCount} innings
+                        {getCompetitionDisplayFormat(
+                          entry.format || 'Match',
+                          entry.scorecard?.match.competition || entry.title
+                        )}{' '}
+                        · {entry.inningsCount} innings
                       </div>
                     </td>
                     <td className="py-3 px-3 text-zinc-300 capitalize whitespace-nowrap">

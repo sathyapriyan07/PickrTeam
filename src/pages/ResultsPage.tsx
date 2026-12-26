@@ -17,6 +17,9 @@ import { sanitizeUrl } from '../lib/constants';
 import { oversToBalls } from '../lib/scorecardParsers';
 import {
   buildResultsUrl,
+  getCompetitionDisplayFormat,
+  getDisplayCompetitionName,
+  getMatchDisplayFormat,
   getMatchLeagueInfo,
   type MatchLeagueInfo,
 } from '../lib/resultsLeague';
@@ -256,11 +259,11 @@ export function ResultsPage() {
           .map((m) => m.match_date)
           .filter((d): d is string => Boolean(d))
           .sort();
-        const formats = [...new Set(list.map((m) => m.format).filter(Boolean))];
+        const formats = [...new Set(list.map((m) => getMatchDisplayFormat(m)).filter(Boolean))];
         const tournaments = [
           ...new Set(
             list
-              .map((m) => m.tournament?.name || m.series_name || '')
+              .map((m) => getDisplayCompetitionName(m.tournament?.name || m.series_name || ''))
               .filter(Boolean)
           ),
         ];
@@ -293,7 +296,7 @@ export function ResultsPage() {
               info,
               matches: lMatches,
               completedCount: lMatches.filter((m) => m.status === 'Completed').length,
-              formats: [...new Set(lMatches.map((m) => m.format).filter(Boolean))],
+              formats: [...new Set(lMatches.map((m) => getMatchDisplayFormat(m)).filter(Boolean))],
               firstDate: lDates[0] ?? null,
               lastDate: lDates[lDates.length - 1] ?? null,
             };
@@ -381,7 +384,7 @@ export function ResultsPage() {
           .map((m) => m.match_date)
           .filter((d): d is string => Boolean(d))
           .sort();
-        const formats = [...new Set(list.map((m) => m.format).filter(Boolean))];
+        const formats = [...new Set(list.map((m) => getMatchDisplayFormat(m)).filter(Boolean))];
         const wins = new Map<string, number>();
         let completedCount = 0;
         for (const m of list) {
@@ -708,7 +711,7 @@ export function ResultsPage() {
           return false;
         }
         if (term) {
-          const hay = `${m.title} ${m.home_team_name} ${m.away_team_name} ${m.venue} ${m.match_result} ${m.player_of_match_name} ${m.match_number} ${m.series_name} ${m.tournament?.name ?? ''}`.toLowerCase();
+          const hay = `${m.title} ${m.home_team_name} ${m.away_team_name} ${m.venue} ${m.match_result} ${m.player_of_match_name} ${m.match_number} ${getDisplayCompetitionName(m.series_name)} ${getDisplayCompetitionName(m.tournament?.name)}`.toLowerCase();
           if (!hay.includes(term)) return false;
         }
         return true;
@@ -1312,12 +1315,11 @@ export function ResultsPage() {
         </div>
       </div>
 
-      {/* Team Standings & Top POTM */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="apple-card lg:col-span-2 p-5 space-y-3">
+      {/* Standings */}
+      <section className="apple-card p-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-white">
-              Team Performance ({activeLeague.info.shortCode} {activeYearSummary.year})
+            <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
+              Standings ({activeLeague.info.shortCode} {activeYearSummary.year})
             </h2>
             {teamFilter && (
               <button
@@ -1330,14 +1332,14 @@ export function ResultsPage() {
             )}
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-[11px]">
               <thead>
                 <tr className="border-b border-black/[0.06] dark:border-white/[0.08] text-[#6E6E73] dark:text-[#A1A1AA]">
-                  <th className="py-2 pr-3 font-semibold">Team</th>
-                  <th className="py-2 px-2 font-semibold text-right">P</th>
-                  <th className="py-2 px-2 font-semibold text-right">W</th>
-                  <th className="py-2 px-2 font-semibold text-right">L</th>
-                  <th className="py-2 px-2 font-semibold text-right">NRR</th>
+                  <th className="py-1.5 pr-2 font-semibold">Team</th>
+                  <th className="py-1.5 px-1.5 font-semibold text-right">P</th>
+                  <th className="py-1.5 px-1.5 font-semibold text-right">W</th>
+                  <th className="py-1.5 px-1.5 font-semibold text-right">L</th>
+                  <th className="py-1.5 pl-1.5 font-semibold text-right">NRR</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
@@ -1346,15 +1348,14 @@ export function ResultsPage() {
                   return (
                     <tr
                       key={row.name}
-                      onClick={() => setTeamFilter(selected ? '' : row.name)}
-                      className={`cursor-pointer transition-colors ${
+                      className={`transition-colors ${
                         selected
                           ? 'bg-[#EEF5FF] dark:bg-[#0A84FF]/15'
                           : 'hover:bg-[#F5F5F7]/60 dark:hover:bg-white/[0.04]'
                       }`}
                     >
-                      <td className="py-2 pr-3 font-semibold text-[#1D1D1F] dark:text-white">
-                        <span className="flex items-center gap-2 min-w-0">
+                      <td className="py-1.5 pr-2 font-semibold text-[#1D1D1F] dark:text-white">
+                        <span className="flex items-center gap-1.5 min-w-0">
                           <TeamMark
                             name={row.name}
                             meta={teamMetaByName.get(normalizeTeamName(row.name))}
@@ -1362,16 +1363,16 @@ export function ResultsPage() {
                           <span className="truncate">{row.name}</span>
                         </span>
                       </td>
-                      <td className="py-2 px-2 text-right  text-[#6E6E73] dark:text-[#A1A1AA]">
+                      <td className="py-1.5 px-1.5 text-right text-[#6E6E73] dark:text-[#A1A1AA]">
                         {row.played}
                       </td>
-                      <td className="py-2 px-2 text-right  font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      <td className="py-1.5 px-1.5 text-right font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {row.wins}
                       </td>
-                      <td className="py-2 px-2 text-right  text-[#6E6E73] dark:text-[#A1A1AA]">
+                      <td className="py-1.5 px-1.5 text-right text-[#6E6E73] dark:text-[#A1A1AA]">
                         {row.losses}
                       </td>
-                      <td className="py-2 px-2 text-right font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      <td className="py-1.5 pl-1.5 text-right font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {row.netRunRate === null
                           ? '—'
                           : `${row.netRunRate > 0 ? '+' : ''}${row.netRunRate.toFixed(3)}`}
@@ -1382,9 +1383,9 @@ export function ResultsPage() {
               </tbody>
             </table>
           </div>
-        </div>
+      </section>
 
-        <div className="apple-card p-5 space-y-3">
+      <section className="apple-card p-5 space-y-3">
           <h2 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-white">
             Most POTM Awards
           </h2>
@@ -1444,8 +1445,7 @@ export function ResultsPage() {
               })}
             </ul>
           )}
-        </div>
-      </div>
+      </section>
 
       {/* Season Top 10 Leaderboards */}
       <SeasonLeaderboards
@@ -1510,7 +1510,7 @@ export function ResultsPage() {
             <option value="">All Formats</option>
             {yearAnalytics.availableFormats.map((f) => (
               <option key={f} value={f}>
-                {f}
+                {getCompetitionDisplayFormat(f, activeLeague.info.label)}
               </option>
             ))}
           </select>
@@ -1577,7 +1577,7 @@ export function ResultsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E9ED] bg-[#F7F9FA] px-4 py-3 text-[11px] text-[#6E6E73] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-[#A1A1AA]">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                        {m.format}
+                        {getMatchDisplayFormat(m)}
                       </span>
                       {m.match_number && (
                         <>

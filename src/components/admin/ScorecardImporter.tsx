@@ -39,6 +39,11 @@ import {
 } from '../../hooks/useQueries';
 import { CRICKET_FORMATS, ROLES_ORDER } from '../../lib/constants';
 import {
+  getCompetitionDisplayFormat,
+  getDisplayCompetitionName,
+  getMatchDisplayFormat,
+} from '../../lib/resultsLeague';
+import {
   buildMatchPlayerPlan,
   type PlayerIdentityResolutionRow,
 } from '../../lib/playerMatcher';
@@ -813,7 +818,8 @@ export function ScorecardImporter() {
                   <option value="">None / Unassigned</option>
                   {tournaments.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.name} ({t.season || t.format})
+                      {getDisplayCompetitionName(t.name)} (
+                      {t.season || getCompetitionDisplayFormat(t.format, t.name)})
                     </option>
                   ))}
                 </select>
@@ -1136,7 +1142,7 @@ export function ScorecardImporter() {
                         </td>
                         <td className="py-2.5 px-3 ">
                           <div className="font-semibold text-[#1D1D1F]">
-                            {m.format} · {m.season}
+                            {getMatchDisplayFormat(m)} · {m.season}
                           </div>
                           <div className="text-[11px] text-[#6E6E73]">
                             {m.external_match_id}

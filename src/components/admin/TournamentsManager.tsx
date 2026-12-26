@@ -26,6 +26,7 @@ import {
 } from '../../hooks/useQueries';
 import { useMatches } from '../../hooks/useMatchQueries';
 import { CRICKET_FORMATS, sanitizeUrl } from '../../lib/constants';
+import { getCompetitionDisplayFormat, getDisplayCompetitionName } from '../../lib/resultsLeague';
 import { tournamentFormSchema, tournamentTeamFormSchema } from '../../lib/validation';
 import type { CricketFormat, Tournament, TournamentTeam } from '../../types/database';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -405,13 +406,13 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                     const tTeams = tournament.teams ?? [];
                     return (
                       <tr key={tournament.id} className="hover:bg-[#F5F5F7]/70 transition-colors">
-                        <td className="px-3 py-2 font-medium">{tournament.name}</td>
+                        <td className="px-3 py-2 font-medium">{getDisplayCompetitionName(tournament.name)}</td>
                         <td className="px-3 py-2 font-medium text-[#6E6E73] ">
-                          {tournament.short_code}
+                          {getDisplayCompetitionName(tournament.short_code)}
                         </td>
                         <td className="px-3 py-2">
                           <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#EEF5FF] text-[#1D1D1F] text-[11px] font-medium">
-                            {tournament.format}
+                            {getCompetitionDisplayFormat(tournament.format, tournament.name)}
                           </span>
                         </td>
                         <td className="px-3 py-2 font-normal text-[#6E6E73] ">
@@ -473,7 +474,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                             type="button"
                             onClick={() => openEdit(tournament)}
                             className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#EEF5FF] inline-flex transition-colors"
-                            aria-label={`Edit ${tournament.name}`}
+                            aria-label={`Edit ${getDisplayCompetitionName(tournament.name)}`}
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
@@ -481,7 +482,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                             type="button"
                             onClick={() => setDeleteTarget(tournament)}
                             className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#FEECEE] inline-flex transition-colors"
-                            aria-label={`Delete ${tournament.name}`}
+                            aria-label={`Delete ${getDisplayCompetitionName(tournament.name)}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -649,7 +650,10 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
                     Teams in {activeTeamsTournament.name}
                   </h3>
                   <span className="px-2 py-0.5 rounded-md bg-[#EEF5FF] text-[#1D1D1F] text-[10px] font-medium">
-                    {activeTeamsTournament.format}
+                    {getCompetitionDisplayFormat(
+                      activeTeamsTournament.format,
+                      activeTeamsTournament.name
+                    )}
                   </span>
                 </div>
                 <p className="text-[11px] text-[#6E6E73] mt-0.5">
@@ -894,7 +898,7 @@ export function TournamentsManager({ onOpenTournamentMatches }: TournamentsManag
         title="Delete Tournament"
         message={
           deleteTarget
-            ? `Delete "${deleteTarget.name}" (${deleteTarget.format})? This will also remove its tournament teams and any player stats logged under this tournament.`
+            ? `Delete "${getDisplayCompetitionName(deleteTarget.name)}" (${getCompetitionDisplayFormat(deleteTarget.format, deleteTarget.name)})? This will also remove its tournament teams and any player stats logged under this tournament.`
             : ''
         }
         confirmLabel="Delete Tournament"

@@ -23,7 +23,13 @@ import { sanitizeUrl } from '../../lib/constants';
 import { MatchSquadTab } from './MatchSquadTab';
 import { PlayerJerseyAvatar } from '../player/PlayerJerseyAvatar';
 import type { CricketMatch, MatchFullScorecard, MatchInnings, Team } from '../../types/database';
-import { buildResultsUrl, getMatchLeagueInfo } from '../../lib/resultsLeague';
+import {
+  buildResultsUrl,
+  getDisplayCompetitionName,
+  getMatchDisplayFormat,
+  getMatchLeagueInfo,
+  isHundredCompetition,
+} from '../../lib/resultsLeague';
 
 interface MatchScorecardViewProps {
   scorecard: MatchFullScorecard;
@@ -49,7 +55,7 @@ function ScorecardPlayerImage({
       aria-hidden="true"
       className={`inline-flex overflow-hidden ${
         size === 'lg'
-          ? 'w-16 h-16 rounded-full text-sm'
+          ? 'w-11 h-11 self-end text-xs'
           : size === 'xs'
           ? 'w-5 h-5 rounded-sm border border-black/[0.08] bg-[#F3F5F7] text-[7px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33] sm:w-7 sm:h-7 sm:text-[9px]'
           : 'w-7 h-7 rounded-md border border-black/[0.08] bg-[#F3F5F7] text-[9px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33]'
@@ -232,7 +238,7 @@ function buildSeriesLabel(match: CricketMatch): string {
   if (season && !base.toLowerCase().includes(season.toLowerCase())) {
     return `${base} ${season}`;
   }
-  return base;
+  return getDisplayCompetitionName(base);
 }
 
 interface HeroTeamSide {
@@ -254,9 +260,9 @@ function TeamCrest({
   const logo = sanitizeUrl(side.team?.logo_url);
   const sizeClass =
     size === 'large'
-      ? 'w-12 h-12 sm:w-16 sm:h-16 rounded-full text-sm'
+      ? 'w-8 h-8 text-[9px]'
       : size === 'form'
-      ? 'w-9 h-9 sm:w-10 sm:h-10 rounded-full text-xs'
+      ? 'w-6 h-6 text-[8px]'
       : size === 'scoreHeader'
       ? 'h-6 w-6 text-[8px]'
       : 'w-8 h-8 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded-md sm:rounded-xl text-[9px] sm:text-xs md:text-sm';
@@ -309,20 +315,6 @@ function isMatchForTeam(match: MatchTeamInsight, team: HeroTeamSide): boolean {
       teamNamesMatch(match.home_team_name, team.name) ||
       teamNamesMatch(match.away_team_name, team.name)
   );
-}
-
-function isHundredMatch(match: {
-  league?: { code?: string | null; name?: string | null } | null;
-  tournament?: { short_code?: string | null; name?: string | null } | null;
-  series_name?: string | null;
-}): boolean {
-  return [
-    match.league?.code,
-    match.league?.name,
-    match.tournament?.short_code,
-    match.tournament?.name,
-    match.series_name,
-  ].some((value) => /the\s*hundred|\bhund\b/i.test(value ?? ''));
 }
 
 function formatHundredBalls(overs: string, ballsBowled?: number): string {
@@ -396,10 +388,10 @@ function MatchTeamFormAndHistory({
   ).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <section className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] overflow-hidden">
-        <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03]">
-          <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+        <div className="px-3 py-2 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03]">
+          <h2 className="font-display text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
             Team form{' '}
             <span className="ml-1 font-normal text-[#6E6E73] dark:text-[#A1A1AA]">
               (Last 5 matches)
@@ -407,15 +399,15 @@ function MatchTeamFormAndHistory({
           </h2>
         </div>
         {error ? (
-          <p className="px-4 py-4 text-sm text-red-600 dark:text-red-400">
+          <p className="px-3 py-2 text-xs text-red-600 dark:text-red-400">
             Unable to load team form and head-to-head data.
           </p>
         ) : isLoading ? (
-          <p className="px-4 py-4 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+          <p className="px-3 py-2 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
             Loading team form…
           </p>
         ) : (
-          <div className="px-4">
+          <div className="px-3">
             {[
               { side: leftSide, teamMatches: leftForm },
               { side: rightSide, teamMatches: rightForm },
@@ -427,14 +419,14 @@ function MatchTeamFormAndHistory({
                   key={teamRowKey}
                   className="border-b border-black/[0.06] dark:border-white/[0.08] last:border-0"
                 >
-                <div className="flex flex-wrap items-center gap-2 sm:gap-3 py-3">
+                <div className="flex flex-wrap items-center gap-1.5 py-2">
                   <TeamCrest side={side} size="form" />
-                  <span className="min-w-[3rem] text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  <span className="min-w-[2rem] text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {side.shortCode}
                   </span>
-                  <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+                  <div className="ml-auto flex items-center gap-1">
                     {teamMatches.length === 0 ? (
-                      <span className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                      <span className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
                         No recent matches
                       </span>
                     ) : (
@@ -468,7 +460,7 @@ function MatchTeamFormAndHistory({
                           <span
                             key={recentMatch.id}
                             title={`${recentMatch.title || recentMatch.match_result || recentMatch.status} · ${formatHeroDate(recentMatch.match_date)}`}
-                            className={`w-8 h-8 sm:w-9 sm:h-9 rounded-md inline-flex items-center justify-center text-sm font-semibold ${resultClass}`}
+                            className={`inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-semibold ${resultClass}`}
                           >
                             {label}
                           </span>
@@ -486,11 +478,11 @@ function MatchTeamFormAndHistory({
                             [teamRowKey]: !previous[teamRowKey],
                           }))
                         }
-                        className="ml-1 p-1"
+                        className="ml-0.5 p-0.5"
                       >
                         <ChevronDown
                           aria-hidden="true"
-                          className={`w-4 h-4 text-[#6E6E73] dark:text-[#A1A1AA] transition-transform ${
+                          className={`h-3.5 w-3.5 text-[#6E6E73] dark:text-[#A1A1AA] transition-transform ${
                             expanded ? 'rotate-180' : ''
                           }`}
                         />
@@ -499,7 +491,7 @@ function MatchTeamFormAndHistory({
                   </div>
                 </div>
                 {expanded && (
-                  <div className="pb-3 pl-9 space-y-2">
+                  <div className="pb-2 pl-7 space-y-1">
                     {teamMatches.map((recentMatch) => {
                       const isHomeTeam =
                         (side.id && recentMatch.home_team_id === side.id) ||
@@ -510,13 +502,13 @@ function MatchTeamFormAndHistory({
                       );
                       const score = formatTeamScore(
                         historicalSide.innings,
-                        isHundredMatch(recentMatch)
+                        isHundredCompetition(recentMatch)
                       );
                       return (
                         <Link
                           key={`${recentMatch.id}-details`}
                           to={`/matches/${recentMatch.id}`}
-                          className="flex items-center justify-between gap-3 rounded-lg bg-[#F5F5F7] px-3 py-2 text-xs text-[#6E6E73] dark:bg-[#25252B] dark:text-[#A1A1AA]"
+                          className="flex items-center justify-between gap-2 rounded-md bg-[#F5F5F7] px-2 py-1 text-[10px] text-[#6E6E73] dark:bg-[#25252B] dark:text-[#A1A1AA]"
                         >
                           <span>
                             {formatHeroDate(recentMatch.match_date)} ·{' '}
@@ -533,65 +525,65 @@ function MatchTeamFormAndHistory({
                 </div>
               );
             })}
-            <p className="py-2 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+            <p className="py-1.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
               * Upcoming match
             </p>
           </div>
         )}
       </section>
 
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3 px-1">
-          <h2 className="font-display text-base sm:text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+      <section className="space-y-2">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
             Head to Head{' '}
-            <span className="ml-1 text-sm font-normal text-[#6E6E73] dark:text-[#A1A1AA]">
+            <span className="ml-0.5 text-[11px] font-normal text-[#6E6E73] dark:text-[#A1A1AA]">
               (Last 10 matches)
             </span>
           </h2>
           <button
             type="button"
             onClick={() => setShowAllHeadToHead((showAll) => !showAll)}
-            className="shrink-0 text-sm font-semibold text-[#007AFF] dark:text-[#64B5F6]"
+            className="shrink-0 text-xs font-semibold text-[#007AFF] dark:text-[#64B5F6]"
           >
             {showAllHeadToHead ? 'Show Last 10' : 'All Matches'}
           </button>
         </div>
         {isLoading ? (
-          <div className="py-6 text-center text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="py-3 text-xs text-center text-[#6E6E73] dark:text-[#A1A1AA]">
             Loading head-to-head matches…
           </div>
         ) : error ? (
-          <div className="py-6 text-center text-sm text-red-600 dark:text-red-400">
+          <div className="py-3 text-xs text-center text-red-600 dark:text-red-400">
             Unable to load head-to-head matches.
           </div>
         ) : headToHeadMatches.length === 0 ? (
-          <div className="py-6 text-center text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="py-3 text-xs text-center text-[#6E6E73] dark:text-[#A1A1AA]">
             No previous matches between these teams.
           </div>
         ) : (
           <>
-            <div className="flex items-center justify-center gap-6 sm:gap-10 py-3">
-              <div className="flex flex-col items-center gap-2">
+            <div className="flex items-center justify-center gap-4 py-2">
+              <div className="flex flex-col items-center gap-1">
                 <TeamCrest side={leftSide} size="large" />
-                <span className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                <span className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
                   {leftSide.shortCode}
                 </span>
               </div>
-              <div className="text-3xl sm:text-4xl font-semibold tracking-widest text-[#263B54] dark:text-[#C7D2E3]">
+              <div className="text-2xl font-semibold tracking-widest text-[#263B54] dark:text-[#C7D2E3]">
                 {leftWins} - {rightWins}
               </div>
-              <div className="flex flex-col items-center gap-2">
+              <div className="flex flex-col items-center gap-1">
                 <TeamCrest side={rightSide} size="large" />
-                <span className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                <span className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
                   {rightSide.shortCode}
                 </span>
               </div>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-1.5">
               {visibleHeadToHead.map((headToHeadMatch) => {
                 const homeSide = buildMatchTeamSide(headToHeadMatch, 'home');
                 const awaySide = buildMatchTeamSide(headToHeadMatch, 'away');
-                const hundredMatch = isHundredMatch(headToHeadMatch);
+                const hundredMatch = isHundredCompetition(headToHeadMatch);
                 const homeScore = formatTeamScore(homeSide.innings, hundredMatch);
                 const awayScore = formatTeamScore(awaySide.innings, hundredMatch);
                 const winner = headToHeadMatch.winning_team?.trim() ?? '';
@@ -614,8 +606,13 @@ function MatchTeamFormAndHistory({
                   : '';
                 const matchTitle = [
                   headToHeadMatch.title ||
-                    formatMatchOrdinal(headToHeadMatch.match_number, headToHeadMatch.format),
-                  headToHeadMatch.tournament?.name || headToHeadMatch.series_name,
+                    formatMatchOrdinal(
+                      headToHeadMatch.match_number,
+                      getMatchDisplayFormat(headToHeadMatch)
+                    ),
+                  getDisplayCompetitionName(
+                    headToHeadMatch.tournament?.name || headToHeadMatch.series_name
+                  ),
                   date ? `on ${date}` : '',
                 ]
                   .filter(Boolean)
@@ -625,29 +622,29 @@ function MatchTeamFormAndHistory({
                   <Link
                     key={headToHeadMatch.id}
                     to={`/matches/${headToHeadMatch.id}`}
-                    className="block rounded-2xl bg-[#F1F6F8] dark:bg-[#101E23] px-4 sm:px-6 py-4 hover:bg-[#E9F0F3] dark:hover:bg-[#14262D] transition-colors"
+                    className="block rounded-xl bg-[#F1F6F8] px-2.5 py-2 hover:bg-[#E9F0F3] transition-colors dark:bg-[#101E23] dark:hover:bg-[#14262D]"
                   >
-                    <div className="mb-3 text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                    <div className="mb-1.5 text-[10px] leading-4 text-[#6E6E73] dark:text-[#A1A1AA]">
                       {matchTitle}
                     </div>
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:gap-6">
-                      <div className="space-y-2">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                      <div className="space-y-1">
                         {[homeSide, awaySide].map((side, index) => {
                           const score = index === 0 ? homeScore : awayScore;
                           return (
                             <div
                               key={`${headToHeadMatch.id}-${side.id ?? side.name}`}
-                              className="flex items-center gap-2 sm:gap-3 min-w-0"
+                              className="flex min-w-0 items-center gap-1"
                             >
                               <TeamCrest side={side} size="form" />
-                              <span className="text-sm text-[#1D1D1F] dark:text-[#F5F5F7]">
+                              <span className="text-[10px] text-[#1D1D1F] dark:text-[#F5F5F7]">
                                 {side.shortCode}
                               </span>
-                              <span className="text-base sm:text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                              <span className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                                 {score.score}
                               </span>
                               {score.overs && (
-                                <span className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                                <span className="text-[9px] text-[#6E6E73] dark:text-[#A1A1AA]">
                                   {score.overs.replace(/[()]/g, '')}
                                 </span>
                               )}
@@ -655,12 +652,12 @@ function MatchTeamFormAndHistory({
                           );
                         })}
                       </div>
-                      <div className="min-w-[5.5rem] border-l border-black/[0.08] dark:border-white/[0.12] pl-3 sm:pl-5 text-center">
-                        <div className="text-sm sm:text-base font-semibold text-[#263B54] dark:text-[#C7D2E3]">
+                      <div className="min-w-[4rem] border-l border-black/[0.08] pl-2 text-center dark:border-white/[0.12]">
+                        <div className="text-[11px] font-semibold text-[#263B54] dark:text-[#C7D2E3]">
                           {resultHeadline}
                         </div>
                         {resultDetail && (
-                          <div className="mt-1 text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                          <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
                             {resultDetail}
                           </div>
                         )}
@@ -768,7 +765,7 @@ export function MatchScorecardView({
 
   // Build hero matchup sides (regulation innings only)
   const regulationInnings = innings.filter((inn) => !inn.super_over);
-  const hundredMatch = isHundredMatch(match);
+  const hundredMatch = isHundredCompetition(match);
   const homeShort = toShortTeamCode(match.home_team_name, match.home_team?.short_code);
   const awayShort = toShortTeamCode(match.away_team_name, match.away_team?.short_code);
   const winnerName = (match.winning_team ?? '').trim();
@@ -822,7 +819,8 @@ export function MatchScorecardView({
   const hasWinner = leftSide.isWinner || rightSide.isWinner;
 
   const seriesLabel = buildSeriesLabel(match);
-  const matchOrdinal = formatMatchOrdinal(match.match_number, match.format);
+  const matchFormat = getMatchDisplayFormat(match);
+  const matchOrdinal = formatMatchOrdinal(match.match_number, matchFormat);
   const matchDate = formatScorecardDate(match.match_date);
   const leagueInfo = getMatchLeagueInfo(match);
   const matchYear =
@@ -898,7 +896,10 @@ export function MatchScorecardView({
       ? [
           {
             label: 'Series / Tournament',
-            value: [match.tournament?.name || match.series_name, match.season]
+            value: [
+              getDisplayCompetitionName(match.tournament?.name || match.series_name),
+              match.season,
+            ]
               .filter(Boolean)
               .join(' · '),
           },
@@ -909,7 +910,7 @@ export function MatchScorecardView({
       : []),
     {
       label: 'Format',
-      value: match.format,
+      value: matchFormat,
     },
     {
       label: 'Date',
@@ -1089,8 +1090,8 @@ export function MatchScorecardView({
       {activeTab === 'summary' ? (
         <div className="flex flex-col gap-6">
           {match.player_of_match_name && (
-            <section className="apple-card bg-white dark:bg-[#1C1C21] p-4 sm:p-5">
-              <div className="flex items-center gap-4">
+            <section className="apple-card bg-white dark:bg-[#1C1C21] px-2 pt-1.5 pb-0">
+              <div className="flex items-center gap-2">
                 <ScorecardPlayerImage
                   name={resolvePlayerName(match.player_of_match_player_id, match.player_of_match_name)}
                   image={
@@ -1104,21 +1105,21 @@ export function MatchScorecardView({
                   {match.player_of_match_player_id ? (
                     <Link
                       to={`/players/${match.player_of_match_player_id}`}
-                      className="block truncate text-base sm:text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline"
+                      className="block truncate text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline"
                     >
                       {resolvePlayerName(match.player_of_match_player_id, match.player_of_match_name)}
                     </Link>
                   ) : (
-                    <div className="truncate text-base sm:text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    <div className="truncate text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                       {resolvePlayerName(match.player_of_match_player_id, match.player_of_match_name)}
                     </div>
                   )}
-                  <div className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                  <div className="text-[10px] leading-3 text-[#6E6E73] dark:text-[#A1A1AA]">
                     Player of the Match
                   </div>
                 </div>
                 {potmFigure && (
-                  <div className="shrink-0 text-right text-base sm:text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  <div className="shrink-0 text-right text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {potmFigure}
                   </div>
                 )}

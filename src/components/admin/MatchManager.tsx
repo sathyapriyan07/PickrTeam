@@ -20,6 +20,12 @@ import {
 } from '../../hooks/useMatchQueries';
 import { useLeagues, usePlayers, useTeams, useTournaments } from '../../hooks/useQueries';
 import { CRICKET_FORMATS } from '../../lib/constants';
+import {
+  getCompetitionDisplayFormat,
+  getDisplayCompetitionName,
+  getMatchDisplayFormat,
+  isHundredCompetition,
+} from '../../lib/resultsLeague';
 import type { CricketFormat, CricketMatch, MatchStatus } from '../../types/database';
 import { MatchScorecardView } from '../match/MatchScorecardView';
 import { MatchScorecardEditorModal } from './MatchScorecardEditorModal';
@@ -368,7 +374,10 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
           <option value="">All Tournaments</option>
           {tournaments.map((t) => (
             <option key={t.id} value={t.id}>
-              {t.short_code} ({t.season || t.format})
+              {isHundredCompetition(t.name)
+                ? getDisplayCompetitionName(t.name)
+                : t.short_code}{' '}
+              ({t.season || getCompetitionDisplayFormat(t.format, t.name)})
             </option>
           ))}
         </select>
@@ -463,10 +472,12 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                       </td>
                       <td className="py-3 px-3">
                         <div className="font-semibold text-[#1D1D1F]">
-                          {m.format} {m.season ? `· ${m.season}` : ''}
+                          {getMatchDisplayFormat(m)} {m.season ? `· ${m.season}` : ''}
                         </div>
                         <div className="text-[11px] text-[#6E6E73]">
-                          {m.tournament?.name || m.series_name || m.league?.code || '-'}
+                          {getDisplayCompetitionName(
+                            m.tournament?.name || m.series_name || m.league?.code || '-'
+                          )}
                         </div>
                       </td>
                       <td className="py-3 px-3 min-w-[140px]">
@@ -814,7 +825,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                   <option value="">None</option>
                   {tournaments.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.name} ({t.season})
+                      {getDisplayCompetitionName(t.name)} ({t.season})
                     </option>
                   ))}
                 </select>

@@ -11,6 +11,39 @@ function stripSeasonYear(s: string): string {
   return s.replace(/\b\d{4}(?:-\d{2,4})?\b/g, '').replace(/\s+/g, ' ').trim();
 }
 
+export function getDisplayCompetitionName(name?: string | null): string {
+  const clean = (name ?? '').trim();
+  if (clean.toUpperCase() === 'HUND') return 'The 100';
+  return clean
+    .replace(/\bThe Hundred\b/gi, 'The 100')
+    .replace(/\bSyed Mushtaq Ali Trophy\b/gi, 'SMAT');
+}
+
+export function isHundredCompetition(
+  competition: Pick<CricketMatch, 'league' | 'tournament' | 'series_name'> | string | null | undefined
+): boolean {
+  if (typeof competition === 'string' || competition == null) {
+    return /the\s*(?:hundred|100b?)|\bhund\b/i.test(competition ?? '');
+  }
+  return [
+    competition.league?.code,
+    competition.league?.name,
+    competition.tournament?.short_code,
+    competition.tournament?.name,
+    competition.series_name,
+  ].some((value) => /the\s*(?:hundred|100b?)|\bhund\b/i.test(value ?? ''));
+}
+
+export function getCompetitionDisplayFormat(format: string, competitionName?: string | null): string {
+  return isHundredCompetition(competitionName) ? '100B' : format;
+}
+
+export function getMatchDisplayFormat(
+  match: Pick<CricketMatch, 'format' | 'league' | 'tournament' | 'series_name'>
+): string {
+  return isHundredCompetition(match) ? '100B' : match.format;
+}
+
 function slugifyLeague(s: string): string {
   return (
     stripSeasonYear(s)
@@ -22,9 +55,19 @@ function slugifyLeague(s: string): string {
 
 function getLeagueCode(code: string | null | undefined, label: string): string {
   const normalizedLabel = label.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  if (
+    /^syed mushtaq ali trophy\b/.test(normalizedLabel) ||
+    normalizedLabel === 'smat' ||
+    code?.trim().toUpperCase() === 'SMAT'
+  ) {
+    return 'SMAT';
+  }
+  if (/^the (?:hundred|100)\b/.test(normalizedLabel) || code?.trim().toUpperCase() === 'HUND') {
+    return 'The 100';
+  }
   const knownCodes: Record<string, string> = {
     'indian premier league': 'IPL',
-    'the hundred': 'HUND',
+    'the hundred': 'The 100',
     'sa20 league': 'SA20',
     sa20: 'SA20',
     'major league cricket': 'MLC',
@@ -49,7 +92,8 @@ export function getMatchLeagueInfo(
   const leagueCode = m.league?.code?.trim();
   const leagueName = m.league?.name?.trim();
   if (leagueCode || leagueName) {
-    const label = leagueName ? stripSeasonYear(leagueName) || leagueName : leagueCode!;
+    const rawLabel = leagueName ? stripSeasonYear(leagueName) || leagueName : leagueCode!;
+    const label = getDisplayCompetitionName(rawLabel);
     const shortCode = getLeagueCode(leagueCode, label);
     return {
       key: slugifyLeague(leagueCode || label),
@@ -62,7 +106,8 @@ export function getMatchLeagueInfo(
   const tCode = m.tournament?.short_code?.trim();
   const tName = m.tournament?.name?.trim();
   if (tCode || tName) {
-    const label = tName ? stripSeasonYear(tName) || tName : tCode!;
+    const rawLabel = tName ? stripSeasonYear(tName) || tName : tCode!;
+    const label = getDisplayCompetitionName(rawLabel);
     const shortCode = getLeagueCode(tCode, label);
     return {
       key: slugifyLeague(tCode || label),
@@ -74,7 +119,7 @@ export function getMatchLeagueInfo(
 
   const series = m.series_name?.trim();
   if (series) {
-    const label = stripSeasonYear(series) || series;
+    const label = getDisplayCompetitionName(stripSeasonYear(series) || series);
     return {
       key: slugifyLeague(label),
       label,

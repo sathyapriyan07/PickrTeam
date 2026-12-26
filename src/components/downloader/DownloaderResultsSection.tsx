@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Download, FileArchive, FileSpreadsheet, Info } from 'lucide-react';
 import { ALL_CSV_DATASETS } from '../../lib/downloaderApi';
+import { getCompetitionDisplayFormat, getDisplayCompetitionName } from '../../lib/resultsLeague';
 import type { CsvDatasetKey, DownloaderSettings, ExtractedScorecard } from '../../types/downloader';
 
 interface DownloaderResultsSectionProps {
@@ -194,13 +195,13 @@ export function DownloaderResultsSection({
               {m.match_format && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>{m.match_format}</span>
+                  <span>{getCompetitionDisplayFormat(m.match_format, m.competition)}</span>
                 </>
               )}
               {m.competition && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>{m.competition}</span>
+                  <span>{getDisplayCompetitionName(m.competition)}</span>
                 </>
               )}
               {m.season && (
