@@ -348,9 +348,14 @@ export function PlayerCardImageCropper({
         <div className="mt-5 flex justify-center">
           <div
             ref={frameRef}
-            className={`relative w-full max-w-[320px] ${
-              cropType === 'banner' ? 'aspect-video' : 'aspect-[6/7] sm:aspect-[7/8]'
-            } overflow-hidden rounded-xl bg-black touch-none cursor-grab active:cursor-grabbing`}
+            className="relative w-full max-w-[320px] max-h-[360px] touch-none cursor-grab active:cursor-grabbing"
+            style={{
+              aspectRatio: naturalSize
+                ? `${naturalSize.width} / ${naturalSize.height}`
+                : cropType === 'banner'
+                  ? '16 / 9'
+                  : '6 / 7',
+            }}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={() => {
