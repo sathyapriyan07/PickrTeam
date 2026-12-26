@@ -172,32 +172,32 @@ function LeaderboardCard<T extends { key: string }>({
 }) {
   return (
     <div className="flex flex-col">
-      <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
-        <h3 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white truncate">
+      <div className="px-3 py-2 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
+        <h3 className="font-display text-xs font-semibold text-[#1D1D1F] dark:text-white truncate">
           {title}
         </h3>
         {subtitle && (
-          <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
+          <span className="text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
             {subtitle}
           </span>
         )}
       </div>
 
       {rows.length === 0 ? (
-        <div className="px-4 py-6 text-xs text-[#6E6E73] dark:text-[#A1A1AA] text-center">
+        <div className="px-3 py-4 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA] text-center">
           {emptyText}
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[420px] text-left text-xs">
+          <table className="w-full min-w-[320px] text-left text-[10px]">
             <thead className="bg-[#F3F5F7] dark:bg-white/[0.04]">
               <tr className="border-b border-[#D8DEE5] dark:border-white/[0.1] text-[#586474] dark:text-[#A1A1AA]">
-                <th scope="col" className="w-10 py-2.5 px-3 font-semibold">#</th>
+                <th scope="col" className="w-7 py-1.5 px-2 font-semibold">#</th>
                 {columns.map((column) => (
                   <th
                     key={column.header}
                     scope="col"
-                    className={`py-2.5 px-3 font-semibold ${
+                    className={`py-1.5 px-2 font-semibold ${
                       column.align === 'right' ? 'text-right' : 'text-left'
                     } ${column.className ?? ''}`}
                   >
@@ -212,13 +212,13 @@ function LeaderboardCard<T extends { key: string }>({
                   key={row.key}
                   className="border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08] hover:bg-[#F7F9FA] dark:hover:bg-white/[0.03]"
                 >
-                  <td className="py-2.5 px-3 text-[#6E6E73] dark:text-[#A1A1AA] proportional-nums">
+                  <td className="py-1.5 px-2 text-[#6E6E73] dark:text-[#A1A1AA] proportional-nums">
                     {idx + 1}
                   </td>
                   {columns.map((column) => (
                     <td
                       key={column.header}
-                      className={`py-2.5 px-3 ${
+                      className={`py-1.5 px-2 ${
                         column.align === 'right' ? 'text-right proportional-nums' : 'text-left'
                       } ${
                         column.highlight
@@ -256,7 +256,7 @@ function PlayerCell({
   const firstName = nameParts.slice(0, -1).join(' ');
   const lastName = nameParts[nameParts.length - 1] ?? name;
   const playerNameClass =
-    'min-w-0 truncate text-[11px] sm:text-[13px] md:text-[15px] text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline leading-tight';
+    'min-w-0 truncate text-[10px] text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline leading-tight';
 
   return (
     <div className="flex items-center gap-1 min-w-0 flex-1">
@@ -266,12 +266,12 @@ function PlayerCell({
           alt={teamCode || name}
           title={teamCode || undefined}
           referrerPolicy="no-referrer"
-          className="w-[18px] h-[18px] sm:w-5 sm:h-5 object-contain shrink-0 select-none"
+          className="w-4 h-4 object-contain shrink-0 select-none"
         />
       ) : teamCode ? (
         <span
           title={teamCode}
-          className="w-[18px] h-[18px] sm:w-5 sm:h-5 rounded flex items-center justify-center text-[8px] font-bold text-white shrink-0 select-none"
+          className="w-4 h-4 rounded flex items-center justify-center text-[7px] font-bold text-white shrink-0 select-none"
           style={{ backgroundColor: colorHex || '#475569' }}
         >
           {teamCode.slice(0, 2)}
@@ -1027,14 +1027,14 @@ export function SeasonLeaderboards({
   };
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <div>
-            <h2 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white leading-tight">
+            <h2 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-white leading-tight">
               Season Leaderboards ({scopeTitle})
             </h2>
-            <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+            <p className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
               Top 10 batting and bowling performers across recorded {scopeTitle} matches.
             </p>
           </div>
@@ -1044,14 +1044,14 @@ export function SeasonLeaderboards({
         <div
           role="tablist"
           aria-label="Leaderboard group"
-          className="apple-segmented inline-flex items-center gap-0.5 text-xs"
+          className="apple-segmented inline-flex items-center gap-0.5 text-[10px]"
         >
           <button
             type="button"
             role="tab"
             aria-selected={category === 'batting'}
             onClick={() => setCategory('batting')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 font-medium transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2.5 py-1 font-medium transition-colors cursor-pointer ${
               category === 'batting'
                 ? 'apple-segment-active'
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
@@ -1064,7 +1064,7 @@ export function SeasonLeaderboards({
             role="tab"
             aria-selected={category === 'bowling'}
             onClick={() => setCategory('bowling')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 font-medium transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2.5 py-1 font-medium transition-colors cursor-pointer ${
               category === 'bowling'
                 ? 'apple-segment-active'
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
@@ -1076,7 +1076,7 @@ export function SeasonLeaderboards({
       </div>
 
       {isLoading ? (
-        <div className="h-80 flex items-center justify-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+        <div className="h-24 flex items-center justify-center text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
           Loading season leaderboards…
         </div>
       ) : isError ? (
@@ -1089,7 +1089,7 @@ export function SeasonLeaderboards({
           No detailed batting or bowling scorecards recorded for {scopeTitle} yet.
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {/* Stat Tab Controller */}
           <div
             role="tablist"
@@ -1112,7 +1112,7 @@ export function SeasonLeaderboards({
                       setActiveBowlTab(tab.id as typeof activeBowlTab);
                     }
                   }}
-                  className={`whitespace-nowrap shrink-0 px-3.5 py-2.5 text-xs font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
+                  className={`whitespace-nowrap shrink-0 px-2.5 py-1.5 text-[10px] font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
                     selected
                       ? category === 'bowling'
                         ? 'border-[#157347] dark:border-[#30D158] text-[#1D1D1F] dark:text-[#F5F5F7]'

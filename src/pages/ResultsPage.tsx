@@ -105,7 +105,7 @@ function TeamMark({ name, meta }: { name: string; meta?: ResultsTeamMeta }) {
         alt=""
         aria-hidden="true"
         referrerPolicy="no-referrer"
-        className="w-5 h-5 object-contain shrink-0"
+        className="w-4 h-4 object-contain shrink-0"
       />
     );
   }
@@ -123,7 +123,7 @@ function TeamMark({ name, meta }: { name: string; meta?: ResultsTeamMeta }) {
   return (
     <span
       aria-hidden="true"
-      className="w-5 h-5 rounded flex items-center justify-center text-[8px] font-bold text-white shrink-0"
+      className="w-4 h-4 rounded flex items-center justify-center text-[7px] font-bold text-white shrink-0"
       style={{ backgroundColor: meta?.colorHex || '#475569' }}
     >
       {initials}
@@ -1548,7 +1548,7 @@ export function ResultsPage() {
             No matches match the current filters.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {filteredYearMatches.slice(0, visibleLimit).map((m) => {
               const sortedInnings = [...(m.innings ?? [])].sort(
                 (a, b) => a.innings_number - b.innings_number
@@ -1572,10 +1572,10 @@ export function ResultsPage() {
                 <Link
                   key={m.id}
                   to={`/matches/${m.id}`}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-[#D8DEE5] bg-white transition-colors hover:border-[#007AFF]/40 dark:border-white/[0.12] dark:bg-[#0A0A0A] dark:hover:border-[#0A84FF]/50"
+                  className="group flex flex-col overflow-hidden rounded-xl border border-[#D8DEE5] bg-white transition-colors hover:border-[#007AFF]/40 dark:border-white/[0.12] dark:bg-[#0A0A0A] dark:hover:border-[#0A84FF]/50"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E9ED] bg-[#F7F9FA] px-4 py-3 text-[11px] text-[#6E6E73] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-[#A1A1AA]">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-[#E6E9ED] bg-[#F7F9FA] px-3 py-2 text-[10px] leading-tight text-[#6E6E73] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-[#A1A1AA]">
+                    <div className="flex flex-wrap items-center gap-1">
                       <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {getMatchDisplayFormat(m)}
                       </span>
@@ -1589,7 +1589,7 @@ export function ResultsPage() {
                       <span className="">{formatFullDate(m.match_date)}</span>
                     </div>
                     <span
-                      className={`inline-flex items-center rounded-md border px-2 py-0.5 font-semibold ${
+                      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${
                         m.status === 'Completed' || m.status === 'Live'
                           ? 'border-[#15803D]/20 bg-[#ECFDF3] text-[#15803D] dark:border-[#4CC38A]/20 dark:bg-[#14251C] dark:text-[#4CC38A]'
                           : m.status === 'Abandoned'
@@ -1602,11 +1602,11 @@ export function ResultsPage() {
                   </div>
 
                   {/* Teams & Scores */}
-                  <div className="space-y-3 px-4 py-3">
+                  <div className="space-y-1 px-3 py-2">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="flex min-w-0 items-center gap-2">
+                      <span className="flex min-w-0 items-center gap-1.5">
                         <TeamMark name={m.home_team_name} meta={homeMeta} />
-                        <span className={`truncate text-sm ${
+                        <span className={`truncate text-[13px] leading-tight ${
                           homeWon
                             ? 'font-semibold text-[#15803D] dark:text-[#4CC38A]'
                             : 'font-medium text-[#3A3A3C] dark:text-[#D1D1D6]'
@@ -1614,7 +1614,7 @@ export function ResultsPage() {
                           {m.home_team_name}
                         </span>
                       </span>
-                      <span className="shrink-0 whitespace-nowrap text-sm font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
+                      <span className="shrink-0 whitespace-nowrap text-[13px] font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
                         {homeInn
                           ? <>{homeInn.total_runs}/{homeInn.total_wickets} <span className="font-normal text-[#6E6E73] dark:text-[#A1A1AA]">({homeInn.overs})</span></>
                           : '—'}
@@ -1624,7 +1624,7 @@ export function ResultsPage() {
                     <div className="flex items-center justify-between gap-3">
                       <span className="flex min-w-0 items-center gap-2">
                         <TeamMark name={m.away_team_name} meta={awayMeta} />
-                        <span className={`truncate text-sm ${
+                        <span className={`truncate text-[13px] leading-tight ${
                           awayWon
                             ? 'font-semibold text-[#15803D] dark:text-[#4CC38A]'
                             : 'font-medium text-[#3A3A3C] dark:text-[#D1D1D6]'
@@ -1632,7 +1632,7 @@ export function ResultsPage() {
                           {m.away_team_name}
                         </span>
                       </span>
-                      <span className="shrink-0 whitespace-nowrap text-sm font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
+                      <span className="shrink-0 whitespace-nowrap text-[13px] font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
                         {awayInn
                           ? <>{awayInn.total_runs}/{awayInn.total_wickets} <span className="font-normal text-[#6E6E73] dark:text-[#A1A1AA]">({awayInn.overs})</span></>
                           : '—'}
@@ -1641,14 +1641,14 @@ export function ResultsPage() {
                   </div>
 
                   {/* Result & Footer */}
-                  <div className="mt-auto border-t border-[#E6E9ED] px-4 py-3 dark:border-white/[0.08] text-xs">
+                  <div className="mt-auto border-t border-[#E6E9ED] px-3 py-2 dark:border-white/[0.08] text-[11px] leading-tight">
                     {m.match_result && (
                       <div className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {m.match_result}
                       </div>
                     )}
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
                         {m.venue && (
                           <span className="inline-flex items-center gap-1 truncate">
                             <MapPin className="w-3 h-3 shrink-0" />
@@ -1662,7 +1662,7 @@ export function ResultsPage() {
                           </span>
                         )}
                       </div>
-                      <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] inline-flex items-center gap-1 shrink-0">
+                      <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] inline-flex items-center gap-1 shrink-0 text-[11px]">
                         <span>Scorecard</span>
                         <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
                       </span>
