@@ -54,12 +54,26 @@ async function fetchAllPages<T>(
 ): Promise<T[]> {
   const rows: T[] = [];
 
-  for (let from = 0; ; from += SUPABASE_PAGE_SIZE) {
-    const { data, error } = await fetchPage(from, from + SUPABASE_PAGE_SIZE - 1);
-    if (error) throw new Error(error.message);
-    const pageRows = data ?? [];
-    rows.push(...pageRows);
-    if (pageRows.length < SUPABASE_PAGE_SIZE) return rows;
+  const firstPage = await fetchPage(0, SUPABASE_PAGE_SIZE - 1);
+  if (firstPage.error) throw new Error(firstPage.error.message);
+  const firstRows = firstPage.data ?? [];
+  rows.push(...firstRows);
+  if (firstRows.length < SUPABASE_PAGE_SIZE) return rows;
+
+  const pagesPerBatch = 3;
+  for (let from = SUPABASE_PAGE_SIZE; ; from += SUPABASE_PAGE_SIZE * pagesPerBatch) {
+    const pages = await Promise.all(
+      Array.from({ length: pagesPerBatch }, (_, index) => {
+        const pageFrom = from + index * SUPABASE_PAGE_SIZE;
+        return fetchPage(pageFrom, pageFrom + SUPABASE_PAGE_SIZE - 1);
+      })
+    );
+    for (const { data, error } of pages) {
+      if (error) throw new Error(error.message);
+      const pageRows = data ?? [];
+      rows.push(...pageRows);
+      if (pageRows.length < SUPABASE_PAGE_SIZE) return rows;
+    }
   }
 }
 

@@ -21,7 +21,7 @@ import * as XLSX from 'xlsx';
 import {
   fetchFromProviderProxy,
   useBulkCreateMissingPlayersMutation,
-  useMatches,
+  useExistingMatchKeys,
   useMatchImportJobs,
   usePlayerExternalIds,
   useProviderStatus,
@@ -121,7 +121,7 @@ export function ScorecardImporter() {
   const { data: teams = [] } = useTeams(undefined, false);
   const { data: tournaments = [] } = useTournaments(false);
   const { data: players = [] } = usePlayers(undefined, false);
-  const { data: existingMatches = [] } = useMatches({});
+  const { data: existingMatchKeys = [] } = useExistingMatchKeys(true);
   const { data: externalIds = [] } = usePlayerExternalIds(true);
   const { data: importJobs = [] } = useMatchImportJobs(true);
   const { data: providerStatus } = useProviderStatus(true);
@@ -204,14 +204,8 @@ export function ScorecardImporter() {
   }, [availableDataSources, dataSource]);
 
   const existingDuplicateSet = useMemo(() => {
-    const s = new Set<string>();
-    for (const m of existingMatches) {
-      if (m.external_match_id) {
-        s.add(`${m.data_source}::${m.external_match_id}`);
-      }
-    }
-    return s;
-  }, [existingMatches]);
+    return new Set(existingMatchKeys);
+  }, [existingMatchKeys]);
 
   const selectedTournamentName = useMemo(
     () => tournaments.find((t) => t.id === tournamentId)?.name ?? '',
@@ -1180,10 +1174,11 @@ export function ScorecardImporter() {
             <div className="flex justify-center">
               <button
                 type="button"
-                onClick={() => setVisibleMatchLimit(filteredMatches.length)}
+                onClick={() => setVisibleMatchLimit((limit) => limit + 200)}
                 className="apple-btn-secondary rounded-xl px-4 py-1.5 text-xs"
               >
-                Show all {filteredMatches.length} filtered matches
+                Load next {Math.min(200, filteredMatches.length - visibleMatchLimit)} matches (
+                {visibleMatchLimit} of {filteredMatches.length})
               </button>
             </div>
           )}

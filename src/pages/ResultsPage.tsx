@@ -1025,7 +1025,7 @@ export function ResultsPage() {
               </h1>
               <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
                 {activeOverviewLeague
-                  ? `${activeOverviewLeague.info.label} seasons — select a year for standings, Top 10 leaderboards, and scorecards.`
+                  ? `${activeOverviewLeague.info.label} seasons — select a year for standings, Top 5 leaderboards, and scorecards.`
                   : 'Select a year to explore detailed season standings, top performers, and full match scorecards.'}
               </p>
             </div>
@@ -1865,6 +1865,12 @@ export function ResultsPage() {
               </tbody>
             </table>
           </div>
+          <SeasonLeaderboards
+            year={activeYearSummary.year}
+            matches={activeLeague.matches}
+            leagueLabel={activeLeague.info.shortCode}
+            players={players}
+          />
         </section>
       )}
 
@@ -1935,18 +1941,18 @@ export function ResultsPage() {
                           return next;
                         })
                       }
-                      className="flex w-full items-center gap-3 py-3 text-left"
+                      className="flex w-full items-center gap-3 py-2.5 text-left"
                     >
                       <TeamMark
                         name={team.name}
                         meta={teamMetaByName.get(normalizeTeamName(team.name))}
-                        sizeClass="w-6 h-6"
+                        sizeClass="w-7 h-7"
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-[#55565A] dark:text-white">
+                        <span className="block truncate text-sm font-semibold text-[#55565A] dark:text-white">
                           {team.name}
                         </span>
-                        <span className="block text-[10px] text-[#86868B] dark:text-[#A1A1AA]">
+                        <span className="block text-[11px] text-[#86868B] dark:text-[#A1A1AA]">
                           {rosterPlayers.length} {rosterPlayers.length === 1 ? 'Player' : 'Players'}
                         </span>
                       </span>
@@ -1957,7 +1963,7 @@ export function ResultsPage() {
                       />
                     </button>
                     {isExpanded && (
-                      <div id={`squad-roster-${team.id}`}>
+                      <div id={`squad-roster-${team.id}`} className="pb-3">
                         {rosterPlayers.length === 0 ? (
                           <p className="py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
                             No players appeared for this team this season.
@@ -1969,18 +1975,21 @@ export function ResultsPage() {
                                 <h4 className="mb-1.5 text-xs font-medium text-[#1D1D1F] dark:text-white">
                                   {group.label} ({group.players.length})
                                 </h4>
-                                <div className="grid grid-cols-3 gap-x-1 sm:gap-x-2">
+                                <div className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3">
                                   {group.players.map((player) => {
                                     const playerContent = (
                                       <>
-                                        <PlayerAvatar
-                                          name={player.name}
-                                          imageUrl={sanitizeUrl(player.imageUrl)}
-                                          size="sm"
-                                          accentHex={team.color_hex}
-                                          fallbackToPlayerPlaceholder
-                                        />
-                                        <span className="min-w-0 text-center sm:text-left">
+                                        <span className="flex w-11 shrink-0 self-stretch items-end justify-center">
+                                          <PlayerAvatar
+                                            name={player.name}
+                                            imageUrl={sanitizeUrl(player.imageUrl)}
+                                            size="md"
+                                            bare
+                                            accentHex={team.color_hex}
+                                            fallbackToPlayerPlaceholder
+                                          />
+                                        </span>
+                                        <span className="min-w-0 self-center text-left">
                                           <span className="block break-words text-[11px] font-medium leading-tight text-[#1D1D1F] dark:text-white sm:text-xs">
                                             {player.name}
                                           </span>
@@ -1995,14 +2004,14 @@ export function ResultsPage() {
                                       <Link
                                         key={player.playerId}
                                         to={`/players/${player.playerId}`}
-                                        className="flex min-w-0 flex-col items-center gap-1 border-b border-black/[0.06] px-1 py-1.5 hover:bg-black/[0.02] dark:border-white/[0.08] dark:hover:bg-white/[0.03] sm:flex-row sm:gap-1.5 sm:text-left"
+                                        className="flex h-14 w-full min-w-0 items-stretch gap-2 overflow-hidden rounded-lg border border-black/[0.08] bg-white pl-2 pr-2 hover:border-black/[0.16] dark:border-white/[0.1] dark:bg-[#0A0A0A] dark:hover:border-white/[0.2]"
                                       >
                                         {playerContent}
                                       </Link>
                                     ) : (
                                       <div
                                         key={player.name}
-                                        className="flex min-w-0 flex-col items-center gap-1 border-b border-black/[0.06] px-1 py-1.5 dark:border-white/[0.08] sm:flex-row sm:gap-1.5 sm:text-left"
+                                        className="flex h-14 w-full min-w-0 items-stretch gap-2 overflow-hidden rounded-lg border border-black/[0.08] bg-white pl-2 pr-2 dark:border-white/[0.1] dark:bg-[#0A0A0A]"
                                       >
                                         {playerContent}
                                       </div>
@@ -2087,12 +2096,6 @@ export function ResultsPage() {
           )}
       </section>
 
-      {/* Season Top 10 Leaderboards */}
-      <SeasonLeaderboards
-        year={activeYearSummary.year}
-        matches={activeLeague.matches}
-        leagueLabel={activeLeague.info.shortCode}
-      />
         </div>
       )}
 

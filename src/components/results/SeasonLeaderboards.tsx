@@ -172,69 +172,75 @@ function LeaderboardCard<T extends { key: string }>({
   columns: TableColumn<T>[];
   emptyText?: string;
 }) {
+  const visibleRows = rows.slice(0, 5);
+  const visibleSubtitle = subtitle === 'Top 10' ? 'Top 5' : subtitle;
+  const primaryMetric =
+    columns.find((column) => column.highlight) ?? columns[columns.length - 1];
+  const secondaryMetrics = columns
+    .slice(1)
+    .filter((column) => column !== primaryMetric);
+
   return (
-    <div className="flex flex-col">
-      <div className="px-3 py-2 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
-        <h3 className="font-display text-xs font-semibold text-[#1D1D1F] dark:text-white truncate">
+    <div className="flex flex-col overflow-hidden rounded-xl border border-[#E5E5E5] bg-white dark:border-white/[0.1] dark:bg-[#0A0A0A]">
+      <div className="px-3.5 py-2.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
+        <h3 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white truncate">
           {title}
         </h3>
-        {subtitle && (
+        {visibleSubtitle && (
           <span className="text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
-            {subtitle}
+            {visibleSubtitle}
           </span>
         )}
       </div>
 
-      {rows.length === 0 ? (
-        <div className="px-3 py-4 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA] text-center">
+      {visibleRows.length === 0 ? (
+        <div className="px-3.5 py-4 text-xs text-[#6E6E73] dark:text-[#A1A1AA] text-center">
           {emptyText}
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[320px] text-left text-[10px]">
-            <thead className="bg-[#F3F5F7] dark:bg-white/[0.04]">
-              <tr className="border-b border-[#D8DEE5] dark:border-white/[0.1] text-[#586474] dark:text-[#A1A1AA]">
-                <th scope="col" className="w-7 py-1.5 px-2 font-semibold">#</th>
-                {columns.map((column) => (
-                  <th
-                    key={column.header}
-                    scope="col"
-                    className={`py-1.5 px-2 font-semibold ${
-                      column.align === 'right' ? 'text-right' : 'text-left'
-                    } ${column.className ?? ''}`}
-                  >
-                    {column.header}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="text-[#1D1D1F] dark:text-[#F5F5F7]">
-              {rows.map((row, idx) => (
-                <tr
-                  key={row.key}
-                  className="border-b border-[#E6E9ED] last:border-0 dark:border-white/[0.08] hover:bg-[#F7F9FA] dark:hover:bg-white/[0.03]"
-                >
-                  <td className="py-1.5 px-2 text-[#6E6E73] dark:text-[#A1A1AA] proportional-nums">
-                    {idx + 1}
-                  </td>
-                  {columns.map((column) => (
-                    <td
-                      key={column.header}
-                      className={`py-1.5 px-2 ${
-                        column.align === 'right' ? 'text-right proportional-nums' : 'text-left'
-                      } ${
-                        column.highlight
-                          ? 'font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]'
-                          : 'text-[#586474] dark:text-[#C4C4CC]'
-                      } ${column.className ?? ''}`}
+        <div>
+          {visibleRows.map((row, idx) => (
+            <article
+              key={row.key}
+              className={`flex min-w-0 items-center gap-2.5 px-3.5 py-2.5 ${
+                idx < visibleRows.length - 1
+                  ? 'border-b border-black/[0.06] dark:border-white/[0.08]'
+                  : ''
+              }`}
+            >
+              <span className="w-4 shrink-0 text-xs tabular-nums text-[#86868B] dark:text-[#A1A1AA]">
+                {idx + 1}
+              </span>
+              <div className="min-w-0 flex-1">
+                {columns[0]?.render(row, idx)}
+              </div>
+              <div className="shrink-0 text-right">
+                {primaryMetric && (
+                  <>
+                    <div
+                      className={`font-display text-xl font-bold leading-tight text-[#1D1D1F] dark:text-white ${
+                        primaryMetric.className ?? ''
+                      }`}
                     >
-                      {column.render(row, idx)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                      {primaryMetric.render(row, idx)}
+                    </div>
+                    <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+                      {primaryMetric.header}
+                    </div>
+                  </>
+                )}
+                {secondaryMetrics.length > 0 && (
+                  <div className="mt-0.5 flex justify-end gap-2 text-[9px] text-[#86868B] dark:text-[#A1A1AA]">
+                    {secondaryMetrics.map((column) => (
+                      <span key={column.header}>
+                        {column.header} {column.render(row, idx)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </article>
+          ))}
         </div>
       )}
     </div>
@@ -244,55 +250,47 @@ function LeaderboardCard<T extends { key: string }>({
 function PlayerCell({
   playerId,
   name,
-  teamCode,
-  logoUrl,
+  imageUrl,
+  teamName,
   colorHex,
 }: {
   playerId: string | null;
   name: string;
-  teamCode: string;
-  logoUrl?: string | null;
+  imageUrl?: string | null;
+  teamName: string;
   colorHex?: string | null;
 }) {
   const nameParts = name.trim().split(/\s+/).filter(Boolean);
   const firstName = nameParts.slice(0, -1).join(' ');
   const lastName = nameParts[nameParts.length - 1] ?? name;
   const playerNameClass =
-    'min-w-0 truncate text-[10px] text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline leading-tight';
+    'min-w-0 truncate text-sm text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline leading-tight';
 
   return (
-    <div className="flex items-center gap-1 min-w-0 flex-1">
-      {logoUrl ? (
-        <img
-          src={logoUrl}
-          alt={teamCode || name}
-          title={teamCode || undefined}
-          referrerPolicy="no-referrer"
-          className="w-4 h-4 object-contain shrink-0 select-none"
-        />
-      ) : teamCode ? (
-        <span
-          title={teamCode}
-          className="w-4 h-4 rounded flex items-center justify-center text-[7px] font-bold text-white shrink-0 select-none"
-          style={{ backgroundColor: colorHex || '#475569' }}
-        >
-          {teamCode.slice(0, 2)}
-        </span>
-      ) : null}
-      {playerId ? (
-        <Link
-          to={`/players/${playerId}`}
-          className={playerNameClass}
-        >
-          <span className="font-normal opacity-80">{firstName ? `${firstName} ` : ''}</span>
-          <span className="font-bold">{lastName}</span>
-        </Link>
-      ) : (
-        <span className={playerNameClass}>
-          <span className="font-normal opacity-80">{firstName ? `${firstName} ` : ''}</span>
-          <span className="font-bold">{lastName}</span>
-        </span>
-      )}
+    <div className="flex min-w-0 items-center gap-2">
+      <PlayerAvatar
+        name={name}
+        imageUrl={imageUrl}
+        accentHex={colorHex ?? undefined}
+        size="md"
+        fallbackToPlayerPlaceholder
+      />
+      <div className="min-w-0">
+        {playerId ? (
+          <Link to={`/players/${playerId}`} className={playerNameClass}>
+            <span className="font-normal opacity-80">{firstName ? `${firstName} ` : ''}</span>
+            <span className="font-bold">{lastName}</span>
+          </Link>
+        ) : (
+          <span className={playerNameClass}>
+            <span className="font-normal opacity-80">{firstName ? `${firstName} ` : ''}</span>
+            <span className="font-bold">{lastName}</span>
+          </span>
+        )}
+        <div className="truncate text-xs leading-tight text-[#6E6E73] dark:text-[#A1A1AA]">
+          {teamName}
+        </div>
+      </div>
     </div>
   );
 }
@@ -366,6 +364,22 @@ export function SeasonLeaderboards({
     }
     return map;
   }, [dbTeams, matches]);
+
+  const playersById = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
+  const renderPlayerCell = (
+    row: Pick<BatterAgg, 'playerId' | 'playerName' | 'teamCode' | 'teamColor'>
+  ) => {
+    const player = row.playerId ? playersById.get(row.playerId) : undefined;
+    return (
+      <PlayerCell
+        playerId={row.playerId}
+        name={player?.full_name?.trim() || row.playerName}
+        imageUrl={player?.card_image_url || player?.image_url}
+        teamName={teamMetaByCode.get(row.teamCode)?.teamName || row.teamCode}
+        colorHex={row.teamColor ?? undefined}
+      />
+    );
+  };
 
   const matchIds = useMemo(() => matches.map((m) => m.id).sort(), [matches]);
 
@@ -821,15 +835,7 @@ export function SeasonLeaderboards({
               columns={[
                 {
                   header: 'Player',
-                  render: (r) => (
-                    <PlayerCell
-                      playerId={r.playerId}
-                      name={r.playerName}
-                      teamCode={r.teamCode}
-                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
-                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
-                    />
-                  ),
+                  render: (r) => renderPlayerCell(r),
                 },
                 { header: 'Inns', align: 'right', render: (r) => r.innings },
                 { header: 'Runs', align: 'right', highlight: true, render: (r) => r.runs },
@@ -845,15 +851,7 @@ export function SeasonLeaderboards({
               columns={[
                 {
                   header: 'Player',
-                  render: (r) => (
-                    <PlayerCell
-                      playerId={r.playerId}
-                      name={r.playerName}
-                      teamCode={r.teamCode}
-                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
-                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
-                    />
-                  ),
+                  render: (r) => renderPlayerCell(r),
                 },
                 { header: 'Runs', align: 'right', render: (r) => r.runs },
                 {
@@ -874,15 +872,7 @@ export function SeasonLeaderboards({
               columns={[
                 {
                   header: 'Player',
-                  render: (r) => (
-                    <PlayerCell
-                      playerId={r.playerId}
-                      name={r.playerName}
-                      teamCode={r.teamCode}
-                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
-                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
-                    />
-                  ),
+                  render: (r) => renderPlayerCell(r),
                 },
                 { header: 'Inns', align: 'right', render: (r) => r.innings },
                 {
@@ -903,15 +893,7 @@ export function SeasonLeaderboards({
               columns={[
                 {
                   header: 'Player',
-                  render: (r) => (
-                    <PlayerCell
-                      playerId={r.playerId}
-                      name={r.playerName}
-                      teamCode={r.teamCode}
-                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
-                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
-                    />
-                  ),
+                  render: (r) => renderPlayerCell(r),
                 },
                 {
                   header: 'HS',
@@ -942,15 +924,7 @@ export function SeasonLeaderboards({
               columns={[
                 {
                   header: 'Player',
-                  render: (r) => (
-                    <PlayerCell
-                      playerId={r.playerId}
-                      name={r.playerName}
-                      teamCode={r.teamCode}
-                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
-                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
-                    />
-                  ),
+                  render: (r) => renderPlayerCell(r),
                 },
                 { header: '100s', align: 'right', highlight: true, render: (r) => r.hundreds },
               ]}
@@ -966,15 +940,7 @@ export function SeasonLeaderboards({
               columns={[
                 {
                   header: 'Player',
-                  render: (r) => (
-                    <PlayerCell
-                      playerId={r.playerId}
-                      name={r.playerName}
-                      teamCode={r.teamCode}
-                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
-                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
-                    />
-                  ),
+                  render: (r) => renderPlayerCell(r),
                 },
                 { header: '50s', align: 'right', highlight: true, render: (r) => r.fifties },
               ]}
@@ -989,15 +955,7 @@ export function SeasonLeaderboards({
               columns={[
                 {
                   header: 'Player',
-                  render: (r) => (
-                    <PlayerCell
-                      playerId={r.playerId}
-                      name={r.playerName}
-                      teamCode={r.teamCode}
-                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
-                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
-                    />
-                  ),
+                  render: (r) => renderPlayerCell(r),
                 },
                 { header: 'Inns', align: 'right', render: (r) => r.innings },
                 { header: '4s', align: 'right', highlight: true, render: (r) => r.fours },
@@ -1013,15 +971,7 @@ export function SeasonLeaderboards({
               columns={[
                 {
                   header: 'Player',
-                  render: (r) => (
-                    <PlayerCell
-                      playerId={r.playerId}
-                      name={r.playerName}
-                      teamCode={r.teamCode}
-                      logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
-                      colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
-                    />
-                  ),
+                  render: (r) => renderPlayerCell(r),
                 },
                 { header: 'Inns', align: 'right', render: (r) => r.innings },
                 { header: '6s', align: 'right', highlight: true, render: (r) => r.sixes },
@@ -1041,15 +991,7 @@ export function SeasonLeaderboards({
             columns={[
               {
                 header: 'Player',
-                render: (r) => (
-                  <PlayerCell
-                    playerId={r.playerId}
-                    name={r.playerName}
-                    teamCode={r.teamCode}
-                    logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
-                    colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
-                  />
-                ),
+                render: (r) => renderPlayerCell(r),
               },
               { header: 'Inns', align: 'right', render: (r) => r.innings },
               { header: 'Wkts', align: 'right', highlight: true, render: (r) => r.wickets },
@@ -1065,15 +1007,7 @@ export function SeasonLeaderboards({
             columns={[
               {
                 header: 'Player',
-                render: (r) => (
-                  <PlayerCell
-                    playerId={r.playerId}
-                    name={r.playerName}
-                    teamCode={r.teamCode}
-                    logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
-                    colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
-                  />
-                ),
+                render: (r) => renderPlayerCell(r),
               },
               { header: 'Inns', align: 'right', render: (r) => r.innings },
               {
@@ -1094,15 +1028,7 @@ export function SeasonLeaderboards({
             columns={[
               {
                 header: 'Player',
-                render: (r) => (
-                  <PlayerCell
-                    playerId={r.playerId}
-                    name={r.playerName}
-                    teamCode={r.teamCode}
-                    logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
-                    colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
-                  />
-                ),
+                render: (r) => renderPlayerCell(r),
               },
               { header: 'Inns', align: 'right', render: (r) => r.innings },
               { header: 'Wkts', align: 'right', render: (r) => r.wickets },
@@ -1124,15 +1050,7 @@ export function SeasonLeaderboards({
             columns={[
               {
                 header: 'Player',
-                render: (r) => (
-                  <PlayerCell
-                    playerId={r.playerId}
-                    name={r.playerName}
-                    teamCode={r.teamCode}
-                    logoUrl={teamMetaByCode.get(r.teamCode)?.logoUrl}
-                    colorHex={teamMetaByCode.get(r.teamCode)?.colorHex}
-                  />
-                ),
+                render: (r) => renderPlayerCell(r),
               },
               {
                 header: 'BBI',
@@ -1170,7 +1088,7 @@ export function SeasonLeaderboards({
               Season Leaderboards ({scopeTitle})
             </h2>
             <p className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
-              Top 10 batting and bowling performers across recorded {scopeTitle} matches.
+              Top 5 batting and bowling performers across recorded {scopeTitle} matches.
             </p>
           </div>
         </div>

@@ -237,6 +237,30 @@ export function useMatches(filters?: MatchFilters) {
   });
 }
 
+export function useExistingMatchKeys(enabled = true) {
+  return useQuery<string[]>({
+    queryKey: ['match-import-existing-keys'],
+    enabled: isSupabaseConfigured && enabled,
+    queryFn: async () => {
+      const sb = getSupabase();
+      const rows = await fetchAllPages<{
+        data_source: string | null;
+        external_match_id: string | null;
+      }>((from, to) =>
+        sb
+          .from('matches')
+          .select('data_source, external_match_id')
+          .not('external_match_id', 'is', null)
+          .order('id', { ascending: true })
+          .range(from, to)
+      );
+      return rows
+        .filter((row) => row.data_source && row.external_match_id)
+        .map((row) => `${row.data_source}::${row.external_match_id}`);
+    },
+  });
+}
+
 function quotePostgrestValue(value: string): string {
   return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
@@ -2800,6 +2824,58 @@ export function useRunMatchImportJobMutation() {
         (r) => !r.playerId
       ).length;
 
+      const externalIdsBySource = new Map<string, Set<string>>();
+      for (const scorecard of input.scorecards) {
+        const ids = externalIdsBySource.get(scorecard.data_source) ?? new Set<string>();
+        ids.add(scorecard.external_match_id);
+        externalIdsBySource.set(scorecard.data_source, ids);
+      }
+
+      const duplicateLookupBatches = [...externalIdsBySource.entries()].flatMap(
+        ([dataSource, externalIds]) => {
+          const ids = [...externalIds];
+          return Array.from({ length: Math.ceil(ids.length / 200) }, (_, index) => ({
+            dataSource,
+            ids: ids.slice(index * 200, (index + 1) * 200),
+          }));
+        }
+      );
+      const existingMatchesByKey = new Map<string, { id: string }>();
+      const duplicateExistingMatchKeys = new Set<string>();
+      input.onProgress?.({
+        processed: 0,
+        total: input.scorecards.length,
+        imported: 0,
+        updated: 0,
+        skipped: 0,
+        failed: 0,
+        currentTitle: 'Checking existing matches in batches…',
+      });
+      for (let idx = 0; idx < duplicateLookupBatches.length; idx += 3) {
+        const batch = duplicateLookupBatches.slice(idx, idx + 3);
+        const results = await Promise.all(
+          batch.map(({ dataSource, ids }) =>
+            sb
+              .from('matches')
+              .select('id, data_source, external_match_id')
+              .eq('data_source', dataSource)
+              .in('external_match_id', ids)
+          )
+        );
+        for (const { data, error } of results) {
+          if (error) throw new Error(error.message);
+
+          for (const match of data ?? []) {
+            const key = `${match.data_source}::${match.external_match_id}`;
+            if (existingMatchesByKey.has(key)) {
+              duplicateExistingMatchKeys.add(key);
+              continue;
+            }
+            existingMatchesByKey.set(key, { id: match.id });
+          }
+        }
+      }
+
       // 1. Save verified player_external_ids first (chunked for large imports)
       const toPersistMappings = Object.values(resolvedMap)
         .filter((r) => Boolean(r.playerId) && Boolean(r.externalPlayerId))
@@ -2890,15 +2966,13 @@ export function useRunMatchImportJobMutation() {
           });
 
           try {
-            // Check duplicate by (data_source, external_match_id)
-            const { data: existingMatch, error: existErr } = await sb
-              .from('matches')
-              .select('id')
-              .eq('data_source', sc.data_source)
-              .eq('external_match_id', sc.external_match_id)
-              .maybeSingle();
-
-            if (existErr) throw new Error(existErr.message);
+            const externalMatchKey = `${sc.data_source}::${sc.external_match_id}`;
+            if (duplicateExistingMatchKeys.has(externalMatchKey)) {
+              throw new Error(
+                `Multiple matches found for external ID ${sc.external_match_id}.`
+              );
+            }
+            const existingMatch = existingMatchesByKey.get(externalMatchKey) ?? null;
 
             if (existingMatch && input.duplicatePolicy === 'skip') {
               skipped += 1;
@@ -2965,6 +3039,7 @@ export function useRunMatchImportJobMutation() {
                 .single();
               if (updErr || !upd) throw new Error(updErr?.message || 'Match update failed');
               matchId = upd.id;
+              existingMatchesByKey.set(externalMatchKey, { id: matchId });
 
               // Clear existing child innings (cascade deletes batting, bowling, extras, fow, partnerships, deliveries)
               const { error: delInnErr } = await sb
@@ -2981,6 +3056,7 @@ export function useRunMatchImportJobMutation() {
                 .single();
               if (insErr || !ins) throw new Error(insErr?.message || 'Match insert failed');
               matchId = ins.id;
+              existingMatchesByKey.set(externalMatchKey, { id: matchId });
               imported += 1;
             }
 
@@ -3230,6 +3306,7 @@ export function useRunMatchImportJobMutation() {
       qc.invalidateQueries({ queryKey: ['players'] });
       qc.invalidateQueries({ queryKey: ['player'] });
       qc.invalidateQueries({ queryKey: ['player-match-scores'] });
+      qc.invalidateQueries({ queryKey: ['match-import-existing-keys'] });
       qc.invalidateQueries({ queryKey: matchQueryKeys.importJobs });
       qc.invalidateQueries({ queryKey: matchQueryKeys.dashboardMetrics });
       qc.invalidateQueries({ queryKey: matchQueryKeys.externalIds });
@@ -3250,12 +3327,26 @@ async function fetchAllPages<T>(
 ): Promise<T[]> {
   const all: T[] = [];
 
-  for (let from = 0; ; from += SUPABASE_PAGE_SIZE) {
-    const { data, error } = await fetchPage(from, from + SUPABASE_PAGE_SIZE - 1);
-    if (error) throw new Error(error.message);
-    const rows = data ?? [];
-    all.push(...rows);
-    if (rows.length < SUPABASE_PAGE_SIZE) return all;
+  const firstPage = await fetchPage(0, SUPABASE_PAGE_SIZE - 1);
+  if (firstPage.error) throw new Error(firstPage.error.message);
+  const firstRows = firstPage.data ?? [];
+  all.push(...firstRows);
+  if (firstRows.length < SUPABASE_PAGE_SIZE) return all;
+
+  const pagesPerBatch = 3;
+  for (let from = SUPABASE_PAGE_SIZE; ; from += SUPABASE_PAGE_SIZE * pagesPerBatch) {
+    const pages = await Promise.all(
+      Array.from({ length: pagesPerBatch }, (_, index) => {
+        const pageFrom = from + index * SUPABASE_PAGE_SIZE;
+        return fetchPage(pageFrom, pageFrom + SUPABASE_PAGE_SIZE - 1);
+      })
+    );
+    for (const { data, error } of pages) {
+      if (error) throw new Error(error.message);
+      const rows = data ?? [];
+      all.push(...rows);
+      if (rows.length < SUPABASE_PAGE_SIZE) return all;
+    }
   }
 }
 

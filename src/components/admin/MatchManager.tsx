@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -100,6 +100,9 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
   const [teamFilter, setTeamFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<MatchStatus | ''>('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [visibleMatchLimit, setVisibleMatchLimit] = useState(50);
+  const deferredSearchTerm = useDeferredValue(searchTerm.trim().toLowerCase());
+  const deferredTeamFilter = useDeferredValue(teamFilter.trim().toLowerCase());
 
   useEffect(() => {
     if (initialTournamentId !== undefined) {
@@ -112,10 +115,50 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
     tournamentId: tournamentFilter || undefined,
     season: seasonFilter || undefined,
     format: formatFilter || undefined,
-    teamSearch: teamFilter || undefined,
     status: statusFilter || undefined,
-    search: searchTerm || undefined,
   });
+
+  const filteredMatches = useMemo(
+    () =>
+      allMatches.filter((match) => {
+        const searchText = [
+          match.title,
+          match.venue,
+          match.series_name,
+          match.external_match_id,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        const teamText = [
+          match.home_team_name,
+          match.away_team_name,
+          match.home_team?.short_code,
+          match.away_team?.short_code,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return (
+          (!deferredSearchTerm || searchText.includes(deferredSearchTerm)) &&
+          (!deferredTeamFilter || teamText.includes(deferredTeamFilter))
+        );
+      }),
+    [allMatches, deferredSearchTerm, deferredTeamFilter]
+  );
+  const visibleMatches = filteredMatches.slice(0, visibleMatchLimit);
+
+  useEffect(() => {
+    setVisibleMatchLimit(50);
+  }, [
+    leagueFilter,
+    tournamentFilter,
+    seasonFilter,
+    formatFilter,
+    statusFilter,
+    deferredSearchTerm,
+    deferredTeamFilter,
+  ]);
 
   const seasonsAvailable = useMemo(() => {
     const s = new Set<string>();
@@ -434,7 +477,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
       <div className="apple-card rounded-3xl bg-white overflow-hidden">
         {isLoading ? (
           <div className="p-8 text-center text-xs text-[#6E6E73]">Loading matches…</div>
-        ) : allMatches.length === 0 ? (
+        ) : filteredMatches.length === 0 ? (
           <div className="p-10 text-center space-y-2">
             <div className="font-display text-lg text-[#1D1D1F]">No Matches Found</div>
             <p className="text-xs text-[#6E6E73] max-w-md mx-auto">
@@ -456,7 +499,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/[0.05]">
-                {allMatches.map((m) => {
+                {visibleMatches.map((m) => {
                   const sortedInnings = [...(m.innings ?? [])].sort(
                     (a, b) => a.innings_number - b.innings_number
                   );
@@ -589,6 +632,17 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+        {!isLoading && filteredMatches.length > visibleMatchLimit && (
+          <div className="flex justify-center border-t border-black/[0.05] p-3">
+            <button
+              type="button"
+              onClick={() => setVisibleMatchLimit((limit) => limit + 50)}
+              className="apple-btn-secondary rounded-xl px-4 py-1.5 text-xs"
+            >
+              Load next 50 ({visibleMatchLimit} of {filteredMatches.length})
+            </button>
           </div>
         )}
       </div>
