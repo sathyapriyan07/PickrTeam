@@ -297,7 +297,7 @@ export function MatchSquadTab({
         imageUrl:
           (pid
             ? playerImages[pid]?.teamCardImageUrls[teamId ?? ''] ||
-              playerImages[pid]?.cardImageUrl
+              playerImages[pid]?.avatarUrl
             : null) ||
           info?.image_url ||
           null,

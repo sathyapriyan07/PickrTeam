@@ -44,16 +44,18 @@ function ScorecardPlayerImage({
   name,
   image,
   teamId,
+  bare = false,
   size = 'sm',
 }: {
   name: string;
   image?: MatchPlayerImageInfo | null;
   teamId?: string | null;
+  bare?: boolean;
   size?: 'xs' | 'sm' | 'lg';
 }) {
   const [failedCardImageUrl, setFailedCardImageUrl] = useState<string | null>(null);
   const cardImageUrl = sanitizeUrl(
-    (teamId ? image?.teamCardImageUrls[teamId] : null) || image?.cardImageUrl
+    (teamId ? image?.teamCardImageUrls[teamId] : null) || image?.avatarUrl
   );
 
   return (
@@ -63,7 +65,9 @@ function ScorecardPlayerImage({
         size === 'lg'
           ? 'w-11 h-11 self-end text-xs'
           : size === 'xs'
-          ? 'w-5 h-5 rounded-sm border border-black/[0.08] bg-[#F3F5F7] text-[7px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33] sm:w-7 sm:h-7 sm:text-[9px]'
+          ? bare
+            ? 'w-12 h-14 self-end text-[10px] sm:w-14 sm:h-16 sm:text-xs'
+            : 'w-5 h-5 rounded-sm border border-black/[0.08] bg-[#F3F5F7] text-[7px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33] sm:w-7 sm:h-7 sm:text-[9px]'
           : 'w-7 h-7 rounded-md border border-black/[0.08] bg-[#F3F5F7] text-[9px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33]'
       } shrink-0 items-center justify-center`}
     >
@@ -797,6 +801,19 @@ export function MatchScorecardView({
       : teamNamesMatch(teamName, match.away_team_name)
         ? match.away_team_id ?? match.away_team?.id ?? null
         : null;
+  const playerTeamIdForName = (playerId: string | null, teamName: string) => {
+    const matchTeamId = matchTeamIdForName(teamName);
+    if (matchTeamId) return matchTeamId;
+    const assignedTeams = playerId ? playersById.get(playerId)?.teams ?? [] : [];
+    return (
+      assignedTeams.find(
+        (team) =>
+          teamNamesMatch(team.name, teamName) ||
+          teamNamesMatch(team.short_code, teamName) ||
+          team.short_code.toUpperCase() === toShortTeamCode(teamName)
+      )?.id ?? null
+    );
+  };
   const winnerName = (match.winning_team ?? '').trim();
   const resultLower = (match.match_result ?? '').trim().toLowerCase();
 
@@ -1224,9 +1241,15 @@ export function MatchScorecardView({
                   }
                   teamId={
                     potmBowling
-                      ? matchTeamIdForName(potmBowling.innings.bowling_team_name)
+                      ? playerTeamIdForName(
+                          match.player_of_match_player_id,
+                          potmBowling.innings.bowling_team_name
+                        )
                       : potmBatting
-                        ? matchTeamIdForName(potmBatting.innings.batting_team_name)
+                        ? playerTeamIdForName(
+                            match.player_of_match_player_id,
+                            potmBatting.innings.batting_team_name
+                          )
                         : null
                   }
                   size="lg"
@@ -1299,7 +1322,7 @@ export function MatchScorecardView({
                       .map((entry) => ({
                         key: `${inn.id}-bat-${entry.id}`,
                         playerId: entry.player_id,
-                        teamId: matchTeamIdForName(inn.batting_team_name),
+                        teamId: playerTeamIdForName(entry.player_id, inn.batting_team_name),
                         name: resolvePlayerName(entry.player_id, entry.player_name),
                         figure: `${entry.runs}${entry.is_not_out ? '*' : ''} (${entry.balls})`,
                         metric: `SR: ${Number(entry.strike_rate).toFixed(2)}`,
@@ -1325,7 +1348,7 @@ export function MatchScorecardView({
                       .map((entry) => ({
                         key: `${inn.id}-bowl-${entry.id}`,
                         playerId: entry.player_id,
-                        teamId: matchTeamIdForName(inn.bowling_team_name),
+                        teamId: playerTeamIdForName(entry.player_id, inn.bowling_team_name),
                         name: resolvePlayerName(entry.player_id, entry.player_name),
                         figure: `${entry.wickets}-${entry.runs_conceded} (${hundredMatch ? formatHundredBalls(entry.overs, entry.balls_bowled) : entry.overs})`,
                         metric: `ER: ${Number(entry.economy).toFixed(2)}`,
@@ -1631,25 +1654,41 @@ export function MatchScorecardView({
                             key={b.id}
                             className="border-b border-[#E6E9ED] last:border-0 hover:bg-[#F7F9FA] dark:border-[#1D2830] dark:hover:bg-white/[0.025]"
                           >
-                            <td className="min-w-0 py-3 px-2 sm:px-3">
-                              <div className="truncate font-medium text-sm">
-                                {b.player_id ? (
-                                  <Link to={`/players/${b.player_id}`} className="hover:underline">
-                                    {renderPlayerName(b.player_id, b.player_name)}
-                                  </Link>
-                                ) : (
-                                  renderPlayerName(b.player_id, b.player_name)
+                            <td className="min-w-0 px-2 py-0 sm:px-3">
+                              <div className="flex min-w-0 items-end gap-2">
+                                {b.player_id && (
+                                  <ScorecardPlayerImage
+                                    name={b.player_name}
+                                    image={playerImages[b.player_id]}
+                                    teamId={playerTeamIdForName(
+                                      b.player_id,
+                                      activeInnings.batting_team_name
+                                    )}
+                                    bare
+                                    size="xs"
+                                  />
                                 )}
-                              </div>
-                              <div className="mt-0.5 break-words text-[10px] leading-4 text-[#586474] dark:text-[#818C92] sm:text-xs">
-                                {b.dismissal_text
-                                  ? formatDismissalText(b.dismissal_text, [
-                                      resolvePlayerName(b.bowler_player_id, b.bowler_name),
-                                      resolvePlayerName(b.fielder_player_id, b.fielder_name),
-                                    ])
-                                  : b.is_not_out
-                                  ? 'not out'
-                                  : '—'}
+                                <div className="min-w-0 py-3">
+                                  <div className="truncate font-medium text-sm">
+                                    {b.player_id ? (
+                                      <Link to={`/players/${b.player_id}`} className="hover:underline">
+                                        {renderPlayerName(b.player_id, b.player_name)}
+                                      </Link>
+                                    ) : (
+                                      renderPlayerName(b.player_id, b.player_name)
+                                    )}
+                                  </div>
+                                  <div className="mt-0.5 break-words text-[10px] leading-4 text-[#586474] dark:text-[#818C92] sm:text-xs">
+                                    {b.dismissal_text
+                                      ? formatDismissalText(b.dismissal_text, [
+                                          resolvePlayerName(b.bowler_player_id, b.bowler_name),
+                                          resolvePlayerName(b.fielder_player_id, b.fielder_name),
+                                        ])
+                                      : b.is_not_out
+                                      ? 'not out'
+                                      : '—'}
+                                  </div>
+                                </div>
                               </div>
                             </td>
                             <td className="py-3 px-1 text-right align-middle font-semibold proportional-nums sm:px-2">
@@ -1767,14 +1806,28 @@ export function MatchScorecardView({
                               : ''
                           }`}
                         >
-                          <td className="whitespace-nowrap py-2 px-3 font-semibold">
-                            {bw.player_id ? (
-                              <Link to={`/players/${bw.player_id}`} className="hover:underline">
-                                {renderPlayerName(bw.player_id, bw.player_name)}
-                              </Link>
-                            ) : (
-                              renderPlayerName(bw.player_id, bw.player_name)
-                            )}
+                          <td className="whitespace-nowrap px-3 py-0 font-semibold">
+                            <div className="flex items-end gap-2">
+                              {bw.player_id && (
+                                <ScorecardPlayerImage
+                                  name={bw.player_name}
+                                  image={playerImages[bw.player_id]}
+                                  teamId={playerTeamIdForName(
+                                    bw.player_id,
+                                    activeInnings.bowling_team_name
+                                  )}
+                                  bare
+                                  size="xs"
+                                />
+                              )}
+                              {bw.player_id ? (
+                                <Link to={`/players/${bw.player_id}`} className="hover:underline">
+                                  {renderPlayerName(bw.player_id, bw.player_name)}
+                                </Link>
+                              ) : (
+                                renderPlayerName(bw.player_id, bw.player_name)
+                              )}
+                            </div>
                           </td>
                           <td className="py-2 px-2 text-right proportional-nums">
                             {hundredMatch ? bw.balls_bowled : bw.overs}
