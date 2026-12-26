@@ -761,7 +761,9 @@ export function MatchScorecardView({
 
   const { data: deliveries = [], isLoading: delLoading } = useMatchDeliveries(
     match.id,
-    (showDeliveries || Object.values(expandedBattingRows).some(Boolean)) &&
+    (activeTab === 'summary' ||
+      showDeliveries ||
+      Object.values(expandedBattingRows).some(Boolean)) &&
       deliveriesCount > 0
   );
 
@@ -777,6 +779,41 @@ export function MatchScorecardView({
 
   // Build hero matchup sides (regulation innings only)
   const regulationInnings = innings.filter((inn) => !inn.super_over);
+  const getInningsPhaseScores = (inningsId: string) => {
+    let runsAtEnd = 0;
+    let wicketsAtEnd = 0;
+
+    return [
+      { label: 'Powerplay (1-6)', firstOver: 0, lastOver: 5 },
+      { label: 'Overs 7-15', firstOver: 6, lastOver: 14 },
+      { label: 'Overs 16-20', firstOver: 15, lastOver: 19 },
+    ].flatMap((phase) => {
+      const phaseDeliveries = deliveries.filter(
+        (delivery) =>
+          delivery.innings_id === inningsId &&
+          delivery.over_number >= phase.firstOver &&
+          delivery.over_number <= phase.lastOver
+      );
+      if (phaseDeliveries.length === 0) return [];
+
+      const phaseRuns = phaseDeliveries.reduce(
+        (total, delivery) => total + delivery.runs_total,
+        0
+      );
+      const legalBalls = phaseDeliveries.filter(
+        (delivery) => !/\bwd\s*:|\bwide|\bnb\s*:|\bno.?ball/i.test(delivery.extras_type)
+      ).length;
+      runsAtEnd += phaseRuns;
+      wicketsAtEnd += phaseDeliveries.filter((delivery) => delivery.is_wicket).length;
+
+      return [{
+        label: phase.label,
+        phaseRuns,
+        runRate: legalBalls > 0 ? (phaseRuns * 6) / legalBalls : null,
+        endScore: `${runsAtEnd}/${wicketsAtEnd}`,
+      }];
+    });
+  };
   const hundredMatch = isHundredCompetition(match);
   const homeTeam = mergeTeamCrestData(match.home_team, match.home_tournament_team);
   const awayTeam = mergeTeamCrestData(match.away_team, match.away_tournament_team);
@@ -1234,6 +1271,69 @@ export function MatchScorecardView({
             </section>
           )}
 
+          {regulationInnings.length > 0 && (
+            <section className="apple-card rounded-none bg-white dark:bg-[#1C1C21] overflow-hidden">
+              <div className="px-3 py-2.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  Team Scores by Phase
+                </h2>
+              </div>
+              {delLoading ? (
+                <p className="px-3 py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                  Loading phase scores…
+                </p>
+              ) : deliveriesCount === 0 ? (
+                <p className="px-3 py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                  Ball-by-ball data is unavailable for phase scores.
+                </p>
+              ) : (
+                <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                  {[...regulationInnings]
+                    .sort((a, b) => a.innings_number - b.innings_number)
+                    .map((inn) => {
+                      const phaseScores = getInningsPhaseScores(inn.id);
+                      return (
+                        <div key={inn.id} className="px-3 py-2.5">
+                          <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                            <span>{toShortTeamCode(inn.batting_team_name)} · {formatInningsOrdinal(inn.innings_number)} innings</span>
+                            <span>
+                              {inn.total_runs}/{inn.total_wickets}
+                            </span>
+                          </div>
+                          {phaseScores.length > 0 ? (
+                            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,0.7fr)] gap-x-2 gap-y-1.5 text-[10px] sm:text-xs">
+                              <span className="text-[#6E6E73] dark:text-[#A1A1AA]">Phase</span>
+                              <span className="text-right text-[#6E6E73] dark:text-[#A1A1AA]">Runs</span>
+                              <span className="text-right text-[#6E6E73] dark:text-[#A1A1AA]">Score at end</span>
+                              <span className="text-right text-[#6E6E73] dark:text-[#A1A1AA]">RR</span>
+                              {phaseScores.map((phase) => (
+                                <Fragment key={phase.label} >
+                                  <span className="text-[#1D1D1F] dark:text-[#F5F5F7]">{phase.label}</span>
+                                  <span className="text-right font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                    {phase.phaseRuns}
+                                  </span>
+                                  <span className="text-right font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                    {phase.endScore}
+                                  </span>
+                                  <span className="text-right font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                    {phase.runRate?.toFixed(2) ?? '—'}
+                                  </span>
+                                </Fragment>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                              No phase delivery data recorded.
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </section>
+          )}
+
           <section className="order-2 apple-card rounded-2xl bg-white dark:bg-[#1C1C21] overflow-hidden">
             <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03]">
               <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -1260,7 +1360,7 @@ export function MatchScorecardView({
                 No innings performance data recorded for this match.
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-1 sm:gap-6">
+              <div className="grid grid-cols-1 gap-1 sm:gap-6">
                 {[...regulationInnings]
                   .sort((a, b) => a.innings_number - b.innings_number)
                   .map((inn) => {
@@ -1653,6 +1753,36 @@ export function MatchScorecardView({
                           const mostRunsAgainstBowler = [...runsByBowler.values()].sort(
                             (a, b) => b.runs - a.runs || a.name.localeCompare(b.name)
                           )[0];
+                          const phaseRuns = batterDeliveries.reduce(
+                            (totals, delivery) => {
+                              if (delivery.over_number < 6) {
+                                totals.firstSix += delivery.runs_batter;
+                              } else if (delivery.over_number < 16) {
+                                totals.middleOvers += delivery.runs_batter;
+                              } else if (delivery.over_number < 20) {
+                                totals.finalOvers += delivery.runs_batter;
+                              }
+                              return totals;
+                            },
+                            { firstSix: 0, middleOvers: 0, finalOvers: 0 }
+                          );
+                          const strikeRateAtBalls: Record<number, number | null> = {
+                            10: null,
+                            25: null,
+                            50: null,
+                          };
+                          let ballsFaced = 0;
+                          let runsScored = 0;
+                          for (const delivery of batterDeliveries) {
+                            if (/\bwd\s*:|\bwide/i.test(delivery.extras_type)) continue;
+                            ballsFaced += 1;
+                            runsScored += delivery.runs_batter;
+                            if (ballsFaced in strikeRateAtBalls) {
+                              strikeRateAtBalls[ballsFaced] = (runsScored / ballsFaced) * 100;
+                            }
+                          }
+                          const overallStrikeRate =
+                            ballsFaced > 0 ? (runsScored / ballsFaced) * 100 : null;
                           const boundaryRuns = b.fours * 4 + b.sixes * 6;
 
                           return (
@@ -1740,27 +1870,63 @@ export function MatchScorecardView({
                                         Ball-by-ball data is unavailable for this batter.
                                       </div>
                                     ) : (
-                                      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                                        <li className="inline-flex items-center gap-1.5">
+                                      <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] sm:grid-cols-3">
+                                        <li className="flex min-w-0 flex-col items-start gap-0">
                                           <span>Runs vs pace</span>
                                           <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">{paceRuns}</strong>
                                         </li>
-                                        <li className="inline-flex items-center gap-1.5">
+                                        <li className="flex min-w-0 flex-col items-start gap-0">
                                           <span>Runs vs spin</span>
                                           <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">{spinRuns}</strong>
                                         </li>
-                                        <li className="inline-flex items-center gap-1.5">
+                                        <li className="flex min-w-0 flex-col items-start gap-0">
                                           <span>Runs in boundaries</span>
                                           <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">{boundaryRuns}</strong>
                                         </li>
-                                        <li className="inline-flex items-center gap-1.5">
+                                        <li className="flex min-w-0 flex-col items-start gap-0">
                                           <span>Dot balls</span>
                                           <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">
                                             {batterDeliveries.filter((delivery) => delivery.runs_total === 0).length}
                                           </strong>
                                         </li>
+                                        <li className="flex min-w-0 flex-col items-start gap-0">
+                                          <span>1st 6 overs</span>
+                                          <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">{phaseRuns.firstSix}</strong>
+                                        </li>
+                                        <li className="flex min-w-0 flex-col items-start gap-0">
+                                          <span>7-16 overs</span>
+                                          <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">{phaseRuns.middleOvers}</strong>
+                                        </li>
+                                        <li className="flex min-w-0 flex-col items-start gap-0">
+                                          <span>17-20 overs</span>
+                                          <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">{phaseRuns.finalOvers}</strong>
+                                        </li>
+                                        <li className="flex min-w-0 flex-col items-start gap-0">
+                                          <span>SR through 10 balls</span>
+                                          <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                            {strikeRateAtBalls[10]?.toFixed(2) ?? '—'}
+                                          </strong>
+                                        </li>
+                                        <li className="flex min-w-0 flex-col items-start gap-0">
+                                          <span>SR through 25 balls</span>
+                                          <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                            {strikeRateAtBalls[25]?.toFixed(2) ?? '—'}
+                                          </strong>
+                                        </li>
+                                        <li className="flex min-w-0 flex-col items-start gap-0">
+                                          <span>SR through 50 balls</span>
+                                          <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                            {strikeRateAtBalls[50]?.toFixed(2) ?? '—'}
+                                          </strong>
+                                        </li>
+                                        <li className="flex min-w-0 flex-col items-start gap-0">
+                                          <span>Overall strike rate</span>
+                                          <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                            {overallStrikeRate?.toFixed(2) ?? '—'}
+                                          </strong>
+                                        </li>
                                         {mostRunsAgainstBowler && (
-                                          <li className="inline-flex items-center gap-1.5">
+                                          <li className="flex min-w-0 flex-col items-start gap-0">
                                             <span>Most runs against</span>
                                             <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">
                                               {mostRunsAgainstBowler.name} ({mostRunsAgainstBowler.runs})
