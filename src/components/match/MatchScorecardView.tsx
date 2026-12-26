@@ -61,12 +61,12 @@ function ScorecardPlayerImage({
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex overflow-hidden ${
+      className={`inline-flex ${bare ? '' : 'overflow-hidden'} ${
         size === 'lg'
           ? 'w-11 h-11 self-end text-xs'
           : size === 'xs'
           ? bare
-            ? 'w-12 h-14 self-end text-[10px] sm:w-14 sm:h-16 sm:text-xs'
+            ? 'w-14 h-14 self-end text-[10px] sm:w-16 sm:h-16 sm:text-xs'
             : 'w-5 h-5 rounded-sm border border-black/[0.08] bg-[#F3F5F7] text-[7px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33] sm:w-7 sm:h-7 sm:text-[9px]'
           : 'w-7 h-7 rounded-md border border-black/[0.08] bg-[#F3F5F7] text-[9px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33]'
       } shrink-0 items-center justify-center`}
@@ -79,7 +79,7 @@ function ScorecardPlayerImage({
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailedCardImageUrl(cardImageUrl)}
-          className="h-full w-full object-cover"
+          className={`h-full w-full ${bare ? 'object-contain' : 'object-cover'}`}
         />
       ) : (
         <PlayerJerseyAvatar
