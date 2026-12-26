@@ -23,6 +23,7 @@ import { sanitizeUrl } from '../../lib/constants';
 import { MatchSquadTab } from './MatchSquadTab';
 import { PlayerJerseyAvatar } from '../player/PlayerJerseyAvatar';
 import type { CricketMatch, MatchFullScorecard, MatchInnings, Team } from '../../types/database';
+import { buildResultsUrl, getMatchLeagueInfo } from '../../lib/resultsLeague';
 
 interface MatchScorecardViewProps {
   scorecard: MatchFullScorecard;
@@ -209,6 +210,17 @@ function formatHeroDate(dateStr?: string | null): string {
   });
 }
 
+function formatScorecardDate(dateStr?: string | null): string {
+  if (!dateStr) return '';
+  const date = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return dateStr;
+  return date.toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 function buildSeriesLabel(match: CricketMatch): string {
   const base =
     match.tournament?.short_code?.trim() ||
@@ -246,7 +258,7 @@ function TeamCrest({
       : size === 'form'
       ? 'w-9 h-9 sm:w-10 sm:h-10 rounded-full text-xs'
       : size === 'scoreHeader'
-      ? 'w-9 h-9 sm:w-10 sm:h-10 text-xs'
+      ? 'h-6 w-6 text-[8px]'
       : 'w-8 h-8 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded-md sm:rounded-xl text-[9px] sm:text-xs md:text-sm';
   if (logo) {
     return (
@@ -299,13 +311,41 @@ function isMatchForTeam(match: MatchTeamInsight, team: HeroTeamSide): boolean {
   );
 }
 
-function formatTeamScore(innings: MatchInnings[]): { score: string; overs: string } {
+function isHundredMatch(match: {
+  league?: { code?: string | null; name?: string | null } | null;
+  tournament?: { short_code?: string | null; name?: string | null } | null;
+  series_name?: string | null;
+}): boolean {
+  return [
+    match.league?.code,
+    match.league?.name,
+    match.tournament?.short_code,
+    match.tournament?.name,
+    match.series_name,
+  ].some((value) => /the\s*hundred|\bhund\b/i.test(value ?? ''));
+}
+
+function formatHundredBalls(overs: string, ballsBowled?: number): string {
+  if (ballsBowled !== undefined && Number.isFinite(ballsBowled) && ballsBowled >= 0) {
+    return `${ballsBowled} balls`;
+  }
+  const parsed = overs.trim().match(/^(\d+)(?:\.(\d))?$/);
+  if (!parsed) return overs;
+  const completedOvers = Number(parsed[1]);
+  const ballsInOver = Number(parsed[2] ?? 0);
+  return `${completedOvers * 6 + ballsInOver} balls`;
+}
+
+function formatTeamScore(
+  innings: MatchInnings[],
+  isHundred = false
+): { score: string; overs: string } {
   if (innings.length === 0) return { score: '—', overs: '' };
   if (innings.length === 1) {
     const inn = innings[0];
     return {
       score: `${inn.total_runs}-${inn.total_wickets}${inn.declared ? 'd' : ''}`,
-      overs: `(${inn.overs})`,
+      overs: `(${isHundred ? formatHundredBalls(inn.overs) : inn.overs})`,
     };
   }
   return {
@@ -468,7 +508,10 @@ function MatchTeamFormAndHistory({
                         recentMatch,
                         isHomeTeam ? 'home' : 'away'
                       );
-                      const score = formatTeamScore(historicalSide.innings);
+                      const score = formatTeamScore(
+                        historicalSide.innings,
+                        isHundredMatch(recentMatch)
+                      );
                       return (
                         <Link
                           key={`${recentMatch.id}-details`}
@@ -548,8 +591,9 @@ function MatchTeamFormAndHistory({
               {visibleHeadToHead.map((headToHeadMatch) => {
                 const homeSide = buildMatchTeamSide(headToHeadMatch, 'home');
                 const awaySide = buildMatchTeamSide(headToHeadMatch, 'away');
-                const homeScore = formatTeamScore(homeSide.innings);
-                const awayScore = formatTeamScore(awaySide.innings);
+                const hundredMatch = isHundredMatch(headToHeadMatch);
+                const homeScore = formatTeamScore(homeSide.innings, hundredMatch);
+                const awayScore = formatTeamScore(awaySide.innings, hundredMatch);
                 const winner = headToHeadMatch.winning_team?.trim() ?? '';
                 const result = headToHeadMatch.match_result?.trim() ?? '';
                 const resultDetail =
@@ -724,6 +768,7 @@ export function MatchScorecardView({
 
   // Build hero matchup sides (regulation innings only)
   const regulationInnings = innings.filter((inn) => !inn.super_over);
+  const hundredMatch = isHundredMatch(match);
   const homeShort = toShortTeamCode(match.home_team_name, match.home_team?.short_code);
   const awayShort = toShortTeamCode(match.away_team_name, match.away_team?.short_code);
   const winnerName = (match.winning_team ?? '').trim();
@@ -772,19 +817,24 @@ export function MatchScorecardView({
   // Place winner on the left just like the reference hero
   const [leftSide, rightSide] =
     awaySide.isWinner && !homeSide.isWinner ? [awaySide, homeSide] : [homeSide, awaySide];
-  const leftScore = formatTeamScore(leftSide.innings);
-  const rightScore = formatTeamScore(rightSide.innings);
+  const leftScore = formatTeamScore(leftSide.innings, hundredMatch);
+  const rightScore = formatTeamScore(rightSide.innings, hundredMatch);
   const hasWinner = leftSide.isWinner || rightSide.isWinner;
 
   const seriesLabel = buildSeriesLabel(match);
   const matchOrdinal = formatMatchOrdinal(match.match_number, match.format);
-  const heroBreadcrumb = [
-    `${rightSide.shortCode} vs ${leftSide.shortCode}`,
-    matchOrdinal,
-    seriesLabel,
-  ]
-    .filter(Boolean)
-    .join(', ');
+  const matchDate = formatScorecardDate(match.match_date);
+  const leagueInfo = getMatchLeagueInfo(match);
+  const matchYear =
+    match.match_date?.match(/^(\d{4})/)?.[1] ??
+    match.season?.match(/(\d{4})/)?.[1] ??
+    null;
+  const seriesHref = buildResultsUrl(matchYear, leagueInfo.key);
+  const heroBreadcrumb =
+    `${leftSide.name} vs ${rightSide.name}, ${matchOrdinal}` +
+    `${match.venue ? ` at ${match.venue}` : ''}, ` +
+    `${leftSide.shortCode} vs ${rightSide.shortCode}` +
+    `${matchDate ? `, ${matchDate}` : ''}`;
   const recentTeamMatches = [...teamInsightMatches].sort(
     (a, b) => b.match_date.localeCompare(a.match_date)
   );
@@ -834,7 +884,7 @@ export function MatchScorecardView({
     .filter(({ entry }) => isPlayerOfMatch(entry.player_id, entry.player_name))
     .sort((a, b) => b.entry.runs - a.entry.runs)[0];
   const potmFigure = potmBowling && potmBowling.entry.wickets > 0
-    ? `${potmBowling.entry.wickets}-${potmBowling.entry.runs_conceded} (${potmBowling.entry.overs})`
+    ? `${potmBowling.entry.wickets}-${potmBowling.entry.runs_conceded} (${hundredMatch ? formatHundredBalls(potmBowling.entry.overs, potmBowling.entry.balls_bowled) : potmBowling.entry.overs})`
     : potmBatting
     ? `${potmBatting.entry.runs}${potmBatting.entry.is_not_out ? '*' : ''} (${potmBatting.entry.balls})`
     : null;
@@ -902,11 +952,11 @@ export function MatchScorecardView({
   return (
     <div className="space-y-4">
       {/* Match result header */}
-      <section className="overflow-hidden rounded-md border border-[#D8DEE5] bg-white shadow-sm dark:border-white/[0.1] dark:bg-[#1C1C21] dark:shadow-black/20">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8DEE5] bg-[#F3F5F7] px-3 py-2.5 dark:border-white/[0.1] dark:bg-[#252B33] sm:px-4">
+      <section>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E9ED] py-1.5 dark:border-white/[0.08]">
           {/* Top Breadcrumb + Admin Actions */}
-          <h1 className="min-w-0 truncate text-[11px] sm:text-xs font-medium text-[#586474] dark:text-[#A1A1AA]">
-            {heroBreadcrumb} Scorecard
+          <h1 className="min-w-0 truncate text-[10px] font-normal leading-tight text-[#586474] dark:text-[#A1A1AA]">
+            {heroBreadcrumb} - Full Scorecard
           </h1>
 
           {(onEditScorecard || publicLinkTo) && (
@@ -933,55 +983,50 @@ export function MatchScorecardView({
           )}
         </div>
 
-        <div className="grid grid-cols-1 items-center divide-y divide-[#E6E9ED] dark:divide-white/[0.08] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:divide-y-0 sm:gap-5 sm:px-4 sm:py-5">
-          <div className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 sm:justify-end sm:px-0 sm:py-0">
-            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-              <TeamCrest side={leftSide} size="scoreHeader" />
-              <span className="truncate text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-base">
-                {leftSide.name}
-              </span>
-            </div>
-            <div className="shrink-0 text-right">
-              <span className="block whitespace-nowrap text-xl font-bold proportional-nums text-[#1D1D1F] dark:text-white sm:text-2xl">
-                {leftScore.score}
-              </span>
-              {leftScore.overs && (
-                <span className="block text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                  {leftScore.overs}
-                </span>
-              )}
-            </div>
+        <div className="pb-1.5 pt-1.5">
+          <div className="mb-0.5 text-[9px] font-semibold tracking-[0.12em] text-[#586474] dark:text-[#A1A1AA]">
+            RESULT
+          </div>
+          <div className="mb-2 text-[11px] leading-4 text-[#586474] dark:text-[#A1A1AA]">
+            {matchOrdinal}
+            {match.venue ? `, ${match.venue}` : ''}
+            {matchDate ? `, ${matchDate}` : ''}
+            {seriesLabel && (
+              <>
+                {matchDate || match.venue ? ', ' : ' '}
+                <Link to={seriesHref} className="underline underline-offset-2 hover:text-[#1D1D1F] dark:hover:text-white">
+                  {seriesLabel}
+                </Link>
+              </>
+            )}
           </div>
 
-          <div
-            aria-label="versus"
-            className="hidden h-8 w-8 items-center justify-center rounded-full bg-[#E9EDF1] text-[10px] font-semibold uppercase text-[#586474] dark:bg-white/[0.08] dark:text-[#A1A1AA] sm:flex"
-          >
-            vs
-          </div>
-
-          <div className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 sm:flex-row-reverse sm:px-0 sm:py-0">
-            <div className="flex min-w-0 items-center gap-2.5 sm:flex-row-reverse sm:gap-3">
-              <TeamCrest side={rightSide} size="scoreHeader" />
-              <span className="truncate text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-base">
-                {rightSide.name}
-              </span>
-            </div>
-            <div className="shrink-0 text-right">
-              <span className="block whitespace-nowrap text-xl font-bold proportional-nums text-[#1D1D1F] dark:text-white sm:text-2xl">
-                {rightScore.score}
-              </span>
-              {rightScore.overs && (
-                <span className="block text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                  {rightScore.overs}
-                </span>
-              )}
-            </div>
+          <div className="space-y-1">
+            {[{ side: leftSide, score: leftScore }, { side: rightSide, score: rightScore }].map(
+              ({ side, score }) => (
+                <div key={side.id ?? side.name} className="flex min-w-0 items-center justify-between gap-2">
+                  <div className={`flex min-w-0 items-center gap-1.5 ${side.isWinner ? 'text-[#1D1D1F] dark:text-[#F5F5F7]' : 'text-[#737373] dark:text-[#A1A1AA]'}`}>
+                    <TeamCrest side={side} size="scoreHeader" />
+                    <span className="truncate text-sm font-semibold">{side.name}</span>
+                  </div>
+                  <div className="shrink-0 whitespace-nowrap text-right">
+                    {score.overs && (
+                      <span className="mr-1.5 text-[10px] text-[#969EAA]">
+                        {score.overs}
+                      </span>
+                    )}
+                    <span className={`text-base font-bold proportional-nums ${side.isWinner ? 'text-[#1D1D1F] dark:text-white' : 'text-[#737373] dark:text-[#A1A1AA]'}`}>
+                      {score.score.replace(/-/g, '/')}
+                    </span>
+                  </div>
+                </div>
+              )
+            )}
           </div>
         </div>
 
         {(match.match_result || match.match_date || !hasWinner) && (
-          <div className="border-t border-[#E6E9ED] bg-[#F7F9FA] px-3 py-2 text-xs font-medium text-[#2864A5] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-[#8ABEFF] sm:px-4">
+          <div className="border-t border-[#E6E9ED] py-1.5 text-[13px] font-medium text-[#0066CC] dark:border-white/[0.08] dark:text-[#8ABEFF]">
             {match.match_result || match.status}
             {!match.match_result && match.match_date && ` · ${formatHeroDate(match.match_date)}`}
           </div>
@@ -1149,10 +1194,10 @@ export function MatchScorecardView({
                         key: `${inn.id}-bowl-${entry.id}`,
                         playerId: entry.player_id,
                         name: resolvePlayerName(entry.player_id, entry.player_name),
-                        figure: `${entry.wickets}-${entry.runs_conceded} (${entry.overs})`,
+                        figure: `${entry.wickets}-${entry.runs_conceded} (${hundredMatch ? formatHundredBalls(entry.overs, entry.balls_bowled) : entry.overs})`,
                         metric: `ER: ${Number(entry.economy).toFixed(2)}`,
                         details: [
-                          `${entry.overs} overs · ${entry.maidens} maidens`,
+                          `${hundredMatch ? formatHundredBalls(entry.overs, entry.balls_bowled) : `${entry.overs} overs`} · ${entry.maidens} maidens`,
                           `${entry.wickets} wickets · ${entry.runs_conceded} runs`,
                           `Economy: ${Number(entry.economy).toFixed(2)}`,
                         ],
@@ -1405,7 +1450,11 @@ export function MatchScorecardView({
                     {activeInnings.batting_team_name}
                   </h3>
                   <span className="shrink-0 text-xs font-semibold proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {activeInnings.total_runs}/{activeInnings.total_wickets} ({activeInnings.overs} ov)
+                    {activeInnings.total_runs}/{activeInnings.total_wickets} (
+                    {hundredMatch
+                      ? formatHundredBalls(activeInnings.overs)
+                      : `${activeInnings.overs} ov`}
+                    )
                   </span>
                 </div>
                 <div className="overflow-x-hidden md:overflow-x-auto">
@@ -1495,7 +1544,9 @@ export function MatchScorecardView({
                         <td className="py-2.5 px-2 sm:px-3 leading-4">
                           <span className="block">Total</span>
                           <span className="block break-words text-[10px] font-normal leading-3.5 text-[#586474] dark:text-[#A1A1AA]">
-                            ({activeInnings.overs} overs, RR {Number(activeInnings.run_rate).toFixed(2)}
+                            ({hundredMatch
+                              ? formatHundredBalls(activeInnings.overs)
+                              : `${activeInnings.overs} overs`}, RR {Number(activeInnings.run_rate).toFixed(2)}
                             {activeInnings.target_runs ? `, Target ${activeInnings.target_runs}` : ''})
                           </span>
                         </td>
@@ -1539,7 +1590,9 @@ export function MatchScorecardView({
                     <thead className="bg-[#F3F5F7] dark:bg-white/[0.04]">
                       <tr className="border-b border-[#D8DEE5] dark:border-white/[0.1] text-[#586474] dark:text-[#A1A1AA]">
                         <th className="min-w-[150px] py-2 px-3 font-semibold">Bowler</th>
-                        <th className="w-12 py-2 px-2 font-semibold text-right">O</th>
+                        <th className={`${hundredMatch ? 'w-16' : 'w-12'} py-2 px-2 font-semibold text-right`}>
+                          {hundredMatch ? 'Balls' : 'O'}
+                        </th>
                         <th className="w-12 py-2 px-2 font-semibold text-right">M</th>
                         <th className="w-12 py-2 px-2 font-semibold text-right">R</th>
                         <th className="w-12 py-2 px-2 font-semibold text-right">W</th>
@@ -1573,7 +1626,7 @@ export function MatchScorecardView({
                             )}
                           </td>
                           <td className="py-2 px-2 text-right proportional-nums">
-                            {bw.overs}
+                            {hundredMatch ? bw.balls_bowled : bw.overs}
                           </td>
                           <td
                             className={`py-2 px-2 text-right proportional-nums ${
@@ -1630,7 +1683,9 @@ export function MatchScorecardView({
                             <th className="py-2 px-3 font-semibold">Wkt</th>
                             <th className="py-2 px-3 font-semibold text-right">Score</th>
                             <th className="py-2 px-3 font-semibold">Batter</th>
-                            <th className="py-2 px-3 font-semibold text-right">Overs</th>
+                            <th className="py-2 px-3 font-semibold text-right">
+                              {hundredMatch ? 'Balls' : 'Overs'}
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -1641,7 +1696,9 @@ export function MatchScorecardView({
                               <td className="py-2 px-3 font-medium">
                                 {renderPlayerName(f.out_player_id, f.out_player_name)}
                               </td>
-                              <td className="py-2 px-3 text-right proportional-nums">{f.overs}</td>
+                              <td className="py-2 px-3 text-right proportional-nums">
+                                {hundredMatch ? formatHundredBalls(f.overs) : f.overs}
+                              </td>
                             </tr>
                           ))}
                         </tbody>

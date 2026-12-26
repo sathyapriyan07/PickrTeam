@@ -1544,7 +1544,7 @@ export function PlayerDetailPage() {
 
           {/* Recent Form Strip */}
           {(recentBattingForm.length > 0 || recentBowlingForm.length > 0) && (
-            <section className="space-y-2 sm:space-y-4">
+            <section className="space-y-4">
               {[
                 { label: 'Batting', entries: recentBattingForm },
                 { label: 'Bowling', entries: recentBowlingForm },
