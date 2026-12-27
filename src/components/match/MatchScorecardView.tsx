@@ -66,6 +66,8 @@ function ScorecardPlayerImage({
           ? bare
             ? 'w-7 h-7 text-[8px] sm:w-8 sm:h-8 sm:text-[10px]'
             : 'w-5 h-5 bg-[#F3F5F7] text-[7px] shadow-sm dark:bg-[#252B33] sm:w-7 sm:h-7 sm:text-[9px]'
+          : bare
+          ? 'w-8 h-8 text-[9px] sm:w-9 sm:h-9 sm:text-[11px]'
           : 'w-7 h-7 bg-[#F3F5F7] text-[9px] shadow-sm dark:bg-[#252B33] sm:w-8 sm:h-8'
       } shrink-0 items-center justify-center`}
     >
@@ -1909,7 +1911,7 @@ export function MatchScorecardView({
                 }`}
               >
                 <div className="overflow-x-hidden md:overflow-x-auto">
-                  <table className="w-full table-fixed text-left text-[10px]">
+                  <table className="w-full table-fixed text-left text-[11px]">
                     <colgroup>
                       <col className="w-[54%]" />
                       <col className="w-[8%]" />
@@ -1947,10 +1949,10 @@ export function MatchScorecardView({
                                       <ScorecardPlayerImage
                                         image={playerImages[b.player_id]}
                                         bare
-                                        size="xs"
+                                        size="sm"
                                       />
                                     )}
-                                    <span className="truncate font-medium text-[10px]">
+                                    <span className="truncate font-medium text-[11px]">
                                       {renderPlayerName(b.player_id, b.player_name)}
                                     </span>
                                   </div>
@@ -1971,11 +1973,11 @@ export function MatchScorecardView({
                                   <ScorecardPlayerImage
                                     image={playerImages[b.player_id]}
                                     bare
-                                    size="xs"
+                                    size="sm"
                                   />
                                 )}
                                 <div className="min-w-0 flex-1 py-2">
-                                  <div className="truncate font-semibold text-[10px] leading-4 text-[#17315E] dark:text-[#E5E7EB]">
+                                  <div className="truncate font-semibold text-[11px] leading-4 text-[#17315E] dark:text-[#E5E7EB]">
                                     {b.player_id ? (
                                       <Link to={`/players/${b.player_id}`} className="hover:underline">
                                         {renderPlayerName(b.player_id, b.player_name)}
@@ -1984,7 +1986,7 @@ export function MatchScorecardView({
                                       renderPlayerName(b.player_id, b.player_name)
                                     )}
                                   </div>
-                                  <div className="mt-px truncate text-[10px] leading-4 text-[#64748B] dark:text-[#8B98AA]">
+                                  <div className="mt-px truncate text-[11px] leading-4 text-[#64748B] dark:text-[#8B98AA]">
                                     {b.dismissal_text
                                       ? formatDismissalText(b.dismissal_text, [
                                           resolvePlayerName(b.bowler_player_id, b.bowler_name),
@@ -2063,7 +2065,7 @@ export function MatchScorecardView({
                 }`}
               >
                 <div className="overflow-x-hidden md:overflow-x-auto">
-                  <table className="w-full table-fixed text-left text-[10px]">
+                  <table className="w-full table-fixed text-left text-[11px]">
                     <colgroup>
                       <col className="w-[36%]" />
                       <col className="w-[10%]" />
@@ -2104,19 +2106,19 @@ export function MatchScorecardView({
                                 <ScorecardPlayerImage
                                   image={playerImages[bw.player_id]}
                                   bare
-                                  size="xs"
+                                  size="sm"
                                 />
                               )}
                               <div className="min-w-0 flex-1 py-2">
                                 {bw.player_id ? (
                                   <Link
                                     to={`/players/${bw.player_id}`}
-                                    className="block truncate font-semibold text-[10px] leading-4 text-[#17315E] hover:underline dark:text-[#E5E7EB]"
+                                    className="block truncate font-semibold text-[11px] leading-4 text-[#17315E] hover:underline dark:text-[#E5E7EB]"
                                   >
                                     {renderPlayerName(bw.player_id, bw.player_name)}
                                   </Link>
                                 ) : (
-                                  <div className="truncate font-semibold text-[10px] leading-4 text-[#17315E] dark:text-[#E5E7EB]">
+                                  <div className="truncate font-semibold text-[11px] leading-4 text-[#17315E] dark:text-[#E5E7EB]">
                                     {renderPlayerName(bw.player_id, bw.player_name)}
                                   </div>
                                 )}

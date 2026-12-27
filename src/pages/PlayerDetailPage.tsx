@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Award, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
+import { Award, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { expandPlayerStyleLabel } from '../components/PlayerRoleStats';
 import { SetupBanner } from '../components/SetupBanner';
@@ -90,6 +90,17 @@ function formatDayMonth(dateStr?: string | null): string {
   const d = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
   if (Number.isNaN(d.getTime())) return dateStr;
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+function formatBirthDate(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  const d = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 function formatMonthDay(dateStr?: string | null): string {
@@ -676,7 +687,6 @@ export function PlayerDetailPage() {
   const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [seriesCraftTabs, setSeriesCraftTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
-  const [failedBannerImageUrl, setFailedBannerImageUrl] = useState<string | null>(null);
   const [failedPlayerImageUrl, setFailedPlayerImageUrl] = useState<string | null>(null);
   const [matchLeagueFilter, setMatchLeagueFilter] = useState('all');
   const [matchSeasonFilter, setMatchSeasonFilter] = useState('all');
@@ -1222,8 +1232,6 @@ export function PlayerDetailPage() {
     );
   }
 
-  const bannerImageUrl = sanitizeUrl(player.banner_image_url);
-  const bannerImageFailed = Boolean(bannerImageUrl && failedBannerImageUrl === bannerImageUrl);
   const playerImageUrl = sanitizeUrl(player.image_url);
   const playerImageFailed = Boolean(playerImageUrl && failedPlayerImageUrl === playerImageUrl);
   const roleMeta = ROLE_META[player.role];
@@ -1233,6 +1241,9 @@ export function PlayerDetailPage() {
       : player.team
       ? [player.team]
       : [];
+  const heroTeam = assignedTeams[0] ?? null;
+  const heroTeamLogo = sanitizeUrl(heroTeam?.logo_url);
+  const playerHeroBlue = '#06265C';
   const leagueCodes = Array.from(
     new Set(
       [player.league?.code, ...assignedTeams.map((t) => t.league?.code)].filter(
@@ -1408,9 +1419,6 @@ export function PlayerDetailPage() {
       : `${builderLeagueCode} · ${activeFormat}`;
 
   const playerFullName = player.full_name?.trim() || player.name;
-  const playerNameParts = playerFullName.split(/\s+/).filter(Boolean);
-  const playerFirstName = playerNameParts.slice(0, -1).join(' ');
-  const playerLastName = playerNameParts[playerNameParts.length - 1] ?? '';
 
   const FormatSelector =
     availableFormats.length > 1 ? (
@@ -1434,53 +1442,40 @@ export function PlayerDetailPage() {
 
   return (
     <main className="min-h-screen w-full bg-[#F5F5F3] pb-8 dark:bg-[#111312]">
-      <section className="relative isolate overflow-hidden bg-[#10191D] text-white">
-        {bannerImageUrl && !bannerImageFailed && (
-          <img
-            src={bannerImageUrl}
-            alt=""
-            loading="eager"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onError={() => setFailedBannerImageUrl(bannerImageUrl)}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#10191D] via-[#10191D]/90 to-[#10191D]/45" />
-
-        <div className="relative mx-auto flex min-h-[176px] max-w-7xl items-end px-4 pt-10 sm:min-h-[216px] sm:px-8 sm:pt-12">
-          <Link
-            to="/players"
-            aria-label="Back to players"
-            className="absolute left-3 top-3 z-20 inline-flex rounded-md p-1 text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-8 sm:top-4"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-
-          <div className="relative z-10 w-[56%] max-w-xl pb-3 sm:w-[60%] sm:pb-4">
-            <h1 className="font-display leading-[1.05] text-white">
-              {playerFirstName ? (
-                <span className="flex max-w-full flex-col items-start">
-                  <span className="text-xl font-medium sm:text-2xl">{playerFirstName}</span>
-                  <span className="text-2xl font-semibold sm:text-3xl">{playerLastName}</span>
-                </span>
-              ) : (
-                <span className="text-2xl font-semibold sm:text-3xl">{playerFullName}</span>
-              )}
-            </h1>
-
-            {player.nationality && (
-              <div className="mt-2 text-[11px] font-medium text-white/85 sm:text-xs">
-                {player.nationality}
-              </div>
-            )}
-
-            <div className="mt-2 text-[11px] text-white/75 sm:text-xs">
-              <span>{roleChipLabel}</span>
-            </div>
+      <div className="relative left-1/2 w-screen -translate-x-1/2 bg-[#06265C] pb-4 text-white">
+        <section className="mx-auto max-w-7xl px-3 pb-0.5 pt-3 sm:px-8 sm:pt-4">
+          <div className="mb-4 flex items-center gap-1.5 text-[11px] font-medium text-white/75">
+            <Link to="/" className="transition-colors hover:text-white">
+              Home
+            </Link>
+            <ChevronRight className="h-3 w-3" aria-hidden="true" />
+            <span className="truncate text-white">{playerFullName}</span>
           </div>
 
-          <div className="pointer-events-none absolute bottom-0 right-2 z-10 aspect-square w-[40%] max-w-[200px] sm:right-6">
+          <article
+            className="relative isolate min-h-[420px] overflow-hidden rounded-lg border border-white/10 text-white sm:min-h-[440px]"
+            style={{ backgroundColor: playerHeroBlue }}
+          >
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 z-0 opacity-30"
+              style={{
+                backgroundImage:
+                  'repeating-conic-gradient(from 220deg at 50% 100%, rgba(32,92,170,.45) 0deg 7deg, transparent 7deg 23deg)',
+              }}
+            />
+
+            {heroTeamLogo && (
+              <img
+                src={heroTeamLogo}
+                alt={`${heroTeam?.name ?? ''} logo`}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="absolute right-4 top-4 z-10 h-12 w-12 object-contain sm:right-6 sm:top-5 sm:h-14 sm:w-14"
+              />
+            )}
+
             {playerImageUrl && !playerImageFailed && (
               <img
                 src={playerImageUrl}
@@ -1489,18 +1484,68 @@ export function PlayerDetailPage() {
                 decoding="async"
                 referrerPolicy="no-referrer"
                 onError={() => setFailedPlayerImageUrl(playerImageUrl)}
-                className="h-full w-full object-contain object-bottom"
+                className="pointer-events-none absolute left-1/2 top-0 z-0 h-[250px] w-[78%] max-w-[360px] -translate-x-1/2 object-contain object-bottom drop-shadow-[0_8px_12px_rgba(0,0,0,0.2)] sm:h-[270px]"
               />
             )}
-          </div>
-        </div>
-      </section>
 
-      <div className="border-y border-white/10 bg-[#10191D]">
+            <div
+              className="absolute inset-x-0 bottom-0 z-10 px-3 pb-3 pt-20 sm:px-4 sm:pb-4 sm:pt-24"
+              style={{
+                backgroundImage: `linear-gradient(to bottom, transparent 0%, ${playerHeroBlue} 30%)`,
+              }}
+            >
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-white/75">
+                {roleMeta.fullName}
+              </div>
+              <h1 className="mb-3 truncate font-display text-2xl font-bold leading-tight text-white sm:text-3xl">
+                {playerFullName}
+              </h1>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:gap-x-8 sm:gap-y-3">
+                {[
+                  {
+                    label: 'Nationality',
+                    value: (
+                      <span className="inline-flex items-center gap-1.5">
+                        <NationalityFlag nationality={player.nationality} size="xs" />
+                        <span>{player.nationality || 'Unknown'}</span>
+                      </span>
+                    ),
+                  },
+                  { label: 'Role', value: roleChipLabel },
+                  { label: 'Born', value: formatBirthDate(player.date_of_birth) },
+                  {
+                    label: 'Bowling Style',
+                    value: expandPlayerStyleLabel(player.bowling_style) || '—',
+                  },
+                  {
+                    label: 'Batting Style',
+                    value: expandPlayerStyleLabel(player.batting_style) || '—',
+                  },
+                  {
+                    label: 'Teams',
+                    value: assignedTeams.map((team) => team.short_code).join(' · ') || 'Free Agent',
+                  },
+                ].map((item) => (
+                  <div key={item.label} className="min-w-0">
+                    <dt className="text-[10px] font-medium leading-4 text-white/70 sm:text-[11px]">
+                      {item.label}
+                    </dt>
+                    <dd className="truncate text-[13px] font-bold leading-5 text-white sm:text-sm">
+                      {item.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <div className="border-y border-white/10 bg-[#092B6A]">
         <div
           role="tablist"
           aria-label="Player sections"
-          className="mx-auto flex max-w-7xl items-center gap-6 overflow-x-auto px-4 sm:gap-8 sm:px-8"
+          className="mx-auto flex max-w-7xl items-center gap-3 overflow-x-auto px-4 sm:gap-8 sm:px-8"
         >
           {(
             [
@@ -1518,7 +1563,7 @@ export function PlayerDetailPage() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActivePageTab(tab.key)}
-                className={`relative shrink-0 py-3 text-xs font-medium transition-colors ${
+                className={`relative shrink-0 py-3 text-[11px] font-medium transition-colors sm:text-xs ${
                   isActive
                     ? 'text-white'
                     : 'text-white/60 hover:text-white/90'
