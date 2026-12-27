@@ -77,13 +77,13 @@ function SmallTeamLogo({ meta }: { meta: SquadTeamMeta }) {
         src={logo}
         alt={meta.name}
         referrerPolicy="no-referrer"
-        className="w-6 h-6 sm:w-7 sm:h-7 object-contain shrink-0 select-none"
+        className="h-4 w-4 object-contain shrink-0 select-none"
       />
     );
   }
   return (
     <div
-      className="w-6 h-6 sm:w-7 sm:h-7 rounded-md flex items-center justify-center text-white text-[9px] sm:text-[10px] font-semibold shrink-0 border border-white/15 select-none"
+      className="h-4 w-4 rounded-sm flex items-center justify-center text-white text-[7px] font-semibold shrink-0 border border-white/15 select-none"
       style={{ backgroundColor: meta.team?.color_hex || '#2563EB' }}
       aria-hidden="true"
     >
@@ -205,6 +205,8 @@ export function MatchSquadTab({
   rightTeam,
   playerImages,
 }: MatchSquadTabProps) {
+  const [selectedTeam, setSelectedTeam] = useState<'left' | 'right'>('left');
+
   // Derive ordered Playing XI raw entries per team from regulation innings (batting order incl. DNB, then bowlers)
   const rawLineups = useMemo(() => {
     const regulation = innings.filter((inn) => !inn.super_over);
@@ -304,9 +306,9 @@ export function MatchSquadTab({
     };
   }, [leagueCountry, playerImages, rawLineups, xiData]);
 
-  const xiRows = Math.max(leftXI.length, rightXI.length);
+  const selectedXI = selectedTeam === 'left' ? leftXI : rightXI;
 
-  if (xiRows === 0 && !isLoading) {
+  if (leftXI.length === 0 && rightXI.length === 0 && !isLoading) {
     return (
       <section className="py-8 text-center text-sm text-[#6E6E73] dark:text-[#AEAEB2]">
         No Playing XI records available for this match yet.
@@ -316,32 +318,46 @@ export function MatchSquadTab({
 
   return (
     <section aria-busy={isLoading} className="overflow-hidden">
-      {/* Top Team Strip */}
-      <div className="px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-2 bg-[#FAFAFC] dark:bg-[#1C1C1E] border-b border-black/[0.06] dark:border-white/[0.08]">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <SmallTeamLogo meta={leftTeam} />
-          <span className="text-[12px] sm:text-[13px] font-semibold text-[#1D1D1F] dark:text-white truncate">
-            {leftTeam.shortCode}
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-[12px] sm:text-[13px] font-semibold text-[#1D1D1F] dark:text-white truncate">
-            {rightTeam.shortCode}
-          </span>
-          <SmallTeamLogo meta={rightTeam} />
+      <div className="px-3 py-1">
+        <div
+          role="tablist"
+          aria-label="Select team Playing XI"
+          className="flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[#CBD2E0] bg-[#E8EBF3] p-0.5 dark:border-[#343B49] dark:bg-[#252B33]"
+        >
+          {([
+            { key: 'left', team: leftTeam },
+            { key: 'right', team: rightTeam },
+          ] as const).map(({ key, team }) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={selectedTeam === key}
+              onClick={() => setSelectedTeam(key)}
+              className={`flex min-w-[calc(50%-0.25rem)] flex-1 items-center justify-center rounded-full px-2 py-1 text-center text-[9px] font-semibold transition-colors ${
+                selectedTeam === key
+                  ? 'bg-[#203F91] text-white'
+                  : 'text-[#17315E] hover:bg-white/50 dark:text-[#D1D5D8]'
+              }`}
+            >
+              <span className="inline-flex min-w-0 items-center justify-center gap-1.5">
+                <SmallTeamLogo meta={team} />
+                <span className="truncate">{team.shortCode}</span>
+              </span>
+            </button>
+          ))}
         </div>
       </div>
 
       <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
-        {Array.from({ length: xiRows }).map((_, idx) => (
-          <div
-            key={`xi-${idx}`}
-            className="grid grid-cols-2 divide-x divide-black/[0.08] dark:divide-white/[0.08]"
-          >
-            <SquadCell player={leftXI[idx] ?? null} align="left" />
-            <SquadCell player={rightXI[idx] ?? null} align="right" />
-          </div>
+        {selectedXI.map((player) => (
+          <SquadCell key={player.key} player={player} align="left" />
         ))}
+        {selectedXI.length === 0 && !isLoading && (
+          <div className="px-3 py-4 text-center text-[10px] text-[#6E6E73] dark:text-[#AEAEB2]">
+            No Playing XI records available for {selectedTeam === 'left' ? leftTeam.shortCode : rightTeam.shortCode}.
+          </div>
+        )}
       </div>
 
     </section>
