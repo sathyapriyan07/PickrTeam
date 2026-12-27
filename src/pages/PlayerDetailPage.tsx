@@ -1326,6 +1326,164 @@ export function PlayerDetailPage() {
   const isBatterOrWicketKeeper = player.role === 'BAT' || player.role === 'WK';
 
   const formatStats = getPlayerFormatStats(player, activeFormat);
+  const battingFormatOrder: CricketFormat[] = ['TEST', 'ODI', 'T20', 'T20I', 'T10'];
+  const battingFormatColumns = battingFormatOrder
+    .filter((format) => availableFormats.includes(format))
+    .map((format) => {
+      const stats = getPlayerFormatStats(player, format);
+      const formatEntries = matchScores.filter((entry) => entry.match.format === format);
+      const battingEntries = formatEntries.flatMap((entry) =>
+        entry.battingEntries.filter(
+          (batting) => !batting.did_not_bat && !batting.innings?.super_over
+        )
+      );
+      const hasCompleteBattingDetails = battingEntries.length === stats.innings;
+
+      return {
+        key: format,
+        label: format,
+        matches: stats.matches,
+        innings: stats.innings,
+        runs: stats.runs,
+        balls: hasCompleteBattingDetails
+          ? battingEntries.reduce((total, batting) => total + (Number(batting.balls) || 0), 0)
+          : '—',
+        highest: stats.highest || '0',
+        average: stats.avg.toFixed(2),
+        strikeRate: stats.strike_rate.toFixed(2),
+        notOuts: stats.not_outs,
+        fours: stats.fours,
+        sixes: stats.sixes,
+        ducks: hasCompleteBattingDetails
+          ? battingEntries.filter((batting) => !batting.is_not_out && Number(batting.runs) === 0)
+              .length
+          : null,
+        fifties: stats.fifties,
+        hundreds: stats.hundreds,
+      };
+    });
+  const iplMatchScores = matchScores.filter(
+    (entry) => getMatchLeagueInfo(entry.match).shortCode.toUpperCase() === 'IPL'
+  );
+  const iplBattingEntries = iplMatchScores.flatMap((entry) =>
+    entry.battingEntries.filter(
+      (batting) => !batting.did_not_bat && !batting.innings?.super_over
+    )
+  );
+  const iplRuns = iplBattingEntries.reduce(
+    (total, batting) => total + (Number(batting.runs) || 0),
+    0
+  );
+  const iplBalls = iplBattingEntries.reduce(
+    (total, batting) => total + (Number(batting.balls) || 0),
+    0
+  );
+  const iplDismissals = iplBattingEntries.filter((batting) => !batting.is_not_out).length;
+  const iplHighest = iplBattingEntries.reduce(
+    (highest, batting) => {
+      const runs = Number(batting.runs) || 0;
+      return runs > highest.runs || (runs === highest.runs && batting.is_not_out)
+        ? { runs, notOut: Boolean(batting.is_not_out) }
+        : highest;
+    },
+    { runs: 0, notOut: false }
+  );
+  const iplTournamentStats = (player.recent_tournaments ?? []).filter(
+    (tournament) => tournament.tournament?.short_code?.toUpperCase() === 'IPL'
+  );
+  const iplBattingColumn = iplMatchScores.length
+    ? {
+        key: 'IPL',
+        label: 'IPL',
+        matches: new Set(iplMatchScores.map((entry) => entry.match.id)).size,
+        innings: iplBattingEntries.length,
+        runs: iplRuns,
+        balls: iplBalls,
+        highest: `${iplHighest.runs}${iplHighest.notOut ? '*' : ''}`,
+        average: (iplDismissals > 0 ? iplRuns / iplDismissals : iplRuns).toFixed(2),
+        strikeRate: (iplBalls > 0 ? (iplRuns / iplBalls) * 100 : 0).toFixed(2),
+        notOuts: iplBattingEntries.filter((batting) => batting.is_not_out).length,
+        fours: iplBattingEntries.reduce(
+          (total, batting) => total + (Number(batting.fours) || 0),
+          0
+        ),
+        sixes: iplBattingEntries.reduce(
+          (total, batting) => total + (Number(batting.sixes) || 0),
+          0
+        ),
+        ducks: iplBattingEntries.filter(
+          (batting) => !batting.is_not_out && Number(batting.runs) === 0
+        ).length,
+        fifties: iplBattingEntries.filter(
+          (batting) => Number(batting.runs) >= 50 && Number(batting.runs) < 100
+        ).length,
+        hundreds: iplBattingEntries.filter((batting) => Number(batting.runs) >= 100).length,
+      }
+    : iplTournamentStats.length
+      ? (() => {
+          const innings = iplTournamentStats.reduce((total, stats) => total + stats.innings, 0);
+          const runs = iplTournamentStats.reduce((total, stats) => total + stats.runs, 0);
+          const estimatedBalls = iplTournamentStats.reduce(
+            (total, stats) =>
+              total + (stats.strike_rate > 0 ? (stats.runs * 100) / stats.strike_rate : 0),
+            0
+          );
+          const notOuts = iplTournamentStats.reduce(
+            (total, stats) => total + stats.not_outs,
+            0
+          );
+          const highest = iplTournamentStats.reduce(
+            (best, stats) => {
+              const score = Number.parseInt(stats.highest, 10) || 0;
+              return score > best.score
+                ? { score, value: stats.highest }
+                : best;
+            },
+            { score: 0, value: '0' }
+          );
+          return {
+            key: 'IPL',
+            label: 'IPL',
+            matches: iplTournamentStats.reduce(
+              (total, stats) => total + (stats.matches ?? 0),
+              0
+            ),
+            innings,
+            runs,
+            balls: '—',
+            highest: highest.value,
+            average: (notOuts < innings ? runs / (innings - notOuts) : runs).toFixed(2),
+            strikeRate: (
+              estimatedBalls > 0 ? (runs / estimatedBalls) * 100 : 0
+            ).toFixed(2),
+            notOuts,
+            fours: iplTournamentStats.reduce((total, stats) => total + stats.fours, 0),
+            sixes: iplTournamentStats.reduce((total, stats) => total + stats.sixes, 0),
+            ducks: null,
+            fifties: iplTournamentStats.reduce((total, stats) => total + stats.fifties, 0),
+            hundreds: iplTournamentStats.reduce((total, stats) => total + stats.hundreds, 0),
+          };
+        })()
+      : null;
+  const battingCareerColumns = [
+    ...battingFormatColumns,
+    ...(iplBattingColumn ? [iplBattingColumn] : []),
+  ];
+  const battingTableRows = [
+    { label: 'Matches', key: 'matches' },
+    { label: 'Innings', key: 'innings' },
+    { label: 'Runs', key: 'runs' },
+    { label: 'Balls', key: 'balls' },
+    { label: 'Highest', key: 'highest' },
+    { label: 'Average', key: 'average' },
+    { label: 'SR', key: 'strikeRate' },
+    { label: 'Not Out', key: 'notOuts' },
+    { label: 'Fours', key: 'fours' },
+    { label: 'Sixes', key: 'sixes' },
+    { label: 'Ducks', key: 'ducks' },
+    { label: '50s', key: 'fifties' },
+    { label: '100s', key: 'hundreds' },
+  ] as const;
   const showCareerBowling =
     !isBatterOrWicketKeeper ||
     formatStats.wickets > 0 ||
@@ -1609,28 +1767,62 @@ export function PlayerDetailPage() {
       <div className="mx-auto w-full max-w-5xl space-y-4 px-3 py-3 sm:px-6 sm:py-4">
 
       {activePageTab === 'batting' && (
-        <section className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-base font-semibold text-foreground">
-              {activeFormat} batting
-            </h2>
+        <section className="space-y-3">
+          <section className="overflow-hidden rounded-md border border-border bg-card">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] table-fixed border-collapse">
+                <colgroup>
+                  <col className="w-[28%]" />
+                  {battingCareerColumns.map((column) => (
+                    <col key={column.key} />
+                  ))}
+                </colgroup>
+                <thead>
+                  <tr className="border-b border-border bg-secondary">
+                    <th
+                      scope="col"
+                      className="sticky left-0 z-10 bg-secondary px-3 py-3 text-left text-sm font-medium text-foreground"
+                    >
+                      Batting
+                    </th>
+                    {battingCareerColumns.map((column) => (
+                      <th
+                        key={column.key}
+                        scope="col"
+                        className="px-2 py-3 text-right text-sm font-medium text-secondary-foreground"
+                      >
+                        {column.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {battingTableRows.map((row) => (
+                    <tr key={row.label} className="border-b border-border last:border-b-0">
+                      <th
+                        scope="row"
+                        className="sticky left-0 z-10 bg-card px-3 py-3 text-left text-sm font-normal text-foreground"
+                      >
+                        {row.label}
+                      </th>
+                      {battingCareerColumns.map((column) => (
+                        <td
+                          key={column.key}
+                          className="px-2 py-3 text-right text-sm text-secondary-foreground"
+                        >
+                          {column[row.key] ?? '—'}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-secondary-foreground">Recent form format</span>
             {FormatSelector}
           </div>
-          <section className="overflow-hidden rounded-md border border-border bg-card">
-            <dl className="grid grid-cols-2 gap-px bg-white/[0.08] sm:grid-cols-3 lg:grid-cols-4">
-              {battingStats.map((stat) => (
-                <div
-                  key={stat.label}
-                  className="flex min-h-16 flex-col justify-center gap-1 bg-card px-3 py-2.5"
-                >
-                  <dt className="text-xs text-secondary-foreground">{stat.label}</dt>
-                  <dd className="text-[13px] font-semibold tabular-nums text-foreground">
-                    {stat.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
           <RecentFormTable
             heading="Recent form"
             figureHeading="Score"
