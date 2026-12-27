@@ -1446,7 +1446,7 @@ export function PlayerDetailPage() {
             className="absolute inset-0 h-full w-full object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#10191D] via-[#10191D]/90 to-[#10191D]/45" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#10191D]/95 via-[#10191D]/80 to-[#10191D]/35" />
 
         <div className="relative mx-auto flex min-h-[176px] max-w-7xl items-end px-4 pt-10 sm:min-h-[216px] sm:px-8 sm:pt-12">
           <Link
