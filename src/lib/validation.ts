@@ -239,16 +239,10 @@ export const playerFormSchema = z.object({
       if (!value) return true;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
       const date = new Date(`${value}T00:00:00.000Z`);
-      const today = new Date();
-      const todayValue = [
-        today.getFullYear(),
-        String(today.getMonth() + 1).padStart(2, '0'),
-        String(today.getDate()).padStart(2, '0'),
-      ].join('-');
       return (
         !Number.isNaN(date.getTime()) &&
         date.toISOString().slice(0, 10) === value &&
-        value <= todayValue
+        value <= new Date().toISOString().slice(0, 10)
       );
     }, 'Enter a valid date of birth that is not in the future'),
   role: z.enum(['WK', 'BAT', 'AR', 'BOWL']),

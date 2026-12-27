@@ -321,10 +321,10 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
   return (
     <article
-      className={`apple-card-sm flex flex-col justify-between transition-[border-color,background-color] duration-150 ${
+      className={`apple-card-sm flex flex-col justify-between transition-[transform,border-color,background-color] duration-150 ${
         isSelected
-          ? 'border-[#009270]/40 bg-[#E5F3EF] ring-1 ring-[#009270]/20 dark:border-[#009270]/50 dark:bg-[#15382F]'
-          : 'bg-card hover:border-primary/40'
+          ? 'bg-[#EAF2FF] dark:bg-[#142A48] ring-1 ring-[#007AFF]/40 border-[#007AFF]/30'
+          : 'bg-gradient-to-br from-white to-[#F6F7F6] dark:from-[#222523] dark:to-[#1A1C1B] hover:-translate-y-0.5 hover:border-[#007AFF]/35 dark:hover:border-[#007AFF]/45'
       } ${isAddBlocked ? 'opacity-75' : ''} ${className}`}
     >
       <div className="flex-1 flex flex-col justify-between">
@@ -341,7 +341,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
           {/* Left: Portrait (No Container/Background, Flush to Bottom Line) */}
           <Link
             to={`/players/${player.id}`}
-            className={`relative block shrink-0 self-end overflow-hidden rounded-tl-md border border-black/[0.08] dark:border-white/[0.08] ${
+            className={`relative block shrink-0 self-end overflow-hidden rounded-tl-xl border border-black/[0.08] dark:border-white/[0.08] ${
               compact
                 ? 'w-14 aspect-square sm:w-16'
                 : directory
@@ -540,7 +540,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
       {/* Variant Action Footer */}
       <div
-        className={`border-t border-black/[0.06] dark:border-white/[0.08] rounded-b-md ${
+        className={`border-t border-black/[0.06] dark:border-white/[0.08] rounded-b-2xl ${
           compact
             ? 'px-2 py-1.5'
             : directory
@@ -549,7 +549,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
         } ${
           isSelected
             ? 'bg-[#EAF3FF]/60 dark:bg-[#0B192E]'
-            : 'bg-[#F4F5F4] dark:bg-[#1C211E]'
+            : 'bg-[#FAFAFC] dark:bg-[#15151A]'
         }`}
       >
         {renderFooter()}

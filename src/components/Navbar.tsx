@@ -11,16 +11,16 @@ export function Navbar() {
   const navigate = useNavigate();
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `whitespace-nowrap shrink-0 px-3 py-1.5 rounded-sm text-xs font-medium transition-colors ${
+    `whitespace-nowrap shrink-0 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
       isActive
-        ? 'bg-white/15 text-white'
-        : 'text-white/85 hover:text-white hover:bg-white/10'
+        ? 'bg-[#EAF2FF] dark:bg-[#142A48] text-[#005DBA] dark:text-[#B9D7FF]'
+        : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-[#F6F7F6] dark:hover:bg-[#222523]'
     }`;
   const mobileNavLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center min-h-9 px-3.5 rounded-sm text-sm font-medium transition-colors ${
+    `flex items-center min-h-10 px-3.5 rounded-lg text-sm font-medium transition-colors ${
       isActive
-        ? 'bg-white/15 text-white'
-        : 'text-white/85 hover:bg-white/10 hover:text-white'
+        ? 'bg-[#EAF2FF] dark:bg-[#142A48] text-[#005DBA] dark:text-[#B9D7FF]'
+        : 'text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#EFEFEE] dark:hover:bg-[#222523]'
     }`;
 
   const handleSignOut = async () => {
@@ -30,12 +30,12 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-black/[0.08] bg-[#009270] text-white dark:border-white/[0.08] dark:bg-[#007A5E]">
-      <div className="mx-auto flex h-[52px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 md:gap-8">
+    <header className="sticky top-0 z-40 bg-white/88 dark:bg-[#000033]/88 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.08]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 md:gap-8">
         {/* Zone 1: Brand wordmark */}
         <Link
           to="/"
-          className="shrink-0 whitespace-nowrap font-display text-base font-semibold text-white sm:text-lg"
+          className="font-display text-base sm:text-lg font-semibold tracking-tight text-[#1D1D1F] dark:text-white whitespace-nowrap shrink-0"
         >
           the20twenty
         </Link>
@@ -69,23 +69,23 @@ export function Navbar() {
             onClick={toggleTheme}
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
             title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#1A1C1B] text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#EFEFEE] dark:hover:bg-[#222523] transition-colors cursor-pointer"
           >
-            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {isDark ? <Sun className="w-4 h-4 text-[#1D1D1F]" /> : <Moon className="w-4 h-4" />}
           </button>
 
           {user ? (
             <button
               type="button"
               onClick={handleSignOut}
-              className="hidden shrink-0 whitespace-nowrap rounded-sm border border-white/30 bg-transparent px-3 py-1 text-xs text-white transition-colors hover:bg-white/10 md:inline-flex"
+              className="hidden md:inline-flex apple-btn-secondary px-4 py-1.5 text-xs whitespace-nowrap shrink-0"
             >
               Sign Out
             </button>
           ) : (
             <Link
               to="/auth"
-              className="hidden shrink-0 whitespace-nowrap rounded-sm bg-white px-3 py-1 text-xs font-medium text-[#006B52] transition-colors hover:bg-white/90 md:inline-flex"
+              className="hidden md:inline-flex apple-btn-primary px-4 py-1.5 text-xs whitespace-nowrap shrink-0"
             >
               Sign In
             </Link>
@@ -94,7 +94,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-white transition-colors hover:bg-white/10 md:hidden"
+            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
           >
@@ -105,7 +105,7 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="space-y-1.5 border-t border-white/20 bg-[#009270] px-4 py-3 dark:bg-[#007A5E] md:hidden">
+        <div className="md:hidden border-t border-black/[0.08] dark:border-white/[0.08] bg-white/95 dark:bg-[#000033]/95 backdrop-blur-md px-4 py-3 space-y-1.5">
           <NavLink
             to="/"
             end
@@ -154,7 +154,7 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="min-h-10 w-full rounded-sm border border-white/30 bg-transparent px-4 py-2 text-xs text-white hover:bg-white/10"
+                className="w-full apple-btn-secondary min-h-11 px-4 py-2.5 text-xs"
               >
                 Sign Out ({user.email})
               </button>
@@ -162,7 +162,7 @@ export function Navbar() {
               <Link
                 to="/auth"
                 onClick={() => setMobileOpen(false)}
-                className="flex min-h-10 w-full items-center justify-center rounded-sm bg-white px-4 py-2 text-xs font-medium text-[#006B52] hover:bg-white/90"
+                className="flex items-center justify-center w-full apple-btn-primary min-h-11 px-4 py-2.5 text-xs"
               >
                 Sign In / Sign Up
               </Link>

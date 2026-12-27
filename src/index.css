@@ -4,18 +4,18 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Inter Variable", sans-serif;
-  --font-sans: "Inter Variable", sans-serif;
-  --font-mono: "Inter Variable", sans-serif;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-sans: "Bricolage Grotesque", sans-serif;
+  --font-mono: "Bricolage Grotesque", sans-serif;
+  --font-weight-normal: 500;
+  --font-weight-medium: 600;
+  --font-weight-semibold: 700;
   --font-weight-bold: 700;
 }
 
 @layer base {
   html {
-    font-size: 16px;
+    font-size: 17px;
     @apply font-sans;
   }
 
@@ -24,7 +24,7 @@
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
-    font-weight: 400;
+    font-weight: 600;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -62,7 +62,7 @@
   }
 
   ::selection {
-    background-color: color-mix(in srgb, var(--primary) 18%, transparent);
+    background-color: rgba(0, 122, 255, 0.18);
     color: var(--foreground);
   }
 
@@ -75,7 +75,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 2px solid #007aff;
     outline-offset: 2px;
   }
 
@@ -87,14 +87,14 @@
 @layer components {
   .font-display {
     font-family: var(--font-display);
-    font-weight: 600;
-    letter-spacing: 0;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
 
   .apple-card {
     background-color: var(--card);
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: 1rem;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   }
 
@@ -107,7 +107,7 @@
   .apple-card-sm {
     background-color: var(--card);
     border: 1px solid var(--border);
-    border-radius: 0.375rem;
+    border-radius: 0.875rem;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.035);
   }
 
@@ -120,7 +120,7 @@
   .apple-surface {
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
-    border-radius: 0.375rem;
+    border-radius: 0.75rem;
   }
 
   html.dark .apple-surface {
@@ -143,7 +143,7 @@
   }
 
   .apple-btn-primary {
-    background-color: var(--primary);
+    background-color: #007aff;
     color: #ffffff;
     border-radius: 0.625rem;
     font-family: var(--font-sans);
@@ -155,7 +155,7 @@
   }
 
   .apple-btn-primary:hover:not(:disabled) {
-    background-color: color-mix(in srgb, var(--primary) 88%, #000000);
+    background-color: #0066d6;
   }
 
   .apple-btn-primary:active:not(:disabled) {
@@ -167,7 +167,7 @@
   .apple-btn-secondary:focus-visible,
   .apple-btn-white:focus-visible,
   .apple-btn-danger:focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 2px solid #007aff;
     outline-offset: 2px;
   }
 
@@ -177,7 +177,7 @@
   }
 
   .apple-btn-dark {
-    background-color: var(--primary);
+    background-color: #007aff;
     color: #ffffff;
     border-radius: 0.625rem;
     font-family: var(--font-sans);
@@ -189,7 +189,7 @@
   }
 
   .apple-btn-dark:hover:not(:disabled) {
-    background-color: color-mix(in srgb, var(--primary) 88%, #000000);
+    background-color: #0066d6;
   }
 
   html.dark .apple-btn-dark {
@@ -199,7 +199,7 @@
   }
 
   html.dark .apple-btn-dark:hover:not(:disabled) {
-    background-color: color-mix(in srgb, var(--primary) 88%, #000000);
+    background-color: #0066d6;
   }
 
   html.dark .apple-btn-primary {
@@ -209,7 +209,7 @@
   }
 
   html.dark .apple-btn-primary:hover:not(:disabled) {
-    background-color: color-mix(in srgb, var(--primary) 88%, #000000);
+    background-color: #0066d6;
   }
 
   .apple-btn-dark:active:not(:disabled) {
@@ -332,7 +332,7 @@
   .apple-input:focus {
     background-color: var(--card);
     border-color: var(--primary);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
+    box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.2);
   }
 
   html.dark .apple-input {
@@ -348,13 +348,13 @@
   html.dark .apple-input:focus {
     background-color: var(--card);
     border-color: var(--primary);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
+    box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.2);
   }
 
   .apple-segmented {
     background-color: var(--surface-raised);
     padding: 0.25rem;
-    border-radius: 0.375rem;
+    border-radius: 0.625rem;
   }
 
   html.dark .apple-segmented {
@@ -365,7 +365,7 @@
   .apple-segment-active {
     background-color: var(--primary);
     color: #ffffff;
-    border-radius: 0.375rem;
+    border-radius: 0.5rem;
     box-shadow: none;
   }
 
@@ -636,7 +636,7 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
 
 @theme inline {
   --font-heading: var(--font-display);
-  --font-sans: "Inter Variable", sans-serif;
+  --font-sans: "Bricolage Grotesque", sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -677,87 +677,80 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-.tabular-nums,
-.proportional-nums {
-  font-variant-numeric: normal !important;
-}
-
 :root {
-  --background: #e3e6e3;
-  --foreground: #222222;
-  --text-secondary: #666666;
-  --text-muted: #6b7280;
-  --surface-raised: #f4f5f4;
+  --background: #f4f6f9;
+  --foreground: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --surface-raised: #eef2f6;
   --card: #ffffff;
-  --card-foreground: #222222;
+  --card-foreground: #0f172a;
   --popover: #ffffff;
-  --popover-foreground: #222222;
-  --primary: #009270;
-  --link: #1866db;
+  --popover-foreground: #0f172a;
+  --primary: #007aff;
   --primary-foreground: #ffffff;
-  --secondary: #f4f5f4;
-  --secondary-foreground: #222222;
-  --muted: #f4f5f4;
-  --muted-foreground: #666666;
-  --accent: #e5f3ef;
-  --accent-foreground: #145c4d;
-  --destructive: #d0021b;
-  --border: #e5e7eb;
-  --input: #e5e7eb;
-  --ring: #009270;
-  --chart-1: #009270;
-  --chart-2: #1866db;
-  --chart-3: #b7791f;
-  --chart-4: #d0021b;
-  --chart-5: #666666;
-  --radius: 0.375rem;
+  --secondary: #eef2f6;
+  --secondary-foreground: #0f172a;
+  --muted: #eef2f6;
+  --muted-foreground: #475569;
+  --accent: #eef5ff;
+  --accent-foreground: #0f172a;
+  --destructive: #dc2626;
+  --border: rgba(15, 23, 42, 0.1);
+  --input: rgba(15, 23, 42, 0.1);
+  --ring: #007aff;
+  --chart-1: #007aff;
+  --chart-2: #64748b;
+  --chart-3: #94a3b8;
+  --chart-4: #cbd5e1;
+  --chart-5: #6e6e73;
+  --radius: 0.625rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #222222;
-  --sidebar-primary: #009270;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #007aff;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e5f3ef;
-  --sidebar-accent-foreground: #145c4d;
-  --sidebar-border: #e5e7eb;
-  --sidebar-ring: #009270;
+  --sidebar-accent: #eef5ff;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border: rgba(15, 23, 42, 0.1);
+  --sidebar-ring: #007aff;
 }
 
 .dark {
-  --background: #0e1110;
-  --foreground: #f1f5f3;
-  --text-secondary: #9aa5a0;
-  --text-muted: #7d8983;
-  --surface-raised: #1c211e;
-  --card: #161a18;
-  --card-foreground: #f1f5f3;
-  --popover: #1c211e;
-  --popover-foreground: #f1f5f3;
-  --primary: #007a5e;
-  --link: #4da3ff;
+  --background: #07090d;
+  --foreground: #f3f6fa;
+  --text-secondary: #9aa6b8;
+  --text-muted: #5a6577;
+  --surface-raised: #151b26;
+  --card: #0e1219;
+  --card-foreground: #f3f6fa;
+  --popover: #151b26;
+  --popover-foreground: #f3f6fa;
+  --primary: #007aff;
   --primary-foreground: #ffffff;
-  --secondary: #1c211e;
-  --secondary-foreground: #f1f5f3;
-  --muted: #1c211e;
-  --muted-foreground: #9aa5a0;
-  --accent: #15382f;
-  --accent-foreground: #e7f5f0;
-  --destructive: #d0021b;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.08);
-  --ring: #4da3ff;
-  --chart-1: #4da3ff;
-  --chart-2: #009270;
-  --chart-3: #e3ae50;
-  --chart-4: #e45b6c;
-  --chart-5: #9aa5a0;
-  --sidebar: #161a18;
-  --sidebar-foreground: #f1f5f3;
-  --sidebar-primary: #007a5e;
+  --secondary: #151b26;
+  --secondary-foreground: #f3f6fa;
+  --muted: #151b26;
+  --muted-foreground: #9aa6b8;
+  --accent: #142a48;
+  --accent-foreground: #f3f6fa;
+  --destructive: #e5484d;
+  --border: rgba(255, 255, 255, 0.09);
+  --input: rgba(255, 255, 255, 0.09);
+  --ring: #007aff;
+  --chart-1: #a1a1aa;
+  --chart-2: #737373;
+  --chart-3: #94a3b8;
+  --chart-4: #cbd5e1;
+  --chart-5: #a1a1aa;
+  --sidebar: #0e1219;
+  --sidebar-foreground: #f3f6fa;
+  --sidebar-primary: #007aff;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1c211e;
-  --sidebar-accent-foreground: #f1f5f3;
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-ring: #4da3ff;
-  --surface-hover: #1c211e;
+  --sidebar-accent: #151b26;
+  --sidebar-accent-foreground: #f3f6fa;
+  --sidebar-border: rgba(255, 255, 255, 0.09);
+  --sidebar-ring: #007aff;
+  --surface-hover: #151b26;
 }
 
 html.dark [class*="bg-[#007AFF]"]:not([class*="hover:bg"]),
@@ -812,29 +805,29 @@ html.dark [class*="text-[#64B5F6]"]:not([class*="hover:text"]),
 html.dark [class*="text-[#6EA8E5]"]:not([class*="hover:text"]),
 html.dark [class*="text-[#8ABEFF]"]:not([class*="hover:text"]),
 html.dark [class*="text-[#B9D7FF]"]:not([class*="hover:text"]) {
-  color: var(--link) !important;
+  color: var(--primary) !important;
 }
 
 html.dark [class*="hover:text-[#007AFF]"]:hover,
 html.dark [class*="hover:text-[#64B5F6]"]:hover {
-  color: var(--link) !important;
+  color: var(--primary) !important;
 }
 
 html.dark [class*="border-[#007AFF]"]:not([class*="hover:border"]):not([class*="focus:border"]),
 html.dark [class*="border-[#005DBA]"]:not([class*="hover:border"]):not([class*="focus:border"]),
 html.dark [class*="border-[#0066CC]"]:not([class*="hover:border"]):not([class*="focus:border"]),
 html.dark [class*="border-[#409CFF]"]:not([class*="hover:border"]):not([class*="focus:border"]) {
-  border-color: color-mix(in srgb, var(--link) 35%, transparent) !important;
+  border-color: rgba(0, 122, 255, 0.35) !important;
 }
 
 html.dark [class*="hover:border-[#007AFF]"]:hover,
 html.dark [class*="hover:border-[#005DBA]"]:hover,
 html.dark [class*="hover:border-[#409CFF]"]:hover {
-  border-color: color-mix(in srgb, var(--link) 35%, transparent) !important;
+  border-color: rgba(0, 122, 255, 0.35) !important;
 }
 
 html.dark [class*="ring-[#007AFF]"]:not([class*="focus:ring"]) {
-  --tw-ring-color: color-mix(in srgb, var(--ring) 35%, transparent) !important;
+  --tw-ring-color: rgba(0, 122, 255, 0.35) !important;
 }
 
 html.dark [class*="accent-[#007AFF]"] {
@@ -846,7 +839,7 @@ html.dark [class*="focus:border-[#007AFF]"]:focus {
 }
 
 html.dark [class*="focus:ring-[#007AFF]"]:focus {
-  --tw-ring-color: color-mix(in srgb, var(--ring) 30%, transparent) !important;
+  --tw-ring-color: rgba(0, 122, 255, 0.3) !important;
 }
 
 html.dark [class*="from-[#1E3A8A]"],
@@ -873,7 +866,7 @@ html.dark [style*="color: #007AFF"],
 html.dark [style*="color: #007aff"],
 html.dark [style*="color: #2563EB"],
 html.dark [style*="color: #2563eb"] {
-  color: var(--link) !important;
+  color: var(--primary) !important;
 }
 
 /* Keep existing utility classes aligned with the shared light/dark palette. */
