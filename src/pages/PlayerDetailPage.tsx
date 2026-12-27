@@ -146,9 +146,9 @@ function RecentFormTable({
   return (
     <section className="space-y-2">
       <h3 className="text-sm font-medium text-[#ededed]">{heading}</h3>
-      <div className="overflow-x-auto rounded-2xl bg-[#2d2d2d]">
+      <div className="overflow-x-auto rounded-md border border-border bg-card">
         <div
-          className="grid min-w-[500px] items-center border-b border-white/[0.08] bg-[#333333] px-4 py-2.5 text-xs text-[#b8b8b8]"
+          className="grid min-w-[500px] items-center border-b border-border bg-[#ECEBEB] px-3 py-1.5 text-[10px] uppercase text-[#666666] dark:bg-[#1C211E] dark:text-[#9AA5A0]"
           style={{ gridTemplateColumns: columns }}
         >
           <span>{figureHeading}</span>
@@ -161,14 +161,14 @@ function RecentFormTable({
           <Link
             key={row.id}
             to={row.href}
-            className="grid min-w-[500px] min-h-11 items-center border-b border-dashed border-white/[0.16] px-4 py-2.5 text-sm last:border-b-0 hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+            className="grid min-h-8 min-w-[500px] items-center border-b border-border px-3 py-1.5 text-xs last:border-b-0 hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
             style={{ gridTemplateColumns: columns }}
           >
-            <span className="font-medium tabular-nums text-[#f0f0f0]">{row.figure}</span>
-            <span className="text-[#e7e7e7]">{row.opponent}</span>
-            <span className="text-[#b8b8b8]">{row.format}</span>
-            <span className="text-[#b8b8b8]">{row.date}</span>
-            <ChevronRight className="h-4 w-4 text-[#8b8b8b]" aria-hidden="true" />
+            <span className="font-semibold tabular-nums text-foreground">{row.figure}</span>
+            <span className="text-foreground">{row.opponent}</span>
+            <span className="text-secondary-foreground">{row.format}</span>
+            <span className="text-secondary-foreground">{row.date}</span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </Link>
         ))}
       </div>
@@ -1528,10 +1528,10 @@ export function PlayerDetailPage() {
     ) : null;
 
   return (
-    <main className="dark min-h-screen w-full bg-[#141415] pb-8 font-normal text-[#ededed]">
-      <section className="bg-[#202020] text-white">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-4 sm:px-8 sm:py-5">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#343434] text-xl font-medium text-white sm:h-28 sm:w-28">
+    <main className="min-h-screen w-full bg-background pb-8 font-normal text-foreground">
+      <section className="bg-card text-card-foreground">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-3 py-2.5 sm:px-6 sm:py-3">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-secondary text-sm font-medium text-foreground sm:h-14 sm:w-14">
             {playerImageUrl && !playerImageFailed ? (
               <img
                 src={playerImageUrl}
@@ -1553,19 +1553,19 @@ export function PlayerDetailPage() {
             )}
           </div>
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-medium leading-tight text-white sm:text-3xl">
+            <h1 className="font-display text-lg font-semibold leading-tight text-foreground sm:text-xl">
               {playerFullName}
             </h1>
-            <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#080808] px-3 py-1 text-sm text-[#f2f2f2]">
-              <NationalityFlag nationality={player.nationality} size="md" />
+            <div className="mt-1 inline-flex items-center gap-1.5 rounded-sm bg-[#009270] px-2 py-0.5 text-xs text-white dark:bg-[#007A5E]">
+              <NationalityFlag nationality={player.nationality} size="sm" />
               <span>{player.nationality || 'Nationality not listed'}</span>
             </div>
-            <p className="mt-2 text-sm text-[#b8b8b8]">{roleChipLabel}</p>
+            <p className="mt-1 text-xs text-secondary-foreground">{roleChipLabel}</p>
           </div>
         </div>
       </section>
 
-      <div className="border-b border-white/[0.12] bg-[#202020]">
+      <div className="border-b border-border bg-[#F4F5F4] dark:bg-[#1F2623]">
         <div
           role="tablist"
           aria-label="Player sections"
@@ -1587,17 +1587,17 @@ export function PlayerDetailPage() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActivePageTab(tab.key)}
-                className={`relative min-w-24 flex-1 shrink-0 py-3.5 text-sm font-medium transition-colors ${
+                className={`relative min-w-20 flex-1 shrink-0 py-2 text-xs font-medium transition-colors ${
                   isActive
-                    ? 'text-white'
-                    : 'text-[#b8b8b8] hover:text-white'
+                    ? 'text-primary'
+                    : 'text-secondary-foreground hover:text-foreground dark:hover:text-white'
                 }`}
               >
                 {tab.label}
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#ededed]"
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#009270] dark:bg-[#4DA3FF]"
                   />
                 )}
               </button>
@@ -1606,25 +1606,25 @@ export function PlayerDetailPage() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto w-full max-w-5xl space-y-4 px-3 py-3 sm:px-6 sm:py-4">
 
       {activePageTab === 'batting' && (
         <section className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-medium text-white">
+            <h2 className="font-display text-base font-semibold text-foreground">
               {activeFormat} batting
             </h2>
             {FormatSelector}
           </div>
-          <section className="overflow-hidden rounded-2xl bg-[#2d2d2d]">
+          <section className="overflow-hidden rounded-md border border-border bg-card">
             <dl className="grid grid-cols-2 gap-px bg-white/[0.08] sm:grid-cols-3 lg:grid-cols-4">
               {battingStats.map((stat) => (
                 <div
                   key={stat.label}
-                  className="flex min-h-20 flex-col justify-center gap-1 bg-[#2d2d2d] px-4 py-3"
+                  className="flex min-h-16 flex-col justify-center gap-1 bg-card px-3 py-2.5"
                 >
-                  <dt className="text-xs text-[#b8b8b8]">{stat.label}</dt>
-                  <dd className="text-base font-medium tabular-nums text-[#f0f0f0]">
+                  <dt className="text-xs text-secondary-foreground">{stat.label}</dt>
+                  <dd className="text-[13px] font-semibold tabular-nums text-foreground">
                     {stat.value}
                   </dd>
                 </div>
@@ -1642,20 +1642,20 @@ export function PlayerDetailPage() {
       {activePageTab === 'bowling' && (
         <section className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-medium text-white">
+            <h2 className="font-display text-base font-semibold text-foreground">
               {activeFormat} bowling
             </h2>
             {FormatSelector}
           </div>
-          <section className="overflow-hidden rounded-2xl bg-[#2d2d2d]">
+          <section className="overflow-hidden rounded-md border border-border bg-card">
             <dl className="grid grid-cols-2 gap-px bg-white/[0.08] sm:grid-cols-4">
               {bowlingStats.map((stat) => (
                 <div
                   key={stat.label}
-                  className="flex min-h-20 flex-col justify-center gap-1 bg-[#2d2d2d] px-4 py-3"
+                  className="flex min-h-16 flex-col justify-center gap-1 bg-card px-3 py-2.5"
                 >
-                  <dt className="text-xs text-[#b8b8b8]">{stat.label}</dt>
-                  <dd className="text-base font-medium tabular-nums text-[#f0f0f0]">
+                  <dt className="text-xs text-secondary-foreground">{stat.label}</dt>
+                  <dd className="text-[13px] font-semibold tabular-nums text-foreground">
                     {stat.value}
                   </dd>
                 </div>
@@ -2855,12 +2855,12 @@ export function PlayerDetailPage() {
 
       {/* PLAYER INFO TAB */}
       {activePageTab === 'info' && (
-        <div className="space-y-8">
-          <section className="space-y-3">
-            <h2 className="font-display text-sm font-medium text-white">
+        <div className="space-y-4">
+          <section className="space-y-2">
+            <h2 className="font-display text-xs font-semibold text-foreground">
               Personal information
             </h2>
-            <dl className="overflow-hidden rounded-2xl bg-[#2d2d2d]">
+            <dl className="overflow-hidden rounded-md border border-border bg-card">
               {[
                 ...(bornValue ? [{ label: 'Born', value: bornValue }] : []),
                 { label: 'Full Name', value: playerFullName },
@@ -2868,7 +2868,7 @@ export function PlayerDetailPage() {
                 {
                   label: 'Nationality',
                   value: (
-                    <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1">
                       <NationalityFlag nationality={player.nationality} size="xs" />
                       <span>{player.nationality || 'Unknown'}</span>
                       <span className="text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -2903,14 +2903,14 @@ export function PlayerDetailPage() {
                           return (
                             <span
                               key={team.id}
-                              className="inline-flex items-center gap-1.5"
+                              className="inline-flex items-center gap-1"
                             >
                               {logo && (
                                 <img
                                   src={logo}
                                   alt={team.name}
                                   referrerPolicy="no-referrer"
-                                  className="w-4 h-4 rounded object-contain shrink-0"
+                                  className="h-3 w-3 shrink-0 rounded object-contain"
                                 />
                               )}
                               <span>
@@ -2935,17 +2935,17 @@ export function PlayerDetailPage() {
               ].map((row) => (
                 <div
                   key={row.label}
-                  className="grid min-h-11 grid-cols-[minmax(120px,0.8fr)_minmax(0,1.8fr)] items-center gap-3 border-b border-dashed border-white/[0.16] px-4 py-2.5 last:border-b-0 sm:px-5"
+                  className="grid min-h-8 grid-cols-[minmax(100px,0.8fr)_minmax(0,1.8fr)] items-center gap-2 border-b border-border px-2 py-1 last:border-b-0 sm:px-3"
                 >
-                  <dt className="text-sm text-[#b8b8b8]">{row.label}</dt>
-                  <dd className="min-w-0 text-sm text-[#f0f0f0]">{row.value}</dd>
+                  <dt className="text-xs text-secondary-foreground">{row.label}</dt>
+                  <dd className="min-w-0 text-xs text-foreground">{row.value}</dd>
                 </div>
               ))}
             </dl>
           </section>
           {(recentBattingRows.length > 0 || recentBowlingRows.length > 0) && (
-            <section className="space-y-4">
-              <h2 className="font-display text-sm font-medium text-white">Recent form</h2>
+            <section className="space-y-3">
+              <h2 className="font-display text-xs font-semibold text-foreground">Recent form</h2>
               <RecentFormTable
                 heading="Batting"
                 figureHeading="Score"
