@@ -23,14 +23,11 @@ import {
 } from '../../hooks/useMatchQueries';
 import { usePlayers } from '../../hooks/useQueries';
 import { sanitizeUrl } from '../../lib/constants';
-import { PlayerCard } from '../PlayerCard';
-import { PlayerStatsModal } from '../PlayerStatsModal';
 import { MatchSquadTab } from './MatchSquadTab';
 import type {
   CricketMatch,
   MatchFullScorecard,
   MatchInnings,
-  Player,
   Team,
 } from '../../types/database';
 import {
@@ -67,9 +64,9 @@ function ScorecardPlayerImage({
       className={`inline-flex overflow-hidden rounded-full border border-black/[0.08] dark:border-white/[0.12] ${
         size === 'xs'
           ? bare
-            ? 'w-6 h-6 text-[7px] sm:w-7 sm:h-7 sm:text-[9px]'
+            ? 'w-7 h-7 text-[8px] sm:w-8 sm:h-8 sm:text-[10px]'
             : 'w-5 h-5 bg-[#F3F5F7] text-[7px] shadow-sm dark:bg-[#252B33] sm:w-7 sm:h-7 sm:text-[9px]'
-          : 'w-7 h-7 bg-[#F3F5F7] text-[9px] shadow-sm dark:bg-[#252B33]'
+          : 'w-7 h-7 bg-[#F3F5F7] text-[9px] shadow-sm dark:bg-[#252B33] sm:w-8 sm:h-8'
       } shrink-0 items-center justify-center`}
     >
       {cardImageUrl && failedCardImageUrl !== cardImageUrl ? (
@@ -722,11 +719,11 @@ export function MatchScorecardView({
   const [activeTab, setActiveTab] = useState<'summary' | 'scorecard' | 'info'>('summary');
   const [activeInningsIdx, setActiveInningsIdx] = useState(0);
   const [partnershipInningsIdx, setPartnershipInningsIdx] = useState(0);
+  const [phaseInningsId, setPhaseInningsId] = useState<string | null>(null);
   const [showDeliveries, setShowDeliveries] = useState(false);
   const [expandedSummaryRows, setExpandedSummaryRows] = useState<Record<string, boolean>>({});
   const [expandedTeamFormRows, setExpandedTeamFormRows] = useState<Record<string, boolean>>({});
   const [showAllHeadToHead, setShowAllHeadToHead] = useState(false);
-  const [statsPlayer, setStatsPlayer] = useState<Player | null>(null);
   const scorecardPlayerIds = useMemo(
     () =>
       Array.from(
@@ -859,6 +856,13 @@ export function MatchScorecardView({
 
   // Build hero matchup sides (regulation innings only)
   const regulationInnings = innings.filter((inn) => !inn.super_over);
+  const orderedRegulationInnings = [...regulationInnings].sort(
+    (a, b) => a.innings_number - b.innings_number
+  );
+  const phaseInnings =
+    orderedRegulationInnings.find((inn) => inn.id === phaseInningsId) ??
+    orderedRegulationInnings[0] ??
+    null;
   const getInningsPhaseScores = (inningsId: string) => {
     let runsAtEnd = 0;
     let wicketsAtEnd = 0;
@@ -894,6 +898,23 @@ export function MatchScorecardView({
       }];
     });
   };
+  const maxTeamPhaseRuns = Math.max(
+    1,
+    ...regulationInnings.flatMap((inn) =>
+      getInningsPhaseScores(inn.id).map((phase) => phase.phaseRuns)
+    )
+  );
+  const selectedPhaseScores = phaseInnings
+    ? getInningsPhaseScores(phaseInnings.id)
+    : [];
+  const phaseGraphPoints = selectedPhaseScores.map((phase, index) => ({
+    phase,
+    x: 60 + index * 120,
+    y: 112 - (phase.phaseRuns / maxTeamPhaseRuns) * 78,
+  }));
+  const phaseGraphPath = phaseGraphPoints
+    .map(({ x, y }) => `${x},${y}`)
+    .join(' ');
   const hundredMatch = isHundredCompetition(match);
   const homeTeam = mergeTeamCrestData(match.home_team, match.home_tournament_team);
   const awayTeam = mergeTeamCrestData(match.away_team, match.away_tournament_team);
@@ -1266,7 +1287,7 @@ export function MatchScorecardView({
                 ({ side, score }, index) => (
                   <div
                     key={side.id ?? side.name}
-                    className={`relative flex min-w-0 flex-1 flex-col items-center justify-center ${
+                    className={`relative flex min-w-0 flex-1 flex-col items-center justify-center text-white ${
                       index === 0
                         ? 'z-10 -mr-[8%] pr-[8%]'
                         : '-ml-[8%] pl-[8%]'
@@ -1274,7 +1295,7 @@ export function MatchScorecardView({
                     style={{
                       backgroundColor: side.team?.color_hex || (index === 0 ? '#C8102E' : '#082142'),
                       backgroundImage:
-                        'repeating-conic-gradient(from 220deg at 50% 100%, rgba(255,255,255,.13) 0deg 8deg, transparent 8deg 24deg)',
+                        'linear-gradient(rgba(3,18,42,.38), rgba(3,18,42,.38)), repeating-conic-gradient(from 220deg at 50% 100%, rgba(255,255,255,.08) 0deg 8deg, transparent 8deg 24deg)',
                       clipPath:
                         index === 0
                           ? 'polygon(0 0, 100% 0, 82% 100%, 0 100%)'
@@ -1365,73 +1386,136 @@ export function MatchScorecardView({
       {/* Summary Tab */}
       {activeTab === 'summary' ? (
         <div className="mt-3 flex flex-col gap-6">
-          {playerOfTheMatch && (
-            <PlayerCard
-              player={playerOfTheMatch}
-              variant="directory"
-              onViewStats={setStatsPlayer}
-            />
-          )}
-
           {regulationInnings.length > 0 && (
-            <section className="apple-card rounded-none bg-white dark:bg-[#1C1C21] overflow-hidden">
-              <div className="px-3 py-2.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+            <section
+              className={`order-3 ${
+                compactHeader ? 'px-3' : '-mx-4 px-4 sm:-mx-6 sm:px-6'
+              }`}
+            >
+              <div className="py-2.5">
                 <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Team Scores by Phase
                 </h2>
               </div>
               {delLoading ? (
-                <p className="px-3 py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                <p className="py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
                   Loading phase scores…
                 </p>
               ) : deliveriesCount === 0 ? (
-                <p className="px-3 py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                <p className="py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
                   Ball-by-ball data is unavailable for phase scores.
                 </p>
               ) : (
-                <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
-                  {[...regulationInnings]
-                    .sort((a, b) => a.innings_number - b.innings_number)
-                    .map((inn) => {
-                      const phaseScores = getInningsPhaseScores(inn.id);
-                      return (
-                        <div key={inn.id} className="px-3 py-2.5">
-                          <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                            <span>{toShortTeamCode(inn.batting_team_name)} · {formatInningsOrdinal(inn.innings_number)} innings</span>
-                            <span>
-                              {inn.total_runs}/{inn.total_wickets}
-                            </span>
+                <>
+                  {orderedRegulationInnings.length > 1 && (
+                    <div className="py-1.5">
+                      <div
+                        role="group"
+                        aria-label="Select innings phase graph"
+                        className="flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[#CBD2E0] bg-[#E8EBF3] p-1 dark:border-[#343B49] dark:bg-[#252B33]"
+                      >
+                        {orderedRegulationInnings.map((inn) => (
+                          <button
+                            key={inn.id}
+                            type="button"
+                            onClick={() => setPhaseInningsId(inn.id)}
+                            aria-pressed={inn.id === phaseInnings?.id}
+                            className={`min-w-[calc(50%-0.25rem)] flex-1 rounded-full px-3 py-1.5 text-center whitespace-nowrap text-[10px] font-semibold transition-colors ${
+                              inn.id === phaseInnings?.id
+                                ? 'bg-[#203F91] text-white'
+                                : 'text-[#17315E] hover:bg-white/50 dark:text-[#D1D5D8]'
+                            }`}
+                          >
+                            {toShortTeamCode(inn.batting_team_name)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {phaseInnings && (
+                    <div>
+                      <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        <span>
+                          {toShortTeamCode(phaseInnings.batting_team_name)} · {formatInningsOrdinal(phaseInnings.innings_number)} innings
+                        </span>
+                        <span>
+                          {phaseInnings.total_runs}/{phaseInnings.total_wickets}
+                        </span>
+                      </div>
+                      {selectedPhaseScores.length > 0 ? (
+                        <>
+                          <svg
+                            viewBox="0 0 360 142"
+                            role="img"
+                            aria-label={`${toShortTeamCode(phaseInnings.batting_team_name)} runs by phase`}
+                            className="h-32 w-full overflow-visible text-[#D8DEE5] dark:text-[#343B49]"
+                          >
+                            {[34, 73, 112].map((y) => (
+                              <line
+                                key={y}
+                                x1="20"
+                                x2="340"
+                                y1={y}
+                                y2={y}
+                                stroke="currentColor"
+                                strokeDasharray="3 4"
+                                strokeWidth="1"
+                              />
+                            ))}
+                            <polyline
+                              points={phaseGraphPath}
+                              fill="none"
+                              stroke="#203F91"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="3"
+                            />
+                            {phaseGraphPoints.map(({ phase, x, y }) => (
+                              <g key={phase.label}>
+                                <text
+                                  x={x}
+                                  y={Math.max(15, y - 10)}
+                                  textAnchor="middle"
+                                  className="fill-[#17315E] text-[10px] font-semibold dark:fill-[#E5E7EB]"
+                                >
+                                  {phase.phaseRuns}
+                                </text>
+                                <circle
+                                  cx={x}
+                                  cy={y}
+                                  r="4"
+                                  fill="#203F91"
+                                  stroke="white"
+                                  strokeWidth="2"
+                                />
+                                <text
+                                  x={x}
+                                  y="134"
+                                  textAnchor="middle"
+                                  className="fill-[#586474] text-[9px] dark:fill-[#A1A1AA]"
+                                >
+                                  {phase.label}
+                                </text>
+                              </g>
+                            ))}
+                          </svg>
+                          <div className="grid grid-cols-3 gap-3 text-center text-[9px] tabular-nums text-[#17315E] dark:text-[#D1D5D8]">
+                            {selectedPhaseScores.map((phase) => (
+                              <div key={phase.label} className="flex justify-center gap-2">
+                                <span>{phase.endScore}</span>
+                                <span>RR {phase.runRate?.toFixed(2) ?? '—'}</span>
+                              </div>
+                            ))}
                           </div>
-                          {phaseScores.length > 0 ? (
-                            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,0.7fr)] gap-x-2 gap-y-1.5 text-[10px] sm:text-xs">
-                              <span className="text-[#6E6E73] dark:text-[#A1A1AA]">Phase</span>
-                              <span className="text-right text-[#6E6E73] dark:text-[#A1A1AA]">Runs</span>
-                              <span className="text-right text-[#6E6E73] dark:text-[#A1A1AA]">Score at end</span>
-                              <span className="text-right text-[#6E6E73] dark:text-[#A1A1AA]">RR</span>
-                              {phaseScores.map((phase) => (
-                                <Fragment key={phase.label} >
-                                  <span className="text-[#1D1D1F] dark:text-[#F5F5F7]">{phase.label}</span>
-                                  <span className="text-right font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                                    {phase.phaseRuns}
-                                  </span>
-                                  <span className="text-right font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                                    {phase.endScore}
-                                  </span>
-                                  <span className="text-right font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                                    {phase.runRate?.toFixed(2) ?? '—'}
-                                  </span>
-                                </Fragment>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                              No phase delivery data recorded.
-                            </p>
-                          )}
-                        </div>
-                      );
-                    })}
-                </div>
+                        </>
+                      ) : (
+                        <p className="py-2 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                          No phase delivery data recorded.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
             </section>
           )}
@@ -1545,16 +1629,16 @@ export function MatchScorecardView({
                                       {performer.playerId ? (
                                         <Link
                                           to={`/players/${performer.playerId}`}
-                                          className="block truncate text-xs font-medium leading-4 text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline sm:text-base sm:leading-normal"
+                                          className="block truncate text-[13px] font-semibold leading-4 text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline sm:text-sm"
                                         >
                                           {renderPlayerName(performer.playerId, performer.name)}
                                         </Link>
                                       ) : (
-                                        <div className="truncate text-xs font-medium leading-4 text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-base sm:leading-normal">
+                                        <div className="truncate text-[13px] font-semibold leading-4 text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-sm">
                                           {renderPlayerName(performer.playerId, performer.name)}
                                         </div>
                                       )}
-                                      <div className="text-[11px] leading-4 text-[#6E6E73] dark:text-[#A1A1AA] sm:text-sm sm:leading-normal">
+                                      <div className="text-[10px] leading-4 text-[#6E6E73] dark:text-[#A1A1AA] sm:text-xs">
                                         {performer.metric}
                                       </div>
                                     </div>
@@ -1568,7 +1652,7 @@ export function MatchScorecardView({
                                           [performer.key]: !previous[performer.key],
                                         }))
                                       }
-                                      className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] sm:gap-1 sm:text-base"
+                                      className="shrink-0 inline-flex items-center gap-1 text-[13px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] sm:gap-1 sm:text-sm"
                                     >
                                       <span>{performer.figure}</span>
                                       {expanded ? (
@@ -1981,7 +2065,7 @@ export function MatchScorecardView({
                 <div className="overflow-x-hidden md:overflow-x-auto">
                   <table className="w-full table-fixed text-left text-[10px]">
                     <colgroup>
-                      <col className="w-[38%]" />
+                      <col className="w-[36%]" />
                       <col className="w-[10%]" />
                       <col className="w-[6%]" />
                       <col className="w-[7%]" />
@@ -1989,7 +2073,8 @@ export function MatchScorecardView({
                       <col className="w-[12%]" />
                       <col className="w-[7%]" />
                       <col className="w-[6%]" />
-                      <col className="w-[7%]" />
+                      <col className="w-[6%]" />
+                      <col className="w-[3%]" />
                     </colgroup>
                     <thead>
                       <tr className="border-b border-[#D8DEE5] bg-[#F8F8F8] text-[#0F172A] dark:border-[#1D2830] dark:bg-[#10151D] dark:text-[#D1D5D8]">
@@ -2004,6 +2089,7 @@ export function MatchScorecardView({
                         <th className="py-2 px-1 text-right font-medium">0s</th>
                         <th className="py-2 px-1 text-right font-medium">WD</th>
                         <th className="py-2 px-1 text-right font-medium">NB</th>
+                        <th aria-hidden="true" />
                       </tr>
                     </thead>
                     <tbody className="text-[#17315E] dark:text-[#D1D5D8]">
@@ -2077,6 +2163,7 @@ export function MatchScorecardView({
                           >
                             {bw.no_balls}
                           </td>
+                          <td aria-hidden="true" />
                         </tr>
                       ))}
                     </tbody>
@@ -2276,7 +2363,6 @@ export function MatchScorecardView({
         </div>
         </div>
       )}
-      <PlayerStatsModal player={statsPlayer} onClose={() => setStatsPlayer(null)} />
     </div>
   );
 }
