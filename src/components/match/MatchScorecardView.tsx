@@ -54,14 +54,14 @@ function ScorecardPlayerImage({
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex ${bare ? '' : 'overflow-hidden'} ${
+      className={`inline-flex overflow-hidden rounded-full border border-black/[0.08] dark:border-white/[0.12] ${
         size === 'lg'
           ? 'w-11 h-11 self-end text-xs'
           : size === 'xs'
           ? bare
-            ? 'w-11 h-11 self-end text-[10px] sm:w-13 sm:h-13 sm:text-xs'
-            : 'w-5 h-5 rounded-sm border border-black/[0.08] bg-[#F3F5F7] text-[7px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33] sm:w-7 sm:h-7 sm:text-[9px]'
-          : 'w-7 h-7 rounded-md border border-black/[0.08] bg-[#F3F5F7] text-[9px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33]'
+            ? 'w-10 h-10 text-[9px] sm:w-12 sm:h-12 sm:text-[11px]'
+            : 'w-5 h-5 bg-[#F3F5F7] text-[7px] shadow-sm dark:bg-[#252B33] sm:w-7 sm:h-7 sm:text-[9px]'
+          : 'w-7 h-7 bg-[#F3F5F7] text-[9px] shadow-sm dark:bg-[#252B33]'
       } shrink-0 items-center justify-center`}
     >
       {cardImageUrl && failedCardImageUrl !== cardImageUrl ? (
@@ -1334,7 +1334,7 @@ export function MatchScorecardView({
             </section>
           )}
 
-          <section className="order-2 apple-card rounded-2xl bg-white dark:bg-[#1C1C21] overflow-hidden">
+          <section className="order-2">
             <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03]">
               <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                 Playing XI
@@ -1789,7 +1789,7 @@ export function MatchScorecardView({
                             <Fragment key={b.id}>
                               <tr className="border-b border-[#E6E9ED] hover:bg-[#F7F9FA] dark:border-[#1D2830] dark:hover:bg-white/[0.025]">
                             <td className="min-w-0 px-2 py-0 sm:px-3">
-                              <div className="flex min-w-0 items-end gap-2">
+                              <div className="flex min-w-0 items-center gap-2">
                                 {b.player_id && (
                                   <ScorecardPlayerImage
                                     image={playerImages[b.player_id]}
@@ -2020,7 +2020,7 @@ export function MatchScorecardView({
                           className="border-b border-[#E6E9ED] last:border-0 hover:bg-[#F7F9FA] dark:border-[#1D2830] dark:hover:bg-white/[0.025]"
                         >
                           <td className="min-w-0 px-2 py-0 sm:px-3">
-                            <div className="flex items-end gap-2">
+                            <div className="flex items-center gap-2">
                               {bw.player_id && (
                                 <ScorecardPlayerImage
                                   image={playerImages[bw.player_id]}
