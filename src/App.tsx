@@ -6,6 +6,8 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AdminPage } from './pages/AdminPage';
 import { AuthPage } from './pages/AuthPage';
 import { HomePage } from './pages/HomePage';
+import { LeagueDetailPage } from './pages/LeagueDetailPage';
+import { LeaguesPage } from './pages/LeaguesPage';
 import { PlayerDetailPage } from './pages/PlayerDetailPage';
 import { PlayersPage } from './pages/PlayersPage';
 import { PublicMatchScorecardPage } from './pages/PublicMatchScorecardPage';
@@ -35,6 +37,8 @@ export default function App() {
               <div className="flex-1">
                 <Routes>
                   <Route path="/" element={<HomePage />} />
+                  <Route path="/leagues" element={<LeaguesPage />} />
+                  <Route path="/leagues/:code" element={<LeagueDetailPage />} />
                   <Route path="/teams" element={<TeamsPage />} />
                   <Route path="/teams/:id" element={<TeamDetailPage />} />
                   <Route path="/players" element={<PlayersPage />} />

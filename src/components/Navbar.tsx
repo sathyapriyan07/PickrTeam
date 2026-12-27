@@ -42,7 +42,7 @@ export function Navbar() {
 
         {/* Zone 2: Concise single-line nav links */}
         <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
-          <NavLink to="/" end className={navLinkClass}>
+          <NavLink to="/leagues" className={navLinkClass}>
             Leagues
           </NavLink>
           <NavLink to="/teams" className={navLinkClass}>
@@ -107,8 +107,7 @@ export function Navbar() {
       {mobileOpen && (
         <div className="md:hidden border-t border-black/[0.08] dark:border-white/[0.08] bg-white/95 dark:bg-[#000033]/95 backdrop-blur-md px-3 py-2 space-y-1">
           <NavLink
-            to="/"
-            end
+            to="/leagues"
             onClick={() => setMobileOpen(false)}
             className={mobileNavLinkClass}
           >

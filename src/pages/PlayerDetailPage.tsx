@@ -1241,182 +1241,108 @@ export function PlayerDetailPage() {
       : player.team
       ? [player.team]
       : [];
-  const heroTeam = assignedTeams[0] ?? null;
-  const heroTeamLogo = sanitizeUrl(heroTeam?.logo_url);
-  const playerHeroBlue = '#06265C';
   const leagueCodes = Array.from(
     new Set(
-      [player.league?.code, ...assignedTeams.map((t) => t.league?.code)].filter(
+      [player.league?.code, ...assignedTeams.map((team) => team.league?.code)].filter(
         (code): code is string => Boolean(code)
       )
     )
   );
-  const builderLeagueCode = player.league?.code ?? leagueCodes[0] ?? 'IPL';
+  const playerHeroBlue = '#06265C';
   const isBowler = player.role === 'BOWL';
-  const isBatterOrWicketKeeper = player.role === 'BAT' || player.role === 'WK';
-
   const formatStats = getPlayerFormatStats(player, activeFormat);
-  const showCareerBowling =
-    !isBatterOrWicketKeeper ||
+  const hasBattingData =
+    formatStats.innings > 0 ||
+    formatStats.runs > 0 ||
+    formatStats.avg > 0 ||
+    formatStats.strike_rate > 0 ||
+    formatStats.highest !== '0';
+  const hasBowlingData =
     formatStats.wickets > 0 ||
     formatStats.economy > 0 ||
     formatStats.bowling_avg > 0 ||
     (formatStats.best_bowling !== '0/0' && formatStats.best_bowling !== '-');
-  const recentTournamentsForFormat = (player.recent_tournaments ?? []).filter(
-    (t) => t.format === activeFormat
-  );
+  const battingMilestones = [
+    formatStats.fifties > 0 ? `${formatStats.fifties} 50s` : '',
+    formatStats.hundreds > 0 ? `${formatStats.hundreds} 100s` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const boundaryPercent =
+    formatStats.runs > 0
+      ? (((formatStats.fours * 4 + formatStats.sixes * 6) / formatStats.runs) * 100).toFixed(1)
+      : null;
+  const battingSubLabel =
+    battingMilestones || (boundaryPercent ? `Boundary ${boundaryPercent}%` : '');
 
-  const battingStats = [
-    { label: 'Innings', value: formatStats.innings },
-    { label: 'Runs', value: formatStats.runs },
-    {
-      label: 'Runs/Match',
-      value:
-        formatStats.matches > 0
-          ? (formatStats.runs / formatStats.matches).toFixed(2)
-          : '—',
-    },
-    { label: 'Not Outs', value: formatStats.not_outs },
-    { label: 'Highest Score', value: formatStats.highest || '0' },
-    { label: 'Batting Avg', value: formatStats.avg.toFixed(2) },
-    { label: 'Strike Rate', value: formatStats.strike_rate.toFixed(2) },
-    { label: '50s', value: formatStats.fifties },
-    { label: '100s', value: formatStats.hundreds },
-    { label: '4s', value: formatStats.fours },
-    { label: '6s', value: formatStats.sixes },
-    {
-      label: 'Boundary %',
-      value:
-        formatStats.runs > 0
-          ? `${(
-              ((formatStats.fours * 4 + formatStats.sixes * 6) /
-                formatStats.runs) *
-              100
-            ).toFixed(1)}%`
-          : '—',
-    },
-  ];
+  const atGlanceStats =
+    player.role === 'BOWL'
+      ? [
+          { label: 'Wkts', value: hasBowlingData ? formatStats.wickets : '—' },
+          { label: 'Econ', value: hasBowlingData ? formatStats.economy.toFixed(2) : '—' },
+          { label: 'Avg', value: hasBowlingData ? formatStats.bowling_avg.toFixed(2) : '—' },
+          {
+            label: 'BBI',
+            value:
+              hasBowlingData && formatStats.best_bowling !== '0/0' && formatStats.best_bowling !== '-'
+                ? formatStats.best_bowling
+                : '—',
+          },
+        ]
+      : player.role === 'AR'
+      ? [
+          { label: 'Runs', value: hasBattingData ? formatStats.runs : '—' },
+          { label: 'SR', value: hasBattingData ? formatStats.strike_rate.toFixed(2) : '—' },
+          { label: 'Wkts', value: hasBowlingData ? formatStats.wickets : '—' },
+          { label: 'Econ', value: hasBowlingData ? formatStats.economy.toFixed(2) : '—' },
+        ]
+      : [
+          { label: 'Runs', value: hasBattingData ? formatStats.runs : '—' },
+          { label: 'Avg', value: hasBattingData ? formatStats.avg.toFixed(2) : '—' },
+          { label: 'SR', value: hasBattingData ? formatStats.strike_rate.toFixed(2) : '—' },
+          { label: 'HS', value: hasBattingData ? formatStats.highest : '—' },
+        ];
 
-  const bowlingStats = [
-    { label: 'Wickets', value: formatStats.wickets },
-    { label: 'Best Bowling', value: formatStats.best_bowling || '0/0' },
-    { label: 'Economy', value: formatStats.economy.toFixed(2) },
-    { label: 'Bowling Avg', value: formatStats.bowling_avg.toFixed(2) },
-  ];
-
-  const overviewRows: Array<{
-    label: string;
-    value: string | number;
-  }> = isBowler
-    ? [
-        { label: 'Wickets', value: formatStats.wickets },
-        { label: 'Economy', value: formatStats.economy.toFixed(2) },
-        { label: 'Total Runs', value: formatStats.runs },
-        { label: 'Strike Rate', value: formatStats.strike_rate.toFixed(2) },
-      ]
-    : [
-        { label: 'Total Runs', value: formatStats.runs },
-        { label: 'Strike Rate', value: formatStats.strike_rate.toFixed(2) },
-        { label: 'Wickets', value: formatStats.wickets },
-        { label: 'Economy', value: formatStats.economy.toFixed(2) },
-      ];
-
-  const BattingBreakdownCard = (
-    <section
-      key="batting-career"
-      className={`apple-card bg-white overflow-hidden ${
-        showCareerBowling ? 'lg:col-span-7' : 'lg:col-span-12'
-      }`}
-    >
-      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex items-center justify-between gap-2">
-        <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
-          {activeFormat} Batting Career
-        </h2>
-        {!isBowler && (
-          <span className="text-[10px] font-medium text-[#6E6E73]">Primary Craft</span>
-        )}
-      </div>
-      <dl className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
-        {battingStats.map((stat) => (
-          <div
-            key={stat.label}
-            className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
-          >
-            <dt className="text-[10px] font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-[14px] font-semibold proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-              {stat.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-
-  const BowlingBreakdownCard = (
-    <section
-      key="bowling-career"
-      className="lg:col-span-5 apple-card bg-white overflow-hidden"
-    >
-      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex items-center justify-between gap-2">
-        <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
-          {activeFormat} Bowling Career
-        </h2>
-        {isBowler && (
-          <span className="text-[10px] font-medium text-[#6E6E73]">Primary Craft</span>
-        )}
-      </div>
-      <dl className="grid grid-cols-2 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
-        {bowlingStats.map((stat) => (
-          <div
-            key={stat.label}
-            className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
-          >
-            <dt className="text-[10px] font-normal text-[#6E6E73]">{stat.label}</dt>
-            <dd className="text-[14px] font-semibold proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-              {stat.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-
-
-  const recentFormMatches = [...formatMatchScores]
-    .sort((a, b) => (b.match.match_date || '').localeCompare(a.match.match_date || ''))
-    .slice(0, 6);
-  const recentBattingForm = recentFormMatches.flatMap((entry) => {
-    const activeBattingEntries = entry.battingEntries.filter((batting) => !batting.did_not_bat);
-    const latestBattingEntry = activeBattingEntries[activeBattingEntries.length - 1];
-    const didNotBat = entry.battingEntries.some((batting) => batting.did_not_bat);
-    if (!latestBattingEntry && !didNotBat) return [];
-
-    return [{
-      ...entry,
-      figureText: latestBattingEntry
-        ? `${latestBattingEntry.runs}${latestBattingEntry.is_not_out ? '*' : ''} (${latestBattingEntry.balls})`
-        : 'DNB',
-    }];
-  });
-  const recentBowlingForm = recentFormMatches.flatMap((entry) => {
-    const latestBowlingEntry = entry.bowlingEntries[entry.bowlingEntries.length - 1];
-    if (!latestBowlingEntry) return [];
-
-    return [{
-      ...entry,
-      figureText: `${latestBowlingEntry.wickets}/${latestBowlingEntry.runs_conceded} (${latestBowlingEntry.overs})`,
-    }];
-  });
+  const recentBattingInnings = formatMatchScores
+    .flatMap((entry) =>
+      entry.battingEntries
+        .filter((batting) => !batting.did_not_bat && !batting.innings?.super_over)
+        .map((batting) => ({ match: entry.match, opponentName: entry.opponentName, batting }))
+    )
+    .sort(
+      (a, b) =>
+        (b.match.match_date || '').localeCompare(a.match.match_date || '') ||
+        (b.batting.innings?.innings_number ?? 0) - (a.batting.innings?.innings_number ?? 0)
+    )
+    .slice(0, 5);
+  const recentBowlingSpells = formatMatchScores
+    .flatMap((entry) =>
+      entry.bowlingEntries
+        .filter((bowling) => !bowling.innings?.super_over)
+        .map((bowling) => ({ match: entry.match, opponentName: entry.opponentName, bowling }))
+    )
+    .sort(
+      (a, b) =>
+        (b.match.match_date || '').localeCompare(a.match.match_date || '') ||
+        (b.bowling.innings?.innings_number ?? 0) - (a.bowling.innings?.innings_number ?? 0)
+    )
+    .slice(0, 5);
+  const showBowlingRecentForm =
+    isBowler || (player.role === 'AR' && recentBattingInnings.length === 0);
+  const recentFormItems = showBowlingRecentForm
+    ? recentBowlingSpells.map(({ match, opponentName, bowling }) => ({
+        key: `${match.id}-${bowling.innings_id}`,
+        figure: `${bowling.wickets}/${bowling.runs_conceded}`,
+        context: `vs ${toShortTeamCode(opponentName)} · ${formatDayMonth(match.match_date)}`,
+      }))
+    : recentBattingInnings.map(({ match, opponentName, batting }) => ({
+        key: `${match.id}-${batting.innings_id}`,
+        figure: `${batting.runs}${batting.is_not_out ? '*' : ''} (${batting.balls})`,
+        context: `vs ${toShortTeamCode(opponentName)} · ${formatDayMonth(match.match_date)}`,
+      }));
 
   const roleChipLabel =
     player.role === 'WK' ? 'WicketKeeper Batter' : roleMeta.fullName;
-
-  const secondChipLabel =
-    player.overall_rating !== null && player.overall_rating !== undefined
-      ? `OVR ${player.overall_rating} · ${activeFormat}`
-      : assignedTeams.length > 0
-      ? `${assignedTeams.map((t) => t.short_code).join(' · ')} · ${activeFormat}`
-      : `${builderLeagueCode} · ${activeFormat}`;
 
   const playerFullName = player.full_name?.trim() || player.name;
 
@@ -1464,17 +1390,6 @@ export function PlayerDetailPage() {
                   'repeating-conic-gradient(from 220deg at 50% 100%, rgba(32,92,170,.45) 0deg 7deg, transparent 7deg 23deg)',
               }}
             />
-
-            {heroTeamLogo && (
-              <img
-                src={heroTeamLogo}
-                alt={`${heroTeam?.name ?? ''} logo`}
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="absolute right-4 top-4 z-10 h-12 w-12 object-contain sm:right-6 sm:top-5 sm:h-14 sm:w-14"
-              />
-            )}
 
             {playerImageUrl && !playerImageFailed && (
               <img
@@ -1545,7 +1460,7 @@ export function PlayerDetailPage() {
         <div
           role="tablist"
           aria-label="Player sections"
-          className="mx-auto flex max-w-7xl items-center gap-3 overflow-x-auto px-4 sm:gap-8 sm:px-8"
+          className="mx-auto flex max-w-7xl items-center gap-4 overflow-x-auto px-4 sm:gap-8 sm:px-8"
         >
           {(
             [
@@ -1563,7 +1478,7 @@ export function PlayerDetailPage() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActivePageTab(tab.key)}
-                className={`relative shrink-0 py-3 text-[11px] font-medium transition-colors sm:text-xs ${
+                className={`relative shrink-0 py-3 text-xs font-medium transition-colors sm:text-[13px] ${
                   isActive
                     ? 'text-white'
                     : 'text-white/60 hover:text-white/90'
@@ -1584,917 +1499,67 @@ export function PlayerDetailPage() {
 
       <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
 
-      {/* OVERVIEW TAB */}
       {activePageTab === 'overview' && (
-        <div className="space-y-5">
-          {/* Overall rating */}
-          {player.overall_rating !== null && player.overall_rating !== undefined && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-md border border-black/[0.08] bg-white px-3 py-2 text-[12px] font-medium text-[#1D1D1F] dark:border-white/[0.08] dark:bg-[#1A1C1B] dark:text-[#F5F5F7]">
-                {secondChipLabel}
-              </span>
-            </div>
-          )}
-
-          {/* Recent form cards */}
-          {(recentBattingForm.length > 0 || recentBowlingForm.length > 0) && (
-            <section className="space-y-4">
-              {[
-                { label: 'Batting', entries: recentBattingForm },
-                { label: 'Bowling', entries: recentBowlingForm },
-              ]
-                .filter((group) => group.entries.length > 0)
-                .map((group) => (
-                  <div key={group.label} className="space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <h3 className="text-sm font-medium text-[#1D1D1F] dark:text-[#E5E5EA]">
-                        {group.label}
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => setActivePageTab('matches')}
-                        className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 text-xs font-medium text-[#075EA8] hover:underline dark:text-[#77B4EA]"
-                      >
-                        Recent Form
-                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <div className="flex max-w-full gap-1 overflow-x-auto pb-1">
-                      {group.entries.map((entry) => (
-                        <Link
-                          key={entry.match.id}
-                          to={`/matches/${entry.match.id}`}
-                          className="apple-card-sm flex h-[104px] w-[104px] flex-none flex-col items-center justify-center rounded-none p-2 text-center transition-colors hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03]"
-                        >
-                          <div className="whitespace-nowrap text-base font-medium leading-tight proportional-nums text-[#075EA8] dark:text-[#77B4EA]">
-                            {entry.figureText}
-                          </div>
-                          <div className="mt-1 whitespace-nowrap text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                            vs {toShortTeamCode(entry.opponentName)}, {getMatchDisplayFormat(entry.match)}
-                          </div>
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-            </section>
-          )}
-
-          {/* Career stats by format */}
-          {careerFormatRows.length > 0 ? (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
-                  Career Stats
-                </h2>
-                {careerFormatRows.length > 1 && (
-                  <div
-                    role="group"
-                    aria-label="Filter career stats by format"
-                    className="apple-segmented inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-full"
-                  >
-                    <span className="shrink-0 px-2 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-                      Format
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCareerStatsKey(null)}
-                      aria-pressed={activeCareerStatsKey === null}
-                      className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-[10px] font-medium transition-colors ${
-                        activeCareerStatsKey === null
-                          ? 'apple-segment-active'
-                          : 'text-[#6E6E73] hover:bg-black/[0.04] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:bg-white/[0.05] dark:hover:text-white'
-                      }`}
-                    >
-                      All
-                    </button>
-                    {careerFormatRows.map((row) => (
-                      <button
-                        key={row.key}
-                        type="button"
-                        onClick={() => setSelectedCareerStatsKey(row.key)}
-                        aria-pressed={activeCareerStatsKey === row.key}
-                        className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-[10px] font-medium transition-colors ${
-                          activeCareerStatsKey === row.key
-                            ? 'apple-segment-active'
-                            : 'text-[#6E6E73] hover:bg-black/[0.04] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:bg-white/[0.05] dark:hover:text-white'
-                        }`}
-                      >
-                        {row.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <CareerStatsTable
-                title="Batting"
-                rows={visibleCareerFormatRows}
-                columns={[
-                  { header: 'Format', value: (row) => row.label },
-                  { header: 'Mat', value: (row) => row.matches },
-                  { header: 'Inn', value: (row) => row.battingInnings },
-                  { header: 'R', value: (row) => row.runs },
-                  { header: '100s', value: (row) => row.hundreds },
-                  { header: '50s', value: (row) => row.fifties },
-                  { header: '30s', value: (row) => row.thirties ?? '—' },
-                  { header: 'Ducks', value: (row) => row.ducks ?? '—' },
-                  { header: '4s / 6s', value: (row) => `${row.fours} / ${row.sixes}` },
-                  { header: 'Not Outs', value: (row) => row.notOuts },
-                  { header: 'HS', value: (row) => row.highest },
-                  { header: 'SR', value: (row) => row.strikeRate.toFixed(2) },
-                  { header: 'Avg', value: (row) => row.battingAvg.toFixed(2) },
-                ]}
-              />
-              {(!isBatterOrWicketKeeper || careerBowlingRows.length > 0) && (
-                <CareerStatsTable
-                  title="Bowling"
-                  rows={isBatterOrWicketKeeper ? careerBowlingRows : visibleCareerFormatRows}
-                  columns={[
-                    { header: 'Format', value: (row) => row.label },
-                    { header: 'Mat', value: (row) => row.matches },
-                    { header: 'Inn', value: (row) => row.bowlingInnings },
-                    { header: 'W', value: (row) => row.wickets },
-                    { header: 'Econ', value: (row) => row.economy.toFixed(2) },
-                    { header: 'Avg', value: (row) => row.bowlingAvg.toFixed(2) },
-                    { header: 'Best', value: (row) => row.bestBowling },
-                    { header: '3W', value: (row) => row.threeWickets },
-                    { header: '5W', value: (row) => row.fiveWickets },
-                    { header: 'SR', value: (row) => row.bowlingStrikeRate.toFixed(2) },
-                  ]}
-                />
-              )}
-            </div>
-          ) : leagueCareerGroups.length > 0 ? (
-            <div className="space-y-6">
-              <div className="flex justify-end px-0.5">
-                {FormatSelector}
-              </div>
-
-              {leagueCareerGroups.map((lg) => {
-                const leagueBattingStats = [
-                  { label: 'Innings', value: lg.innings },
-                  { label: 'Runs', value: lg.runs },
-                  { label: 'Not Outs', value: lg.notOuts },
-                  { label: 'Highest Score', value: lg.highest },
-                  { label: 'Batting Avg', value: lg.avg.toFixed(2) },
-                  { label: 'Strike Rate', value: lg.strikeRate.toFixed(2) },
-                  { label: '50s', value: lg.fifties },
-                  { label: '100s', value: lg.hundreds },
-                  { label: '4s', value: lg.fours },
-                  { label: '6s', value: lg.sixes },
-                ];
-
-                const leagueBowlingStats = [
-                  { label: 'Wickets', value: lg.wickets },
-                  { label: 'Best Bowling', value: lg.bestBowling },
-                  { label: 'Economy', value: lg.economy.toFixed(2) },
-                  { label: 'Bowling Avg', value: lg.bowlingAvg.toFixed(2) },
-                ];
-
-                const leagueOverviewRows: Array<{ label: string; value: string | number }> =
-                  isBowler
-                    ? [
-                        { label: 'Wickets', value: lg.wickets },
-                        { label: 'Economy', value: lg.economy.toFixed(2) },
-                        { label: 'Total Runs', value: lg.runs },
-                        { label: 'Strike Rate', value: lg.strikeRate.toFixed(2) },
-                      ]
-                    : lg.hasBowling
-                    ? [
-                        { label: 'Total Runs', value: lg.runs },
-                        { label: 'Strike Rate', value: lg.strikeRate.toFixed(2) },
-                        { label: 'Wickets', value: lg.wickets },
-                        { label: 'Economy', value: lg.economy.toFixed(2) },
-                      ]
-                    : [
-                        { label: 'Total Runs', value: lg.runs },
-                        { label: 'Batting Avg', value: lg.avg.toFixed(2) },
-                        { label: 'Strike Rate', value: lg.strikeRate.toFixed(2) },
-                        { label: 'Highest Score', value: lg.highest },
-                      ];
-
-                const showBowlingCard = lg.hasBowling || isBowler;
-                const headingPrefix =
-                  lg.shortCode && lg.shortCode !== activeFormat
-                    ? `${lg.shortCode} ${activeFormat}`
-                    : `${lg.label}`;
-
-                const LeagueBattingCard = (
-                  <section
-                    key={`${lg.key}-batting`}
-                    className={`${
-                      showBowlingCard ? 'lg:col-span-7' : 'lg:col-span-12'
-                    } apple-card bg-white overflow-hidden`}
-                  >
-                    <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex items-center justify-between gap-2">
-                      <h3 className="font-display text-xs font-medium text-[#1D1D1F]">
-                        {headingPrefix} Batting Career
-                      </h3>
-                      {!isBowler && (
-                        <span className="text-[10px] font-medium text-[#6E6E73]">
-                          Primary Craft
-                        </span>
-                      )}
-                    </div>
-                    <dl className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
-                      {leagueBattingStats.map((stat) => (
-                        <div
-                          key={stat.label}
-                          className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
-                        >
-                          <dt className="text-[10px] font-normal text-[#6E6E73]">
-                            {stat.label}
-                          </dt>
-                          <dd className="text-[14px] font-semibold proportional-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-                            {stat.value}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </section>
-                );
-
-                const LeagueBowlingCard = (
-                  <section
-                    key={`${lg.key}-bowling`}
-                    className="lg:col-span-5 apple-card bg-white overflow-hidden"
-                  >
-                    <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex items-center justify-between gap-2">
-                      <h3 className="font-display text-xs font-medium text-[#1D1D1F]">
-                        {headingPrefix} Bowling Career
-                      </h3>
-                      {isBowler && (
-                        <span className="text-[10px] font-medium text-[#6E6E73]">
-                          Primary Craft
-                        </span>
-                      )}
-                    </div>
-                    <dl className="grid grid-cols-2 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
-                      {leagueBowlingStats.map((stat) => (
-                        <div
-                          key={stat.label}
-                          className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
-                        >
-                          <dt className="text-[10px] font-normal text-[#6E6E73]">
-                            {stat.label}
-                          </dt>
-                          <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                            {stat.value}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </section>
-                );
-
-                return (
-                  <div key={lg.key} className="space-y-4">
-                    {/* League Header */}
-                    <div className="flex items-center justify-between gap-3 px-0.5">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {lg.logoUrl && (
-                          <img
-                            src={lg.logoUrl}
-                            alt={lg.label}
-                            referrerPolicy="no-referrer"
-                            className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 object-contain select-none"
-                          />
-                        )}
-                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
-                          <h3 className="font-display text-[13px] sm:text-[14px] font-semibold text-[#1D1D1F] dark:text-white truncate">
-                            {lg.label}
-                          </h3>
-                          <span className="text-[11px] font-normal text-[#6E6E73] dark:text-[#8E9EAE]  shrink-0">
-                            {lg.matches} {lg.matches === 1 ? 'Match' : 'Matches'}
-                          </span>
-                        </div>
-                      </div>
-                      <Link
-                        to={`/results?league=${encodeURIComponent(lg.key)}`}
-                        className="text-[11px] sm:text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline shrink-0 inline-flex items-center gap-0.5"
-                      >
-                        <span>Results</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-
-                    {/* League Overview Card */}
-                    <section className="apple-card bg-white overflow-hidden">
-                      <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex items-center justify-end gap-2">
-                        <span className="text-[10px] font-normal text-[#6E6E73] ">
-                          {lg.matches} {lg.matches === 1 ? 'Match' : 'Matches'}
-                        </span>
-                      </div>
-                      <dl className="grid grid-cols-2 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
-                        {leagueOverviewRows.map((item) => (
-                          <div
-                            key={item.label}
-                            className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
-                          >
-                            <dt className="text-[10px] font-normal text-[#6E6E73]">
-                              {item.label}
-                            </dt>
-                            <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                              {item.value}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </section>
-
-                    {/* League Career Breakdown Lists (role-prioritized order) */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                      {showBowlingCard ? (
-                        isBowler ? (
-                          <>
-                            {LeagueBowlingCard}
-                            {LeagueBattingCard}
-                          </>
-                        ) : (
-                          <>
-                            {LeagueBattingCard}
-                            {LeagueBowlingCard}
-                          </>
-                        )
-                      ) : (
-                        LeagueBattingCard
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <>
-              {/* Headline Format Summary */}
-              <section className="apple-card bg-white overflow-hidden">
-                <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
-                    {activeFormat} Overview
-                  </h2>
-                  {FormatSelector}
-                </div>
-                <dl className="grid grid-cols-2 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
-                  {overviewRows.map((item) => (
-                    <div
-                      key={item.label}
-                      className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
-                    >
-                      <dt className="text-[10px] font-normal text-[#6E6E73]">{item.label}</dt>
-                      <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                        {item.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-
-              {/* Full Career Breakdown Lists (role-prioritized order) */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {isBowler ? (
-                  <>
-                    {BowlingBreakdownCard}
-                    {BattingBreakdownCard}
-                  </>
-                ) : (
-                  <>
-                    {BattingBreakdownCard}
-                    {showCareerBowling && BowlingBreakdownCard}
-                  </>
-                )}
-              </div>
-            </>
-          )}
-
-      {/* Recent Tournaments for Active Format */}
-      {recentTournamentsForFormat.length > 0 && (
-        <section className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2 px-1">
-            <h2 className="font-display text-xs font-medium text-[#1D1D1F]">
-              {activeFormat} Recent Tournaments
-            </h2>
-            <span className="text-[10px] font-normal text-[#6E6E73] ">
-              {recentTournamentsForFormat.length}{' '}
-              {recentTournamentsForFormat.length === 1 ? 'Tournament' : 'Tournaments'}
-            </span>
-          </div>
-
-          <div className="space-y-3">
-            {recentTournamentsForFormat.map((tEntry) => {
-              const entryKey = tEntry.id ?? tEntry.tournament_id;
-              const activeCraftTab: 'batting' | 'bowling' =
-                tournamentTabs[entryKey] ?? (isBowler ? 'bowling' : 'batting');
-              const tName = getDisplayCompetitionName(tEntry.tournament?.name ?? 'Tournament');
-              const tShortCode = getDisplayCompetitionName(tEntry.tournament?.short_code);
-              const tSeason = tEntry.tournament?.season;
-
-              const tBattingList = [
-                { label: 'Innings', value: tEntry.innings },
-                { label: 'Runs', value: tEntry.runs },
-                { label: 'Not Outs', value: tEntry.not_outs },
-                { label: 'Highest Score', value: tEntry.highest || '0' },
-                { label: 'Batting Avg', value: tEntry.avg.toFixed(2) },
-                { label: 'Strike Rate', value: tEntry.strike_rate.toFixed(2) },
-                { label: '50s / 100s', value: `${tEntry.fifties} / ${tEntry.hundreds}` },
-                { label: '4s', value: tEntry.fours },
-                { label: '6s', value: tEntry.sixes },
-              ];
-
-              const tBowlingList = [
-                { label: 'Wickets', value: tEntry.wickets },
-                { label: 'Best Bowling', value: tEntry.best_bowling || '0/0' },
-                { label: 'Bowling Avg', value: tEntry.bowling_avg.toFixed(2) },
-                { label: 'Economy', value: tEntry.economy.toFixed(2) },
-                { label: 'Strike Rate', value: tEntry.bowling_strike_rate.toFixed(2) },
-              ];
-
-              const activeStatList =
-                activeCraftTab === 'batting' ? tBattingList : tBowlingList;
-
-              const filteredPerformances = (tEntry.performances ?? []).filter((perf) =>
-                activeCraftTab === 'batting'
-                  ? Boolean(perf.batting_figure.trim())
-                  : Boolean(perf.bowling_figure.trim())
-              );
-
-              const tournamentScorecards = formatMatchScores.filter(
-                (ms) => ms.match.tournament_id === tEntry.tournament_id
-              );
-
-              return (
-                <div
-                  key={entryKey}
-                  className="apple-card bg-white overflow-hidden"
-                >
-                  <div className="border-b border-black/[0.06] bg-[#FAFAFC] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <h3 className="font-display text-xs font-medium text-[#1D1D1F] truncate">
-                        {tName}
-                      </h3>
-                      {(tShortCode || tSeason) && (
-                        <span className="text-[10px] font-normal text-[#6E6E73]  shrink-0">
-                          {[tShortCode, tSeason].filter(Boolean).join(' · ')}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="inline-flex items-center gap-0.5 rounded-lg bg-black/[0.05] dark:bg-white/[0.08] p-0.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setTournamentTabs((prev) => ({
-                            ...prev,
-                            [entryKey]: 'batting',
-                          }))
-                        }
-                        className={`px-2.5 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer ${
-                          activeCraftTab === 'batting'
-                            ? 'apple-segment-active'
-                            : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:hover:text-white'
-                        }`}
-                      >
-                        Batting
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setTournamentTabs((prev) => ({
-                            ...prev,
-                            [entryKey]: 'bowling',
-                          }))
-                        }
-                        className={`px-2.5 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer ${
-                          activeCraftTab === 'bowling'
-                            ? 'apple-segment-active'
-                            : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:hover:text-white'
-                        }`}
-                      >
-                        Bowling
-                      </button>
-                    </div>
-                  </div>
-
-                  <dl className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-black/[0.06] dark:bg-white/[0.08]">
-                    {activeStatList.map((stat) => (
-                      <div
-                        key={stat.label}
-                        className="min-w-0 px-3.5 py-2.5 flex flex-col gap-0.5 bg-white dark:bg-[#1A1C1B] hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
-                      >
-                        <dt className="text-[10px] font-normal text-[#6E6E73]">
-                          {stat.label}
-                        </dt>
-                        <dd className="text-[14px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                          {stat.value}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-
-                  {filteredPerformances.length > 0 && (
-                    <div className="border-t border-black/[0.06] bg-white dark:bg-[#111114]">
-                      <div className="border-b border-black/[0.06] bg-[#FAFAFC] dark:bg-[#18181D] px-3.5 py-1.5 text-[10px] font-medium text-[#6E6E73]">
-                        {activeCraftTab === 'batting' ? 'Batting' : 'Bowling'} Figures vs Teams
-                      </div>
-                      <div className="flex overflow-x-auto divide-x divide-black/[0.08] dark:divide-white/[0.08]">
-                        {filteredPerformances.map((perf, idx) => {
-                          const teamLabel = perf.team?.short_code || perf.team?.name || 'Team';
-                          const figure =
-                            activeCraftTab === 'batting'
-                              ? perf.batting_figure.trim()
-                              : perf.bowling_figure.trim();
-
-                          return (
-                            <div
-                              key={perf.id ?? `${perf.tournament_team_id}-${idx}`}
-                              className="flex-1 min-w-[88px] px-3 py-2 flex flex-col items-center justify-center text-center gap-0.5"
-                            >
-                              <div className="text-[12px] font-medium  text-[#1D1D1F] whitespace-nowrap">
-                                {figure}
-                              </div>
-                              <div className="text-[10px] font-normal text-[#6E6E73] whitespace-nowrap">
-                                vs {teamLabel}, {getCompetitionDisplayFormat(tEntry.format, tName)}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                  {tournamentScorecards.length > 0 && (
-                    <div className="border-t border-black/[0.06] bg-white dark:bg-[#111114]">
-                      <div className="border-b border-black/[0.06] bg-[#FAFAFC] dark:bg-[#18181D] px-3.5 py-1.5 flex items-center justify-between gap-2 text-[10px] font-medium text-[#6E6E73]">
-                        <span>Match Scorecards</span>
-                        <span className="">{tournamentScorecards.length}</span>
-                      </div>
-                      <div className="flex overflow-x-auto divide-x divide-black/[0.08] dark:divide-white/[0.08]">
-                        {tournamentScorecards.map((ms) => {
-                          const battingSummary = ms.battingEntries
-                            .filter((b) => !b.did_not_bat)
-                            .map((b) => `${b.runs}${b.is_not_out ? '*' : ''} (${b.balls})`)
-                            .join(' & ');
-                          const bowlingSummary = ms.bowlingEntries
-                            .map((bw) => `${bw.wickets}/${bw.runs_conceded} (${bw.overs})`)
-                            .join(' & ');
-                          const primaryFigure =
-                            activeCraftTab === 'batting'
-                              ? battingSummary || (ms.battingEntries.some((b) => b.did_not_bat) ? 'DNB' : '—')
-                              : bowlingSummary || '—';
-
-                          return (
-                            <Link
-                              key={ms.match.id}
-                              to={`/matches/${ms.match.id}`}
-                              className="flex-1 min-w-[120px] px-3 py-2 flex flex-col items-center justify-center text-center gap-0.5 hover:bg-[#F5F5F7] dark:hover:bg-white/[0.04] transition-colors group"
-                            >
-                              <div className="text-[12px] font-medium  text-[#1D1D1F] group-hover:text-[#1D1D1F] whitespace-nowrap">
-                                {primaryFigure}
-                              </div>
-                              <div className="text-[10px] font-normal text-[#6E6E73] whitespace-nowrap">
-                                vs {ms.opponentName}
-                              </div>
-                              <div className="inline-flex items-center gap-1 text-[10px] font-medium text-[#1D1D1F] mt-0.5">
-                                <span>Scorecard</span>
-                                <ExternalLink className="w-2.5 h-2.5" />
-                              </div>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-        </div>
-      )}
-
-      {activePageTab === 'performance' && (
-        <section className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-3">
-              <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
-                Detailed Performance
+        <section className="space-y-5">
+          <section className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                At a Glance
               </h2>
               {FormatSelector}
             </div>
-            <span className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
-              {filteredFormatMatchScores.length}{' '}
-              {filteredFormatMatchScores.length === 1 ? 'match' : 'matches'}
-            </span>
-          </div>
+            <dl className="divide-y divide-black/[0.08] dark:divide-white/[0.1]">
+              {atGlanceStats.map((stat) => (
+                <div
+                  key={stat.label}
+                  className="flex items-center justify-between gap-4 px-1 py-2"
+                >
+                  <dt className="text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+                    {stat.label}
+                  </dt>
+                  <dd className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    {stat.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {player.role !== 'BOWL' && battingSubLabel && (
+              <p className="px-1 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                {battingSubLabel}
+              </p>
+            )}
+          </section>
 
-          <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
-            <label className="flex flex-col gap-0.5 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-              League / Tournament
-              <select
-                aria-label="Filter matches by league or tournament"
-                value={matchLeagueFilter}
-                onChange={(event) => setMatchLeagueFilter(event.target.value)}
-                className="apple-input w-full px-2.5 py-1.5 text-[11px]"
-              >
-                <option value="all">All leagues / tournaments</option>
-                {matchFilterOptions.competitions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-0.5 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-              Year / Season
-              <select
-                aria-label="Filter matches by year or season"
-                value={matchSeasonFilter}
-                onChange={(event) => setMatchSeasonFilter(event.target.value)}
-                className="apple-input w-full px-2.5 py-1.5 text-[11px]"
-              >
-                <option value="all">All years / seasons</option>
-                {matchFilterOptions.seasons.map((season) => (
-                  <option key={season} value={season}>
-                    {season}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-0.5 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-              Opponent
-              <select
-                aria-label="Filter matches by opponent"
-                value={matchOpponentFilter}
-                onChange={(event) => setMatchOpponentFilter(event.target.value)}
-                className="apple-input w-full px-2.5 py-1.5 text-[11px]"
-              >
-                <option value="all">All opponents</option>
-                {matchFilterOptions.opponents.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-0.5 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-              Venue
-              <select
-                aria-label="Filter matches by venue"
-                value={matchVenueFilter}
-                onChange={(event) => setMatchVenueFilter(event.target.value)}
-                className="apple-input w-full px-2.5 py-1.5 text-[11px]"
-              >
-                <option value="all">All venues</option>
-                {matchFilterOptions.venues.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {filteredFormatMatchScores.length === 0 && (
-            <div className="apple-card bg-white p-5 text-center text-xs text-[#6E6E73] dark:bg-[#1C1C21] dark:text-[#A1A1AA]">
-              {formatMatchScores.length === 0
-                ? `No ${activeFormat} match data is available for detailed performance.`
-                : 'No matches match the selected filters.'}
-            </div>
-          )}
-
-          <details className="apple-card overflow-hidden bg-white dark:bg-[#1C1C21]">
-            <summary className="cursor-pointer px-3 py-2.5 text-sm font-semibold text-[#1D1D1F] dark:text-white">
-              Opponent &amp; venue career breakdown
-            </summary>
-            <div className="grid grid-cols-1 gap-4 border-t border-black/[0.06] p-3 dark:border-white/[0.08] xl:grid-cols-2">
-              <MatchContextBreakdownTable
-                title="Career vs. opponent"
-                rows={careerContextBreakdowns.opponents}
-              />
-              <MatchContextBreakdownTable
-                title="Career by venue"
-                rows={careerContextBreakdowns.venues}
-              />
-            </div>
-          </details>
-
-          <details className="apple-card overflow-hidden bg-white dark:bg-[#1C1C21]">
-            <summary className="cursor-pointer px-3 py-2.5 text-sm font-semibold text-[#1D1D1F] dark:text-white">
-              Dismissal &amp; wicket types
-            </summary>
-            <div className="grid grid-cols-1 gap-4 border-t border-black/[0.06] p-3 dark:border-white/[0.08] sm:grid-cols-2 xl:grid-cols-3">
-              <MatchCategoryCountTable
-                title="Dismissal types (batting)"
-                rows={dismissalBreakdowns.batting}
-              />
-              <MatchCategoryCountTable
-                title="Wicket types (bowling)"
-                rows={dismissalBreakdowns.bowling}
-              />
-              <MatchCategoryCountTable
-                title="Batsmen dismissed by hand"
-                rows={dismissalBreakdowns.batterHands}
-              />
-            </div>
-          </details>
-
-          {filteredFormatMatchScores.length > 0 && (
-            <section className="space-y-3">
-              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-                <AnalyticsMetricGroup
-                  title="Batting insights"
-                  metrics={[
-                    {
-                      label: 'Boundary runs %',
-                      value: formatAnalyticsValue(matchAnalytics.batting.boundaryPercentage, '%'),
-                    },
-                    {
-                      label: 'Balls per boundary',
-                      value: formatAnalyticsValue(matchAnalytics.batting.ballsPerBoundary),
-                    },
-                    {
-                      label: 'Non-boundary SR',
-                      value: formatAnalyticsValue(matchAnalytics.batting.nonBoundaryStrikeRate),
-                    },
-                    {
-                      label: 'Runs per match',
-                      value: formatAnalyticsValue(matchAnalytics.batting.runsPerMatch),
-                    },
-                    {
-                      label: '30+ innings',
-                      value: formatAnalyticsValue(matchAnalytics.batting.thirtyPlusRate, '%'),
-                    },
-                    {
-                      label: '50+ innings',
-                      value: formatAnalyticsValue(matchAnalytics.batting.fiftyPlusRate, '%'),
-                    },
-                    {
-                      label: '30→50 conversion',
-                      value: formatAnalyticsValue(
-                        matchAnalytics.batting.thirtyToFiftyConversion,
-                        '%'
-                      ),
-                    },
-                    {
-                      label: '50→100 conversion',
-                      value: formatAnalyticsValue(
-                        matchAnalytics.batting.fiftyToHundredConversion,
-                        '%'
-                      ),
-                    },
-                    {
-                      label: 'Balls per innings',
-                      value: formatAnalyticsValue(matchAnalytics.batting.ballsPerInnings),
-                    },
-                    {
-                      label: 'Median score',
-                      value: formatAnalyticsValue(matchAnalytics.batting.medianScore),
-                    },
-                    {
-                      label: 'Score std. dev.',
-                      value: formatAnalyticsValue(
-                        matchAnalytics.batting.scoreStandardDeviation
-                      ),
-                    },
-                    {
-                      label: 'Longest 20+ streak',
-                      value: `${matchAnalytics.batting.longestTwentyRunStreak} matches`,
-                    },
-                    {
-                      label: 'Longest 30+ streak',
-                      value: `${matchAnalytics.batting.longestThirtyRunStreak} matches`,
-                    },
-                  ]}
-                />
-                <AnalyticsMetricGroup
-                  title="Bowling insights"
-                  metrics={[
-                    {
-                      label: 'Wickets per match',
-                      value: formatAnalyticsValue(matchAnalytics.bowling.wicketsPerMatch),
-                    },
-                    {
-                      label: 'Wickets per innings',
-                      value: formatAnalyticsValue(matchAnalytics.bowling.wicketsPerInnings),
-                    },
-                    {
-                      label: 'Overs per match',
-                      value: formatAnalyticsValue(matchAnalytics.bowling.oversPerMatch),
-                    },
-                    {
-                      label: 'Runs conceded / innings',
-                      value: formatAnalyticsValue(
-                        matchAnalytics.bowling.runsConcededPerInnings
-                      ),
-                    },
-                    {
-                      label: '2+ wicket haul rate',
-                      value: formatAnalyticsValue(
-                        matchAnalytics.bowling.twoPlusWicketRate,
-                        '%'
-                      ),
-                    },
-                    {
-                      label: 'Wicketless innings',
-                      value: formatAnalyticsValue(matchAnalytics.bowling.wicketlessRate, '%'),
-                    },
-                    {
-                      label: 'Longest wicket streak',
-                      value: `${matchAnalytics.bowling.longestWicketStreak} matches`,
-                    },
-                  ]}
-                />
-              </div>
-
-              <div className="apple-card space-y-2 bg-white p-3 dark:bg-[#1C1C21]">
-                <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-white">
-                  Player archetypes
-                </h3>
-                {matchAnalytics.archetypes.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {matchAnalytics.archetypes.map((archetype) => (
-                      <span
-                        key={archetype}
-                        className="rounded-full border border-[#007AFF]/20 bg-[#EEF5FF] px-3 py-1 text-xs font-medium text-[#1D1D1F] dark:bg-[#142A48] dark:text-[#F5F5F7]"
-                      >
-                        {archetype}
-                      </span>
-                    ))}
+          <section className="space-y-2">
+            <h2 className="px-1 font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+              Recent Form
+              <span className="ml-1.5 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+                (Last 5 {showBowlingRecentForm ? 'Bowling Spells' : 'Innings'})
+              </span>
+            </h2>
+            {recentFormItems.length > 0 ? (
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {recentFormItems.map((item) => (
+                  <div
+                    key={item.key}
+                    title={item.context}
+                    className="min-w-[92px] flex-none rounded-lg border border-black/[0.08] px-2.5 py-2 dark:border-white/[0.1]"
+                  >
+                    <div className="text-center text-sm font-semibold tabular-nums text-[#17315E] dark:text-[#E5E7EB]">
+                      {item.figure}
+                    </div>
+                    <div className="mt-1 truncate text-center text-[9px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                      {item.context}
+                    </div>
                   </div>
-                ) : (
-                  <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-                    No archetype thresholds met from the available match logs.
-                  </p>
-                )}
+                ))}
               </div>
-
-              <details className="apple-card overflow-hidden bg-white dark:bg-[#1C1C21]">
-                <summary className="cursor-pointer px-3 py-2.5 text-sm font-semibold text-[#1D1D1F] dark:text-white">
-                  Rolling form &amp; consistency
-                </summary>
-                <div className="grid grid-cols-1 gap-3 border-t border-black/[0.06] p-3 dark:border-white/[0.08] lg:grid-cols-2">
-                  {[
-                    { label: 'Last 5', stats: matchAnalytics.batting.lastFive },
-                    { label: 'Last 10', stats: matchAnalytics.batting.lastTen },
-                  ].map(({ label, stats }) => (
-                    <AnalyticsMetricGroup
-                      key={label}
-                      title={`${label} matches (${stats.matches} available)`}
-                      metrics={[
-                        { label: 'Runs', value: String(stats.runs) },
-                        { label: 'Batting average', value: formatAnalyticsValue(stats.average) },
-                        {
-                          label: 'Average vs career',
-                          value:
-                            stats.average !== null && matchAnalytics.batting.average !== null
-                              ? `${formatAnalyticsValue(
-                                  stats.average - matchAnalytics.batting.average
-                                )} runs`
-                              : '—',
-                        },
-                        { label: 'Strike rate', value: formatAnalyticsValue(stats.strikeRate) },
-                        { label: 'Wickets', value: String(stats.wickets) },
-                        { label: 'Economy', value: formatAnalyticsValue(stats.economy) },
-                        {
-                          label: 'SR vs career',
-                          value:
-                            stats.strikeRate !== null && matchAnalytics.batting.strikeRate !== null
-                              ? `${formatAnalyticsValue(
-                                  stats.strikeRate - matchAnalytics.batting.strikeRate
-                                )} pts`
-                              : '—',
-                        },
-                        {
-                          label: 'Economy vs career',
-                          value:
-                            stats.economy !== null && matchAnalytics.bowling.economy !== null
-                              ? `${formatAnalyticsValue(
-                                  stats.economy - matchAnalytics.bowling.economy
-                                )} runs/over`
-                              : '—',
-                        },
-                      ]}
-                    />
-                  ))}
-                </div>
-              </details>
-
-              <details className="apple-card overflow-hidden bg-white dark:bg-[#1C1C21]">
-                <summary className="cursor-pointer px-3 py-2.5 text-sm font-semibold text-[#1D1D1F] dark:text-white">
-                  Performance splits
-                </summary>
-                <div className="space-y-4 border-t border-black/[0.06] p-3 dark:border-white/[0.08]">
-                  <PerformanceSplitTable title="By opponent" rows={matchAnalytics.splits.opponents} />
-                  <PerformanceSplitTable title="By year / season" rows={matchAnalytics.splits.seasons} />
-                  <PerformanceSplitTable
-                    title="By league / tournament"
-                    rows={matchAnalytics.splits.competitions}
-                  />
-                  <PerformanceSplitTable title="By match outcome" rows={matchAnalytics.splits.outcomes} />
-                  <PerformanceSplitTable title="By innings" rows={matchAnalytics.splits.innings} />
-                </div>
-              </details>
-            </section>
-          )}
+            ) : (
+              <p className="px-1 py-2 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                No recent {showBowlingRecentForm ? 'bowling figures' : 'batting innings'} available.
+              </p>
+            )}
+          </section>
         </section>
       )}
 

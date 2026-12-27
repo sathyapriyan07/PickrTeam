@@ -126,7 +126,6 @@ export function useLeagues(activeOnly = false) {
 
       const activePlayerSet = new Set<string>();
       const leaguePlayerIds = new Map<string, Set<string>>();
-      let totalActivePlayers = 0;
 
       const addLeaguePlayer = (lId: string, pId: string) => {
         let set = leaguePlayerIds.get(lId);
@@ -139,7 +138,6 @@ export function useLeagues(activeOnly = false) {
 
       for (const p of playerRows) {
         if (p.is_active) {
-          totalActivePlayers += 1;
           activePlayerSet.add(p.id);
         }
         if ((!activeOnly || p.is_active) && p.league_id) {
@@ -161,9 +159,7 @@ export function useLeagues(activeOnly = false) {
       return leagueRows.map((league) => ({
         ...league,
         team_count: teamCounts.get(league.id) ?? 0,
-        player_count: activeOnly
-          ? totalActivePlayers
-          : (leaguePlayerIds.get(league.id)?.size ?? 0),
+        player_count: leaguePlayerIds.get(league.id)?.size ?? 0,
       }));
     },
   });

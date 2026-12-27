@@ -2415,7 +2415,7 @@ export function PlayersManager() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3">
-                <div className="sm:col-span-4">
+                <div className="sm:col-span-3">
                   <label className="block text-xs font-medium text-[#6E6E73] mb-1">Player Name</label>
                   <input
                     type="text"
@@ -2426,7 +2426,7 @@ export function PlayersManager() {
                     required
                   />
                 </div>
-                <div className="sm:col-span-4">
+                <div className="sm:col-span-3">
                   <label className="block text-xs font-medium text-[#6E6E73] mb-1">Full Name</label>
                   <input
                     type="text"
@@ -2436,7 +2436,22 @@ export function PlayersManager() {
                     className="apple-input w-full px-3 py-2 text-sm"
                   />
                 </div>
-                <div className="sm:col-span-4">
+                <div className="sm:col-span-3">
+                  <label
+                    htmlFor="player-date-of-birth"
+                    className="block text-xs font-medium text-[#6E6E73] mb-1"
+                  >
+                    Date of Birth
+                  </label>
+                  <input
+                    id="player-date-of-birth"
+                    type="date"
+                    value={formDateOfBirth}
+                    onChange={(e) => setFormDateOfBirth(e.target.value)}
+                    className="apple-input w-full px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-3">
                   <label className="block text-xs font-medium text-[#6E6E73] mb-1">
                     Overall Rating (0–100)
                   </label>

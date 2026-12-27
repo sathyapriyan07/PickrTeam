@@ -5,9 +5,10 @@ import type { Team } from '../types/database';
 interface TeamEmblemProps {
   team: Pick<Team, 'name' | 'short_code' | 'color_hex' | 'logo_url'>;
   size?: 'sm' | 'md' | 'lg' | 'responsive';
+  bare?: boolean;
 }
 
-export function TeamEmblem({ team, size = 'md' }: TeamEmblemProps) {
+export function TeamEmblem({ team, size = 'md', bare = false }: TeamEmblemProps) {
   const [failed, setFailed] = useState(false);
   const logoUrl = sanitizeUrl(team.logo_url);
   const dimensions =
@@ -26,7 +27,7 @@ export function TeamEmblem({ team, size = 'md' }: TeamEmblemProps) {
         alt={`${team.name} logo`}
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className={`${dimensions} shrink-0 rounded-full object-contain`}
+        className={`${dimensions} shrink-0 object-contain ${bare ? '' : 'rounded-full'}`}
       />
     );
   }
@@ -34,8 +35,10 @@ export function TeamEmblem({ team, size = 'md' }: TeamEmblemProps) {
   return (
     <div
       aria-label={`${team.name} emblem`}
-      className={`${dimensions} shrink-0 rounded-full flex items-center justify-center font-display font-semibold text-white shadow-sm`}
-      style={{ backgroundColor: team.color_hex || '#2563EB' }}
+      className={`${dimensions} shrink-0 flex items-center justify-center font-display font-semibold ${
+        bare ? 'text-[#6E6E73] dark:text-[#A1A1AA]' : 'rounded-full text-white shadow-sm'
+      }`}
+      style={bare ? undefined : { backgroundColor: team.color_hex || '#2563EB' }}
     >
       {team.short_code.slice(0, 4)}
     </div>

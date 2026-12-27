@@ -214,7 +214,12 @@ export function HomePage() {
 
                     <div className="space-y-1">
                       <h3 className="font-display text-base sm:text-lg font-semibold tracking-tight leading-tight text-[#1D1D1F]">
-                        {getDisplayCompetitionName(league.name)}
+                        <Link
+                          to={`/leagues/${encodeURIComponent(league.code)}`}
+                          className="hover:underline"
+                        >
+                          {getDisplayCompetitionName(league.name)}
+                        </Link>
                       </h3>
                       <div className="text-xs text-[#6E6E73]">
                         {league.team_count} {league.team_count === 1 ? 'Team' : 'Teams'} ·{' '}
