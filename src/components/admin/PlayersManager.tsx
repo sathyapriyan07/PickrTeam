@@ -74,6 +74,14 @@ import { PlayerCardImageCropper } from './PlayerCardImageCropper';
 
 const PAGE_SIZE = 10;
 
+function getLocalDateInputValue(): string {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 interface InlineSearchOption {
   value: string;
   label: string;
@@ -421,6 +429,7 @@ export function PlayersManager() {
   const [formTeamIds, setFormTeamIds] = useState<string[]>([]);
   const [formName, setFormName] = useState('');
   const [formFullName, setFormFullName] = useState('');
+  const [formDateOfBirth, setFormDateOfBirth] = useState('');
   const [formRole, setFormRole] = useState<PlayerRole>('BAT');
   const [formNationality, setFormNationality] = useState('');
   const [customNationalityMode, setCustomNationalityMode] = useState(false);
@@ -667,6 +676,7 @@ export function PlayersManager() {
     setFormTeamIds([]);
     setFormName('');
     setFormFullName('');
+    setFormDateOfBirth('');
     setFormRole('BAT');
     setFormNationality('');
     setCustomNationalityMode(false);
@@ -701,6 +711,7 @@ export function PlayersManager() {
     );
     setFormName(player.name);
     setFormFullName(player.full_name ?? '');
+    setFormDateOfBirth(player.date_of_birth ?? '');
     setFormRole(player.role);
     setFormNationality(player.nationality);
     setCustomNationalityMode(false);
@@ -1150,6 +1161,7 @@ export function PlayersManager() {
       team_ids: formTeamIds,
       name: formName,
       full_name: formFullName,
+      date_of_birth: formDateOfBirth || null,
       role: formRole,
       nationality: formNationality,
       is_overseas: formOverseas,
@@ -2411,7 +2423,7 @@ export function PlayersManager() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3">
-                <div className="sm:col-span-4">
+                <div className="sm:col-span-3">
                   <label className="block text-xs font-medium text-[#6E6E73] mb-1">Player Name</label>
                   <input
                     type="text"
@@ -2422,7 +2434,7 @@ export function PlayersManager() {
                     required
                   />
                 </div>
-                <div className="sm:col-span-4">
+                <div className="sm:col-span-3">
                   <label className="block text-xs font-medium text-[#6E6E73] mb-1">Full Name</label>
                   <input
                     type="text"
@@ -2432,7 +2444,19 @@ export function PlayersManager() {
                     className="apple-input w-full px-3 py-2 text-sm"
                   />
                 </div>
-                <div className="sm:col-span-4">
+                <div className="sm:col-span-3">
+                  <label className="block text-xs font-medium text-[#6E6E73] mb-1">
+                    Date of Birth
+                  </label>
+                  <input
+                    type="date"
+                    max={getLocalDateInputValue()}
+                    value={formDateOfBirth}
+                    onChange={(e) => setFormDateOfBirth(e.target.value)}
+                    className="apple-input w-full px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-3">
                   <label className="block text-xs font-medium text-[#6E6E73] mb-1">
                     Overall Rating (0–100)
                   </label>

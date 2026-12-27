@@ -232,6 +232,25 @@ export const playerFormSchema = z.object({
     .optional()
     .nullable()
     .transform((v) => (v ? v : null)),
+  date_of_birth: z
+    .union([z.string(), z.literal(''), z.null(), z.undefined()])
+    .transform((value) => value || null)
+    .refine((value) => {
+      if (!value) return true;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const date = new Date(`${value}T00:00:00.000Z`);
+      const today = new Date();
+      const todayValue = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, '0'),
+        String(today.getDate()).padStart(2, '0'),
+      ].join('-');
+      return (
+        !Number.isNaN(date.getTime()) &&
+        date.toISOString().slice(0, 10) === value &&
+        value <= todayValue
+      );
+    }, 'Enter a valid date of birth that is not in the future'),
   role: z.enum(['WK', 'BAT', 'AR', 'BOWL']),
   nationality: z.string().trim().min(2, 'Nationality is required').max(60),
   is_overseas: z.boolean(),

@@ -30,6 +30,7 @@ export interface PlayerInsertPayload {
   team_id: string | null;
   team_ids?: string[];
   name: string;
+  date_of_birth?: string | null;
   role: PlayerRole;
   nationality: string;
   is_overseas: boolean;
