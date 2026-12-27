@@ -59,7 +59,7 @@ function ScorecardPlayerImage({
           ? 'w-11 h-11 self-end text-xs'
           : size === 'xs'
           ? bare
-            ? 'w-12 h-12 self-end text-[10px] sm:w-14 sm:h-14 sm:text-xs'
+            ? 'w-11 h-11 self-end text-[10px] sm:w-13 sm:h-13 sm:text-xs'
             : 'w-5 h-5 rounded-sm border border-black/[0.08] bg-[#F3F5F7] text-[7px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33] sm:w-7 sm:h-7 sm:text-[9px]'
           : 'w-7 h-7 rounded-md border border-black/[0.08] bg-[#F3F5F7] text-[9px] shadow-sm dark:border-white/[0.12] dark:bg-[#252B33]'
       } shrink-0 items-center justify-center`}
@@ -1798,7 +1798,7 @@ export function MatchScorecardView({
                                   />
                                 )}
                                 <div className="min-w-0 flex-1 py-2">
-                                  <div className="truncate font-medium text-[13px] leading-4">
+                                  <div className="truncate font-medium text-xs leading-4">
                                     {b.player_id ? (
                                       <Link to={`/players/${b.player_id}`} className="hover:underline">
                                         {renderPlayerName(b.player_id, b.player_name)}
@@ -1807,7 +1807,7 @@ export function MatchScorecardView({
                                       renderPlayerName(b.player_id, b.player_name)
                                     )}
                                   </div>
-                                  <div className="mt-px break-words text-[9px] leading-3.5 text-[#586474] dark:text-[#818C92] sm:text-[11px]">
+                                  <div className="mt-px break-words text-[8px] leading-3.5 text-[#586474] dark:text-[#818C92] sm:text-[10px]">
                                     {b.dismissal_text
                                       ? formatDismissalText(b.dismissal_text, [
                                           resolvePlayerName(b.bowler_player_id, b.bowler_name),
