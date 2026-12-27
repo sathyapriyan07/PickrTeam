@@ -1446,7 +1446,7 @@ export function PlayerDetailPage() {
             className="absolute inset-0 h-full w-full object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#10191D]/95 via-[#10191D]/80 to-[#10191D]/35" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#10191D] via-[#10191D]/90 to-[#10191D]/45" />
 
         <div className="relative mx-auto flex min-h-[176px] max-w-7xl items-end px-4 pt-10 sm:min-h-[216px] sm:px-8 sm:pt-12">
           <Link
@@ -1551,7 +1551,7 @@ export function PlayerDetailPage() {
             </div>
           )}
 
-          {/* Recent Form Strip */}
+          {/* Recent form cards */}
           {(recentBattingForm.length > 0 || recentBowlingForm.length > 0) && (
             <section className="space-y-4">
               {[
@@ -1574,12 +1574,12 @@ export function PlayerDetailPage() {
                         <ChevronRight className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
-                    <div className="flex w-fit max-w-full overflow-x-auto rounded-md border border-black/[0.08] dark:border-white/[0.08]">
+                    <div className="flex max-w-full gap-1 overflow-x-auto pb-1">
                       {group.entries.map((entry) => (
                         <Link
                           key={entry.match.id}
                           to={`/matches/${entry.match.id}`}
-                          className="flex h-[104px] w-[104px] flex-none flex-col items-center justify-center border-r border-black/[0.06] p-2 text-center transition-colors last:border-r-0 hover:bg-black/[0.02] dark:border-white/[0.06] dark:hover:bg-white/[0.03]"
+                          className="apple-card-sm flex h-[104px] w-[104px] flex-none flex-col items-center justify-center rounded-none p-2 text-center transition-colors hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03]"
                         >
                           <div className="whitespace-nowrap text-base font-medium leading-tight proportional-nums text-[#075EA8] dark:text-[#77B4EA]">
                             {entry.figureText}
