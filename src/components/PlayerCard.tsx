@@ -77,7 +77,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
     variant === 'pool' && !props.isSelected && Boolean(props.isSquadFull);
   const isAddBlocked = isOverseasBlocked || isSquadBlocked;
 
-  const photoUrl = sanitizeUrl(player.image_url);
+  const photoUrl = sanitizeUrl(player.card_image_url);
   const teamLogo = sanitizeUrl(player.team?.logo_url);
   const roleMeta = ROLE_META[player.role];
   const { first, last } = splitPlayerName(player.name);
@@ -328,7 +328,8 @@ function PlayerCardComponent(props: PlayerCardProps) {
             name={player.full_name?.trim() || player.name}
             role={roleMeta.fullName}
             avatarUrl={photoUrl}
-            className={`mx-1.5 mt-1.5 ${compact ? 'h-32' : directory ? 'h-40 sm:h-48' : 'h-44 sm:h-56'}`}
+            teamColor={avatarTeam?.color_hex}
+            className={`mx-1.5 mt-1.5 ${compact ? 'h-24' : directory ? 'h-28 sm:h-32' : 'h-32 sm:h-36'}`}
           />
         </Link>
         {/* Bottom Section (Below Divider Line): Full-Width Role Stats Grid */}

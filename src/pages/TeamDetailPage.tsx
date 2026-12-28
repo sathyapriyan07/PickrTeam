@@ -548,11 +548,13 @@ function SearchableYearSelect({
   options,
   onChange,
   label = 'Squad year',
+  hideLabel = false,
 }: {
   value: string;
   options: string[];
   onChange: (year: string) => void;
   label?: string;
+  hideLabel?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -562,7 +564,7 @@ function SearchableYearSelect({
 
   return (
     <div className="relative w-full sm:w-56">
-      <label className="mb-1.5 block text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+      <label className={`${hideLabel ? 'sr-only' : 'mb-1.5 block text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]'}`}>
         {label}
       </label>
       <div className="relative">
@@ -997,12 +999,7 @@ export function TeamDetailPage() {
           <h1 className="font-['Legend'] text-3xl sm:text-4xl font-bold text-white drop-shadow">
             {team.name}
           </h1>
-          {careerStats && careerStats.titleYears.length > 0 && (
-            <div className="flex items-center gap-2 text-[#12161C] dark:text-[#F4F6F8] text-xs font-medium">
-              <span>🏆</span>
-              <span>{careerStats.titleYears.join(', ')}</span>
-            </div>
-          )}
+          <div aria-hidden="true" className="h-4" />
         </div>
       </div>
 
@@ -1069,17 +1066,9 @@ export function TeamDetailPage() {
         {/* Squad tab */}
         {activeTab === 'squad' && (
           <section className="space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-              <div>
-                <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Squad</h2>
-                <p className="mt-1 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-                  {displaySquadYear === CURRENT_SQUAD
-                    ? `Active players assigned to ${team.short_code}.`
-                    : `Players who represented ${team.short_code} in ${displaySquadYear}.`}
-                </p>
-              </div>
-              <div className="flex w-full flex-col gap-1 sm:w-auto sm:items-end">
-                <SearchableYearSelect value={displaySquadYear} options={yearOptions} onChange={setSelectedSquadYear} />
+            <div className="flex justify-end">
+              <div className="w-full sm:w-auto">
+                <SearchableYearSelect value={displaySquadYear} options={yearOptions} onChange={setSelectedSquadYear} hideLabel />
               </div>
             </div>
             {activityError && (
@@ -1110,7 +1099,7 @@ export function TeamDetailPage() {
                     <h3 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                       {ROLE_META[group.role].fullName}
                     </h3>
-                    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2 lg:grid-cols-6">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2 lg:grid-cols-4">
                       {group.players.map((player) => (
                         <Link
                           key={player.id}
@@ -1120,8 +1109,9 @@ export function TeamDetailPage() {
                           <PlayerCardArt
                             name={player.full_name?.trim() || player.name}
                             role={ROLE_META[player.role].fullName}
-                            avatarUrl={player.image_url || DEFAULT_PLAYER_CARD_IMAGE}
-                            className="aspect-[4/5] w-full transition-[filter] group-hover:brightness-110"
+                            avatarUrl={player.card_image_url || DEFAULT_PLAYER_CARD_IMAGE}
+                            teamColor={accent}
+                            className="h-24 w-full transition-[filter] group-hover:brightness-110 sm:h-28"
                           />
                           {player.is_overseas && (
                             <span className="absolute right-1.5 top-1.5 z-40 text-[10px] text-white drop-shadow">✈️</span>
