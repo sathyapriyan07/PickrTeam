@@ -18,6 +18,7 @@ import {
 } from '../../hooks/useMatchQueries';
 import { oversToBalls } from '../../lib/scorecardParsers';
 import { getDisplayCompetitionName, getMatchDisplayFormat } from '../../lib/resultsLeague';
+import { normalizePlayerName as normalizeMatchedPlayerName } from '../../lib/playerMatcher';
 import type {
   CricketMatch,
   MatchStatus,
@@ -234,10 +235,11 @@ function calculatePartnershipsFromFallOfWickets(
     return { ok: false, error: 'Add at least two batters before calculating partnerships.' };
   }
 
-  const dismissedCount = batters.filter((batter) => {
+  const dismissedBatters = batters.filter((batter) => {
     const kind = batter.dismissal_kind.toLowerCase();
     return kind !== 'not out' && kind !== 'retired hurt';
-  }).length;
+  });
+  const dismissedCount = dismissedBatters.length;
   if (batters.length < Math.min(dismissedCount + 2, 11)) {
     return {
       ok: false,
@@ -270,13 +272,40 @@ function calculatePartnershipsFromFallOfWickets(
   }
 
   const inningsRunsText = innings.total_runs.trim();
-  const inningsRuns = Number(inningsRunsText);
-  const inningsBalls = parseScorecardOvers(innings.overs);
-  if (!/^\d+$/.test(inningsRunsText) || !Number.isInteger(inningsRuns)) {
-    return { ok: false, error: 'Enter the innings total before calculating partnerships.' };
+  const enteredRuns = Number(inningsRunsText);
+  if (inningsRunsText && (!/^\d+$/.test(inningsRunsText) || !Number.isInteger(enteredRuns))) {
+    return { ok: false, error: 'Enter a valid innings total before calculating partnerships.' };
   }
-  if (inningsBalls === null) {
+  const battingRuns =
+    innings.batting
+      .filter(
+        (batter) =>
+          batter.player_name.trim() &&
+          batter.dismissal_kind.toLowerCase() !== 'did not bat'
+      )
+      .reduce((sum, batter) => sum + toInt(batter.runs), 0) +
+    toInt(innings.extras.byes) +
+    toInt(innings.extras.leg_byes) +
+    toInt(innings.extras.wides) +
+    toInt(innings.extras.no_balls) +
+    toInt(innings.extras.penalty);
+  const inningsRuns = enteredRuns > 0 ? enteredRuns : battingRuns;
+  const enteredBalls = parseScorecardOvers(innings.overs);
+  if (innings.overs.trim() && enteredBalls === null) {
     return { ok: false, error: 'Enter valid innings overs before calculating partnerships.' };
+  }
+  const bowlingBalls = innings.bowling.reduce(
+    (sum, bowler) => sum + oversToBalls(bowler.overs),
+    0
+  );
+  const inningsBalls =
+    enteredBalls !== null && enteredBalls > 0
+      ? enteredBalls
+      : bowlingBalls > 0
+      ? bowlingBalls
+      : enteredBalls;
+  if (inningsBalls === null) {
+    return { ok: false, error: 'Enter innings or bowling overs before calculating partnerships.' };
   }
 
   const fowScoresAndBalls: Array<{
@@ -371,7 +400,7 @@ function calculatePartnershipsFromFallOfWickets(
       };
     }
 
-    const dismissedBatterIndex: number = [
+    let dismissedBatterIndex: number = [
       currentBatter1,
       currentBatter2,
     ].findIndex((batter) => {
@@ -381,6 +410,12 @@ function calculatePartnershipsFromFallOfWickets(
         normalizePlayerName(wicket.outName) === normalizePlayerName(batter.player_name)
       );
     });
+    if (dismissedBatterIndex < 0 && !wicket.outId) {
+      const expectedDismissedBatter = dismissedBatters[index];
+      dismissedBatterIndex = [currentBatter1, currentBatter2].findIndex(
+        (batter) => batter.localId === expectedDismissedBatter?.localId
+      );
+    }
     if (dismissedBatterIndex < 0) {
       return {
         ok: false,
@@ -677,6 +712,7 @@ export function MatchScorecardEditorModal({
   const [subTab, setSubTab] = useState<EditorSubTab>('batting');
   const [syncStatsAfterSave, setSyncStatsAfterSave] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [partnershipCalculationError, setPartnershipCalculationError] = useState<string | null>(null);
 
   // Match summary fields edited alongside scorecard
   const [status, setStatus] = useState<MatchStatus>(match.status);
@@ -699,6 +735,18 @@ export function MatchScorecardEditorModal({
 
   const matchPlayerByName = (name: string): Player | undefined =>
     playerLookup.get(name.trim().toLowerCase());
+  const playerIdsByNormalizedName = useMemo(() => {
+    const map = new Map<string, string | null>();
+    for (const player of players) {
+      const normalizedName = normalizeMatchedPlayerName(player.name);
+      if (!normalizedName) continue;
+      map.set(
+        normalizedName,
+        map.has(normalizedName) ? null : player.id
+      );
+    }
+    return map;
+  }, [players]);
 
   useEffect(() => {
     if (isLoading || initialized) return;
@@ -904,19 +952,20 @@ export function MatchScorecardEditorModal({
 
   const handleAutoCalculatePartnerships = () => {
     if (!activeInn) return;
+    setPartnershipCalculationError(null);
     const result = calculatePartnershipsFromFallOfWickets(
       activeInn,
       (name) => matchPlayerByName(name)?.id ?? null
     );
     if (!result.ok) {
-      setErrorMsg(result.error);
+      setPartnershipCalculationError(result.error);
       return;
     }
     updateActiveInnings((inn) => ({
       ...inn,
       partnerships: result.partnerships,
     }));
-    setErrorMsg(null);
+    setPartnershipCalculationError(null);
   };
 
   const handleSave = async () => {
@@ -1080,7 +1129,51 @@ export function MatchScorecardEditorModal({
       });
 
       if (syncStatsAfterSave) {
-        await recalcStats.mutateAsync({ mode: 'preserve_manual' });
+        const affectedPlayerIds = new Set<string>();
+        const addAffectedPlayer = (id?: string | null, name?: string | null) => {
+          const normalizedName = name ? normalizeMatchedPlayerName(name) : '';
+          const playerId =
+            id ??
+            (normalizedName
+              ? playerIdsByNormalizedName.get(normalizedName) ?? null
+              : null);
+          if (playerId) affectedPlayerIds.add(playerId);
+        };
+
+        addAffectedPlayer(
+          existingScorecard?.match.player_of_match_player_id,
+          existingScorecard?.match.player_of_match_name
+        );
+        addAffectedPlayer(
+          potmId ?? (potmName ? matchPlayerByName(potmName)?.id : null),
+          potmName
+        );
+        for (const innings of existingScorecard?.innings ?? []) {
+          for (const batter of innings.batting ?? []) {
+            addAffectedPlayer(batter.player_id, batter.player_name);
+            addAffectedPlayer(batter.bowler_player_id, batter.bowler_name);
+            addAffectedPlayer(batter.fielder_player_id, batter.fielder_name);
+          }
+          for (const bowler of innings.bowling ?? []) {
+            addAffectedPlayer(bowler.player_id, bowler.player_name);
+          }
+        }
+        for (const innings of payloadInnings) {
+          for (const batter of innings.batting) {
+            addAffectedPlayer(batter.player_id, batter.player_name);
+            addAffectedPlayer(batter.bowler_player_id, batter.bowler_name);
+            addAffectedPlayer(batter.fielder_player_id, batter.fielder_name);
+          }
+          for (const bowler of innings.bowling) {
+            addAffectedPlayer(bowler.player_id, bowler.player_name);
+          }
+        }
+
+        await recalcStats.mutateAsync({
+          mode: 'preserve_manual',
+          onlyPlayerIds: [...affectedPlayerIds],
+          onlyMatchIds: [match.id],
+        });
         onSaved?.(`Scorecard saved for "${match.title}" and player stats updated`);
       } else {
         onSaved?.(`Scorecard saved for "${match.title}"`);
@@ -2147,6 +2240,15 @@ export function MatchScorecardEditorModal({
                             </button>
                           </div>
                         </div>
+
+                        {partnershipCalculationError && (
+                          <p
+                            role="alert"
+                            className="text-[11px] leading-4 text-[#B42318]"
+                          >
+                            {partnershipCalculationError}
+                          </p>
+                        )}
 
                         {activeInn.partnerships.length === 0 ? (
                           <p className="text-xs text-[#6E6E73]">

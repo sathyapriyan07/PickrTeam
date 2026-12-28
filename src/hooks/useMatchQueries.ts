@@ -3395,6 +3395,8 @@ export function useRecalculatePlayerStatsMutation() {
     mutationFn: async (params?: {
       mode?: AggregationMode;
       onProgress?: (message: string) => void;
+      onlyPlayerIds?: string[];
+      onlyMatchIds?: string[];
     }) => {
       const sb = getSupabase();
       const mode = params?.mode ?? 'preserve_manual';
@@ -3438,6 +3440,11 @@ export function useRecalculatePlayerStatsMutation() {
       notify(
         `Calculating stats from ${matches.length} matches (${batting.length} batting, ${bowling.length} bowling rows)…`
       );
+      const onlyPlayerIds = params?.onlyPlayerIds;
+      const onlyMatchIds = params?.onlyMatchIds;
+      const playerIdsToRecalculate = onlyPlayerIds
+        ? new Set(onlyPlayerIds)
+        : undefined;
       const engineRes = computeDerivedPlayerAggregates({
         players,
         matches,
@@ -3446,7 +3453,21 @@ export function useRecalculatePlayerStatsMutation() {
         bowling,
         tournaments,
         mode,
+        playerIdsToRecalculate,
       });
+      const playerUpdates = playerIdsToRecalculate
+        ? engineRes.playerUpdates.filter((update) =>
+            playerIdsToRecalculate.has(update.playerId)
+          )
+        : engineRes.playerUpdates;
+      const affectedTournamentIds = new Set(
+        playerUpdates.flatMap((update) =>
+          update.tournamentRows.map((row) => row.tournamentId)
+        )
+      );
+      const matchesToMark = onlyMatchIds
+        ? matches.filter((m) => onlyMatchIds.includes(m.id))
+        : matches;
 
       const existingPtMap = new Map<
         string,
@@ -3460,10 +3481,10 @@ export function useRecalculatePlayerStatsMutation() {
       }
 
       // Update players in controlled parallel batches of 10
-      const totalUpdates = engineRes.playerUpdates.length;
+      const totalUpdates = playerUpdates.length;
       const chunkSize = 10;
       for (let i = 0; i < totalUpdates; i += chunkSize) {
-        const slice = engineRes.playerUpdates.slice(i, i + chunkSize);
+        const slice = playerUpdates.slice(i, i + chunkSize);
         notify(
           `Updating players ${Math.min(i + chunkSize, totalUpdates)} / ${totalUpdates}…`
         );
@@ -3567,10 +3588,10 @@ export function useRecalculatePlayerStatsMutation() {
       }
 
       // Mark Completed matches as aggregated in chunks of 100
-      if (matches.length > 0) {
-        notify(`Marking ${matches.length} completed matches as synced…`);
+      if (matchesToMark.length > 0) {
+        notify(`Marking ${matchesToMark.length} completed matches as synced…`);
         const nowIso = new Date().toISOString();
-        const matchIds = matches.map((m) => m.id);
+        const matchIds = matchesToMark.map((m) => m.id);
         for (let i = 0; i < matchIds.length; i += 100) {
           const { error: mErr } = await sb
             .from('matches')
@@ -3580,7 +3601,13 @@ export function useRecalculatePlayerStatsMutation() {
         }
       }
 
-      return engineRes;
+      return {
+        ...engineRes,
+        playerUpdates,
+        completedMatchesCount: matchesToMark.length,
+        playersAffected: playerUpdates.length,
+        tournamentsAffected: affectedTournamentIds.size,
+      };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['players'] });

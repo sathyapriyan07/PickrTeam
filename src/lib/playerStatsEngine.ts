@@ -253,6 +253,7 @@ export function computeDerivedPlayerAggregates(params: {
   bowling: MatchBowling[];
   tournaments: Tournament[];
   mode?: AggregationMode;
+  playerIdsToRecalculate?: Set<string>;
 }): DerivedStatsEngineResult {
   const {
     players,
@@ -262,6 +263,7 @@ export function computeDerivedPlayerAggregates(params: {
     bowling,
     tournaments,
     mode = 'preserve_manual',
+    playerIdsToRecalculate,
   } = params;
 
   const completedMatches = matches.filter((m) => m.status === 'Completed');
@@ -522,7 +524,8 @@ export function computeDerivedPlayerAggregates(params: {
   for (const player of players) {
     const byFmt = careerMap.get(player.id);
     const byTourn = tournamentMap.get(player.id);
-    if (!byFmt && !byTourn) continue;
+    const forceRecalculate = playerIdsToRecalculate?.has(player.id) ?? false;
+    if (!byFmt && !byTourn && !forceRecalculate) continue;
 
     const existingMap: PlayerFormatStatsMap = { ...(player.format_stats ?? {}) };
     if (!existingMap.T20) {
@@ -541,7 +544,7 @@ export function computeDerivedPlayerAggregates(params: {
     };
 
     for (const fmt of CRICKET_FORMATS) {
-      const acc = byFmt?.[fmt];
+      const acc = byFmt?.[fmt] ?? (forceRecalculate ? createEmptyAcc() : undefined);
       if (!acc) continue;
 
       const currentFmtStats = existingMap[fmt]
