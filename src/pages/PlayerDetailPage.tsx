@@ -1878,12 +1878,21 @@ export function PlayerDetailPage() {
 
       {/* PLAYER INFO TAB */}
       {activePageTab === 'info' && (
-        <section className="apple-card bg-white dark:bg-[#1C1C21] overflow-hidden">
-          <div className="border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-white/[0.03] px-4 py-2.5">
-            <h2 className="font-display text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+        <>
+          {player.bio?.trim() && (
+            <section className="space-y-2 px-1">
+              <h2 className="font-display text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                Biography
+              </h2>
+              <p className="whitespace-pre-wrap text-xs leading-relaxed text-[#6E6E73] dark:text-[#A1A1AA]">
+                {player.bio.trim()}
+              </p>
+            </section>
+          )}
+          <section className="space-y-3">
+            <h2 className="px-1 font-display text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
               Player Information
             </h2>
-          </div>
           <dl className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
             {[
               { label: 'Full Name', value: playerFullName },
@@ -1958,18 +1967,19 @@ export function PlayerDetailPage() {
             ].map((row) => (
               <div
                 key={row.label}
-                className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6 hover:bg-[#FAFAFC] dark:hover:bg-white/[0.02] transition-colors"
+                className="px-1 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6"
               >
                 <dt className="text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
                   {row.label}
                 </dt>
-                <dd className="text-xs sm:text-[13px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-right ">
+                <dd className="text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-right">
                   {row.value}
                 </dd>
               </div>
             ))}
           </dl>
         </section>
+        </>
       )}
       </div>
     </main>

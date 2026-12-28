@@ -422,6 +422,7 @@ export function PlayersManager() {
   const [formName, setFormName] = useState('');
   const [formFullName, setFormFullName] = useState('');
   const [formDateOfBirth, setFormDateOfBirth] = useState('');
+  const [formBio, setFormBio] = useState('');
   const [formRole, setFormRole] = useState<PlayerRole>('BAT');
   const [formNationality, setFormNationality] = useState('');
   const [customNationalityMode, setCustomNationalityMode] = useState(false);
@@ -669,6 +670,7 @@ export function PlayersManager() {
     setFormName('');
     setFormFullName('');
     setFormDateOfBirth('');
+    setFormBio('');
     setFormRole('BAT');
     setFormNationality('');
     setCustomNationalityMode(false);
@@ -704,6 +706,7 @@ export function PlayersManager() {
     setFormName(player.name);
     setFormFullName(player.full_name ?? '');
     setFormDateOfBirth(player.date_of_birth ?? '');
+    setFormBio(player.bio ?? '');
     setFormRole(player.role);
     setFormNationality(player.nationality);
     setCustomNationalityMode(false);
@@ -1154,6 +1157,7 @@ export function PlayersManager() {
       name: formName,
       full_name: formFullName,
       date_of_birth: formDateOfBirth || null,
+      bio: formBio,
       role: formRole,
       nationality: formNationality,
       is_overseas: formOverseas,
@@ -2466,6 +2470,24 @@ export function PlayersManager() {
                     className="apple-input w-full px-3 py-2 text-sm font-display font-bold "
                   />
                 </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="player-bio"
+                  className="block text-xs font-medium text-[#6E6E73] mb-1"
+                >
+                  Bio
+                </label>
+                <textarea
+                  id="player-bio"
+                  value={formBio}
+                  onChange={(e) => setFormBio(e.target.value)}
+                  maxLength={2000}
+                  rows={4}
+                  placeholder="Add a short player biography"
+                  className="apple-input w-full resize-y px-3 py-2 text-sm"
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">

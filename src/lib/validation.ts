@@ -245,6 +245,13 @@ export const playerFormSchema = z.object({
         value <= new Date().toISOString().slice(0, 10)
       );
     }, 'Enter a valid date of birth that is not in the future'),
+  bio: z
+    .string()
+    .trim()
+    .max(2000, 'Bio must be 2000 characters or fewer')
+    .optional()
+    .nullable()
+    .transform((value) => value || null),
   role: z.enum(['WK', 'BAT', 'AR', 'BOWL']),
   nationality: z.string().trim().min(2, 'Nationality is required').max(60),
   is_overseas: z.boolean(),

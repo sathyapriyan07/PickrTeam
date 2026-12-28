@@ -165,6 +165,7 @@ export interface Player {
   name: string;
   full_name?: string | null;
   date_of_birth?: string | null;
+  bio?: string | null;
   role: PlayerRole;
   nationality: string;
   is_overseas: boolean;
