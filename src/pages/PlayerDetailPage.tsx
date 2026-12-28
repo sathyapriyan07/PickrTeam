@@ -8,6 +8,7 @@ import { usePlayerMatchScores, type PlayerMatchScoreEntry } from '../hooks/useMa
 import { useLeagues, usePlayerById } from '../hooks/useQueries';
 import { DEFAULT_PLAYER_CARD_IMAGE, ROLE_META, sanitizeUrl } from '../lib/constants';
 import { getAvailablePlayerFormats, getPlayerFormatStats } from '../lib/formatStats';
+import { formatPlayerTeamSeasons } from '../lib/playerTeamSeasons';
 import { splitWikipediaBioAttribution } from '../lib/wikipediaPlayerInfo';
 import {
   calculatePlayerMatchAnalytics,
@@ -1473,7 +1474,13 @@ export function PlayerDetailPage() {
                   },
                   {
                     label: 'Teams',
-                    value: assignedTeams.map((team) => team.short_code).join(' · ') || 'Free Agent',
+                    value:
+                      assignedTeams
+                        .map((team) => {
+                          const seasons = formatPlayerTeamSeasons(team.seasons);
+                          return seasons ? `${team.short_code} (${seasons})` : team.short_code;
+                        })
+                        .join(' · ') || 'Free Agent',
                   },
                 ].map((item) => (
                   <div key={item.label} className="min-w-0">
@@ -2023,6 +2030,11 @@ export function PlayerDetailPage() {
                             <span>
                               {team.short_code} — {team.name}
                             </span>
+                            {team.seasons && team.seasons.length > 0 && (
+                              <span className="text-xs text-[#6E6E73]">
+                                {formatPlayerTeamSeasons(team.seasons)}
+                              </span>
+                            )}
                           </span>
                         );
                       })}

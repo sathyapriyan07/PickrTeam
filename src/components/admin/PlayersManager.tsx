@@ -55,6 +55,7 @@ import {
   getPlayerFormatStats,
   hasFormatStats,
 } from '../../lib/formatStats';
+import { formatPlayerTeamSeasons, parsePlayerTeamSeasons } from '../../lib/playerTeamSeasons';
 import {
   fetchWikipediaPlayerInfo,
   searchWikipediaArticles,
@@ -79,6 +80,20 @@ import { RoleBadge } from '../RoleBadge';
 import { PlayerCardImageCropper } from './PlayerCardImageCropper';
 
 const PAGE_SIZE = 10;
+
+const WIKIPEDIA_TEAM_ALIASES: Record<string, string> = {
+  delhidaredevils: 'delhicapitals',
+  kingsxipunjab: 'punjabkings',
+  royalchallengersbangalore: 'royalchallengersbengaluru',
+};
+
+function normalizeWikipediaTeamName(name: string): string {
+  const normalized = name
+    .toLowerCase()
+    .replace(/\bcricket team\b/g, '')
+    .replace(/[^a-z0-9]/g, '');
+  return WIKIPEDIA_TEAM_ALIASES[normalized] ?? normalized;
+}
 
 interface InlineSearchOption {
   value: string;
@@ -425,6 +440,7 @@ export function PlayersManager() {
   const [editing, setEditing] = useState<Player | null>(null);
   const [formLeagueId, setFormLeagueId] = useState('');
   const [formTeamIds, setFormTeamIds] = useState<string[]>([]);
+  const [formTeamSeasons, setFormTeamSeasons] = useState<Record<string, string>>({});
   const [formName, setFormName] = useState('');
   const [formFullName, setFormFullName] = useState('');
   const [formDateOfBirth, setFormDateOfBirth] = useState('');
@@ -697,6 +713,7 @@ export function PlayersManager() {
     setWikipediaImportNotice(null);
     setFormLeagueId('');
     setFormTeamIds([]);
+    setFormTeamSeasons({});
     setFormName('');
     setFormFullName('');
     setFormDateOfBirth('');
@@ -742,6 +759,14 @@ export function PlayersManager() {
         : player.team_id
         ? [player.team_id]
         : []
+    );
+    setFormTeamSeasons(
+      Object.fromEntries(
+        (player.teams ?? []).map((team) => [
+          team.id,
+          formatPlayerTeamSeasons(team.seasons),
+        ])
+      )
     );
     setFormName(player.name);
     setFormFullName(player.full_name ?? '');
@@ -864,6 +889,57 @@ export function PlayersManager() {
         setFormBowlingStyle(info.bowlingStyle);
       }
 
+      const teamYearsById = new Map<string, Set<number>>();
+      const unmatchedTeamNames = new Set<string>();
+      for (const importedTeam of info.teamSeasons) {
+        const importedName = normalizeWikipediaTeamName(importedTeam.teamName);
+        const matchingTeams = teams.filter(
+          (team) =>
+            normalizeWikipediaTeamName(team.name) === importedName ||
+            normalizeWikipediaTeamName(team.short_code) === importedName
+        );
+        const leagueMatches = formLeagueId
+          ? matchingTeams.filter((team) => team.league_id === formLeagueId)
+          : [];
+        const matchedTeam =
+          leagueMatches.length === 1
+            ? leagueMatches[0]
+            : matchingTeams.length === 1
+            ? matchingTeams[0]
+            : null;
+
+        if (!matchedTeam) {
+          unmatchedTeamNames.add(importedTeam.teamName);
+          continue;
+        }
+
+        const years = teamYearsById.get(matchedTeam.id) ?? new Set<number>();
+        importedTeam.seasons.forEach((year) => years.add(year));
+        teamYearsById.set(matchedTeam.id, years);
+      }
+      const importedTeamYears = Array.from(teamYearsById, ([teamId, years]) => [
+        teamId,
+        Array.from(years).sort((left, right) => left - right),
+      ] as const);
+      if (importedTeamYears.length > 0) {
+        setFormTeamIds((prev) =>
+          Array.from(new Set([...prev, ...importedTeamYears.map(([teamId]) => teamId)]))
+        );
+        setFormTeamCardImageUrls((prev) => ({
+          ...Object.fromEntries(importedTeamYears.map(([teamId]) => [teamId, prev[teamId] ?? ''])),
+          ...prev,
+        }));
+        setFormTeamSeasons((prev) => ({
+          ...prev,
+          ...Object.fromEntries(
+            importedTeamYears.map(([teamId, seasons]) => [
+              teamId,
+              formatPlayerTeamSeasons(seasons),
+            ])
+          ),
+        }));
+      }
+
       const unavailable = [
         !info.dateOfBirth ? 'date of birth' : null,
         !info.bio ? 'biography' : null,
@@ -871,11 +947,22 @@ export function PlayersManager() {
         !info.nationality ? 'nationality' : null,
         !info.battingStyle ? 'batting style' : null,
         !info.bowlingStyle ? 'bowling style' : null,
+        info.teamSeasons.length === 0 ? 'team years' : null,
       ].filter((field): field is string => Boolean(field));
       setWikipediaImportNotice({
         type: 'success',
-        text: `Updated available details from ${info.title}.${
+        text: `Updated available details from ${info.title}${
+          importedTeamYears.length
+            ? ` and team years for ${importedTeamYears.length} team(s)`
+            : ''
+        }.${
           unavailable.length ? ` Wikipedia did not provide a ${unavailable.join(' or ')}.` : ''
+        }${
+          unmatchedTeamNames.size
+            ? ` Could not match these Wikipedia teams to teams in the app: ${Array.from(
+                unmatchedTeamNames
+              ).join(', ')}.`
+            : ''
         }`,
       });
     } catch (error) {
@@ -1021,11 +1108,17 @@ export function PlayersManager() {
     if (!teamId) return;
     setFormTeamIds((prev) => (prev.includes(teamId) ? prev : [...prev, teamId]));
     setFormTeamCardImageUrls((prev) => ({ ...prev, [teamId]: prev[teamId] ?? '' }));
+    setFormTeamSeasons((prev) => ({ ...prev, [teamId]: prev[teamId] ?? '' }));
   };
 
   const handleRemoveTeam = (teamId: string) => {
     setFormTeamIds((prev) => prev.filter((id) => id !== teamId));
     setFormTeamCardImageUrls((prev) => {
+      const next = { ...prev };
+      delete next[teamId];
+      return next;
+    });
+    setFormTeamSeasons((prev) => {
       const next = { ...prev };
       delete next[teamId];
       return next;
@@ -1404,12 +1497,26 @@ export function PlayersManager() {
       return;
     }
 
+    const teamSeasons: Record<string, number[]> = {};
+    for (const teamId of formTeamIds) {
+      const seasons = parsePlayerTeamSeasons(formTeamSeasons[teamId] ?? '');
+      if (!seasons) {
+        const teamLabel = teams.find((team) => team.id === teamId)?.short_code ?? 'team';
+        setFormError(
+          `Enter valid years for ${teamLabel}, for example 2021-23 or 2023 & 2025.`
+        );
+        return;
+      }
+      teamSeasons[teamId] = seasons;
+    }
+
     try {
       await upsertMutation.mutateAsync({
         id: editing?.id,
         ...parsed.data,
         format_stats: parsed.data.format_stats as PlayerFormatStatsMap | undefined,
         scorecard_image_urls: scorecardImageUrls,
+        team_seasons: teamSeasons,
         recent_tournaments: shouldSyncTournaments ? validatedTournaments : undefined,
       });
       setModalOpen(false);
@@ -2480,7 +2587,7 @@ export function PlayersManager() {
             <div className="mb-3 space-y-2 rounded-xl border border-black/[0.08] p-3 sm:mb-4">
               <p className="text-xs text-[#6E6E73]">
                 Search English Wikipedia and select the correct player article to import.
-                Existing field values are preserved.
+                Available imported values update matching fields and team years.
               </p>
               <div className="flex gap-2">
                 <input
@@ -2550,8 +2657,8 @@ export function PlayersManager() {
               )}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-[#6E6E73]">
-                  Imports bio, full name, date of birth, role, batting and bowling styles, and
-                  nationality when available.
+                  Imports bio, full name, date of birth, role, batting and bowling styles,
+                  nationality, and team years when available.
                 </p>
                 <button
                   type="button"
@@ -2609,6 +2716,7 @@ export function PlayersManager() {
                         onClick={() => {
                           setFormTeamIds([]);
                           setFormTeamCardImageUrls({});
+                          setFormTeamSeasons({});
                         }}
                         className="text-[11px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
                       >
@@ -2635,23 +2743,36 @@ export function PlayersManager() {
                     onSelect={handleAddTeam}
                   />
                   {selectedFormTeams.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mt-2">
+                    <div className="space-y-1.5 mt-2">
                       {selectedFormTeams.map((t) => (
-                        <span
+                        <div
                           key={t.id}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-black/[0.08] bg-[#F5F5F7] px-2 py-1 text-[11px] font-semibold text-[#1D1D1F]"
+                          className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(180px,1fr)_auto] items-center gap-2 rounded-lg border border-black/[0.08] bg-[#F5F5F7] px-2 py-1.5"
                         >
-                          <span
-                            className="w-2 h-2 rounded-full shrink-0"
-                            style={{ backgroundColor: t.color_hex }}
-                            aria-hidden="true"
-                          />
-                          <span>
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#1D1D1F]">
+                            <span
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ backgroundColor: t.color_hex }}
+                              aria-hidden="true"
+                            />
                             {t.short_code}
                             {t.league?.code
                               ? ` · ${getDisplayCompetitionName(t.league.code)}`
                               : ''}
                           </span>
+                          <input
+                            type="text"
+                            value={formTeamSeasons[t.id] ?? ''}
+                            onChange={(event) =>
+                              setFormTeamSeasons((prev) => ({
+                                ...prev,
+                                [t.id]: event.target.value,
+                              }))
+                            }
+                            placeholder="Years (e.g. 2021-23, 2025)"
+                            aria-label={`${t.name} seasons`}
+                            className="apple-input min-w-0 px-2 py-1 text-[11px]"
+                          />
                           <button
                             type="button"
                             onClick={() => handleRemoveTeam(t.id)}
@@ -2660,7 +2781,7 @@ export function PlayersManager() {
                           >
                             <X className="w-3 h-3" />
                           </button>
-                        </span>
+                        </div>
                       ))}
                     </div>
                   )}

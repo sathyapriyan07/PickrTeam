@@ -64,6 +64,7 @@ export interface PlayerTeamSummary {
   logo_url: string | null;
   jersey_image_url?: string | null;
   scorecard_image_url?: string | null;
+  seasons?: number[];
   league?: Pick<League, 'id' | 'code' | 'name'> | null;
 }
 

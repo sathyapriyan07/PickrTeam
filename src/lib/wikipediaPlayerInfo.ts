@@ -1,4 +1,5 @@
 import type { PlayerRole } from '../types/database';
+import { parsePlayerTeamSeasons } from './playerTeamSeasons';
 
 interface WikipediaSummary {
   title: string;
@@ -18,6 +19,7 @@ export interface WikipediaPlayerInfo {
   battingStyle: string | null;
   bowlingStyle: string | null;
   nationality: string | null;
+  teamSeasons: Array<{ teamName: string; seasons: number[] }>;
 }
 
 export interface WikipediaBioAttribution {
@@ -130,6 +132,8 @@ function updateTemplateDepth(line: string, initialDepth: number): number {
 
 function cleanWikipediaMarkup(value: string): string {
   let text = value
+    .replace(/\{\{\s*(?:ndash|endash|en dash)\s*\}\}/gi, '–')
+    .replace(/<br\s*\/?>/gi, ', ')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<ref\b[^>]*\/\s*>/gi, ' ')
     .replace(/<ref\b[^>]*>[\s\S]*?<\/ref>/gi, ' ');
@@ -161,7 +165,7 @@ function parseCricketerInfobox(wikitext: string): Map<string, string> {
   for (const line of wikitext.slice(start + opening[0].length).split(/\r?\n/)) {
     if (templateDepth === 1) {
       const match = line.match(
-        /^\s*\|\s*(role|batting|bowling|country|nationality)\s*=\s*(.*)$/i
+        /^\s*\|\s*(role|batting|bowling|country|nationality|club\d+|year\d+)\s*=\s*(.*)$/i
       );
       if (match) {
         const key = match[1].toLowerCase();
@@ -173,6 +177,23 @@ function parseCricketerInfobox(wikitext: string): Map<string, string> {
     if (templateDepth === 0) break;
   }
   return fields;
+}
+
+function parseWikipediaTeamSeasons(fields: Map<string, string>) {
+  const currentYear = new Date().getFullYear();
+  const teams: Array<{ teamName: string; seasons: number[] }> = [];
+  for (const [key, teamName] of fields) {
+    const clubIndex = key.match(/^club(\d+)$/i)?.[1];
+    const yearValue = clubIndex ? fields.get(`year${clubIndex}`) : null;
+    if (!clubIndex || !teamName || !yearValue) continue;
+
+    const normalizedYears = yearValue
+      .replace(/\b(?:present|current)\b/gi, String(currentYear))
+      .replace(/\bto\b/gi, '-');
+    const seasons = parsePlayerTeamSeasons(normalizedYears);
+    if (seasons?.length) teams.push({ teamName, seasons });
+  }
+  return teams;
 }
 
 async function fetchWikipediaCricketerInfobox(title: string): Promise<Map<string, string>> {
@@ -408,5 +429,6 @@ export async function fetchWikipediaPlayerInfo(name: string): Promise<WikipediaP
     battingStyle: parseBattingStyle(infobox.get('batting')),
     bowlingStyle: parseBowlingStyle(infobox.get('bowling')),
     nationality,
+    teamSeasons: parseWikipediaTeamSeasons(infobox),
   };
 }
