@@ -22,7 +22,7 @@ import {
   type MatchTeamInsight,
 } from '../../hooks/useMatchQueries';
 import { usePlayers } from '../../hooks/useQueries';
-import { sanitizeUrl } from '../../lib/constants';
+import { DEFAULT_PLAYER_CARD_IMAGE, sanitizeUrl } from '../../lib/constants';
 import { MatchSquadTab } from './MatchSquadTab';
 import type {
   CricketMatch,
@@ -56,7 +56,11 @@ function ScorecardPlayerImage({
   size?: 'xs' | 'sm';
 }) {
   const [failedCardImageUrl, setFailedCardImageUrl] = useState<string | null>(null);
+  const [failedPlaceholder, setFailedPlaceholder] = useState(false);
   const cardImageUrl = sanitizeUrl(image?.cardImageUrl);
+  const usingPlaceholder =
+    !cardImageUrl || failedCardImageUrl === cardImageUrl;
+  const imageSrc = usingPlaceholder ? DEFAULT_PLAYER_CARD_IMAGE : cardImageUrl;
 
   return (
     <span
@@ -71,15 +75,20 @@ function ScorecardPlayerImage({
           : 'w-7 h-7 bg-[#F3F5F7] text-[9px] shadow-sm dark:bg-[#252B33] sm:w-8 sm:h-8'
       } shrink-0 items-center justify-center`}
     >
-      {cardImageUrl && failedCardImageUrl !== cardImageUrl ? (
+      {imageSrc && (!usingPlaceholder || !failedPlaceholder) ? (
         <img
-          src={cardImageUrl}
+          src={imageSrc}
           alt=""
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
-          onError={() => setFailedCardImageUrl(cardImageUrl)}
-          className={`h-full w-full ${bare ? 'object-contain' : 'object-cover'}`}
+          onError={() => {
+            if (usingPlaceholder) setFailedPlaceholder(true);
+            else setFailedCardImageUrl(cardImageUrl);
+          }}
+          className={`h-full w-full ${
+            usingPlaceholder || bare ? 'object-contain' : 'object-cover'
+          }`}
         />
       ) : null}
     </span>
@@ -272,15 +281,22 @@ interface HeroTeamSide {
 
 function mergeTeamCrestData(
   primary: HeroTeamSide['team'] | null | undefined,
-  fallback: HeroTeamSide['team'] | null | undefined
+  fallback: HeroTeamSide['team'] | null | undefined,
+  teamName: string
 ): HeroTeamSide['team'] | null {
-  const team = primary ?? fallback;
+  const matchingTeam = [fallback, primary].find((candidate) =>
+    candidate && teamNamesMatch(candidate.name, teamName)
+  );
+  const team = matchingTeam ?? primary ?? fallback;
   if (!team) return null;
 
   return {
     ...team,
-    logo_url: sanitizeUrl(primary?.logo_url) ?? sanitizeUrl(fallback?.logo_url),
-    color_hex: primary?.color_hex || fallback?.color_hex || team.color_hex,
+    logo_url:
+      sanitizeUrl(matchingTeam?.logo_url) ??
+      sanitizeUrl(primary?.logo_url) ??
+      sanitizeUrl(fallback?.logo_url),
+    color_hex: matchingTeam?.color_hex || primary?.color_hex || fallback?.color_hex || team.color_hex,
   };
 }
 
@@ -292,6 +308,7 @@ function TeamCrest({
   size?: 'default' | 'form' | 'large' | 'scoreHeader' | 'hero';
 }) {
   const logo = sanitizeUrl(side.team?.logo_url);
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
   const sizeClass =
     size === 'large'
       ? 'w-8 h-8 text-[9px]'
@@ -302,12 +319,13 @@ function TeamCrest({
       : size === 'hero'
       ? 'h-10 w-10 text-[10px]'
       : 'w-8 h-8 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded-md sm:rounded-xl text-[9px] sm:text-xs md:text-sm';
-  if (logo) {
+  if (logo && failedLogoUrl !== logo) {
     return (
       <img
         src={logo}
         alt={side.name}
         referrerPolicy="no-referrer"
+        onError={() => setFailedLogoUrl(logo)}
         className={`${sizeClass} object-contain shrink-0 select-none`}
       />
     );
@@ -723,6 +741,7 @@ export function MatchScorecardView({
   const [partnershipInningsIdx, setPartnershipInningsIdx] = useState(0);
   const [phaseInningsId, setPhaseInningsId] = useState<string | null>(null);
   const [showDeliveries, setShowDeliveries] = useState(false);
+  const [failedPotmImageUrl, setFailedPotmImageUrl] = useState<string | null>(null);
   const [expandedSummaryRows, setExpandedSummaryRows] = useState<Record<string, boolean>>({});
   const [expandedTeamFormRows, setExpandedTeamFormRows] = useState<Record<string, boolean>>({});
   const [showAllHeadToHead, setShowAllHeadToHead] = useState(false);
@@ -918,8 +937,16 @@ export function MatchScorecardView({
     .map(({ x, y }) => `${x},${y}`)
     .join(' ');
   const hundredMatch = isHundredCompetition(match);
-  const homeTeam = mergeTeamCrestData(match.home_team, match.home_tournament_team);
-  const awayTeam = mergeTeamCrestData(match.away_team, match.away_tournament_team);
+  const homeTeam = mergeTeamCrestData(
+    match.home_team,
+    match.home_tournament_team,
+    match.home_team_name
+  );
+  const awayTeam = mergeTeamCrestData(
+    match.away_team,
+    match.away_tournament_team,
+    match.away_team_name
+  );
   const potmTeamName = potmBatting?.teamName ?? potmBowling?.teamName ?? '';
   const potmMatchTeam = teamNamesMatch(potmTeamName, match.home_team_name)
     ? homeTeam
@@ -953,7 +980,12 @@ export function MatchScorecardView({
   );
 
   const homeSide: HeroTeamSide = {
-    id: match.home_team_id ?? match.home_team?.id ?? null,
+    id:
+      match.home_team_id ??
+      match.home_team?.id ??
+      match.home_tournament_team_id ??
+      match.home_tournament_team?.id ??
+      null,
     name: match.home_team_name || 'Team 1',
     shortCode: homeShort,
     team: homeTeam,
@@ -963,7 +995,12 @@ export function MatchScorecardView({
     isWinner: homeIsWinner,
   };
   const awaySide: HeroTeamSide = {
-    id: match.away_team_id ?? match.away_team?.id ?? null,
+    id:
+      match.away_team_id ??
+      match.away_team?.id ??
+      match.away_tournament_team_id ??
+      match.away_tournament_team?.id ??
+      null,
     name: match.away_team_name || 'Team 2',
     shortCode: awayShort,
     team: awayTeam,
@@ -983,6 +1020,18 @@ export function MatchScorecardView({
   const seriesLabel = buildSeriesLabel(match);
   const matchFormat = getMatchDisplayFormat(match);
   const matchOrdinal = formatMatchOrdinal(match.match_number, matchFormat);
+  const matchStageLabel = getMatchStageLabel(match.match_number, match.title);
+  const matchFooterLabel = [
+    ...(match.match_number.trim() ? [matchOrdinal] : []),
+    ...(matchStageLabel ? [matchStageLabel] : []),
+  ]
+    .filter(
+      (label, index, labels) =>
+        labels.findIndex((candidate) => candidate.toLowerCase() === label.toLowerCase()) === index
+    )
+    .join(' · ');
+  const matchFooterStatus =
+    matchFooterLabel || (match.status === 'Completed' ? '' : match.status);
   const matchDate = formatScorecardDate(match.match_date);
   const leagueInfo = getMatchLeagueInfo(match);
   const matchYear =
@@ -1125,6 +1174,12 @@ export function MatchScorecardView({
   const potmImageUrl = sanitizeUrl(
     playerOfTheMatch?.card_image_url || playerOfTheMatch?.image_url
   );
+  const potmImageFailed = Boolean(
+    potmImageUrl && failedPotmImageUrl === potmImageUrl
+  );
+  const potmImageSrc =
+    potmImageUrl && !potmImageFailed ? potmImageUrl : DEFAULT_PLAYER_CARD_IMAGE;
+  const usingPotmImagePlaceholder = potmImageSrc === DEFAULT_PLAYER_CARD_IMAGE;
   const potmTeamLogo = sanitizeUrl(potmMatchTeam?.logo_url);
   const potmTeamColor = potmMatchTeam?.color_hex || '#E4002B';
   const potmFooterLabel =
@@ -1321,8 +1376,8 @@ export function MatchScorecardView({
             </div>
 
             <div className="mt-2 text-center text-[10px] font-semibold leading-4 text-white">
-              {match.status === 'Completed' ? 'Final' : match.status}
-              {infoDate && ` · ${infoDate}`}
+              {matchFooterStatus}
+              {infoDate && `${matchFooterStatus ? ' · ' : ''}${infoDate}`}
               {matchTime && `, ${matchTime}`}
             </div>
             {match.venue && (
@@ -1716,16 +1771,19 @@ export function MatchScorecardView({
                               'repeating-conic-gradient(from 220deg at 50% 100%, rgba(255,255,255,.13) 0deg 9deg, transparent 9deg 24deg)',
                           }}
                         >
-                          {potmImageUrl && (
-                            <img
-                              src={potmImageUrl}
-                              alt={potmCardName}
-                              className="absolute bottom-0 left-1/2 h-[132px] max-w-[86%] -translate-x-1/2 object-contain object-bottom"
-                              loading="lazy"
-                              decoding="async"
-                              referrerPolicy="no-referrer"
-                            />
-                          )}
+                          <img
+                            src={potmImageSrc}
+                            alt={potmCardName}
+                            className="absolute bottom-0 left-1/2 h-[132px] max-w-[86%] -translate-x-1/2 object-contain object-bottom"
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            onError={() => {
+                              if (!usingPotmImagePlaceholder && potmImageUrl) {
+                                setFailedPotmImageUrl(potmImageUrl);
+                              }
+                            }}
+                          />
                           {potmTeamLogo && (
                             <img
                               src={potmTeamLogo}

@@ -567,6 +567,12 @@ export const matchEditSchema = z.object({
   away_team_id: z
     .union([z.string().uuid(), z.literal(''), z.null(), z.undefined()])
     .transform((v) => (v ? v : null)),
+  home_tournament_team_id: z
+    .union([z.string().uuid(), z.literal(''), z.null(), z.undefined()])
+    .transform((v) => (v ? v : null)),
+  away_tournament_team_id: z
+    .union([z.string().uuid(), z.literal(''), z.null(), z.undefined()])
+    .transform((v) => (v ? v : null)),
   home_team_name: z.string().trim().min(1, 'Home team is required').max(100),
   away_team_name: z.string().trim().min(1, 'Away team is required').max(100),
   venue: z.string().trim().max(160).default(''),

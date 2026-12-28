@@ -6,7 +6,7 @@ import { expandPlayerStyleLabel } from '../components/PlayerRoleStats';
 import { SetupBanner } from '../components/SetupBanner';
 import { usePlayerMatchScores, type PlayerMatchScoreEntry } from '../hooks/useMatchQueries';
 import { useLeagues, usePlayerById } from '../hooks/useQueries';
-import { ROLE_META, sanitizeUrl } from '../lib/constants';
+import { DEFAULT_PLAYER_CARD_IMAGE, ROLE_META, sanitizeUrl } from '../lib/constants';
 import { getAvailablePlayerFormats, getPlayerFormatStats } from '../lib/formatStats';
 import {
   calculatePlayerMatchAnalytics,
@@ -1259,6 +1259,9 @@ export function PlayerDetailPage() {
 
   const playerImageUrl = sanitizeUrl(player.image_url);
   const playerImageFailed = Boolean(playerImageUrl && failedPlayerImageUrl === playerImageUrl);
+  const playerImageSrc =
+    playerImageUrl && !playerImageFailed ? playerImageUrl : DEFAULT_PLAYER_CARD_IMAGE;
+  const usingPlayerImagePlaceholder = playerImageSrc === DEFAULT_PLAYER_CARD_IMAGE;
   const roleMeta = ROLE_META[player.role];
   const assignedTeams: PlayerTeamSummary[] =
     player.teams && player.teams.length > 0
@@ -1416,17 +1419,19 @@ export function PlayerDetailPage() {
               }}
             />
 
-            {playerImageUrl && !playerImageFailed && (
-              <img
-                src={playerImageUrl}
-                alt={player.name}
-                loading="eager"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                onError={() => setFailedPlayerImageUrl(playerImageUrl)}
-                className="pointer-events-none absolute left-1/2 top-0 z-0 h-[250px] w-[78%] max-w-[360px] -translate-x-1/2 object-contain object-bottom drop-shadow-[0_8px_12px_rgba(0,0,0,0.2)] sm:h-[270px]"
-              />
-            )}
+            <img
+              src={playerImageSrc}
+              alt={player.name}
+              loading="eager"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => {
+                if (!usingPlayerImagePlaceholder && playerImageUrl) {
+                  setFailedPlayerImageUrl(playerImageUrl);
+                }
+              }}
+              className="pointer-events-none absolute left-1/2 top-0 z-0 h-[250px] w-[78%] max-w-[360px] -translate-x-1/2 object-contain object-bottom drop-shadow-[0_8px_12px_rgba(0,0,0,0.2)] sm:h-[270px]"
+            />
 
             <div
               className="absolute inset-x-0 bottom-0 z-10 px-3 pb-3 pt-20 sm:px-4 sm:pb-4 sm:pt-24"

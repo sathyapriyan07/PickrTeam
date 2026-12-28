@@ -1,7 +1,7 @@
 import type { PlayerRole } from '../types/database';
 
 export const DEFAULT_PLAYER_CARD_IMAGE =
-  '/assets/player-compare-placeholder-headshot.svg';
+  '/download%20(3).png';
 
 export interface LeagueTheme {
   accent: string;

@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { sanitizeUrl } from '../../lib/constants';
+import { DEFAULT_PLAYER_CARD_IMAGE, sanitizeUrl } from '../../lib/constants';
 
 export interface PlayerJerseyAvatarProps {
   name: string;
@@ -36,6 +36,7 @@ export function PlayerJerseyAvatar({
 }: PlayerJerseyAvatarProps) {
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const [failedJerseyUrl, setFailedJerseyUrl] = useState<string | null>(null);
+  const [failedPlaceholder, setFailedPlaceholder] = useState(false);
   const safeAvatarUrl = sanitizeUrl(avatarUrl);
   const safeJerseyUrl = sanitizeUrl(jerseyUrl);
   const accentColor =
@@ -108,14 +109,17 @@ export function PlayerJerseyAvatar({
         className="absolute left-1/2 z-10 aspect-square w-[73%]"
         style={avatarStyle}
       >
-        {showAvatar ? (
+        {showAvatar || !failedPlaceholder ? (
           <img
-            src={safeAvatarUrl ?? undefined}
+            src={showAvatar ? safeAvatarUrl ?? undefined : DEFAULT_PLAYER_CARD_IMAGE}
             alt=""
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
-            onError={() => setFailedAvatarUrl(safeAvatarUrl)}
+            onError={() => {
+              if (showAvatar) setFailedAvatarUrl(safeAvatarUrl);
+              else setFailedPlaceholder(true);
+            }}
             className="h-full w-full bg-transparent object-contain object-bottom"
             style={avatarImageStyle}
           />

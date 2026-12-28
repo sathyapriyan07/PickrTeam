@@ -46,6 +46,8 @@ interface MatchFormState {
   title: string;
   home_team_id: string;
   away_team_id: string;
+  home_tournament_team_id: string;
+  away_tournament_team_id: string;
   home_team_name: string;
   away_team_name: string;
   venue: string;
@@ -71,6 +73,8 @@ const emptyMatchForm = (): MatchFormState => ({
   title: '',
   home_team_id: '',
   away_team_id: '',
+  home_tournament_team_id: '',
+  away_tournament_team_id: '',
   home_team_name: '',
   away_team_name: '',
   venue: '',
@@ -83,6 +87,10 @@ const emptyMatchForm = (): MatchFormState => ({
   player_of_match_name: '',
   status: 'Completed',
 });
+
+function normalizeTeamName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, ' ');
+}
 
 function SearchableTeamNameInput({
   id,
@@ -374,6 +382,8 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
       title: m.title,
       home_team_id: m.home_team_id ?? '',
       away_team_id: m.away_team_id ?? '',
+      home_tournament_team_id: m.home_tournament_team_id ?? '',
+      away_tournament_team_id: m.away_tournament_team_id ?? '',
       home_team_name: m.home_team_name,
       away_team_name: m.away_team_name,
       venue: m.venue,
@@ -401,6 +411,8 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
           tournament_id: editingForm.tournament_id || null,
           home_team_id: editingForm.home_team_id || null,
           away_team_id: editingForm.away_team_id || null,
+          home_tournament_team_id: editingForm.home_tournament_team_id || null,
+          away_tournament_team_id: editingForm.away_tournament_team_id || null,
           player_of_match_player_id: editingForm.player_of_match_player_id || null,
         },
       });
@@ -1029,13 +1041,18 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                   suggestions={teamNameSuggestions}
                   placeholder="Search or enter home team"
                   onChange={(val) => {
+                    const normalizedName = normalizeTeamName(val);
                     const linked = teams.find(
-                      (tm) => tm.name.toLowerCase() === val.trim().toLowerCase()
+                      (tm) => normalizeTeamName(tm.name) === normalizedName
+                    );
+                    const linkedTournamentTeam = formTournament?.teams?.find(
+                      (tm) => normalizeTeamName(tm.name) === normalizedName
                     );
                     setEditingForm({
                       ...editingForm,
                       home_team_name: val,
-                      home_team_id: linked?.id ?? editingForm.home_team_id,
+                      home_team_id: linked?.id ?? '',
+                      home_tournament_team_id: linkedTournamentTeam?.id ?? '',
                     });
                   }}
                 />
@@ -1051,13 +1068,18 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                   suggestions={teamNameSuggestions}
                   placeholder="Search or enter away team"
                   onChange={(val) => {
+                    const normalizedName = normalizeTeamName(val);
                     const linked = teams.find(
-                      (tm) => tm.name.toLowerCase() === val.trim().toLowerCase()
+                      (tm) => normalizeTeamName(tm.name) === normalizedName
+                    );
+                    const linkedTournamentTeam = formTournament?.teams?.find(
+                      (tm) => normalizeTeamName(tm.name) === normalizedName
                     );
                     setEditingForm({
                       ...editingForm,
                       away_team_name: val,
-                      away_team_id: linked?.id ?? editingForm.away_team_id,
+                      away_team_id: linked?.id ?? '',
+                      away_tournament_team_id: linkedTournamentTeam?.id ?? '',
                     });
                   }}
                 />
@@ -1102,6 +1124,56 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                   ))}
                 </select>
               </div>
+
+              {formTournament?.teams && formTournament.teams.length > 0 && (
+                <>
+                  <div>
+                    <label className="block font-semibold text-[#6E6E73] mb-1">
+                      Link Home Tournament Team (optional)
+                    </label>
+                    <select
+                      value={editingForm.home_tournament_team_id}
+                      onChange={(e) =>
+                        setEditingForm({
+                          ...editingForm,
+                          home_tournament_team_id: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-xl border border-black/10 px-3 py-2 text-[#1D1D1F]"
+                    >
+                      <option value="">None</option>
+                      {formTournament.teams.map((team) => (
+                        <option key={team.id} value={team.id}>
+                          {team.short_code} · {team.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-[#6E6E73] mb-1">
+                      Link Away Tournament Team (optional)
+                    </label>
+                    <select
+                      value={editingForm.away_tournament_team_id}
+                      onChange={(e) =>
+                        setEditingForm({
+                          ...editingForm,
+                          away_tournament_team_id: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-xl border border-black/10 px-3 py-2 text-[#1D1D1F]"
+                    >
+                      <option value="">None</option>
+                      {formTournament.teams.map((team) => (
+                        <option key={team.id} value={team.id}>
+                          {team.short_code} · {team.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              )}
 
               <div>
                 <label className="block font-semibold text-[#6E6E73] mb-1">Format</label>
@@ -1152,9 +1224,16 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                   onChange={(e) => {
                     const tid = e.target.value;
                     const t = tournaments.find((item) => item.id === tid);
+                    const tournamentChanged = tid !== editingForm.tournament_id;
                     setEditingForm({
                       ...editingForm,
                       tournament_id: tid,
+                      home_tournament_team_id: tournamentChanged
+                        ? ''
+                        : editingForm.home_tournament_team_id,
+                      away_tournament_team_id: tournamentChanged
+                        ? ''
+                        : editingForm.away_tournament_team_id,
                       format: t && !editingForm.id ? t.format : editingForm.format,
                       season: t && !editingForm.id ? t.season || editingForm.season : editingForm.season,
                       series_name:
