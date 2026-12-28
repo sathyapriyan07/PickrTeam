@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronDown, Search, Users } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { MatchResultCard } from '../components/MatchResultCard';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { SetupBanner } from '../components/SetupBanner';
@@ -217,8 +218,13 @@ interface TeamLeaderboardPlayer {
   name: string;
   matches: number;
   runs: number;
+  ballsFaced: number;
   dismissals: number;
+  fastestFiftyBalls: number | null;
+  fastestHundredBalls: number | null;
   wickets: number;
+  runsConceded: number;
+  ballsBowled: number;
   hundreds: number;
   fifties: number;
   highestRuns: number;
@@ -261,8 +267,13 @@ function buildTeamLeaderboard(
         name,
         matches: 0,
         runs: 0,
+        ballsFaced: 0,
         dismissals: 0,
+        fastestFiftyBalls: null,
+        fastestHundredBalls: null,
         wickets: 0,
+        runsConceded: 0,
+        ballsBowled: 0,
         hundreds: 0,
         fifties: 0,
         highestRuns: -1,
@@ -288,11 +299,22 @@ function buildTeamLeaderboard(
     player.matchIds.add(row.match_id);
     if (row.did_not_bat) continue;
     player.runs += row.runs;
+    player.ballsFaced += row.balls;
     if (!row.is_not_out) player.dismissals += 1;
     player.fours += row.fours;
     player.sixes += row.sixes;
     if (row.runs >= 100) player.hundreds += 1;
     else if (row.runs >= 50) player.fifties += 1;
+    if (row.runs >= 50 && row.balls > 0) {
+      player.fastestFiftyBalls = player.fastestFiftyBalls === null
+        ? row.balls
+        : Math.min(player.fastestFiftyBalls, row.balls);
+    }
+    if (row.runs >= 100 && row.balls > 0) {
+      player.fastestHundredBalls = player.fastestHundredBalls === null
+        ? row.balls
+        : Math.min(player.fastestHundredBalls, row.balls);
+    }
     if (row.runs > player.highestRuns) {
       player.highestRuns = row.runs;
       player.highestNotOut = row.is_not_out;
@@ -306,6 +328,8 @@ function buildTeamLeaderboard(
     player.matchIds.add(row.match_id);
     player.hasBowled = true;
     player.wickets += row.wickets;
+    player.runsConceded += row.runs_conceded;
+    player.ballsBowled += row.balls_bowled;
     if (
       row.wickets > player.bestBowlingWickets ||
       (row.wickets === player.bestBowlingWickets &&
@@ -367,6 +391,10 @@ function BattingLeaderboardTable({
     ? 'Avg'
     : title === 'Highest Score'
     ? 'Score'
+    : title.startsWith('Fastest ')
+    ? 'Balls'
+    : title === 'Best Bowling'
+    ? 'Figures'
     : title.replace('Most ', '');
 
   return (
@@ -413,14 +441,27 @@ function BattingLeaderboardTable({
         })}
         {players.length === 0 && <p className="px-2.5 py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">No records available.</p>}
       </div>
-      {visibleCount < players.length && (
-        <button
-          type="button"
-          onClick={() => setVisibleCount((count) => count + 5)}
-          className="w-full border-t border-black/[0.08] px-2.5 py-2 text-xs font-semibold text-[#007AFF] hover:bg-black/[0.03] dark:border-white/[0.08] dark:hover:bg-white/[0.04]"
-        >
-          View more
-        </button>
+      {(visibleCount > 5 || players.length > visibleCount) && (
+        <div className="flex border-t border-black/[0.08] dark:border-white/[0.08]">
+          {visibleCount > 5 && (
+            <button
+              type="button"
+              onClick={() => setVisibleCount(5)}
+              className="flex-1 px-2.5 py-2 text-xs font-semibold text-[#007AFF] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+            >
+              View less
+            </button>
+          )}
+          {visibleCount < players.length && (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((count) => count + 5)}
+              className="flex-1 border-l border-black/[0.08] px-2.5 py-2 text-xs font-semibold text-[#007AFF] hover:bg-black/[0.03] dark:border-white/[0.08] dark:hover:bg-white/[0.04]"
+            >
+              View more
+            </button>
+          )}
+        </div>
       )}
     </section>
   );
@@ -430,10 +471,12 @@ function SearchableYearSelect({
   value,
   options,
   onChange,
+  label = 'Squad year',
 }: {
   value: string;
   options: string[];
   onChange: (year: string) => void;
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -444,14 +487,14 @@ function SearchableYearSelect({
   return (
     <div className="relative w-full sm:w-56">
       <label className="mb-1.5 block text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-        Squad year
+        {label}
       </label>
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#86868B] pointer-events-none" />
         <input
           type="text"
           role="combobox"
-          aria-label="Search squad year"
+          aria-label={`Search ${label.toLowerCase()}`}
           aria-expanded={open}
           aria-autocomplete="list"
           value={open ? search : value}
@@ -527,11 +570,12 @@ function SearchableYearSelect({
   );
 }
 
-type DetailTab = 'overview' | 'squad' | 'leaderboard';
+type DetailTab = 'overview' | 'squad' | 'matchcards' | 'leaderboard';
 
 export function TeamDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [activeTab, setActiveTab] = useState<DetailTab>('overview');
+  const [selectedMatchCardYear, setSelectedMatchCardYear] = useState('');
   const {
     data: teams = [],
     isLoading: teamsLoading,
@@ -665,6 +709,9 @@ export function TeamDetailPage() {
       b.highestRuns - a.highestRuns || byRuns(a, b);
     const byCount = (field: 'hundreds' | 'fifties' | 'fours' | 'sixes') =>
       (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) => b[field] - a[field] || byRuns(a, b);
+    const byFastestMilestone = (field: 'fastestFiftyBalls' | 'fastestHundredBalls') =>
+      (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
+        (a[field] ?? Number.POSITIVE_INFINITY) - (b[field] ?? Number.POSITIVE_INFINITY) || byRuns(a, b);
     const sorted = (
       test: (player: TeamLeaderboardPlayer) => boolean,
       compare: (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) => number
@@ -676,8 +723,32 @@ export function TeamDetailPage() {
       { title: 'Highest Score', players: sorted((p) => p.highestRuns > 0, byHighestScore), getValue: (p: TeamLeaderboardPlayer) => `${p.highestRuns}${p.highestNotOut ? '*' : ''}` },
       { title: 'Most 100s', players: sorted((p) => p.hundreds > 0, byCount('hundreds')), getValue: (p: TeamLeaderboardPlayer) => String(p.hundreds) },
       { title: 'Most 50s', players: sorted((p) => p.fifties > 0, byCount('fifties')), getValue: (p: TeamLeaderboardPlayer) => String(p.fifties) },
+      { title: 'Fastest 50', players: sorted((p) => p.fastestFiftyBalls !== null, byFastestMilestone('fastestFiftyBalls')), getValue: (p: TeamLeaderboardPlayer) => `${p.fastestFiftyBalls} balls` },
+      { title: 'Fastest 100', players: sorted((p) => p.fastestHundredBalls !== null, byFastestMilestone('fastestHundredBalls')), getValue: (p: TeamLeaderboardPlayer) => `${p.fastestHundredBalls} balls` },
       { title: 'Most 4s', players: sorted((p) => p.fours > 0, byCount('fours')), getValue: (p: TeamLeaderboardPlayer) => String(p.fours) },
       { title: 'Most 6s', players: sorted((p) => p.sixes > 0, byCount('sixes')), getValue: (p: TeamLeaderboardPlayer) => String(p.sixes) },
+    ];
+  }, [teamLeaderboardPlayers]);
+  const bowlingLeaderboards = useMemo(() => {
+    const byWickets = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
+      b.wickets - a.wickets || a.runsConceded - b.runsConceded || a.name.localeCompare(b.name);
+    const byAverage = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
+      a.runsConceded / a.wickets - b.runsConceded / b.wickets || byWickets(a, b);
+    const byEconomy = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
+      (a.runsConceded * 6) / a.ballsBowled - (b.runsConceded * 6) / b.ballsBowled || byWickets(a, b);
+    const byStrikeRate = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
+      a.ballsBowled / a.wickets - b.ballsBowled / b.wickets || byWickets(a, b);
+    const sorted = (
+      test: (player: TeamLeaderboardPlayer) => boolean,
+      compare: (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) => number
+    ) => teamLeaderboardPlayers.filter(test).sort(compare);
+
+    return [
+      { title: 'Most Wickets', players: sorted((p) => p.wickets > 0, byWickets), getValue: (p: TeamLeaderboardPlayer) => String(p.wickets) },
+      { title: 'Best Bowling', players: sorted((p) => p.bestBowlingWickets > 0, (a, b) => b.bestBowlingWickets - a.bestBowlingWickets || a.bestBowlingRuns - b.bestBowlingRuns), getValue: (p: TeamLeaderboardPlayer) => `${p.bestBowlingWickets}/${p.bestBowlingRuns}` },
+      { title: 'Best Average', players: sorted((p) => p.wickets > 0, byAverage), getValue: (p: TeamLeaderboardPlayer) => (p.runsConceded / p.wickets).toFixed(2) },
+      { title: 'Best Economy', players: sorted((p) => p.ballsBowled > 0, byEconomy), getValue: (p: TeamLeaderboardPlayer) => ((p.runsConceded * 6) / p.ballsBowled).toFixed(2) },
+      { title: 'Best Strike Rate', players: sorted((p) => p.wickets > 0, byStrikeRate), getValue: (p: TeamLeaderboardPlayer) => (p.ballsBowled / p.wickets).toFixed(1) },
     ];
   }, [teamLeaderboardPlayers]);
   const roster =
@@ -692,6 +763,37 @@ export function TeamDetailPage() {
   const leagueTeams = useMemo(
     () => teams.filter((t) => t.league_id === team?.league_id && t.id !== team?.id),
     [teams, team]
+  );
+  const matchCardsByYear = useMemo(() => {
+    if (!team) return [];
+    const groups = new Map<string, CricketMatch[]>();
+    for (const match of allMatches.filter((item) => isTeamInMatch(item, team))) {
+      const year = getMatchYear(match) || 'Unknown year';
+      const group = groups.get(year) ?? [];
+      group.push(match);
+      groups.set(year, group);
+    }
+    return [...groups.entries()]
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([year, matches]) => [
+        year,
+        matches.sort((a, b) => b.match_date.localeCompare(a.match_date)),
+      ] as const);
+  }, [allMatches, team]);
+  const matchCardYearOptions = useMemo(
+    () => matchCardsByYear.map(([year]) => year),
+    [matchCardsByYear]
+  );
+  const displayedMatchCardYear = matchCardYearOptions.includes(selectedMatchCardYear)
+    ? selectedMatchCardYear
+    : matchCardYearOptions[0] ?? '';
+  const visibleMatchCardsByYear = useMemo(
+    () => {
+      return displayedMatchCardYear
+        ? matchCardsByYear.filter(([matchYear]) => matchYear === displayedMatchCardYear)
+        : [];
+    },
+    [matchCardsByYear, displayedMatchCardYear]
   );
 
   useEffect(() => {
@@ -777,6 +879,7 @@ export function TeamDetailPage() {
   const TABS: { id: DetailTab; label: string }[] = [
     { id: 'overview', label: 'Overview' },
     { id: 'squad', label: 'Squad' },
+    { id: 'matchcards', label: 'Matchcards' },
     { id: 'leaderboard', label: 'Leaderboard' },
   ];
 
@@ -934,12 +1037,12 @@ export function TeamDetailPage() {
                 </Link>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2 lg:grid-cols-6">
                 {roster.map((player, idx) => (
                   <Link
                     key={player.id}
                     to={`/players/${player.id}`}
-                    className="rounded-2xl overflow-hidden shadow-sm bg-white dark:bg-[#1C1C21]"
+                    className="rounded-md overflow-hidden shadow-sm bg-white dark:bg-[#1C1C21]"
                   >
                     {/* Card image area with sunburst */}
                     <div
@@ -947,7 +1050,7 @@ export function TeamDetailPage() {
                       style={{
                         backgroundColor: accent,
                         background: `repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.12) 0deg 9deg, transparent 9deg 18deg), ${accent}`,
-                        height: '140px',
+                        height: '76px',
                       }}
                     >
                       {/* Overseas icon top-right */}
@@ -972,13 +1075,51 @@ export function TeamDetailPage() {
                       />
                     </div>
                     {/* Name + role */}
-                    <div className="px-2 py-2">
-                      <div className="text-xs font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">{player.name}</div>
-                      <div className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">{ROLE_META[player.role].fullName}</div>
+                    <div className="px-1.5 py-1">
+                      <div className="break-words text-[10px] font-bold leading-tight text-[#1D1D1F] dark:text-[#F5F5F7]">{player.name}</div>
+                      <div className="truncate text-[9px] leading-tight text-[#6E6E73] dark:text-[#A1A1AA]">{ROLE_META[player.role].fullName}</div>
                     </div>
                   </Link>
                 ))}
               </div>
+            )}
+          </section>
+        )}
+
+        {/* Leaderboard tab */}
+        {activeTab === 'matchcards' && (
+          <section className="space-y-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Matches by year</h2>
+                <p className="mt-1 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">Match results for {team.name}, grouped by season year.</p>
+              </div>
+              <SearchableYearSelect
+                value={displayedMatchCardYear}
+                options={matchCardYearOptions}
+                onChange={setSelectedMatchCardYear}
+                label="Match year"
+              />
+            </div>
+            {matchesError ? (
+              <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-4 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                Could not load matchcards: {matchesLoadError instanceof Error ? matchesLoadError.message : 'Unexpected match data error'}
+              </div>
+            ) : matchesLoading ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {[0, 1, 2].map((item) => <div key={item} className="apple-card h-44 animate-pulse rounded-xl bg-white dark:bg-[#1C1C21]" />)}
+              </div>
+            ) : matchCardsByYear.length === 0 ? (
+              <div className="apple-card rounded-xl bg-white p-5 text-sm text-[#6E6E73] dark:bg-[#1C1C21] dark:text-[#A1A1AA]">No matchcards are available for this team.</div>
+            ) : (
+              visibleMatchCardsByYear.map(([year, matches]) => (
+                <section key={year} className="space-y-2">
+                  <h3 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">{year}</h3>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {matches.map((match) => <MatchResultCard key={match.id} match={match} />)}
+                  </div>
+                </section>
+              ))
             )}
           </section>
         )}
@@ -1014,18 +1155,38 @@ export function TeamDetailPage() {
                 No completed matches are available for this leaderboard.
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                {battingLeaderboards.map((leaderboard) => (
-                  <BattingLeaderboardTable
-                    key={leaderboard.title}
-                    title={leaderboard.title}
-                    players={leaderboard.players}
-                    getValue={leaderboard.getValue}
-                    playerById={playersById}
-                    accent={accent}
-                    showAverage={'showAverage' in leaderboard && leaderboard.showAverage}
-                  />
-                ))}
+              <div className="space-y-5">
+                <section className="space-y-2">
+                  <h3 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Batting</h3>
+                  <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                    {battingLeaderboards.map((leaderboard) => (
+                      <BattingLeaderboardTable
+                        key={leaderboard.title}
+                        title={leaderboard.title}
+                        players={leaderboard.players}
+                        getValue={leaderboard.getValue}
+                        playerById={playersById}
+                        accent={accent}
+                        showAverage={'showAverage' in leaderboard && leaderboard.showAverage}
+                      />
+                    ))}
+                  </div>
+                </section>
+                <section className="space-y-2">
+                  <h3 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Bowling</h3>
+                  <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                    {bowlingLeaderboards.map((leaderboard) => (
+                      <BattingLeaderboardTable
+                        key={leaderboard.title}
+                        title={leaderboard.title}
+                        players={leaderboard.players}
+                        getValue={leaderboard.getValue}
+                        playerById={playersById}
+                        accent={accent}
+                      />
+                    ))}
+                  </div>
+                </section>
               </div>
             )}
           </section>
