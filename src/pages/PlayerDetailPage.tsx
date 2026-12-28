@@ -683,6 +683,7 @@ export function PlayerDetailPage() {
   const { data: leagues = [] } = useLeagues(false);
   const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('T20');
   const [selectedCareerStatsKey, setSelectedCareerStatsKey] = useState<string | null>(null);
+  const [isBiographyExpanded, setIsBiographyExpanded] = useState(false);
   const [activePageTab, setActivePageTab] = useState<
     'overview' | 'matches' | 'performance' | 'info'
   >('overview');
@@ -1540,37 +1541,8 @@ export function PlayerDetailPage() {
 
       {activePageTab === 'overview' && (
         <section className="space-y-5">
-          {playerBio.trim() && <section className="border-b border-black/10 pb-5"><h2 className="mb-2 text-sm font-bold uppercase">Biography</h2><p className="text-sm leading-relaxed text-[#333]">{playerBio.trim()}</p></section>}
+          {playerBio.trim() && <section className="border-b border-black/10 pb-5"><h2 className="mb-2 text-xs font-bold uppercase">Biography</h2><p className={`text-justify text-xs leading-snug text-[#333] ${isBiographyExpanded ? '' : 'line-clamp-3'}`}>{playerBio.trim()}</p><button type="button" onClick={() => setIsBiographyExpanded((expanded) => !expanded)} className="mt-1 text-xs font-semibold text-[#16749A] hover:underline">{isBiographyExpanded ? 'View less' : 'View more'}</button></section>}
           <section className="space-y-3"><h2 className="font-display text-lg font-semibold">{playerFullName} Career Stats</h2><CareerStatsTable title="Batting & Fielding" rows={careerFormatRows} columns={[{header:'Format',value:r=>r.label},{header:'Mat',value:r=>r.matches},{header:'Inns',value:r=>r.battingInnings},{header:'NO',value:r=>r.notOuts},{header:'Runs',value:r=>r.runs},{header:'HS',value:r=>r.highest},{header:'Ave',value:r=>r.battingAvg.toFixed(2)},{header:'BF',value:r=>r.strikeRate > 0 ? (r.runs / r.strikeRate * 100).toFixed(0) : '—'},{header:'SR',value:r=>r.strikeRate.toFixed(2)},{header:'100s',value:r=>r.hundreds},{header:'50s',value:r=>r.fifties}]} /><CareerStatsTable title="Bowling" rows={careerFormatRows.filter(hasCareerBowlingStats)} columns={[{header:'Format',value:r=>r.label},{header:'Mat',value:r=>r.matches},{header:'Inns',value:r=>r.bowlingInnings},{header:'Balls',value:r=>r.bowlingStrikeRate ? Math.round(r.bowlingStrikeRate*r.wickets) : '—'},{header:'Runs',value:r=>r.economy && r.bowlingInnings ? Math.round(r.economy*r.bowlingInnings*6) : '—'},{header:'Wkts',value:r=>r.wickets},{header:'BBI',value:r=>r.bestBowling},{header:'Ave',value:r=>r.bowlingAvg.toFixed(2)},{header:'Econ',value:r=>r.economy.toFixed(2)}]} /></section>
-          <section className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-              <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                At a Glance
-              </h2>
-              {FormatSelector}
-            </div>
-            <dl className="divide-y divide-black/[0.08] dark:divide-white/[0.1]">
-              {atGlanceStats.map((stat) => (
-                <div
-                  key={stat.label}
-                  className="flex items-center justify-between gap-4 px-1 py-2"
-                >
-                  <dt className="text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-                    {stat.label}
-                  </dt>
-                  <dd className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {stat.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {player.role !== 'BOWL' && battingSubLabel && (
-              <p className="px-1 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                {battingSubLabel}
-              </p>
-            )}
-          </section>
-
           <section className="space-y-2">
             <h2 className="px-1 font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
               Recent Form
@@ -1579,21 +1551,11 @@ export function PlayerDetailPage() {
               </span>
             </h2>
             {recentFormItems.length > 0 ? (
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {recentFormItems.map((item) => (
-                  <div
-                    key={item.key}
-                    title={item.context}
-                    className="min-w-[92px] flex-none rounded-lg border border-black/[0.08] px-2.5 py-2 dark:border-white/[0.1]"
-                  >
-                    <div className="text-center text-sm font-semibold text-[#17315E] dark:text-[#E5E7EB]">
-                      {item.figure}
-                    </div>
-                    <div className="mt-1 truncate text-center text-[9px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                      {item.context}
-                    </div>
-                  </div>
-                ))}
+              <div className="overflow-x-auto rounded-lg border border-black/[0.08]">
+                <table className="w-full border-collapse text-xs">
+                  <thead className="bg-black/[0.03] text-[#6E6E73]"><tr><th className="px-3 py-2 text-left font-medium">Match</th><th className="px-3 py-2 text-right font-medium">{showBowlingRecentForm ? 'Bowling' : 'Batting'}</th></tr></thead>
+                  <tbody>{recentFormItems.map((item) => <tr key={item.key} className="border-t border-black/[0.06]"><td className="px-3 py-2 text-[#555]">{item.context}</td><td className="px-3 py-2 text-right font-semibold text-[#17315E]">{item.figure}</td></tr>)}</tbody>
+                </table>
               </div>
             ) : (
               <p className="px-1 py-2 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
