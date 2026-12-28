@@ -3,6 +3,14 @@
 @import "shadcn/tailwind.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@font-face {
+  font-family: "Hock";
+  src: url("/Hock.otf") format("opentype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --font-display: "Bricolage Grotesque", sans-serif;
   --font-sans: "Bricolage Grotesque", sans-serif;
@@ -678,26 +686,28 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
 }
 
 :root {
-  --background: #f4f6f9;
-  --foreground: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #94a3b8;
-  --surface-raised: #eef2f6;
+  --team-hero-gradient-top-opacity: 0.54;
+  --team-hero-gradient-mid-opacity: 0.28;
+  --background: #f3f2ee;
+  --foreground: #12161c;
+  --text-secondary: #525b68;
+  --text-muted: #8e97a4;
+  --surface-raised: #e9e7e0;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #12161c;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
+  --popover-foreground: #12161c;
   --primary: #007aff;
   --primary-foreground: #ffffff;
-  --secondary: #eef2f6;
-  --secondary-foreground: #0f172a;
-  --muted: #eef2f6;
-  --muted-foreground: #475569;
+  --secondary: #e9e7e0;
+  --secondary-foreground: #12161c;
+  --muted: #e9e7e0;
+  --muted-foreground: #525b68;
   --accent: #eef5ff;
   --accent-foreground: #0f172a;
   --destructive: #dc2626;
-  --border: rgba(15, 23, 42, 0.1);
-  --input: rgba(15, 23, 42, 0.1);
+  --border: rgba(18, 23, 32, 0.1);
+  --input: rgba(18, 23, 32, 0.1);
   --ring: #007aff;
   --chart-1: #007aff;
   --chart-2: #64748b;
@@ -706,51 +716,53 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
   --chart-5: #6e6e73;
   --radius: 0.625rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #0f172a;
+  --sidebar-foreground: #12161c;
   --sidebar-primary: #007aff;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eef5ff;
-  --sidebar-accent-foreground: #0f172a;
-  --sidebar-border: rgba(15, 23, 42, 0.1);
+  --sidebar-accent: #e9e7e0;
+  --sidebar-accent-foreground: #12161c;
+  --sidebar-border: rgba(18, 23, 32, 0.1);
   --sidebar-ring: #007aff;
 }
 
 .dark {
-  --background: #07090d;
-  --foreground: #f3f6fa;
-  --text-secondary: #9aa6b8;
-  --text-muted: #5a6577;
-  --surface-raised: #151b26;
-  --card: #0e1219;
-  --card-foreground: #f3f6fa;
-  --popover: #151b26;
-  --popover-foreground: #f3f6fa;
+  --team-hero-gradient-top-opacity: 0.48;
+  --team-hero-gradient-mid-opacity: 0.24;
+  --background: #000000;
+  --foreground: #f4f6f8;
+  --text-secondary: #94a0b2;
+  --text-muted: #556070;
+  --surface-raised: #000000;
+  --card: #000000;
+  --card-foreground: #f4f6f8;
+  --popover: #000000;
+  --popover-foreground: #f4f6f8;
   --primary: #007aff;
   --primary-foreground: #ffffff;
-  --secondary: #151b26;
-  --secondary-foreground: #f3f6fa;
-  --muted: #151b26;
-  --muted-foreground: #9aa6b8;
+  --secondary: #000000;
+  --secondary-foreground: #f4f6f8;
+  --muted: #000000;
+  --muted-foreground: #94a0b2;
   --accent: #142a48;
-  --accent-foreground: #f3f6fa;
+  --accent-foreground: #f4f6f8;
   --destructive: #e5484d;
-  --border: rgba(255, 255, 255, 0.09);
-  --input: rgba(255, 255, 255, 0.09);
+  --border: rgba(226, 232, 240, 0.09);
+  --input: rgba(226, 232, 240, 0.09);
   --ring: #007aff;
   --chart-1: #a1a1aa;
   --chart-2: #737373;
   --chart-3: #94a3b8;
   --chart-4: #cbd5e1;
   --chart-5: #a1a1aa;
-  --sidebar: #0e1219;
-  --sidebar-foreground: #f3f6fa;
+  --sidebar: #000000;
+  --sidebar-foreground: #f4f6f8;
   --sidebar-primary: #007aff;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #151b26;
-  --sidebar-accent-foreground: #f3f6fa;
+  --sidebar-accent: #000000;
+  --sidebar-accent-foreground: #f4f6f8;
   --sidebar-border: rgba(255, 255, 255, 0.09);
   --sidebar-ring: #007aff;
-  --surface-hover: #151b26;
+  --surface-hover: #121212;
 }
 
 html.dark [class*="bg-[#007AFF]"]:not([class*="hover:bg"]),
@@ -846,6 +858,13 @@ html.dark [class*="from-[#1E3A8A]"],
 html.dark [class*="to-[#2563EB]"] {
   --tw-gradient-from: var(--card) !important;
   --tw-gradient-to: var(--surface-raised) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+html.dark [class*="dark:from-"],
+html.dark [class*="dark:to-"] {
+  --tw-gradient-from: #000000 !important;
+  --tw-gradient-to: #000000 !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
 }
 
