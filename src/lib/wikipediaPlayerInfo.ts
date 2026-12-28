@@ -308,6 +308,35 @@ async function fetchWikidataEntity(entityId: string): Promise<JsonRecord | null>
   return asRecord(entities?.[entityId]);
 }
 
+async function fetchWikidataLabels(entityIds: string[]): Promise<Map<string, string>> {
+  if (entityIds.length === 0) return new Map();
+
+  const url = new URL('https://www.wikidata.org/w/api.php');
+  url.search = new URLSearchParams({
+    action: 'wbgetentities',
+    ids: entityIds.join('|'),
+    props: 'labels',
+    languages: 'en',
+    format: 'json',
+    origin: '*',
+  }).toString();
+
+  const response = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!response.ok) {
+    throw new Error(`Wikidata nationality request failed with status ${response.status}.`);
+  }
+
+  const data = asRecord(await response.json());
+  const entities = asRecord(data?.entities);
+  const labels = new Map<string, string>();
+  for (const entityId of entityIds) {
+    const entity = asRecord(entities?.[entityId]);
+    const label = entity ? getEnglishLabel(entity) : null;
+    if (label) labels.set(entityId, label);
+  }
+  return labels;
+}
+
 function getEnglishBirthName(entity: JsonRecord): string | null {
   const englishName = getClaimValues(entity, 'P1477').find(
     (value) => value.language === 'en'
@@ -319,6 +348,18 @@ function getEnglishLabel(entity: JsonRecord): string | null {
   const labels = asRecord(entity.labels);
   const englishLabel = asRecord(labels?.en);
   return getString(englishLabel?.value);
+}
+
+async function getWikidataNationality(entity: JsonRecord): Promise<string | null> {
+  const citizenshipIds = getClaimValues(entity, 'P27')
+    .map((value) => getString(value.id))
+    .filter((id): id is string => Boolean(id && /^Q\d+$/.test(id)));
+  const labels = await fetchWikidataLabels(citizenshipIds);
+  for (const id of citizenshipIds) {
+    const nationality = labels.get(id);
+    if (nationality) return parseNationality(nationality);
+  }
+  return null;
 }
 
 function createBio(extract: string): string | null {
@@ -349,6 +390,9 @@ export async function fetchWikipediaPlayerInfo(name: string): Promise<WikipediaP
     summary.wikidataId ? fetchWikidataEntity(summary.wikidataId) : Promise.resolve(null),
     fetchWikipediaCricketerInfobox(summary.title),
   ]);
+  const nationality =
+    parseNationality(infobox.get('nationality') ?? infobox.get('country')) ??
+    (entity ? await getWikidataNationality(entity) : null);
 
   return {
     title: summary.title,
@@ -363,6 +407,6 @@ export async function fetchWikipediaPlayerInfo(name: string): Promise<WikipediaP
     role: parsePlayerRole(infobox.get('role')),
     battingStyle: parseBattingStyle(infobox.get('batting')),
     bowlingStyle: parseBowlingStyle(infobox.get('bowling')),
-    nationality: parseNationality(infobox.get('nationality') ?? infobox.get('country')),
+    nationality,
   };
 }

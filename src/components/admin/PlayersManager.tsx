@@ -444,8 +444,6 @@ export function PlayersManager() {
   } | null>(null);
   const wikipediaSearchRequestId = useRef(0);
   const wikipediaImportRequestId = useRef(0);
-  const wikipediaRoleTouched = useRef(false);
-  const wikipediaBioTouched = useRef(false);
   const [formRole, setFormRole] = useState<PlayerRole>('BAT');
   const [formNationality, setFormNationality] = useState('');
   const [customNationalityMode, setCustomNationalityMode] = useState(false);
@@ -690,8 +688,6 @@ export function PlayersManager() {
   const openCreate = () => {
     wikipediaSearchRequestId.current += 1;
     wikipediaImportRequestId.current += 1;
-    wikipediaRoleTouched.current = false;
-    wikipediaBioTouched.current = false;
     setWikipediaSearchQuery('');
     setWikipediaSearchLoading(false);
     setWikipediaSearchResults([]);
@@ -732,8 +728,6 @@ export function PlayersManager() {
   const openEdit = (player: Player) => {
     wikipediaSearchRequestId.current += 1;
     wikipediaImportRequestId.current += 1;
-    wikipediaRoleTouched.current = false;
-    wikipediaBioTouched.current = false;
     setWikipediaSearchQuery(player.full_name?.trim() || player.name);
     setWikipediaSearchLoading(false);
     setWikipediaSearchResults([]);
@@ -847,26 +841,27 @@ export function PlayersManager() {
     try {
       const info = await fetchWikipediaPlayerInfo(wikipediaSelectedTitle);
       if (requestId !== wikipediaImportRequestId.current) return;
-      setFormFullName((current) => current.trim() || info.fullName);
+      setFormFullName(info.fullName);
       if (info.dateOfBirth) {
-        setFormDateOfBirth((current) => current.trim() || info.dateOfBirth || '');
+        setFormDateOfBirth(info.dateOfBirth);
       }
-      if (info.bio && !formBio.trim() && !wikipediaBioTouched.current) {
+      if (info.bio) {
         setFormBio(info.bio);
         setFormBioSourceTitle(info.bioSourceTitle);
         setFormBioSourceUrl(info.bioSourceUrl);
       }
-      if (info.role && !editing && !wikipediaRoleTouched.current) {
+      if (info.role) {
         setFormRole(info.role);
       }
       if (info.nationality) {
-        setFormNationality((current) => current.trim() || info.nationality || '');
+        setFormNationality(info.nationality);
+        setCustomNationalityMode(false);
       }
       if (info.battingStyle) {
-        setFormBattingStyle((current) => current || info.battingStyle || '');
+        setFormBattingStyle(info.battingStyle);
       }
       if (info.bowlingStyle) {
-        setFormBowlingStyle((current) => current || info.bowlingStyle || '');
+        setFormBowlingStyle(info.bowlingStyle);
       }
 
       const unavailable = [
@@ -879,7 +874,7 @@ export function PlayersManager() {
       ].filter((field): field is string => Boolean(field));
       setWikipediaImportNotice({
         type: 'success',
-        text: `Imported available details for ${info.title}. Existing values were kept.${
+        text: `Updated available details from ${info.title}.${
           unavailable.length ? ` Wikipedia did not provide a ${unavailable.join(' or ')}.` : ''
         }`,
       });
@@ -2737,7 +2732,6 @@ export function PlayersManager() {
                   id="player-bio"
                   value={formBio}
                   onChange={(e) => {
-                    wikipediaBioTouched.current = true;
                     setFormBio(e.target.value);
                   }}
                   maxLength={2000}
@@ -2753,7 +2747,6 @@ export function PlayersManager() {
                   <select
                     value={formRole}
                     onChange={(e) => {
-                      wikipediaRoleTouched.current = true;
                       setFormRole(e.target.value as PlayerRole);
                     }}
                     className="apple-input w-full px-3 py-2 text-xs font-semibold"
