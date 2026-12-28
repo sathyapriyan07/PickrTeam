@@ -8,6 +8,7 @@ import { usePlayerMatchScores, type PlayerMatchScoreEntry } from '../hooks/useMa
 import { useLeagues, usePlayerById } from '../hooks/useQueries';
 import { DEFAULT_PLAYER_CARD_IMAGE, ROLE_META, sanitizeUrl } from '../lib/constants';
 import { getAvailablePlayerFormats, getPlayerFormatStats } from '../lib/formatStats';
+import { splitWikipediaBioAttribution } from '../lib/wikipediaPlayerInfo';
 import {
   calculatePlayerMatchAnalytics,
   type PlayerMatchAnalyticsSplit,
@@ -1373,6 +1374,10 @@ export function PlayerDetailPage() {
     player.role === 'WK' ? 'WicketKeeper Batter' : roleMeta.fullName;
 
   const playerFullName = player.full_name?.trim() || player.name;
+  const legacyBioAttribution = splitWikipediaBioAttribution(player.bio ?? '');
+  const playerBio = legacyBioAttribution.bio;
+  const bioSourceTitle = player.bio_source_title?.trim() || legacyBioAttribution.title;
+  const bioSourceUrl = player.bio_source_url?.trim() || legacyBioAttribution.url;
 
   const FormatSelector =
     availableFormats.length > 1 ? (
@@ -1927,14 +1932,36 @@ export function PlayerDetailPage() {
       {/* PLAYER INFO TAB */}
       {activePageTab === 'info' && (
         <>
-          {player.bio?.trim() && (
+          {playerBio.trim() && (
             <section className="space-y-2 px-1">
               <h2 className="font-display text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                 Biography
               </h2>
               <p className="whitespace-pre-wrap text-xs leading-relaxed text-[#6E6E73] dark:text-[#A1A1AA]">
-                {player.bio.trim()}
+                {playerBio.trim()}
               </p>
+              {bioSourceTitle && bioSourceUrl && (
+                <p className="text-[10px] text-[#86868B]">
+                  Source:{' '}
+                  <a
+                    href={bioSourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2 hover:text-[#1D1D1F] dark:hover:text-white"
+                  >
+                    Wikipedia: {bioSourceTitle}
+                  </a>
+                  {' · '}
+                  <a
+                    href="https://creativecommons.org/licenses/by-sa/4.0/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2 hover:text-[#1D1D1F] dark:hover:text-white"
+                  >
+                    CC BY-SA 4.0
+                  </a>
+                </p>
+              )}
             </section>
           )}
           <section className="space-y-3">

@@ -58,6 +58,7 @@ import {
 import {
   fetchWikipediaPlayerInfo,
   searchWikipediaArticles,
+  splitWikipediaBioAttribution,
   type WikipediaSearchResult,
 } from '../../lib/wikipediaPlayerInfo';
 import { getCompetitionDisplayFormat, getDisplayCompetitionName } from '../../lib/resultsLeague';
@@ -428,6 +429,8 @@ export function PlayersManager() {
   const [formFullName, setFormFullName] = useState('');
   const [formDateOfBirth, setFormDateOfBirth] = useState('');
   const [formBio, setFormBio] = useState('');
+  const [formBioSourceTitle, setFormBioSourceTitle] = useState('');
+  const [formBioSourceUrl, setFormBioSourceUrl] = useState('');
   const [wikipediaSearchQuery, setWikipediaSearchQuery] = useState('');
   const [wikipediaSearchLoading, setWikipediaSearchLoading] = useState(false);
   const [wikipediaSearchResults, setWikipediaSearchResults] = useState<
@@ -442,6 +445,7 @@ export function PlayersManager() {
   const wikipediaSearchRequestId = useRef(0);
   const wikipediaImportRequestId = useRef(0);
   const wikipediaRoleTouched = useRef(false);
+  const wikipediaBioTouched = useRef(false);
   const [formRole, setFormRole] = useState<PlayerRole>('BAT');
   const [formNationality, setFormNationality] = useState('');
   const [customNationalityMode, setCustomNationalityMode] = useState(false);
@@ -687,6 +691,7 @@ export function PlayersManager() {
     wikipediaSearchRequestId.current += 1;
     wikipediaImportRequestId.current += 1;
     wikipediaRoleTouched.current = false;
+    wikipediaBioTouched.current = false;
     setWikipediaSearchQuery('');
     setWikipediaSearchLoading(false);
     setWikipediaSearchResults([]);
@@ -700,6 +705,8 @@ export function PlayersManager() {
     setFormFullName('');
     setFormDateOfBirth('');
     setFormBio('');
+    setFormBioSourceTitle('');
+    setFormBioSourceUrl('');
     setFormRole('BAT');
     setFormNationality('');
     setCustomNationalityMode(false);
@@ -726,6 +733,7 @@ export function PlayersManager() {
     wikipediaSearchRequestId.current += 1;
     wikipediaImportRequestId.current += 1;
     wikipediaRoleTouched.current = false;
+    wikipediaBioTouched.current = false;
     setWikipediaSearchQuery(player.full_name?.trim() || player.name);
     setWikipediaSearchLoading(false);
     setWikipediaSearchResults([]);
@@ -744,7 +752,10 @@ export function PlayersManager() {
     setFormName(player.name);
     setFormFullName(player.full_name ?? '');
     setFormDateOfBirth(player.date_of_birth ?? '');
-    setFormBio(player.bio ?? '');
+    const legacyBio = splitWikipediaBioAttribution(player.bio ?? '');
+    setFormBio(legacyBio.bio);
+    setFormBioSourceTitle(player.bio_source_title ?? legacyBio.title ?? '');
+    setFormBioSourceUrl(player.bio_source_url ?? legacyBio.url ?? '');
     setFormRole(player.role);
     setFormNationality(player.nationality);
     setCustomNationalityMode(false);
@@ -840,8 +851,10 @@ export function PlayersManager() {
       if (info.dateOfBirth) {
         setFormDateOfBirth((current) => current.trim() || info.dateOfBirth || '');
       }
-      if (info.bio) {
-        setFormBio((current) => current.trim() || info.bio || '');
+      if (info.bio && !formBio.trim() && !wikipediaBioTouched.current) {
+        setFormBio(info.bio);
+        setFormBioSourceTitle(info.bioSourceTitle);
+        setFormBioSourceUrl(info.bioSourceUrl);
       }
       if (info.role && !editing && !wikipediaRoleTouched.current) {
         setFormRole(info.role);
@@ -1297,6 +1310,8 @@ export function PlayersManager() {
       full_name: formFullName,
       date_of_birth: formDateOfBirth || null,
       bio: formBio,
+      bio_source_title: formBioSourceTitle || null,
+      bio_source_url: formBioSourceUrl || null,
       role: formRole,
       nationality: formNationality,
       is_overseas: formOverseas,
@@ -2721,7 +2736,10 @@ export function PlayersManager() {
                 <textarea
                   id="player-bio"
                   value={formBio}
-                  onChange={(e) => setFormBio(e.target.value)}
+                  onChange={(e) => {
+                    wikipediaBioTouched.current = true;
+                    setFormBio(e.target.value);
+                  }}
                   maxLength={2000}
                   rows={4}
                   placeholder="Add a short player biography"

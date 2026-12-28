@@ -12,10 +12,18 @@ export interface WikipediaPlayerInfo {
   fullName: string;
   dateOfBirth: string | null;
   bio: string | null;
+  bioSourceTitle: string;
+  bioSourceUrl: string;
   role: PlayerRole | null;
   battingStyle: string | null;
   bowlingStyle: string | null;
   nationality: string | null;
+}
+
+export interface WikipediaBioAttribution {
+  bio: string;
+  title: string | null;
+  url: string | null;
 }
 
 export interface WikipediaSearchResult {
@@ -313,13 +321,21 @@ function getEnglishLabel(entity: JsonRecord): string | null {
   return getString(englishLabel?.value);
 }
 
-function createAttributedBio(extract: string, title: string, pageUrl: string): string | null {
-  if (!extract) return null;
+function createBio(extract: string): string | null {
+  return extract.slice(0, 2000).trimEnd() || null;
+}
 
-  const attribution = `Abridged from Wikipedia, "${title}" (${pageUrl}), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).`;
-  const maxExcerptLength = Math.max(0, 2000 - attribution.length - 2);
-  const excerpt = extract.slice(0, maxExcerptLength).trimEnd();
-  return `${excerpt}\n\n${attribution}`;
+export function splitWikipediaBioAttribution(bio: string): WikipediaBioAttribution {
+  const attribution = bio.match(
+    /\n\nAbridged from Wikipedia, "(.+?)" \((https?:\/\/.+?)\), licensed under CC BY-SA 4\.0 \(https:\/\/creativecommons\.org\/licenses\/by-sa\/4\.0\/\)\.\s*$/
+  );
+  if (!attribution) return { bio, title: null, url: null };
+
+  return {
+    bio: bio.slice(0, attribution.index).trimEnd(),
+    title: attribution[1],
+    url: attribution[2],
+  };
 }
 
 export async function fetchWikipediaPlayerInfo(name: string): Promise<WikipediaPlayerInfo> {
@@ -341,7 +357,9 @@ export async function fetchWikipediaPlayerInfo(name: string): Promise<WikipediaP
       (entity && getEnglishLabel(entity)) ||
       summary.title,
     dateOfBirth: entity ? getDateOfBirth(entity) : null,
-    bio: createAttributedBio(summary.extract, summary.title, summary.pageUrl),
+    bio: createBio(summary.extract),
+    bioSourceTitle: summary.title,
+    bioSourceUrl: summary.pageUrl,
     role: parsePlayerRole(infobox.get('role')),
     battingStyle: parseBattingStyle(infobox.get('batting')),
     bowlingStyle: parseBowlingStyle(infobox.get('bowling')),

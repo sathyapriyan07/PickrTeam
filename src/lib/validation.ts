@@ -252,6 +252,20 @@ export const playerFormSchema = z.object({
     .optional()
     .nullable()
     .transform((value) => value || null),
+  bio_source_title: z
+    .string()
+    .trim()
+    .max(255)
+    .optional()
+    .nullable()
+    .transform((value) => value || null),
+  bio_source_url: z
+    .string()
+    .trim()
+    .url()
+    .optional()
+    .nullable()
+    .transform((value) => value || null),
   role: z.enum(['WK', 'BAT', 'AR', 'BOWL']),
   nationality: z.string().trim().min(2, 'Nationality is required').max(60),
   is_overseas: z.boolean(),

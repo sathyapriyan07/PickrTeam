@@ -228,12 +228,14 @@ function getPlayerCols(
   includeBannerImage: boolean,
   includeFullName: boolean,
   includeDateOfBirth: boolean,
-  includeBio: boolean
+  includeBio: boolean,
+  includeBioSource: boolean
 ): string {
   const cols = [
     `id, team_id, league_id, name, ${includeFullName ? 'full_name, ' : ''}role, nationality, is_overseas, credits`,
     ...(includeDateOfBirth ? ['date_of_birth'] : []),
     ...(includeBio ? ['bio'] : []),
+    ...(includeBioSource ? ['bio_source_title', 'bio_source_url'] : []),
     ...(includeRating ? ['overall_rating'] : []),
     'image_url',
     ...(includeCardImage ? ['card_image_url'] : []),
@@ -277,7 +279,15 @@ function isMissingDateOfBirthColumn(message?: string): boolean {
 }
 
 function isMissingBioColumn(message?: string): boolean {
-  return Boolean(message && message.toLowerCase().includes('bio'));
+  return Boolean(message && /\bbio\b/i.test(message));
+}
+
+function isMissingBioSourceColumn(message?: string): boolean {
+  return Boolean(
+    message &&
+      (message.toLowerCase().includes('bio_source_title') ||
+        message.toLowerCase().includes('bio_source_url'))
+  );
 }
 
 function isMissingTeamJerseyColumn(message?: string): boolean {
@@ -853,8 +863,9 @@ export function usePlayers(
         let includeFullName = true;
         let includeDateOfBirth = true;
         let includeBio = true;
+        let includeBioSource = true;
         let includeTeamJersey = true;
-        for (let attempt = 0; attempt < 9; attempt += 1) {
+        for (let attempt = 0; attempt < 11; attempt += 1) {
           try {
             return await fetchAllPages((from, to) =>
               buildQuery(
@@ -866,7 +877,8 @@ export function usePlayers(
                   includeBannerImage,
                   includeFullName,
                   includeDateOfBirth,
-                  includeBio
+                  includeBio,
+                  includeBioSource
                 ),
                 includeTeamJersey
               ).range(from, to)
@@ -882,6 +894,8 @@ export function usePlayers(
             const missingDateOfBirth =
               includeDateOfBirth && isMissingDateOfBirthColumn(message);
             const missingBio = includeBio && isMissingBioColumn(message);
+            const missingBioSource =
+              includeBioSource && isMissingBioSourceColumn(message);
             const missingTeamJersey =
               includeTeamJersey && isMissingTeamJerseyColumn(message);
             if (
@@ -893,6 +907,7 @@ export function usePlayers(
               !missingFullName &&
               !missingDateOfBirth &&
               !missingBio &&
+              !missingBioSource &&
               !missingTeamJersey
             ) {
               throw error;
@@ -905,6 +920,7 @@ export function usePlayers(
             if (missingFullName) includeFullName = false;
             if (missingDateOfBirth) includeDateOfBirth = false;
             if (missingBio) includeBio = false;
+            if (missingBioSource) includeBioSource = false;
             if (missingTeamJersey) includeTeamJersey = false;
           }
         }
@@ -967,6 +983,7 @@ export function usePlayerById(playerId?: string) {
         let includeFullName = true;
         let includeDateOfBirth = true;
         let includeBio = true;
+        let includeBioSource = true;
         let includeTeamJersey = true;
         let res = await runQuery(
           getPlayerCols(
@@ -977,11 +994,12 @@ export function usePlayerById(playerId?: string) {
             includeBannerImage,
             includeFullName,
             includeDateOfBirth,
-            includeBio
+            includeBio,
+            includeBioSource
           ),
           includeTeamJersey
         );
-        for (let attempt = 0; attempt < 9 && res.error; attempt += 1) {
+        for (let attempt = 0; attempt < 11 && res.error; attempt += 1) {
           const missingRating = includeRating && isMissingOverallRatingColumn(res.error.message);
           const missingBest = includeBest && isMissingBestBowlingColumn(res.error.message);
           const missingFormat = includeFormatStats && isMissingFormatStatsColumn(res.error.message);
@@ -991,6 +1009,8 @@ export function usePlayerById(playerId?: string) {
           const missingDateOfBirth =
             includeDateOfBirth && isMissingDateOfBirthColumn(res.error.message);
           const missingBio = includeBio && isMissingBioColumn(res.error.message);
+          const missingBioSource =
+            includeBioSource && isMissingBioSourceColumn(res.error.message);
           const missingTeamJersey =
             includeTeamJersey && isMissingTeamJerseyColumn(res.error.message);
           if (
@@ -1002,6 +1022,7 @@ export function usePlayerById(playerId?: string) {
             !missingFullName &&
             !missingDateOfBirth &&
             !missingBio &&
+            !missingBioSource &&
             !missingTeamJersey
           ) {
             break;
@@ -1014,6 +1035,7 @@ export function usePlayerById(playerId?: string) {
           if (missingFullName) includeFullName = false;
           if (missingDateOfBirth) includeDateOfBirth = false;
           if (missingBio) includeBio = false;
+          if (missingBioSource) includeBioSource = false;
           if (missingTeamJersey) includeTeamJersey = false;
           res = await runQuery(
             getPlayerCols(
@@ -1024,7 +1046,8 @@ export function usePlayerById(playerId?: string) {
               includeBannerImage,
               includeFullName,
               includeDateOfBirth,
-              includeBio
+              includeBio,
+              includeBioSource
             ),
             includeTeamJersey
           );
@@ -1244,6 +1267,8 @@ export function useUpsertPlayerMutation() {
       full_name?: string | null;
       date_of_birth?: string | null;
       bio?: string | null;
+      bio_source_title?: string | null;
+      bio_source_url?: string | null;
       role: PlayerRole;
       nationality: string;
       is_overseas: boolean;
@@ -1372,12 +1397,19 @@ export function useUpsertPlayerMutation() {
         withBannerImage: boolean,
         withFullName: boolean,
         withDateOfBirth: boolean,
-        withBio: boolean
+        withBio: boolean,
+        withBioSource: boolean
       ) => ({
         ...basePayload,
         ...(withFullName ? { full_name: input.full_name?.trim() || null } : {}),
         ...(withDateOfBirth ? { date_of_birth: input.date_of_birth || null } : {}),
         ...(withBio ? { bio: input.bio?.trim() || null } : {}),
+        ...(withBioSource
+          ? {
+              bio_source_title: input.bio_source_title?.trim() || null,
+              bio_source_url: input.bio_source_url?.trim() || null,
+            }
+          : {}),
         ...(withRating ? { overall_rating: overallRatingVal } : {}),
         ...(withBest ? { t20_best_bowling: bestBowlingVal } : {}),
         ...(withFormatStats ? { format_stats: compactedFormatStats } : {}),
@@ -1398,6 +1430,7 @@ export function useUpsertPlayerMutation() {
       let withFullName = true;
       let withDateOfBirth = true;
       let withBio = true;
+      let withBioSource = true;
       let res = await writePayload(
         buildPayload(
           withRating,
@@ -1407,11 +1440,12 @@ export function useUpsertPlayerMutation() {
           withBannerImage,
           withFullName,
           withDateOfBirth,
-          withBio
+          withBio,
+          withBioSource
         )
       );
 
-      for (let attempt = 0; attempt < 8 && res.error; attempt += 1) {
+      for (let attempt = 0; attempt < 9 && res.error; attempt += 1) {
         if (withRating && isMissingOverallRatingColumn(res.error.message)) {
           if (overallRatingVal !== null) {
             throw new Error(
@@ -1468,6 +1502,13 @@ export function useUpsertPlayerMutation() {
             );
           }
           withBio = false;
+        } else if (withBioSource && isMissingBioSourceColumn(res.error.message)) {
+          if (input.bio_source_title?.trim() || input.bio_source_url?.trim()) {
+            throw new Error(
+              'Run supabase/migrations/020_player_bio_source.sql in your Supabase SQL Editor to save Wikipedia bio attribution.'
+            );
+          }
+          withBioSource = false;
         } else {
           break;
         }
@@ -1480,7 +1521,8 @@ export function useUpsertPlayerMutation() {
             withBannerImage,
             withFullName,
             withDateOfBirth,
-            withBio
+            withBio,
+            withBioSource
           )
         );
       }
