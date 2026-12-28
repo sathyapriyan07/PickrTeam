@@ -2543,13 +2543,7 @@ export function PlayersManager() {
                   Search English Wikipedia and select the correct player article to import.
                   Existing field values are preserved.
                 </p>
-                <form
-                  className="flex gap-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void searchWikipedia();
-                  }}
-                >
+                <div className="flex gap-2">
                   <input
                     type="search"
                     value={wikipediaSearchQuery}
@@ -2564,16 +2558,23 @@ export function PlayersManager() {
                     placeholder="Search Wikipedia articles"
                     aria-label="Search English Wikipedia"
                     className="apple-input min-w-0 flex-1 px-3 py-2 text-sm"
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        void searchWikipedia();
+                      }
+                    }}
                   />
                   <button
-                    type="submit"
+                    type="button"
+                    onClick={() => void searchWikipedia()}
                     disabled={wikipediaSearchLoading}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-black/10 px-3 py-2 text-xs font-semibold text-[#1D1D1F] hover:bg-black/[0.03] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Search className="h-3.5 w-3.5" />
                     {wikipediaSearchLoading ? 'Searching…' : 'Search'}
                   </button>
-                </form>
+                </div>
                 {wikipediaSearchResults.length > 0 && (
                   <div
                     role="listbox"
