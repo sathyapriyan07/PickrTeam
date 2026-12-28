@@ -1,5 +1,15 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
-import { ArrowLeft, ArrowUpDown, Edit3, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  ArrowLeft,
+  ArrowUpDown,
+  Download,
+  Edit3,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import {
   uploadAssetImage,
   useDeleteTeamMutation,
@@ -9,6 +19,11 @@ import {
   useUpsertTeamMutation,
 } from '../../hooks/useQueries';
 import { teamFormSchema } from '../../lib/validation';
+import { fetchWikipediaTeamBranding } from '../../lib/wikipediaTeamBranding';
+import {
+  searchWikipediaArticles,
+  type WikipediaSearchResult,
+} from '../../lib/wikipediaPlayerInfo';
 import type { Team } from '../../types/database';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { PlayerAvatar } from '../PlayerAvatar';
@@ -39,8 +54,29 @@ export function TeamsManager() {
   const [formError, setFormError] = useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingJersey, setUploadingJersey] = useState(false);
+  const [wikipediaSearchQuery, setWikipediaSearchQuery] = useState('');
+  const [wikipediaSearchResults, setWikipediaSearchResults] = useState<WikipediaSearchResult[]>(
+    []
+  );
+  const [wikipediaSelectedTitle, setWikipediaSelectedTitle] = useState('');
+  const [wikipediaSearchLoading, setWikipediaSearchLoading] = useState(false);
+  const [wikipediaImportLoading, setWikipediaImportLoading] = useState(false);
+  const [wikipediaImportNotice, setWikipediaImportNotice] = useState<{
+    type: 'success' | 'warning' | 'error';
+    text: string;
+  } | null>(null);
+  const wikipediaSearchRequestId = useRef(0);
+  const wikipediaImportRequestId = useRef(0);
 
   const [deleteTarget, setDeleteTarget] = useState<Team | null>(null);
+
+  const closeTeamForm = () => {
+    wikipediaSearchRequestId.current += 1;
+    wikipediaImportRequestId.current += 1;
+    setWikipediaSearchLoading(false);
+    setWikipediaImportLoading(false);
+    setModalOpen(false);
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -67,6 +103,8 @@ export function TeamsManager() {
   const rows = filtered;
 
   const openCreate = () => {
+    wikipediaSearchRequestId.current += 1;
+    wikipediaImportRequestId.current += 1;
     setEditing(null);
     setFormLeagueId(leagues[0]?.id ?? '');
     setFormName('');
@@ -76,10 +114,18 @@ export function TeamsManager() {
     setFormJerseyUrl('');
     setFormActive(true);
     setFormError(null);
+    setWikipediaSearchQuery('');
+    setWikipediaSearchResults([]);
+    setWikipediaSelectedTitle('');
+    setWikipediaSearchLoading(false);
+    setWikipediaImportLoading(false);
+    setWikipediaImportNotice(null);
     setModalOpen(true);
   };
 
   const openEdit = (team: Team) => {
+    wikipediaSearchRequestId.current += 1;
+    wikipediaImportRequestId.current += 1;
     setEditing(team);
     setFormLeagueId(team.league_id);
     setFormName(team.name);
@@ -89,6 +135,12 @@ export function TeamsManager() {
     setFormJerseyUrl(team.jersey_image_url ?? '');
     setFormActive(team.is_active);
     setFormError(null);
+    setWikipediaSearchQuery(team.name);
+    setWikipediaSearchResults([]);
+    setWikipediaSelectedTitle('');
+    setWikipediaSearchLoading(false);
+    setWikipediaImportLoading(false);
+    setWikipediaImportNotice(null);
     setModalOpen(true);
   };
 
@@ -116,9 +168,90 @@ export function TeamsManager() {
         id: editing?.id,
         ...parsed.data,
       });
-      setModalOpen(false);
+      closeTeamForm();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to save team');
+    }
+  };
+
+  const searchWikipediaTeam = async () => {
+    const query = wikipediaSearchQuery.trim() || formName.trim() || formShortCode.trim();
+    if (!query) {
+      setWikipediaImportNotice({
+        type: 'error',
+        text: 'Enter a team name to search Wikipedia.',
+      });
+      return;
+    }
+
+    const requestId = ++wikipediaSearchRequestId.current;
+    setWikipediaSearchLoading(true);
+    setWikipediaSearchResults([]);
+    setWikipediaSelectedTitle('');
+    setWikipediaImportNotice(null);
+    try {
+      const results = await searchWikipediaArticles(query);
+      if (requestId !== wikipediaSearchRequestId.current) return;
+      setWikipediaSearchResults(results);
+      if (results.length === 0) {
+        setWikipediaImportNotice({
+          type: 'warning',
+          text: `No Wikipedia articles matched "${query}".`,
+        });
+      }
+    } catch (error) {
+      if (requestId !== wikipediaSearchRequestId.current) return;
+      setWikipediaImportNotice({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not search Wikipedia.',
+      });
+    } finally {
+      if (requestId === wikipediaSearchRequestId.current) setWikipediaSearchLoading(false);
+    }
+  };
+
+  const importWikipediaTeamBranding = async () => {
+    if (!wikipediaSelectedTitle) {
+      setWikipediaImportNotice({
+        type: 'error',
+        text: 'Search Wikipedia and select a team article before importing.',
+      });
+      return;
+    }
+
+    const requestId = ++wikipediaImportRequestId.current;
+    setWikipediaImportLoading(true);
+    setWikipediaImportNotice(null);
+    try {
+      const branding = await fetchWikipediaTeamBranding(wikipediaSelectedTitle);
+      if (requestId !== wikipediaImportRequestId.current) return;
+
+      const importedFields: string[] = [];
+      if (branding.colorHex) {
+        setFormColorHex(branding.colorHex);
+        importedFields.push('team color');
+      }
+      if (branding.logoUrl) {
+        setFormLogoUrl(branding.logoUrl);
+        importedFields.push('logo');
+      }
+
+      setWikipediaImportNotice({
+        type: branding.logoNotice || importedFields.length === 0 ? 'warning' : 'success',
+        text: `${
+          importedFields.length
+            ? `Imported ${importedFields.join(' and ')} from ${wikipediaSelectedTitle}.`
+            : `No importable logo or team color was found in ${wikipediaSelectedTitle}.`
+        }${branding.logoNotice ? ` ${branding.logoNotice}` : ''}`,
+      });
+    } catch (error) {
+      if (requestId !== wikipediaImportRequestId.current) return;
+      setWikipediaImportNotice({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not import team branding.',
+      });
+    } finally {
+      if (requestId === wikipediaImportRequestId.current) setWikipediaImportLoading(false);
     }
   };
 
@@ -427,12 +560,117 @@ export function TeamsManager() {
               </h3>
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
+                onClick={closeTeamForm}
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-[#6E6E73] hover:bg-[#F5F5F7] dark:hover:bg-white/[0.06]"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Back to Teams
               </button>
+            </div>
+
+            <div className="mb-4 space-y-2.5 rounded-xl border border-black/[0.08] p-3.5">
+              <div>
+                <p className="text-xs font-semibold text-[#1D1D1F]">
+                  Import logo and color from Wikipedia
+                </p>
+                <p className="mt-1 text-[11px] text-[#6E6E73]">
+                  Search for the team article. Color codes are imported when available; logos are
+                  imported automatically only when marked public domain or CC0.
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="search"
+                  value={wikipediaSearchQuery}
+                  onChange={(event) => {
+                    wikipediaSearchRequestId.current += 1;
+                    wikipediaImportRequestId.current += 1;
+                    setWikipediaSearchLoading(false);
+                    setWikipediaImportLoading(false);
+                    setWikipediaSearchQuery(event.target.value);
+                    setWikipediaSearchResults([]);
+                    setWikipediaSelectedTitle('');
+                    setWikipediaImportNotice(null);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      void searchWikipediaTeam();
+                    }
+                  }}
+                  aria-label="Search Wikipedia for a team article"
+                  placeholder={formName || formShortCode || 'Search team articles'}
+                  className="apple-input min-w-0 flex-1 px-3 py-2 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => void searchWikipediaTeam()}
+                  disabled={wikipediaSearchLoading || wikipediaImportLoading}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-black/10 px-3 py-2 text-xs font-semibold text-[#1D1D1F] hover:bg-black/[0.03] disabled:opacity-50"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                  {wikipediaSearchLoading ? 'Searching…' : 'Search'}
+                </button>
+              </div>
+              {wikipediaSearchResults.length > 0 && (
+                <div
+                  role="listbox"
+                  aria-label="Wikipedia team articles"
+                  className="max-h-36 overflow-y-auto rounded-lg border border-black/[0.08]"
+                >
+                  {wikipediaSearchResults.map((result) => (
+                    <button
+                      key={result.title}
+                      type="button"
+                      role="option"
+                      aria-selected={wikipediaSelectedTitle === result.title}
+                      onClick={() => {
+                        wikipediaImportRequestId.current += 1;
+                        setWikipediaImportLoading(false);
+                        setWikipediaSelectedTitle(result.title);
+                        setWikipediaImportNotice(null);
+                      }}
+                      className={`block w-full border-b border-black/[0.05] px-3 py-2 text-left text-xs last:border-b-0 ${
+                        wikipediaSelectedTitle === result.title
+                          ? 'bg-black/[0.05] font-semibold text-[#1D1D1F]'
+                          : 'text-[#3A3A3C] hover:bg-black/[0.03]'
+                      }`}
+                    >
+                      {result.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {wikipediaSelectedTitle && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-[11px] text-[#6E6E73]">
+                    Selected: {wikipediaSelectedTitle}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void importWikipediaTeamBranding()}
+                    disabled={wikipediaImportLoading}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-black/10 px-3 py-1.5 text-[11px] font-semibold text-[#1D1D1F] hover:bg-black/[0.03] disabled:opacity-50"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {wikipediaImportLoading ? 'Importing…' : 'Import logo and color'}
+                  </button>
+                </div>
+              )}
+              {wikipediaImportNotice && (
+                <p
+                  role={wikipediaImportNotice.type === 'error' ? 'alert' : 'status'}
+                  className={`text-[11px] ${
+                    wikipediaImportNotice.type === 'error'
+                      ? 'text-red-600'
+                      : wikipediaImportNotice.type === 'warning'
+                      ? 'text-amber-700'
+                      : 'text-[#238636]'
+                  }`}
+                >
+                  {wikipediaImportNotice.text}
+                </p>
+              )}
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -499,7 +737,7 @@ export function TeamsManager() {
               <div className="apple-surface p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#1D1D1F]">
-                    Team Logo (Supabase Storage)
+                    Team Logo
                   </span>
                   <PlayerAvatar
                     name={formShortCode || formName || 'TM'}
@@ -584,7 +822,7 @@ export function TeamsManager() {
               <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
+                  onClick={closeTeamForm}
                   className="apple-btn-secondary px-4 py-2 text-xs"
                 >
                   Cancel
@@ -592,7 +830,10 @@ export function TeamsManager() {
                 <button
                   type="submit"
                   disabled={
-                    upsertMutation.isPending || uploadingLogo || uploadingJersey
+                    upsertMutation.isPending ||
+                    uploadingLogo ||
+                    uploadingJersey ||
+                    wikipediaImportLoading
                   }
                   className="apple-btn-primary px-5 py-2 text-xs"
                 >

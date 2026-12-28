@@ -153,28 +153,42 @@ function cleanWikipediaMarkup(value: string): string {
     .trim();
 }
 
-function parseCricketerInfobox(wikitext: string): Map<string, string> {
-  const start = wikitext.search(/\{\{\s*Infobox\s+cricketer\b/i);
+export function parseWikipediaInfoboxFields(
+  wikitext: string,
+  infoboxName: string
+): Map<string, string> {
+  const escapedName = infoboxName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const infoboxPattern = new RegExp(`\\{\\{\\s*Infobox\\s+${escapedName}\\b`, 'i');
+  const start = wikitext.search(infoboxPattern);
   if (start < 0) return new Map();
 
-  const opening = wikitext.slice(start).match(/^\{\{\s*Infobox\s+cricketer\b/i);
+  const opening = wikitext.slice(start).match(infoboxPattern);
   if (!opening) return new Map();
 
   const fields = new Map<string, string>();
   let templateDepth = 1;
   for (const line of wikitext.slice(start + opening[0].length).split(/\r?\n/)) {
     if (templateDepth === 1) {
-      const match = line.match(
-        /^\s*\|\s*(role|batting|bowling|country|nationality|club\d+|year\d+)\s*=\s*(.*)$/i
-      );
+      const match = line.match(/^\s*\|\s*([a-z][a-z0-9_-]*)\s*=\s*(.*)$/i);
       if (match) {
         const key = match[1].toLowerCase();
-        const value = cleanWikipediaMarkup(match[2]);
+        const value = match[2].trim();
         if (value && !fields.has(key)) fields.set(key, value);
       }
     }
     templateDepth = updateTemplateDepth(line, templateDepth);
     if (templateDepth === 0) break;
+  }
+  return fields;
+}
+
+function parseCricketerInfobox(wikitext: string): Map<string, string> {
+  const rawFields = parseWikipediaInfoboxFields(wikitext, 'cricketer');
+  const fields = new Map<string, string>();
+  for (const [key, rawValue] of rawFields) {
+    if (!/^(role|batting|bowling|country|nationality|club\d+|year\d+)$/.test(key)) continue;
+    const value = cleanWikipediaMarkup(rawValue);
+    if (value) fields.set(key, value);
   }
   return fields;
 }
