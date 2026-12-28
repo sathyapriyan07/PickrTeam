@@ -1,9 +1,20 @@
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
-import { ArrowLeft, ArrowUpDown, Edit3, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowUpDown,
+  Download,
+  Edit3,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import {
   uploadAssetImage,
   useDeleteLeagueMutation,
   useLeagues,
+  useTeams,
   useToggleLeagueActiveMutation,
   useUpsertLeagueMutation,
 } from '../../hooks/useQueries';
@@ -12,6 +23,7 @@ import { getDisplayCompetitionName } from '../../lib/resultsLeague';
 import { leagueFormSchema } from '../../lib/validation';
 import type { LeagueFormat, LeagueWithCounts } from '../../types/database';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { LeagueTeamWikipediaImporter } from './LeagueTeamWikipediaImporter';
 import { NationalityFlag } from '../NationalityFlag';
 import { PlayerAvatar } from '../PlayerAvatar';
 
@@ -27,6 +39,7 @@ const LEAGUE_FORMATS: { value: LeagueFormat; label: string }[] = [
 
 export function LeaguesManager() {
   const { data: leagues = [], isLoading, isError, error } = useLeagues(false);
+  const { data: teams = [], isLoading: teamsLoading } = useTeams(undefined, false);
   const upsertMutation = useUpsertLeagueMutation();
   const toggleActiveMutation = useToggleLeagueActiveMutation();
   const deleteMutation = useDeleteLeagueMutation();
@@ -49,6 +62,7 @@ export function LeaguesManager() {
   const [formError, setFormError] = useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
+  const [teamImportLeague, setTeamImportLeague] = useState<LeagueWithCounts | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<LeagueWithCounts | null>(null);
 
   const filtered = useMemo(() => {
@@ -281,6 +295,15 @@ export function LeaguesManager() {
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
+                        onClick={() => setTeamImportLeague(league)}
+                        disabled={teamsLoading}
+                        className="inline-flex rounded-lg p-2 text-[#6E6E73] hover:bg-[#EEF5FF] hover:text-[#1D1D1F] disabled:opacity-50"
+                        aria-label={`Import teams for ${getDisplayCompetitionName(league.code)}`}
+                      >
+                        <Download className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => openEdit(league)}
                         className="inline-flex rounded-lg p-2 text-[#6E6E73] hover:bg-[#EEF5FF] hover:text-[#1D1D1F]"
                         aria-label={`Edit ${getDisplayCompetitionName(league.code)}`}
@@ -398,6 +421,16 @@ export function LeaguesManager() {
                         </button>
                       </td>
                       <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setTeamImportLeague(league)}
+                          disabled={teamsLoading}
+                          className="p-1 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#EEF5FF] inline-flex disabled:opacity-50"
+                          aria-label={`Import teams for ${getDisplayCompetitionName(league.code)}`}
+                          title="Import teams from Wikipedia"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => openEdit(league)}
@@ -602,6 +635,14 @@ export function LeaguesManager() {
           </div>
         </div>
         </div>
+      )}
+
+      {teamImportLeague && (
+        <LeagueTeamWikipediaImporter
+          league={teamImportLeague}
+          teams={teams}
+          onClose={() => setTeamImportLeague(null)}
+        />
       )}
 
       <ConfirmDialog
