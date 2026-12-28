@@ -8,6 +8,7 @@ export interface PlayerJerseyAvatarProps {
   teamColor?: string | null;
   className?: string;
   showBackdrop?: boolean;
+  stretch?: boolean;
   avatarScale?: number;
   avatarOffsetY?: number;
   jerseyScale?: number;
@@ -29,6 +30,7 @@ export function PlayerJerseyAvatar({
   teamColor,
   className = '',
   showBackdrop = true,
+  stretch = false,
   avatarScale = 1.08,
   avatarOffsetY = 0,
   jerseyScale = 1,
@@ -63,7 +65,7 @@ export function PlayerJerseyAvatar({
     <div
       role="img"
       aria-label={`${name} player portrait`}
-      className={`relative isolate aspect-square overflow-hidden ${className}`}
+      className={`relative isolate ${stretch ? 'h-full w-full' : 'aspect-square'} overflow-hidden ${className}`}
       style={showBackdrop ? { backgroundColor: `${accentColor}18` } : undefined}
     >
       {showBackdrop && (

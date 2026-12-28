@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, ChevronDown, Search, Users } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom';
 import { MatchResultCard } from '../components/MatchResultCard';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { PlayerCardArt } from '../components/player/PlayerCardArt';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { SetupBanner } from '../components/SetupBanner';
 import { TeamEmblem } from '../components/TeamEmblem';
@@ -993,7 +994,7 @@ export function TeamDetailPage() {
               ? <img src={team.logo_url} alt={team.name} className="w-full h-full object-contain drop-shadow-lg" />
               : <span className="text-2xl font-bold text-white">{team.short_code}</span>}
           </div>
-          <h1 className="font-['Hock'] text-3xl sm:text-4xl font-medium text-white drop-shadow">
+          <h1 className="font-['Legend'] text-3xl sm:text-4xl font-bold text-white drop-shadow">
             {team.name}
           </h1>
           {careerStats && careerStats.titleYears.length > 0 && (
@@ -1015,9 +1016,12 @@ export function TeamDetailPage() {
               onClick={() => setActiveTab(tab.id)}
               className={`flex min-w-[72px] flex-1 items-center justify-center rounded-sm px-1.5 py-1.5 text-[10px] font-semibold transition-colors sm:text-xs ${
                 activeTab === tab.id
-                  ? 'bg-white text-[#12161C] dark:border dark:border-white/25 dark:bg-black dark:text-white shadow-[0_1px_4px_rgba(255,255,255,0.14)]'
+                  ? 'text-white shadow-[0_1px_5px_rgba(255,255,255,0.12)]'
                   : 'text-[#94A0B2] hover:text-white'
               }`}
+              style={activeTab === tab.id
+                ? { backgroundColor: `color-mix(in srgb, ${accent} 78%, #000000)` }
+                : undefined}
             >
               {tab.label}
             </button>
@@ -1031,7 +1035,6 @@ export function TeamDetailPage() {
         {/* Overview tab */}
         {activeTab === 'overview' && (
           <section className="space-y-3">
-            <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Team Stats</h2>
             {matchesError ? (
               <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1053,9 +1056,9 @@ export function TeamDetailPage() {
                   { label: 'Times qualified', value: String(careerStats.qualifications) },
                   { label: 'Finals played', value: String(careerStats.finalsPlayed) },
                 ].map((stat) => (
-                  <div key={stat.label} title={stat.title} className="apple-card min-w-0 rounded-xl bg-white dark:bg-[#1C1C21] px-3 py-3 sm:px-4 sm:py-4">
+                  <div key={stat.label} title={stat.title} className="min-w-0 px-2 py-2 sm:px-3 sm:py-3">
                     <div className="text-[11px] sm:text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA]">{stat.label}</div>
-                    <div className="mt-1 truncate font-display text-lg sm:text-xl font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">{stat.value}</div>
+                    <div className="mt-0.5 truncate font-['Legend'] text-2xl leading-tight sm:text-3xl text-[#1D1D1F] dark:text-[#F5F5F7]">{stat.value}</div>
                   </div>
                 ))}
               </div>
@@ -1112,43 +1115,17 @@ export function TeamDetailPage() {
                         <Link
                           key={player.id}
                           to={`/players/${player.id}`}
-                          className="rounded-md overflow-hidden shadow-sm bg-white dark:bg-[#1C1C21]"
+                          className="group relative block overflow-hidden bg-transparent"
                         >
-                    {/* Card image area with sunburst */}
-                    <div
-                      className="relative overflow-hidden"
-                      style={{
-                        backgroundColor: accent,
-                        background: `repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.12) 0deg 9deg, transparent 9deg 18deg), ${accent}`,
-                        height: '76px',
-                      }}
-                    >
-                      {/* Overseas icon top-right */}
-                      {player.is_overseas && (
-                        <span className="absolute top-2 right-2 z-10 text-sm">✈️</span>
-                      )}
-                      {/* Player image */}
-                      <img
-                        src={player.card_image_url || player.image_url || DEFAULT_PLAYER_CARD_IMAGE}
-                        alt={player.name}
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          const image = e.currentTarget;
-                          if (image.dataset.usingFallback === 'true') {
-                            image.style.display = 'none';
-                            return;
-                          }
-                          image.dataset.usingFallback = 'true';
-                          image.src = DEFAULT_PLAYER_CARD_IMAGE;
-                        }}
-                        className="absolute bottom-0 left-1/2 -translate-x-1/2 h-full object-contain object-bottom"
-                      />
-                    </div>
-                    {/* Name + role */}
-                    <div className="px-1.5 py-1">
-                      <div className="break-words text-[10px] font-bold leading-tight text-[#1D1D1F] dark:text-[#F5F5F7]">{player.name}</div>
-                      <div className="truncate text-[9px] leading-tight text-[#6E6E73] dark:text-[#A1A1AA]">{ROLE_META[player.role].fullName}</div>
-                    </div>
+                          <PlayerCardArt
+                            name={player.full_name?.trim() || player.name}
+                            role={ROLE_META[player.role].fullName}
+                            avatarUrl={player.image_url || DEFAULT_PLAYER_CARD_IMAGE}
+                            className="aspect-[4/5] w-full transition-[filter] group-hover:brightness-110"
+                          />
+                          {player.is_overseas && (
+                            <span className="absolute right-1.5 top-1.5 z-40 text-[10px] text-white drop-shadow">✈️</span>
+                          )}
                         </Link>
                       ))}
                     </div>

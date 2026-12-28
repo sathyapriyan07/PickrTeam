@@ -9,13 +9,8 @@ import {
   splitPlayerName,
 } from '../lib/playerCardUtils';
 import type { Player } from '../types/database';
-import { NationalityFlag } from './NationalityFlag';
-import { PlayerJerseyAvatar } from './player/PlayerJerseyAvatar';
-import {
-  formatPlayerStyle,
-  getPlayerStyleTooltip,
-  PlayerRoleStats,
-} from './PlayerRoleStats';
+import { PlayerCardArt } from './player/PlayerCardArt';
+import { PlayerRoleStats } from './PlayerRoleStats';
 
 export interface PlayerCardBaseProps {
   player: Player;
@@ -328,202 +323,14 @@ function PlayerCardComponent(props: PlayerCardProps) {
       } ${isAddBlocked ? 'opacity-75' : ''} ${className}`}
     >
       <div className="flex-1 flex flex-col justify-between">
-        {/* Top Row (Above Line): Left Bare Portrait Touching Line + Right Name & Metadata */}
-        <div
-          className={`flex flex-row items-end ${
-            compact
-              ? 'px-2 pt-2 pb-0 gap-2.5'
-              : directory
-              ? 'px-2 pt-2 pb-0 gap-2 sm:px-3 sm:pt-3 sm:gap-3'
-              : 'px-2.5 pt-2.5 sm:px-3 sm:pt-3 pb-0 gap-3'
-          }`}
-        >
-          {/* Left: Portrait (No Container/Background, Flush to Bottom Line) */}
-          <Link
-            to={`/players/${player.id}`}
-            className={`relative block shrink-0 self-end overflow-hidden rounded-tl-xl border border-black/[0.08] dark:border-white/[0.08] ${
-              compact
-                ? 'w-14 aspect-square sm:w-16'
-                : directory
-                ? 'w-20 aspect-square sm:w-28'
-                : 'w-24 aspect-square sm:w-28'
-            } group`}
-          >
-            <PlayerJerseyAvatar
-              name={player.name}
-              avatarUrl={photoUrl}
-              jerseyUrl={avatarTeam?.jersey_image_url}
-              teamColor={avatarTeam?.color_hex}
-              className="h-full w-full transition-opacity duration-150 group-hover:opacity-90"
-            />
-          </Link>
-
-          {/* Right: Role/Team, OVR Badge, Name, Nationality / Style / OS Pill */}
-          <div
-            className={`flex-1 min-w-0 ${
-              compact
-                ? 'pb-2 space-y-0.5'
-                : directory
-                ? 'pb-2 space-y-1 sm:pb-3 sm:space-y-1.5'
-                : 'pb-2.5 sm:pb-3 space-y-1.5'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <div
-                  title={teamsTooltip}
-                  className={`flex items-center gap-1.5 min-w-0 ${
-                    compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'
-                  } font-medium text-[#6E6E73] dark:text-[#A1A1AA]`}
-                >
-                  {variant === 'selected' && props.battingOrder !== undefined && (
-                    <span className="font-display font-semibold text-[#1D1D1F] dark:text-white shrink-0">
-                      #{props.battingOrder}
-                    </span>
-                  )}
-                  <span className="truncate">{compact ? player.role : roleMeta.fullName}</span>
-                  {(player.team?.short_code || teamLogo) && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1 shrink-0 text-[#1D1D1F] dark:text-[#E4E4E7]">
-                        {teamLogo && (
-                          <img
-                            src={teamLogo}
-                            alt={player.team?.short_code ?? 'Club'}
-                            loading="lazy"
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                            className="w-3.5 h-3.5 rounded-full object-cover"
-                          />
-                        )}
-                        {player.team?.short_code && (
-                          <span>
-                            {player.team.short_code}
-                            {!compact && extraTeamsCount > 0 ? ` +${extraTeamsCount}` : ''}
-                          </span>
-                        )}
-                      </span>
-                    </>
-                  )}
-                </div>
-
-                <Link to={`/players/${player.id}`} className="block group mt-0.5">
-                  {first && (
-                    <div
-                      className={`${
-                        compact
-                          ? 'text-[10px]'
-                          : directory
-                          ? 'text-[10px] sm:text-xs'
-                          : 'text-[11px] sm:text-xs'
-                      } font-normal text-[#6E6E73] dark:text-[#A1A1AA] leading-tight truncate`}
-                    >
-                      {first}
-                    </div>
-                  )}
-                  <div
-                    className={`font-display ${
-                      compact
-                        ? 'text-xs sm:text-sm'
-                        : directory
-                        ? 'text-sm sm:text-lg'
-                        : 'text-base sm:text-lg'
-                    } font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] group-hover:opacity-75 transition-opacity leading-[1.1] tracking-tight truncate`}
-                  >
-                    {last}
-                  </div>
-                </Link>
-              </div>
-
-              {/* Rating Card (OVR / C / VC) */}
-              <div
-                title={
-                  isCaptain
-                    ? 'Captain (2x)'
-                    : isViceCaptain
-                    ? 'Vice-Captain (1.5x)'
-                    : player.overall_rating !== null && player.overall_rating !== undefined
-                    ? `Overall Rating: ${player.overall_rating}`
-                    : 'Overall Rating not set'
-                }
-                className={`shrink-0 rounded-lg text-center ${
-                  compact
-                    ? 'px-1.5 py-0.5 min-w-8'
-                    : directory
-                    ? 'px-1.5 py-0.5 min-w-9 sm:px-2 sm:py-1 sm:min-w-10'
-                    : 'px-2 py-1 min-w-10'
-                } ${ratingBadgeClasses}`}
-              >
-                <div
-                  className={`${
-                    compact
-                      ? 'text-[9px]'
-                      : directory
-                      ? 'text-[9px] sm:text-[10px]'
-                      : 'text-[10px]'
-                  } font-semibold text-[#6E6E73] dark:text-[#A1A1AA] leading-none`}
-                >
-                  {isCaptain ? '2X' : isViceCaptain ? '1.5X' : 'OVR'}
-                </div>
-                <div
-                  className={`font-display ${
-                    compact
-                      ? 'text-xs'
-                      : 'text-sm sm:text-base'
-                  } font-semibold leading-tight  mt-0.5`}
-                >
-                  {isCaptain
-                    ? 'C'
-                    : isViceCaptain
-                    ? 'VC'
-                    : player.overall_rating !== null && player.overall_rating !== undefined
-                    ? player.overall_rating
-                    : '—'}
-                </div>
-              </div>
-            </div>
-
-            <div
-              className={`flex flex-wrap items-center gap-1.5 min-w-0 ${
-                compact
-                  ? 'text-[10px] sm:text-[11px]'
-                  : directory
-                  ? 'text-[10px] sm:text-xs'
-                  : 'text-[11px] sm:text-xs'
-              } text-[#6E6E73] dark:text-[#A1A1AA]`}
-            >
-              <span className="inline-flex items-center gap-1 min-w-0">
-                <NationalityFlag
-                  nationality={player.nationality}
-                  size={compact ? 'xs' : 'sm'}
-                />
-                <span className="truncate" title={getPlayerStyleTooltip(player)}>
-                  {player.nationality}
-                  {!compact && ` · ${formatPlayerStyle(player)}`}
-                </span>
-              </span>
-
-              {variant === 'selected' && props.showHandTag && handTag && (
-                <span className="shrink-0 rounded bg-black/[0.05] dark:bg-white/[0.09] px-1 py-0.5 font-display text-[9px] font-semibold text-[#1D1D1F] dark:text-[#E4E4E7] leading-none">
-                  {handTag}
-                </span>
-              )}
-
-              {player.is_overseas && (
-                <span
-                  title="Overseas Player"
-                  className={`inline-flex items-center gap-0.5 shrink-0 rounded-md border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#18181D] text-[#1D1D1F] dark:text-[#F5F5F7] font-semibold leading-none ${
-                    compact ? 'px-1 py-0.5 text-[9px]' : 'px-1.5 py-0.5 text-[10px]'
-                  }`}
-                >
-                  <Plane className={compact ? 'w-2.5 h-2.5' : 'w-3 h-3'} aria-hidden="true" />
-                  <span>OS</span>
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
+        <Link to={`/players/${player.id}`} className="group block">
+          <PlayerCardArt
+            name={player.full_name?.trim() || player.name}
+            role={roleMeta.fullName}
+            avatarUrl={photoUrl}
+            className={`mx-1.5 mt-1.5 ${compact ? 'h-32' : directory ? 'h-40 sm:h-48' : 'h-44 sm:h-56'}`}
+          />
+        </Link>
         {/* Bottom Section (Below Divider Line): Full-Width Role Stats Grid */}
         {!compact && (
           <div
