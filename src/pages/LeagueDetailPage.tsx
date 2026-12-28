@@ -284,13 +284,13 @@ function LeagueDetailContent({ league }: { league: League }) {
         <dl className="grid grid-cols-2 divide-x divide-black/[0.06] dark:divide-white/[0.08] sm:grid-cols-3">
           <div className="px-4 py-3 sm:px-6">
             <dt className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">Teams</dt>
-            <dd className="mt-0.5 text-lg font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <dd className="mt-0.5 text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
               {teamsLoading ? '—' : teams.length}
             </dd>
           </div>
           <div className="px-4 py-3 sm:px-6">
             <dt className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">Active players</dt>
-            <dd className="mt-0.5 text-lg font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <dd className="mt-0.5 text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
               {playersLoading ? '—' : players.length}
             </dd>
           </div>

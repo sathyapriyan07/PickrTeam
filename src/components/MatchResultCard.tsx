@@ -90,7 +90,7 @@ function TeamPanel({
         </span>
       )}
       <span className="mt-1 text-[10px] font-bold">{code}</span>
-      <span className="mt-0.5 text-sm font-bold leading-4 tabular-nums sm:text-base">
+      <span className="mt-0.5 text-sm font-bold leading-4 sm:text-base">
         {innings ? `${innings.total_runs}/${innings.total_wickets}` : '—'}
       </span>
       <span className="text-[10px] leading-3 text-white/75">

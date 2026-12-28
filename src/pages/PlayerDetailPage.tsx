@@ -1587,7 +1587,7 @@ export function PlayerDetailPage() {
                     title={item.context}
                     className="min-w-[92px] flex-none rounded-lg border border-black/[0.08] px-2.5 py-2 dark:border-white/[0.1]"
                   >
-                    <div className="text-center text-sm font-semibold tabular-nums text-[#17315E] dark:text-[#E5E7EB]">
+                    <div className="text-center text-sm font-semibold text-[#17315E] dark:text-[#E5E7EB]">
                       {item.figure}
                     </div>
                     <div className="mt-1 truncate text-center text-[9px] text-[#6E6E73] dark:text-[#A1A1AA]">

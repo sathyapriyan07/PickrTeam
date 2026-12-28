@@ -208,7 +208,7 @@ function LeaderboardCard<T extends { key: string }>({
                   : ''
               }`}
             >
-              <span className="w-4 shrink-0 text-xs tabular-nums text-[#86868B] dark:text-[#A1A1AA]">
+              <span className="w-4 shrink-0 text-xs text-[#86868B] dark:text-[#A1A1AA]">
                 {idx + 1}
               </span>
               <div className="min-w-0 flex-1">
