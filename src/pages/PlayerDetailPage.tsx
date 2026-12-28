@@ -52,15 +52,6 @@ const TEAM_SHORT_CODES: Record<string, string> = {
   'hobart hurricanes': 'HBH',
 };
 
-const SERIES_BADGE_THEMES = [
-  'from-[#1E3A8A] to-[#2563EB] text-white',
-  'from-[#0F766E] to-[#14B8A6] text-white',
-  'from-[#312E81] to-[#6366F1] text-white',
-  'from-[#1F2937] to-[#4B5563] text-white',
-  'from-[#9A3412] to-[#EA580C] text-white',
-  'from-[#581C87] to-[#9333EA] text-white',
-];
-
 function getMatchYear(m: CricketMatch): string {
   const fromDate = (m.match_date ?? '').match(/^(\d{4})/);
   if (fromDate) return fromDate[1];
@@ -266,26 +257,6 @@ function buildSeriesTitle(baseName: string, season: string, year: string): strin
   return cleanName;
 }
 
-function getSeriesBadgeMeta(shortCode: string | null | undefined, title: string) {
-  const label = (shortCode || '').trim().toUpperCase() ||
-    title
-      .replace(/\b\d{4}(?:-\d{2,4})?\b/g, '')
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((w) => w[0])
-      .join('')
-      .slice(0, 3)
-      .toUpperCase() ||
-    'CR';
-  let hash = 0;
-  for (let i = 0; i < title.length; i += 1) {
-    hash = (hash * 31 + title.charCodeAt(i)) | 0;
-  }
-  const theme = SERIES_BADGE_THEMES[Math.abs(hash) % SERIES_BADGE_THEMES.length];
-  return { label: label.slice(0, 4), theme };
-}
-
 function findLeagueLogoUrl(
   leagues: League[],
   shortCode: string | null | undefined,
@@ -349,11 +320,11 @@ interface SeriesMatchGroup {
   title: string;
   year: string;
   leagueKey: string;
+  leagueLabel: string;
+  leagueCode: string;
   dateSpan: string;
   teamPlayedFor: string;
   logoUrl: string | null;
-  badgeLabel: string;
-  badgeTheme: string;
   latestDate: string;
   matches: PlayerMatchScoreEntry[];
   runs: number;
@@ -687,6 +658,7 @@ export function PlayerDetailPage() {
   const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [seriesCraftTabs, setSeriesCraftTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
+  const [selectedMatchLeagueKey, setSelectedMatchLeagueKey] = useState<string | null>(null);
   const [failedPlayerImageUrl, setFailedPlayerImageUrl] = useState<string | null>(null);
   const [matchLeagueFilter, setMatchLeagueFilter] = useState('all');
   const [matchSeasonFilter, setMatchSeasonFilter] = useState('all');
@@ -778,16 +750,9 @@ export function PlayerDetailPage() {
 
     for (const entry of formatMatchScores) {
       const m = entry.match;
-      const baseName = getDisplayCompetitionName(
-        m.tournament?.name?.trim() ||
-        m.series_name?.trim() ||
-        m.tournament?.short_code?.trim() ||
-        `${getMatchDisplayFormat(m)} Matches`
-      );
-      const season = (m.tournament?.season || m.season || '').trim();
+      const leagueInfo = getMatchLeagueInfo(m);
       const year = getMatchYear(m);
-      const seasonKey = season || year;
-      const key = `${baseName.toLowerCase()}::${seasonKey.toLowerCase()}`;
+      const key = `${leagueInfo.key}::${year}`;
       const list = map.get(key);
       if (list) {
         list.push(entry);
@@ -802,22 +767,16 @@ export function PlayerDetailPage() {
         (b.match.match_date || '').localeCompare(a.match.match_date || '')
       );
       const sample = sorted[0].match;
-      const baseName = getDisplayCompetitionName(
-        sample.tournament?.name?.trim() ||
-        sample.series_name?.trim() ||
-        sample.tournament?.short_code?.trim() ||
-        `${getMatchDisplayFormat(sample)} Matches`
-      );
-      const season = (sample.tournament?.season || sample.season || '').trim();
       const year = getMatchYear(sample);
-      const title = buildSeriesTitle(baseName, season, year);
-      const badge = getSeriesBadgeMeta(sample.tournament?.short_code, title);
+      const leagueInfo = getMatchLeagueInfo(sample);
+      const title =
+        year === 'Unknown' ? leagueInfo.label : buildSeriesTitle(leagueInfo.label, year, year);
       const logoUrl = findLeagueLogoUrl(
         leagues,
-        sample.tournament?.short_code,
-        baseName,
+        leagueInfo.code ?? leagueInfo.shortCode,
+        leagueInfo.label,
         title,
-        badge.label
+        leagueInfo.shortCode
       );
 
       const dated = sorted
@@ -879,18 +838,16 @@ export function PlayerDetailPage() {
         runs < 10 &&
         (wickets > 0 || ballsBowled > 0);
 
-      const leagueInfo = getMatchLeagueInfo(sample);
-
       groups.push({
         key,
         title,
         year,
         leagueKey: leagueInfo.key,
+        leagueLabel: leagueInfo.label,
+        leagueCode: leagueInfo.shortCode,
         dateSpan,
         teamPlayedFor,
         logoUrl,
-        badgeLabel: badge.label,
-        badgeTheme: badge.theme,
         latestDate: maxDate,
         matches: sorted,
         runs,
@@ -909,6 +866,25 @@ export function PlayerDetailPage() {
     return groups.sort((a, b) => b.latestDate.localeCompare(a.latestDate));
   }, [formatMatchScores, leagues, player?.role]);
 
+  const matchLeagueOptions = useMemo(() => {
+    const options = new Map<string, { key: string; code: string; logoUrl: string | null }>();
+    for (const group of groupedMatchScores) {
+      if (!options.has(group.leagueKey)) {
+        options.set(group.leagueKey, {
+          key: group.leagueKey,
+          code: group.leagueCode,
+          logoUrl: group.logoUrl,
+        });
+      }
+    }
+    return [...options.values()];
+  }, [groupedMatchScores]);
+
+  const selectedLeagueKey = matchLeagueOptions.some(
+    (league) => league.key === selectedMatchLeagueKey
+  )
+    ? selectedMatchLeagueKey
+    : matchLeagueOptions[0]?.key ?? null;
   const careerContextBreakdowns = useMemo(
     () => ({
       opponents: buildMatchContextBreakdowns(
@@ -1567,18 +1543,7 @@ export function PlayerDetailPage() {
       {activePageTab === 'matches' && (
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <div className="flex items-center gap-2.5">
-              <h2 className="font-display text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
-                {activeFormat} Match Scores
-              </h2>
-              {FormatSelector}
-            </div>
-            <span className="text-[10px] font-normal text-[#6E6E73] dark:text-[#A1A1AA] ">
-              {formatMatchScores.length}{' '}
-              {formatMatchScores.length === 1 ? 'Match' : 'Matches'} ·{' '}
-              {groupedMatchScores.length}{' '}
-              {groupedMatchScores.length === 1 ? 'Series' : 'Series'}
-            </span>
+            {FormatSelector}
           </div>
 
           {formatMatchScores.length === 0 ? (
@@ -1587,8 +1552,45 @@ export function PlayerDetailPage() {
             </div>
           ) : null}
 
-          <div className="space-y-2 sm:space-y-4">
-            {groupedMatchScores.map((group, groupIndex) => {
+          <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[5rem_minmax(0,1fr)] sm:gap-5 lg:grid-cols-[6rem_minmax(0,1fr)]">
+            <aside
+              aria-label="League selection"
+              className="min-w-0 self-start lg:sticky lg:top-20"
+            >
+              <div className="flex min-w-0 flex-col items-center gap-1">
+                {matchLeagueOptions.map((league) => {
+                  const isSelected = selectedLeagueKey === league.key;
+                  return (
+                    <button
+                      key={league.key}
+                      type="button"
+                      aria-pressed={isSelected}
+                      aria-label={`Select ${league.code}`}
+                      title={league.code}
+                      onClick={() => setSelectedMatchLeagueKey(league.key)}
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md border p-1 transition-colors sm:h-12 sm:w-12 ${
+                        isSelected
+                          ? 'border-[#007AFF]/40 bg-[#007AFF]/10'
+                          : 'border-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
+                      }`}
+                    >
+                      {league.logoUrl && (
+                        <img
+                          src={league.logoUrl}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-contain"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
+            <div className="min-w-0 space-y-3 sm:space-y-5">
+            {groupedMatchScores
+              .filter((group) => group.leagueKey === selectedLeagueKey)
+              .map((group, groupIndex) => {
               const isExpanded = expandedSeries[group.key] ?? groupIndex === 0;
               const resultsHref = buildResultsUrl(group.year, group.leagueKey);
 
@@ -1613,29 +1615,11 @@ export function PlayerDetailPage() {
               return (
                 <div
                   key={group.key}
-                  className="space-y-2 border-b border-black/[0.08] pb-2 dark:border-white/[0.08] last:border-b-0 last:pb-0 sm:space-y-3.5 sm:pb-4"
+                  className="space-y-3 border-b border-black/[0.08] pb-3 dark:border-white/[0.08] last:border-b-0 last:pb-0 sm:space-y-4 sm:pb-5"
                 >
                   {/* Series Header */}
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-                      {group.logoUrl ? (
-                        <img
-                          src={group.logoUrl}
-                          alt={group.title}
-                          referrerPolicy="no-referrer"
-                          className="h-8 w-8 shrink-0 object-contain select-none sm:h-12 sm:w-12"
-                        />
-                      ) : (
-                        <div
-                          className={`h-8 w-8 shrink-0 rounded-lg bg-gradient-to-br ${group.badgeTheme} flex items-center justify-center shadow-xs select-none sm:h-12 sm:w-12 sm:rounded-xl`}
-                          aria-hidden="true"
-                        >
-                          <span className="text-[9px] font-semibold tracking-tight sm:text-xs">
-                            {group.badgeLabel}
-                          </span>
-                        </div>
-                      )}
-
+                    <div className="flex min-w-0 items-center">
                       <div className="min-w-0">
                         <Link
                           to={resultsHref}
@@ -1667,10 +1651,6 @@ export function PlayerDetailPage() {
                       aria-label={isExpanded ? 'Collapse series matches' : 'Expand series matches'}
                       className="inline-flex shrink-0 items-center gap-0.5 rounded-lg px-1 py-0.5 text-[10px] font-medium text-[#6E6E73] transition-colors hover:bg-black/[0.04] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:bg-white/[0.06] dark:hover:text-[#F5F5F7] sm:gap-1 sm:px-2 sm:py-1 sm:text-[11px]"
                     >
-                      <span className="hidden sm:inline ">
-                        {group.matches.length}{' '}
-                        {group.matches.length === 1 ? 'Match' : 'Matches'}
-                      </span>
                       {isExpanded ? (
                         <ChevronDown className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       ) : (
@@ -1754,7 +1734,7 @@ export function PlayerDetailPage() {
 
                   {/* Match Scores Table */}
                   {isExpanded && (
-                    <div className="overflow-x-auto -mx-4 sm:-mx-5">
+                    <div className="overflow-x-auto">
                       <table className="w-full text-center border-collapse">
                         <thead>
                           <tr className="bg-[#ECECEE] text-[9px] font-medium text-[#64748B] dark:bg-white/[0.06] dark:text-[#A1A1AA] sm:text-[11px]">
@@ -1871,7 +1851,8 @@ export function PlayerDetailPage() {
                   )}
                 </div>
               );
-            })}
+              })}
+            </div>
           </div>
         </section>
       )}
