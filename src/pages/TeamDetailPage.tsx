@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronDown, Search, Users } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { NationalityFlag } from '../components/NationalityFlag';
 import { SetupBanner } from '../components/SetupBanner';
 import { TeamEmblem } from '../components/TeamEmblem';
 import {
@@ -11,8 +12,8 @@ import {
   type YearBattingRow,
   type YearBowlingRow,
 } from '../hooks/useMatchQueries';
-import { usePlayers, useTeams } from '../hooks/useQueries';
-import { ROLE_META, ROLES_ORDER } from '../lib/constants';
+import { useLeagues, usePlayers, useTeams } from '../hooks/useQueries';
+import { DEFAULT_PLAYER_CARD_IMAGE, ROLE_META, ROLES_ORDER } from '../lib/constants';
 import { getDisplayCompetitionName } from '../lib/resultsLeague';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { CricketMatch, Team } from '../types/database';
@@ -216,6 +217,7 @@ interface TeamLeaderboardPlayer {
   name: string;
   matches: number;
   runs: number;
+  dismissals: number;
   wickets: number;
   hundreds: number;
   fifties: number;
@@ -259,6 +261,7 @@ function buildTeamLeaderboard(
         name,
         matches: 0,
         runs: 0,
+        dismissals: 0,
         wickets: 0,
         hundreds: 0,
         fifties: 0,
@@ -285,6 +288,7 @@ function buildTeamLeaderboard(
     player.matchIds.add(row.match_id);
     if (row.did_not_bat) continue;
     player.runs += row.runs;
+    if (!row.is_not_out) player.dismissals += 1;
     player.fours += row.fours;
     player.sixes += row.sixes;
     if (row.runs >= 100) player.hundreds += 1;
@@ -338,156 +342,85 @@ function buildTeamLeaderboard(
   return [...players.values()];
 }
 
-interface TeamLeaderboardEntry {
+interface BattingLeaderboardTableProps {
   title: string;
   players: TeamLeaderboardPlayer[];
   getValue: (player: TeamLeaderboardPlayer) => string;
-}
-
-function buildTeamLeaderboardEntries(players: TeamLeaderboardPlayer[]): TeamLeaderboardEntry[] {
-  const top = (
-    title: string,
-    test: (player: TeamLeaderboardPlayer) => boolean,
-    sort: (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) => number,
-    getValue: (player: TeamLeaderboardPlayer) => string
-  ): TeamLeaderboardEntry => ({
-    title,
-    players: players.filter(test).sort(sort).slice(0, 5),
-    getValue,
-  });
-  const byName = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
-    a.name.localeCompare(b.name);
-  const byNumber = (a: number, b: number) => b - a;
-
-  return [
-    top(
-      'Most Runs',
-      (player) => player.runs > 0,
-      (a, b) => byNumber(a.runs, b.runs) || byName(a, b),
-      (player) => String(player.runs)
-    ),
-    top(
-      'Most Wickets',
-      (player) => player.wickets > 0,
-      (a, b) =>
-        byNumber(a.wickets, b.wickets) ||
-        a.bestBowlingRuns - b.bestBowlingRuns ||
-        byName(a, b),
-      (player) => String(player.wickets)
-    ),
-    top(
-      'Most Matches',
-      (player) => player.matches > 0,
-      (a, b) => byNumber(a.matches, b.matches) || byName(a, b),
-      (player) => String(player.matches)
-    ),
-    top(
-      'Most 100s',
-      (player) => player.hundreds > 0,
-      (a, b) => byNumber(a.hundreds, b.hundreds) || byName(a, b),
-      (player) => String(player.hundreds)
-    ),
-    top(
-      'Most 50s',
-      (player) => player.fifties > 0,
-      (a, b) => byNumber(a.fifties, b.fifties) || byName(a, b),
-      (player) => String(player.fifties)
-    ),
-    top(
-      'Highest Score',
-      (player) => player.highestRuns > 0,
-      (a, b) => byNumber(a.highestRuns, b.highestRuns) || byName(a, b),
-      (player) => `${player.highestRuns}${player.highestNotOut ? '*' : ''}`
-    ),
-    top(
-      'Best Bowling',
-      (player) => player.hasBowled,
-      (a, b) =>
-        byNumber(a.bestBowlingWickets, b.bestBowlingWickets) ||
-        a.bestBowlingRuns - b.bestBowlingRuns ||
-        byName(a, b),
-      (p) => `${p.bestBowlingWickets}/${p.bestBowlingRuns} (${p.bestBowlingOvers})`
-    ),
-    top(
-      'Player of the Match',
-      (player) => player.potmAwards > 0,
-      (a, b) => byNumber(a.potmAwards, b.potmAwards) || byName(a, b),
-      (player) => String(player.potmAwards)
-    ),
-    top(
-      'Most 4s',
-      (player) => player.fours > 0,
-      (a, b) => byNumber(a.fours, b.fours) || byName(a, b),
-      (player) => String(player.fours)
-    ),
-    top(
-      'Most 6s',
-      (player) => player.sixes > 0,
-      (a, b) => byNumber(a.sixes, b.sixes) || byName(a, b),
-      (player) => String(player.sixes)
-    ),
-  ];
-}
-
-function TeamLeaderboardCard({
-  entry,
-  accent,
-  playerById,
-}: {
-  entry: TeamLeaderboardEntry;
+  playerById: Map<string, { image_url: string | null; card_image_url?: string | null }>;
   accent: string;
-  playerById: Map<string, { image_url: string | null }>;
-}) {
+  showAverage?: boolean;
+}
+
+function BattingLeaderboardTable({
+  title,
+  players,
+  getValue,
+  playerById,
+  accent,
+  showAverage = false,
+}: BattingLeaderboardTableProps) {
+  const [visibleCount, setVisibleCount] = useState(5);
+  const visiblePlayers = players.slice(0, visibleCount);
+  const valueLabel = title === 'Most Runs'
+    ? 'Runs'
+    : title === 'Highest Average'
+    ? 'Avg'
+    : title === 'Highest Score'
+    ? 'Score'
+    : title.replace('Most ', '');
+
   return (
-    <section className="apple-card overflow-hidden rounded-2xl bg-white dark:bg-[#1C1C21]">
-      <h3 className="border-b border-black/[0.06] dark:border-white/[0.08] px-4 py-3 font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-        {entry.title}
-      </h3>
-      {entry.players.length === 0 ? (
-        <p className="px-4 py-5 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-          No records available.
-        </p>
-      ) : (
-        <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
-          {entry.players.map((player, index) => {
-            const profile = player.playerId ? playerById.get(player.playerId) : undefined;
-            const contents = (
-              <>
-                <PlayerAvatar
-                  name={player.name}
-                  imageUrl={profile?.image_url}
-                  accentHex={accent}
-                  size="sm"
-                  fallbackToPlayerPlaceholder
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {index + 1}. {player.name}
-                  </span>
-                  <span className="block text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                    {player.matches} {player.matches === 1 ? 'match' : 'matches'}
-                  </span>
+    <section className="overflow-hidden rounded-xl border border-black/[0.08] bg-white dark:border-white/[0.1] dark:bg-[#1C1C21]">
+      <h3 className="border-b border-black/[0.08] px-2.5 py-2 text-xs font-semibold text-[#1D1D1F] dark:border-white/[0.1] dark:text-[#F5F5F7]">{title}</h3>
+      <div className={`grid items-center gap-2 border-b border-black/[0.08] px-2.5 py-1.5 text-[10px] font-semibold text-[#6E6E73] dark:border-white/[0.1] dark:text-[#A1A1AA] ${showAverage ? 'grid-cols-[minmax(0,1fr)_3rem_3.5rem]' : 'grid-cols-[minmax(0,1fr)_3.5rem]'}`}>
+        <span>Player</span>
+        {showAverage && <span className="text-right">Avg</span>}
+        <span className="text-right">{valueLabel}</span>
+      </div>
+      <div className="divide-y divide-black/[0.08] dark:divide-white/[0.08]">
+        {visiblePlayers.map((player, index) => {
+          const profile = player.playerId ? playerById.get(player.playerId) : undefined;
+          const row = (
+            <div
+              className={`grid min-h-[44px] items-stretch gap-2 px-2.5 ${showAverage ? 'grid-cols-[minmax(0,1fr)_3rem_3.5rem]' : 'grid-cols-[minmax(0,1fr)_3.5rem]'} ${index === 0 ? 'text-white' : 'text-[#1D1D1F] dark:text-[#F5F5F7]'}`}
+              style={index === 0 ? { backgroundColor: accent } : undefined}
+            >
+              <div className="flex min-w-0 items-stretch gap-1.5">
+                <span className="w-4 shrink-0 self-center text-center text-[10px] font-bold">{index + 1}</span>
+                <span className="flex h-full shrink-0 items-end">
+                  <PlayerAvatar
+                    name={player.name}
+                    imageUrl={profile?.card_image_url || profile?.image_url}
+                    accentHex={accent}
+                    size="sm"
+                    bare
+                    fallbackToPlayerPlaceholder
+                  />
                 </span>
-                <span className="shrink-0 text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  {entry.getValue(player)}
-                </span>
-              </>
-            );
-            return player.playerId ? (
-              <Link
-                key={player.key}
-                to={`/players/${player.playerId}`}
-                className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#FAFAFC] dark:hover:bg-white/[0.04]"
-              >
-                {contents}
-              </Link>
-            ) : (
-              <div key={player.key} className="flex items-center gap-2.5 px-4 py-2.5">
-                {contents}
+                <span className="min-w-0 self-center text-[11px] font-semibold leading-tight">{player.name}</span>
               </div>
-            );
-          })}
-        </div>
+              {showAverage && (
+                <span className="self-center text-right text-[10px] font-medium">
+                  {player.dismissals > 0 ? (player.runs / player.dismissals).toFixed(1) : '—'}
+                </span>
+              )}
+              <span className="self-center text-right font-display text-sm font-black">{getValue(player)}</span>
+            </div>
+          );
+          return player.playerId ? (
+            <Link key={player.key} to={`/players/${player.playerId}`} className="block hover:brightness-95 dark:hover:brightness-110">{row}</Link>
+          ) : <div key={player.key}>{row}</div>;
+        })}
+        {players.length === 0 && <p className="px-2.5 py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">No records available.</p>}
+      </div>
+      {visibleCount < players.length && (
+        <button
+          type="button"
+          onClick={() => setVisibleCount((count) => count + 5)}
+          className="w-full border-t border-black/[0.08] px-2.5 py-2 text-xs font-semibold text-[#007AFF] hover:bg-black/[0.03] dark:border-white/[0.08] dark:hover:bg-white/[0.04]"
+        >
+          View more
+        </button>
       )}
     </section>
   );
@@ -594,14 +527,18 @@ function SearchableYearSelect({
   );
 }
 
+type DetailTab = 'overview' | 'squad' | 'leaderboard';
+
 export function TeamDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const [activeTab, setActiveTab] = useState<DetailTab>('overview');
   const {
     data: teams = [],
     isLoading: teamsLoading,
     isError: teamsError,
     error: teamsLoadError,
   } = useTeams(undefined, true);
+  const { data: leagues = [] } = useLeagues(true);
   const {
     data: players = [],
     isLoading: playersLoading,
@@ -715,14 +652,34 @@ export function TeamDetailPage() {
         : [],
     [leaderboardMatches, team, yearMatchStats]
   );
-  const teamLeaderboardEntries = useMemo(
-    () => buildTeamLeaderboardEntries(teamLeaderboardPlayers),
-    [teamLeaderboardPlayers]
-  );
   const playersById = useMemo(
     () => new Map(players.map((player) => [player.id, player])),
     [players]
   );
+  const battingLeaderboards = useMemo(() => {
+    const byRuns = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
+      b.runs - a.runs || a.name.localeCompare(b.name);
+    const byAverage = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
+      b.runs / b.dismissals - a.runs / a.dismissals || byRuns(a, b);
+    const byHighestScore = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
+      b.highestRuns - a.highestRuns || byRuns(a, b);
+    const byCount = (field: 'hundreds' | 'fifties' | 'fours' | 'sixes') =>
+      (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) => b[field] - a[field] || byRuns(a, b);
+    const sorted = (
+      test: (player: TeamLeaderboardPlayer) => boolean,
+      compare: (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) => number
+    ) => teamLeaderboardPlayers.filter(test).sort(compare);
+
+    return [
+      { title: 'Most Runs', players: sorted((p) => p.runs > 0, byRuns), getValue: (p: TeamLeaderboardPlayer) => String(p.runs), showAverage: true },
+      { title: 'Highest Average', players: sorted((p) => p.runs > 0 && p.dismissals > 0, byAverage), getValue: (p: TeamLeaderboardPlayer) => (p.runs / p.dismissals).toFixed(1) },
+      { title: 'Highest Score', players: sorted((p) => p.highestRuns > 0, byHighestScore), getValue: (p: TeamLeaderboardPlayer) => `${p.highestRuns}${p.highestNotOut ? '*' : ''}` },
+      { title: 'Most 100s', players: sorted((p) => p.hundreds > 0, byCount('hundreds')), getValue: (p: TeamLeaderboardPlayer) => String(p.hundreds) },
+      { title: 'Most 50s', players: sorted((p) => p.fifties > 0, byCount('fifties')), getValue: (p: TeamLeaderboardPlayer) => String(p.fifties) },
+      { title: 'Most 4s', players: sorted((p) => p.fours > 0, byCount('fours')), getValue: (p: TeamLeaderboardPlayer) => String(p.fours) },
+      { title: 'Most 6s', players: sorted((p) => p.sixes > 0, byCount('sixes')), getValue: (p: TeamLeaderboardPlayer) => String(p.sixes) },
+    ];
+  }, [teamLeaderboardPlayers]);
   const roster =
     displaySquadYear === CURRENT_SQUAD ? currentRoster : historicalRoster;
   const rosterGroups = ROLES_ORDER.map((role) => ({
@@ -732,6 +689,10 @@ export function TeamDetailPage() {
   const accent = team?.color_hex && /^#[\da-f]{6}$/i.test(team.color_hex)
     ? team.color_hex
     : '#2563EB';
+  const leagueTeams = useMemo(
+    () => teams.filter((t) => t.league_id === team?.league_id && t.id !== team?.id),
+    [teams, team]
+  );
 
   useEffect(() => {
     if (teamsLoading || playersLoading || activityLoading) return;
@@ -813,263 +774,263 @@ export function TeamDetailPage() {
     );
   }
 
+  const TABS: { id: DetailTab; label: string }[] = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'squad', label: 'Squad' },
+    { id: 'leaderboard', label: 'Leaderboard' },
+  ];
+
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-      <Link
-        to="/teams"
-        className="inline-flex items-center gap-2 text-sm font-medium text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        All teams
-      </Link>
-
-      <section className="relative overflow-hidden apple-card rounded-3xl bg-white dark:bg-[#1C1C21] p-5 sm:p-8">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.12] dark:opacity-[0.18]"
-          style={{
-            background: `radial-gradient(ellipse at 10% 50%, ${accent} 0%, transparent 58%)`,
-          }}
-        />
-        <div className="relative flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-7">
-          <TeamEmblem team={team} size="lg" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-[#F2F4F7] dark:bg-white/[0.08] px-2 py-1 text-[11px] font-semibold text-[#6E6E73] dark:text-[#C4C4CC]">
-                {team.short_code}
-              </span>
-              {team.league && (
-                <span className="rounded-md bg-[#EAF2FF] dark:bg-[#142A48] px-2 py-1 text-[11px] font-semibold text-[#005DBA] dark:text-[#B9D7FF]">
-                  {getDisplayCompetitionName(team.league.code)}
-                </span>
-              )}
+    <main className="max-w-7xl mx-auto">
+      {/* League teams strip */}
+      <div className="px-4 sm:px-6 py-2 overflow-x-auto">
+        <div className="flex items-center gap-1 min-w-max">
+          <Link to="/teams" className="mr-2 shrink-0">
+            <ArrowLeft className="w-4 h-4 text-[#6E6E73]" />
+          </Link>
+          {/* Current team */}
+          <div className="flex flex-col items-center gap-1 px-2 py-1 rounded-lg">
+            <div className="w-9 h-9 flex items-center justify-center overflow-hidden">
+              {team.logo_url
+                ? <img src={team.logo_url} alt={team.name} className="w-full h-full object-contain" />
+                : <span className="text-[10px] font-bold" style={{ color: accent }}>{team.short_code}</span>}
             </div>
-            <h1 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
-              {team.name}
-            </h1>
-            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-              {getDisplayCompetitionName(team.league?.name ?? 'League not set')} · Active team
-            </p>
           </div>
+          {leagueTeams.map((lt) => {
+            const ltColor = lt.color_hex?.startsWith('#') ? lt.color_hex : `#${lt.color_hex ?? '888'}`;
+            return (
+              <Link key={lt.id} to={`/teams/${lt.id}`} className="flex flex-col items-center gap-1 px-2 py-1 rounded-lg">
+                <div className="w-9 h-9 flex items-center justify-center overflow-hidden">
+                  {lt.logo_url
+                    ? <img src={lt.logo_url} alt={lt.name} className="w-full h-full object-contain" />
+                    : <span className="text-[10px] font-bold" style={{ color: ltColor }}>{lt.short_code}</span>}
+                </div>
+              </Link>
+            );
+          })}
         </div>
-      </section>
+      </div>
 
-      <section className="space-y-3">
-        <h2 className="px-1 font-display text-xl font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-          Team stats
-        </h2>
-        {matchesError ? (
-          <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-              Could not load team results: {matchesLoadError instanceof Error ? matchesLoadError.message : 'Unexpected match data error'}
-            </p>
+      {/* Hero banner */}
+      <div
+        className="relative overflow-hidden"
+        style={{ backgroundColor: accent, minHeight: '160px' }}
+      >
+        {/* Sunburst */}
+        <div className="absolute inset-0" style={{ background: `repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.08) 0deg 9deg, transparent 9deg 18deg)` }} />
+        <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse at 70% 30%, rgba(255,255,255,0.18) 0%, transparent 55%)` }} />
+        <div className="relative z-10 flex flex-col items-center justify-center py-5 px-4 text-center gap-2">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center overflow-hidden">
+            {team.logo_url
+              ? <img src={team.logo_url} alt={team.name} className="w-full h-full object-contain drop-shadow-lg" />
+              : <span className="text-2xl font-bold text-white">{team.short_code}</span>}
+          </div>
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-white drop-shadow">
+            {team.name}
+          </h1>
+          {careerStats && careerStats.titleYears.length > 0 && (
+            <div className="flex items-center gap-2 text-white/90 text-xs font-medium">
+              <span>🏆</span>
+              <span>{careerStats.titleYears.join(', ')}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Tab bar */}
+      <div className="bg-white dark:bg-[#1C1C21] border-b border-black/[0.06] dark:border-white/[0.08] px-4 sm:px-6">
+        <div className="flex gap-0">
+          {TABS.map((tab) => (
             <button
+              key={tab.id}
               type="button"
-              onClick={() => void refetchMatches()}
-              className="apple-btn-secondary px-3 py-1.5 text-xs"
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors ${
+                activeTab === tab.id
+                  ? 'border-[#E03A3A] text-[#1D1D1F] dark:text-[#F5F5F7]'
+                  : 'border-transparent text-[#6E6E73] dark:text-[#A1A1AA]'
+              }`}
             >
-              Retry
+              {tab.label}
             </button>
-          </div>
-        ) : matchesLoading || !careerStats ? (
-          <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-5 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-            Loading team stats…
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-            {[
-              { label: 'Matches', value: String(careerStats.matches) },
-              { label: 'Wins', value: String(careerStats.wins) },
-              { label: 'Losses', value: String(careerStats.losses) },
-              { label: 'Win %', value: `${careerStats.winPercentage}%` },
-              { label: 'Titles', value: String(careerStats.titles) },
-              {
-                label: 'Title years',
-                value: careerStats.titleYears.join(' · ') || '—',
-                title: careerStats.titleYears.join(', '),
-              },
-              { label: 'Times qualified', value: String(careerStats.qualifications) },
-              { label: 'Finals played', value: String(careerStats.finalsPlayed) },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                title={stat.title}
-                className="apple-card min-w-0 rounded-xl bg-white dark:bg-[#1C1C21] px-3 py-3 sm:px-4 sm:py-4"
-              >
-                <div className="text-[11px] sm:text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-                  {stat.label}
-                </div>
-                <div className="mt-1 truncate font-display text-lg sm:text-xl font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  {stat.value}
-                </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Tab content */}
+      <div className="px-4 sm:px-6 py-6 space-y-6">
+
+        {/* Overview tab */}
+        {activeTab === 'overview' && (
+          <section className="space-y-3">
+            <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Team Stats</h2>
+            {matchesError ? (
+              <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                  Could not load team results: {matchesLoadError instanceof Error ? matchesLoadError.message : 'Unexpected match data error'}
+                </p>
+                <button type="button" onClick={() => void refetchMatches()} className="apple-btn-secondary px-3 py-1.5 text-xs">Retry</button>
               </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 px-1">
-          <div>
-            <h2 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-              Squad
-            </h2>
-            <p className="mt-1 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-              {displaySquadYear === CURRENT_SQUAD
-                ? `Active players assigned to ${team.short_code}.`
-                : `Players who represented ${team.short_code} in ${displaySquadYear}.`}
-            </p>
-          </div>
-          <div className="flex w-full flex-col gap-1 sm:w-auto sm:items-end">
-            <SearchableYearSelect
-              value={displaySquadYear}
-              options={yearOptions}
-              onChange={setSelectedSquadYear}
-            />
-            <span className="text-right text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-              {roster.length} players
-            </span>
-          </div>
-        </div>
-
-        {activityError && (
-          <p role="status" className="px-1 text-xs text-amber-700 dark:text-amber-400">
-            Historical squad years are unavailable:{' '}
-            {activityLoadError instanceof Error
-              ? activityLoadError.message
-              : 'match history could not be loaded'}
-          </p>
+            ) : matchesLoading || !careerStats ? (
+              <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-5 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">Loading team stats…</div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+                {[
+                  { label: 'Matches', value: String(careerStats.matches) },
+                  { label: 'Wins', value: String(careerStats.wins) },
+                  { label: 'Losses', value: String(careerStats.losses) },
+                  { label: 'Win %', value: `${careerStats.winPercentage}%` },
+                  { label: 'Titles', value: String(careerStats.titles) },
+                  { label: 'Title years', value: careerStats.titleYears.join(' · ') || '—', title: careerStats.titleYears.join(', ') },
+                  { label: 'Times qualified', value: String(careerStats.qualifications) },
+                  { label: 'Finals played', value: String(careerStats.finalsPlayed) },
+                ].map((stat) => (
+                  <div key={stat.label} title={stat.title} className="apple-card min-w-0 rounded-xl bg-white dark:bg-[#1C1C21] px-3 py-3 sm:px-4 sm:py-4">
+                    <div className="text-[11px] sm:text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA]">{stat.label}</div>
+                    <div className="mt-1 truncate font-display text-lg sm:text-xl font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">{stat.value}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         )}
 
-        {roster.length === 0 ? (
-          <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-8 text-center space-y-3">
-            <Users className="mx-auto w-8 h-8 text-[#86868B]" />
-            <h3 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-              {displaySquadYear === CURRENT_SQUAD
-                ? 'No active players assigned'
-                : `No squad records for ${displaySquadYear}`}
-            </h3>
-            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-              {displaySquadYear === CURRENT_SQUAD
-                ? 'The squad will appear here when players are assigned to this team.'
-                : 'No linked player match appearances were found for this team and year.'}
-            </p>
-            <Link
-              to="/players"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#007AFF] dark:text-[#64B5F6]"
-            >
-              Browse players <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-5">
-            {rosterGroups.map(({ role, players: rolePlayers }) => (
-              <section key={role} className="space-y-2">
-                <div className="flex items-center justify-between gap-3 px-1">
-                  <h3 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {ROLE_META[role].fullName}
-                  </h3>
-                  <span className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-                    {rolePlayers.length}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                  {rolePlayers.map((player) => (
-                    <Link
-                      key={player.id}
-                      to={`/players/${player.id}`}
-                      className="apple-card rounded-xl bg-white dark:bg-[#1C1C21] px-3 py-3 flex items-center gap-3 hover:bg-[#FAFAFC] dark:hover:bg-white/[0.04] transition-colors"
+        {/* Squad tab */}
+        {activeTab === 'squad' && (
+          <section className="space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Squad</h2>
+                <p className="mt-1 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                  {displaySquadYear === CURRENT_SQUAD
+                    ? `Active players assigned to ${team.short_code}.`
+                    : `Players who represented ${team.short_code} in ${displaySquadYear}.`}
+                </p>
+              </div>
+              <div className="flex w-full flex-col gap-1 sm:w-auto sm:items-end">
+                <SearchableYearSelect value={displaySquadYear} options={yearOptions} onChange={setSelectedSquadYear} />
+                <span className="text-right text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA]">{roster.length} players</span>
+              </div>
+            </div>
+            {activityError && (
+              <p role="status" className="text-xs text-amber-700 dark:text-amber-400">
+                Historical squad years are unavailable:{' '}
+                {activityLoadError instanceof Error ? activityLoadError.message : 'match history could not be loaded'}
+              </p>
+            )}
+            {roster.length === 0 ? (
+              <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-8 text-center space-y-3">
+                <Users className="mx-auto w-8 h-8 text-[#86868B]" />
+                <h3 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  {displaySquadYear === CURRENT_SQUAD ? 'No active players assigned' : `No squad records for ${displaySquadYear}`}
+                </h3>
+                <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                  {displaySquadYear === CURRENT_SQUAD
+                    ? 'The squad will appear here when players are assigned to this team.'
+                    : 'No linked player match appearances were found for this team and year.'}
+                </p>
+                <Link to="/players" className="inline-flex items-center gap-2 text-sm font-semibold text-[#007AFF] dark:text-[#64B5F6]">
+                  Browse players <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                {roster.map((player, idx) => (
+                  <Link
+                    key={player.id}
+                    to={`/players/${player.id}`}
+                    className="rounded-2xl overflow-hidden shadow-sm bg-white dark:bg-[#1C1C21]"
+                  >
+                    {/* Card image area with sunburst */}
+                    <div
+                      className="relative overflow-hidden"
+                      style={{
+                        backgroundColor: accent,
+                        background: `repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.12) 0deg 9deg, transparent 9deg 18deg), ${accent}`,
+                        height: '140px',
+                      }}
                     >
-                      <PlayerAvatar
-                        name={player.name}
-                        imageUrl={player.image_url}
-                        accentHex={accent}
-                        size="sm"
-                        fallbackToPlayerPlaceholder
+                      {/* Overseas icon top-right */}
+                      {player.is_overseas && (
+                        <span className="absolute top-2 right-2 z-10 text-sm">✈️</span>
+                      )}
+                      {/* Player image */}
+                      <img
+                        src={player.card_image_url || player.image_url || DEFAULT_PLAYER_CARD_IMAGE}
+                        alt={player.name}
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          const image = e.currentTarget;
+                          if (image.dataset.usingFallback === 'true') {
+                            image.style.display = 'none';
+                            return;
+                          }
+                          image.dataset.usingFallback = 'true';
+                          image.src = DEFAULT_PLAYER_CARD_IMAGE;
+                        }}
+                        className="absolute bottom-0 left-1/2 -translate-x-1/2 h-full object-contain object-bottom"
                       />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                          {player.name}
-                        </div>
-                        <div className="mt-0.5 truncate text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-                          {player.nationality || 'Nationality not set'}
-                          {player.batting_style ? ` · ${player.batting_style}` : ''}
-                        </div>
-                      </div>
-                      <ArrowRight className="w-4 h-4 shrink-0 text-[#86868B]" />
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
+                    </div>
+                    {/* Name + role */}
+                    <div className="px-2 py-2">
+                      <div className="text-xs font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">{player.name}</div>
+                      <div className="text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">{ROLE_META[player.role].fullName}</div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
         )}
-      </section>
 
-      <section className="space-y-3">
-        <div className="px-1">
-          <h2 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-            Team leaderboard
-          </h2>
-          <p className="mt-1 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-            All-time records from completed matches across every season.
-          </p>
-        </div>
-        {matchesError ? (
-          <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-              Team leaderboard match history is unavailable.
-            </p>
-            <button
-              type="button"
-              onClick={() => void refetchMatches()}
-              className="apple-btn-secondary px-3 py-1.5 text-xs"
-            >
-              Retry
-            </button>
-          </div>
-        ) : leaderboardError ? (
-          <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-              Could not load team leaderboard:{' '}
-              {leaderboardLoadError instanceof Error
-                ? leaderboardLoadError.message
-                : 'Unexpected scorecard data error'}
-            </p>
-            <button
-              type="button"
-              onClick={() => void refetchLeaderboard()}
-              className="apple-btn-secondary px-3 py-1.5 text-xs"
-            >
-              Retry
-            </button>
-          </div>
-        ) : leaderboardLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-            {[...Array(6)].map((_, index) => (
-              <div
-                key={index}
-                className="apple-card h-52 rounded-2xl bg-white dark:bg-[#1C1C21] animate-pulse"
-              />
-            ))}
-          </div>
-        ) : leaderboardMatchIds.length === 0 ? (
-          <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-6 text-center text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-            No completed matches are available for this leaderboard.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-            {teamLeaderboardEntries.map((entry) => (
-              <TeamLeaderboardCard
-                key={entry.title}
-                entry={entry}
-                accent={accent}
-                playerById={playersById}
-              />
-            ))}
-          </div>
+        {/* Leaderboard tab */}
+        {activeTab === 'leaderboard' && (
+          <section className="space-y-3">
+            <div>
+              <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Team Leaderboard</h2>
+              <p className="mt-1 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">All-time records from completed matches across every season.</p>
+            </div>
+            {matchesError ? (
+              <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">Team leaderboard match history is unavailable.</p>
+                <button type="button" onClick={() => void refetchMatches()} className="apple-btn-secondary px-3 py-1.5 text-xs">Retry</button>
+              </div>
+            ) : leaderboardError ? (
+              <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                  Could not load team leaderboard:{' '}
+                  {leaderboardLoadError instanceof Error ? leaderboardLoadError.message : 'Unexpected scorecard data error'}
+                </p>
+                <button type="button" onClick={() => void refetchLeaderboard()} className="apple-btn-secondary px-3 py-1.5 text-xs">Retry</button>
+              </div>
+            ) : leaderboardLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                {[...Array(6)].map((_, index) => (
+                  <div key={index} className="apple-card h-52 rounded-2xl bg-white dark:bg-[#1C1C21] animate-pulse" />
+                ))}
+              </div>
+            ) : leaderboardMatchIds.length === 0 ? (
+              <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-6 text-center text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+                No completed matches are available for this leaderboard.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                {battingLeaderboards.map((leaderboard) => (
+                  <BattingLeaderboardTable
+                    key={leaderboard.title}
+                    title={leaderboard.title}
+                    players={leaderboard.players}
+                    getValue={leaderboard.getValue}
+                    playerById={playersById}
+                    accent={accent}
+                    showAverage={'showAverage' in leaderboard && leaderboard.showAverage}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
         )}
-      </section>
+      </div>
     </main>
   );
 }

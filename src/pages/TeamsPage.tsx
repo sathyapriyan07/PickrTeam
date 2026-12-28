@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Search, Shield } from 'lucide-react';
+import { Search, Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SetupBanner } from '../components/SetupBanner';
-import { TeamEmblem } from '../components/TeamEmblem';
-import { useLeagues, usePlayers, useTeams } from '../hooks/useQueries';
+import { useLeagues, useTeams } from '../hooks/useQueries';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { getDisplayCompetitionName } from '../lib/resultsLeague';
 
@@ -15,12 +14,6 @@ export function TeamsPage() {
     error: teamsLoadError,
     refetch: refetchTeams,
   } = useTeams(undefined, true);
-  const {
-    data: players = [],
-    isLoading: playersLoading,
-    isError: playersError,
-    error: playersLoadError,
-  } = usePlayers(undefined, true);
   const { data: leagues = [] } = useLeagues(true);
   const [search, setSearch] = useState('');
   const [leagueFilter, setLeagueFilter] = useState('ALL');
@@ -39,15 +32,6 @@ export function TeamsPage() {
       );
     });
   }, [teams, leagues, search, leagueFilter]);
-
-  const getRosterSize = (teamId: string) =>
-    players.filter(
-      (player) =>
-        player.team_id === teamId ||
-        player.team?.id === teamId ||
-        player.team_ids?.includes(teamId) ||
-        player.teams?.some((assignedTeam) => assignedTeam.id === teamId)
-    ).length;
 
   if (!isSupabaseConfigured) {
     return (
@@ -143,47 +127,50 @@ export function TeamsPage() {
           </p>
         </section>
       ) : (
-        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-4">
+        <section className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
           {filteredTeams.map((team) => {
-            const league = leagues.find((item) => item.id === team.league_id) ?? team.league;
-            const rosterSize = getRosterSize(team.id);
+            const color = team.color_hex?.startsWith('#') ? team.color_hex : `#${team.color_hex ?? '1a1a2e'}`;
             return (
               <Link
                 key={team.id}
                 to={`/teams/${team.id}`}
-                className="apple-card group rounded-2xl bg-white dark:bg-[#1C1C21] p-3 sm:p-5 flex items-center gap-3 sm:gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all"
+                className="rounded-2xl overflow-hidden shadow-md"
               >
-                <TeamEmblem team={team} size="responsive" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate font-display text-sm sm:text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                      {team.name}
-                    </span>
-                    <span className="shrink-0 rounded-md bg-[#F2F4F7] dark:bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-semibold text-[#6E6E73] dark:text-[#C4C4CC]">
+                {/* Coloured hero with burst */}
+                <div
+                  className="relative flex items-center justify-center"
+                  style={{
+                    backgroundColor: color,
+                    height: '160px',
+                    background: `radial-gradient(ellipse at 60% 40%, ${color}cc 0%, ${color} 60%), repeating-conic-gradient(${color}33 0deg 10deg, transparent 10deg 20deg)`,
+                  }}
+                >
+                  {/* Sunburst lines overlay */}
+                  <div
+                    className="absolute inset-0 opacity-20"
+                    style={{
+                      background: `repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.15) 0deg 8deg, transparent 8deg 18deg)`,
+                    }}
+                  />
+                  {team.logo_url ? (
+                    <img
+                      src={team.logo_url}
+                      alt={team.name}
+                      className="relative z-10 w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-lg"
+                    />
+                  ) : (
+                    <span className="relative z-10 text-3xl font-bold text-white/80">
                       {team.short_code}
                     </span>
-                  </div>
-                  <div className="mt-0.5 sm:mt-1 truncate text-[11px] sm:text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-                    {getDisplayCompetitionName(league?.name ?? 'League not set')}
-                  </div>
-                  <div className="mt-2 sm:mt-3 flex items-center justify-between gap-2">
-                    <span className="text-[11px] sm:text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
-                      {playersLoading ? 'Loading roster…' : `${rosterSize} active players`}
-                    </span>
-                    <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-[#86868B] transition-transform group-hover:translate-x-1" />
-                  </div>
+                  )}
                 </div>
+
               </Link>
             );
           })}
         </section>
       )}
 
-      {playersError && (
-        <p role="status" className="text-xs text-amber-700 dark:text-amber-400">
-          Team rosters are temporarily unavailable: {playersLoadError instanceof Error ? playersLoadError.message : 'player data could not be loaded'}.
-        </p>
-      )}
     </main>
   );
 }

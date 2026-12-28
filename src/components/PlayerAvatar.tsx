@@ -56,9 +56,7 @@ export function PlayerAvatar({
             if (usingPlaceholder) setFallbackFailed(true);
             else setFailed(true);
           }}
-          className={`${dims} shrink-0 object-contain object-bottom select-none ${
-            usingPlaceholder ? 'bg-[#243247] dark:bg-black' : ''
-          }`}
+          className={`${dims} shrink-0 bg-transparent object-contain object-bottom select-none`}
         />
       );
     }
