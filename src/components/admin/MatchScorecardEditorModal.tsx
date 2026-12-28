@@ -207,6 +207,227 @@ function computeRunRate(totalRuns: number, overs: string): number {
   return Number((totalRuns / (balls / 6)).toFixed(2));
 }
 
+type PartnershipCalculationResult =
+  | { ok: true; partnerships: PartnershipRowDraft[] }
+  | { ok: false; error: string };
+
+function normalizePlayerName(name: string): string {
+  return name.trim().toLocaleLowerCase().replace(/\s+/g, ' ');
+}
+
+function parseScorecardOvers(overs: string): number | null {
+  const normalized = overs.trim();
+  if (!/^\d+(?:\.[0-5])?$/.test(normalized)) return null;
+  return oversToBalls(normalized);
+}
+
+function calculatePartnershipsFromFallOfWickets(
+  innings: InningsDraft,
+  resolvePlayerId: (name: string) => string | null
+): PartnershipCalculationResult {
+  const batters = innings.batting.filter(
+    (batter) =>
+      batter.player_name.trim() &&
+      batter.dismissal_kind.toLowerCase() !== 'did not bat'
+  );
+  if (batters.length < 2) {
+    return { ok: false, error: 'Add at least two batters before calculating partnerships.' };
+  }
+
+  const dismissedCount = batters.filter((batter) => {
+    const kind = batter.dismissal_kind.toLowerCase();
+    return kind !== 'not out' && kind !== 'retired hurt';
+  }).length;
+  if (batters.length < Math.min(dismissedCount + 2, 11)) {
+    return {
+      ok: false,
+      error: 'Add a batting row for each batter who entered before calculating partnerships.',
+    };
+  }
+  const wicketEntries = innings.fall_of_wickets
+    .map((row, index) => ({ row, index }))
+    .filter(
+      ({ row }) =>
+        row.out_player_name.trim() || row.score.trim() || row.overs.trim()
+    )
+    .map(({ row, index }) => ({
+      row,
+      wicketNumber: toInt(row.wicket_number) || index + 1,
+    }))
+    .sort((a, b) => a.wicketNumber - b.wicketNumber);
+
+  if (wicketEntries.length !== dismissedCount) {
+    return {
+      ok: false,
+      error: 'Add a complete fall-of-wicket entry for each dismissed batter first.',
+    };
+  }
+  if (wicketEntries.some((entry, index) => entry.wicketNumber !== index + 1)) {
+    return {
+      ok: false,
+      error: 'Fall-of-wicket numbers must be sequential before calculating partnerships.',
+    };
+  }
+
+  const inningsRunsText = innings.total_runs.trim();
+  const inningsRuns = Number(inningsRunsText);
+  const inningsBalls = parseScorecardOvers(innings.overs);
+  if (!/^\d+$/.test(inningsRunsText) || !Number.isInteger(inningsRuns)) {
+    return { ok: false, error: 'Enter the innings total before calculating partnerships.' };
+  }
+  if (inningsBalls === null) {
+    return { ok: false, error: 'Enter valid innings overs before calculating partnerships.' };
+  }
+
+  const fowScoresAndBalls: Array<{
+    score: number;
+    balls: number;
+    outName: string;
+    outId: string | null;
+  }> = [];
+  for (const { row } of wicketEntries) {
+    const scoreText = row.score.trim();
+    const score = Number(scoreText);
+    const balls = parseScorecardOvers(row.overs);
+    if (!/^\d+$/.test(scoreText) || !Number.isInteger(score)) {
+      return { ok: false, error: 'Enter a valid score for every fall of wicket.' };
+    }
+    if (balls === null || !row.overs.trim()) {
+      return { ok: false, error: 'Enter valid overs for every fall of wicket.' };
+    }
+    if (!row.out_player_name.trim()) {
+      return { ok: false, error: 'Select the dismissed batter for every fall of wicket.' };
+    }
+    fowScoresAndBalls.push({
+      score,
+      balls,
+      outName: row.out_player_name,
+      outId: row.out_player_id ?? resolvePlayerId(row.out_player_name),
+    });
+  }
+
+  const existingByKey = new Map(
+    innings.partnerships.map((partnership, index) => [
+      `${toInt(partnership.wicket_number) || index + 1}:${normalizePlayerName(
+        partnership.batter1_name
+      )}:${normalizePlayerName(partnership.batter2_name)}`,
+      partnership,
+    ])
+  );
+  const partnerships: PartnershipRowDraft[] = [];
+  let batter1: BattingRowDraft | null = batters[0];
+  let batter2: BattingRowDraft | null = batters[1];
+  let nextBatterIndex = 2;
+  let previousScore = 0;
+  let previousBalls = 0;
+
+  const addPartnership = (
+    wicketNumber: number,
+    firstBatter: BattingRowDraft,
+    secondBatter: BattingRowDraft,
+    runs: number,
+    balls: number
+  ) => {
+    const key = `${wicketNumber}:${normalizePlayerName(
+      firstBatter.player_name
+    )}:${normalizePlayerName(secondBatter.player_name)}`;
+    const existing = existingByKey.get(key);
+    partnerships.push({
+      localId: existing?.localId ?? uid('part'),
+      wicket_number: String(wicketNumber),
+      batter1_player_id:
+        firstBatter.player_id ?? resolvePlayerId(firstBatter.player_name),
+      batter1_name: firstBatter.player_name.trim(),
+      batter2_player_id:
+        secondBatter.player_id ?? resolvePlayerId(secondBatter.player_name),
+      batter2_name: secondBatter.player_name.trim(),
+      runs: String(runs),
+      balls: String(balls),
+      batter1_runs: existing?.batter1_runs ?? '',
+      batter2_runs: existing?.batter2_runs ?? '',
+    });
+  };
+
+  for (let index = 0; index < fowScoresAndBalls.length; index += 1) {
+    const wicket = fowScoresAndBalls[index];
+    if (!batter1 || !batter2) {
+      return {
+        ok: false,
+        error: 'The batting order is missing a batter for one or more partnerships.',
+      };
+    }
+    const currentBatter1 = batter1;
+    const currentBatter2 = batter2;
+    if (wicket.score < previousScore || wicket.score > inningsRuns) {
+      return {
+        ok: false,
+        error: 'Fall-of-wicket scores must increase in order and not exceed the innings total.',
+      };
+    }
+    if (wicket.balls < previousBalls || wicket.balls > inningsBalls) {
+      return {
+        ok: false,
+        error: 'Fall-of-wicket overs must increase in order and not exceed innings overs.',
+      };
+    }
+
+    const dismissedBatterIndex: number = [
+      currentBatter1,
+      currentBatter2,
+    ].findIndex((batter) => {
+      const batterId = batter.player_id ?? resolvePlayerId(batter.player_name);
+      if (wicket.outId && batterId) return wicket.outId === batterId;
+      return (
+        normalizePlayerName(wicket.outName) === normalizePlayerName(batter.player_name)
+      );
+    });
+    if (dismissedBatterIndex < 0) {
+      return {
+        ok: false,
+        error: `${wicket.outName} must be one of the current partnership batters.`,
+      };
+    }
+
+    addPartnership(
+      index + 1,
+      currentBatter1,
+      currentBatter2,
+      wicket.score - previousScore,
+      wicket.balls - previousBalls
+    );
+    previousScore = wicket.score;
+    previousBalls = wicket.balls;
+
+    const survivingBatter: BattingRowDraft =
+      dismissedBatterIndex === 0 ? currentBatter2 : currentBatter1;
+    batter1 = survivingBatter;
+    batter2 = batters[nextBatterIndex] ?? null;
+    nextBatterIndex += 1;
+  }
+
+  if (batter1 && batter2) {
+    if (inningsRuns < previousScore || inningsBalls < previousBalls) {
+      return {
+        ok: false,
+        error: 'The innings total and overs must be at least the final fall-of-wicket values.',
+      };
+    }
+    const finalRuns = inningsRuns - previousScore;
+    const finalBalls = inningsBalls - previousBalls;
+    if (finalRuns > 0 || finalBalls > 0) {
+      addPartnership(
+        fowScoresAndBalls.length + 1,
+        batter1,
+        batter2,
+        finalRuns,
+        finalBalls
+      );
+    }
+  }
+
+  return { ok: true, partnerships };
+}
+
 function InlineSearchDropdown({
   options,
   value,
@@ -679,6 +900,23 @@ export function MatchScorecardEditorModal({
         overs: nextOvers,
       };
     });
+  };
+
+  const handleAutoCalculatePartnerships = () => {
+    if (!activeInn) return;
+    const result = calculatePartnershipsFromFallOfWickets(
+      activeInn,
+      (name) => matchPlayerByName(name)?.id ?? null
+    );
+    if (!result.ok) {
+      setErrorMsg(result.error);
+      return;
+    }
+    updateActiveInnings((inn) => ({
+      ...inn,
+      partnerships: result.partnerships,
+    }));
+    setErrorMsg(null);
   };
 
   const handleSave = async () => {
@@ -1868,40 +2106,51 @@ export function MatchScorecardEditorModal({
                           <span className="text-xs font-semibold text-[#1D1D1F]">
                             Partnerships
                           </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateActiveInnings((inn) => ({
-                                ...inn,
-                                partnerships: [
-                                  ...inn.partnerships,
-                                  {
-                                    localId: uid('part'),
-                                    wicket_number: String(
-                                      inn.partnerships.length + 1
-                                    ),
-                                    batter1_player_id: null,
-                                    batter1_name: '',
-                                    batter2_player_id: null,
-                                    batter2_name: '',
-                                    runs: '0',
-                                    balls: '0',
-                                    batter1_runs: '0',
-                                    batter2_runs: '0',
-                                  },
-                                ],
-                              }))
-                            }
-                            className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1"
-                          >
-                            <Plus className="w-3 h-3 text-[#1D1D1F]" />
-                            <span>Add Partnership</span>
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={handleAutoCalculatePartnerships}
+                              title="Calculate partnership pairs, total runs, and balls from fall-of-wicket scores and overs. Batter run splits remain manual."
+                              className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1"
+                            >
+                              <Calculator className="w-3 h-3 text-[#1D1D1F]" />
+                              <span>Auto-calc</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateActiveInnings((inn) => ({
+                                  ...inn,
+                                  partnerships: [
+                                    ...inn.partnerships,
+                                    {
+                                      localId: uid('part'),
+                                      wicket_number: String(
+                                        inn.partnerships.length + 1
+                                      ),
+                                      batter1_player_id: null,
+                                      batter1_name: '',
+                                      batter2_player_id: null,
+                                      batter2_name: '',
+                                      runs: '0',
+                                      balls: '0',
+                                      batter1_runs: '0',
+                                      batter2_runs: '0',
+                                    },
+                                  ],
+                                }))
+                              }
+                              className="apple-btn-white px-2.5 py-1 text-[11px] inline-flex items-center gap-1"
+                            >
+                              <Plus className="w-3 h-3 text-[#1D1D1F]" />
+                              <span>Add Partnership</span>
+                            </button>
+                          </div>
                         </div>
 
                         {activeInn.partnerships.length === 0 ? (
                           <p className="text-xs text-[#6E6E73]">
-                            Optional. Record key batting stands for this innings.
+                            Auto-calculate pairs, runs, and balls from fall-of-wicket data, or add partnerships manually. Batter run splits remain manual.
                           </p>
                         ) : (
                           <div className="space-y-2">
