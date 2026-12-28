@@ -45,6 +45,7 @@ interface PlayerSearchInputProps {
 
 interface InlineSearchDropdownProps {
   options: readonly string[];
+  searchTextByOption?: ReadonlyMap<string, string>;
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
@@ -222,6 +223,13 @@ function parseScorecardOvers(overs: string): number | null {
   return oversToBalls(normalized);
 }
 
+function parseFallOfWicketOvers(overs: string): number | null {
+  const normalized = overs.trim();
+  const match = normalized.match(/^(\d+)(?:\.([0-6]))?$/);
+  if (!match) return null;
+  return Number(match[1]) * 6 + Number(match[2] ?? 0);
+}
+
 function calculatePartnershipsFromFallOfWickets(
   innings: InningsDraft,
   resolvePlayerId: (name: string) => string | null
@@ -317,7 +325,7 @@ function calculatePartnershipsFromFallOfWickets(
   for (const { row } of wicketEntries) {
     const scoreText = row.score.trim();
     const score = Number(scoreText);
-    const balls = parseScorecardOvers(row.overs);
+    const balls = parseFallOfWicketOvers(row.overs);
     if (!/^\d+$/.test(scoreText) || !Number.isInteger(score)) {
       return { ok: false, error: 'Enter a valid score for every fall of wicket.' };
     }
@@ -472,6 +480,7 @@ function InlineSearchDropdown({
   disabled = false,
   allowCustom = true,
   showAllOnFocus = false,
+  searchTextByOption,
 }: InlineSearchDropdownProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listboxId = useId();
@@ -482,9 +491,12 @@ function InlineSearchDropdown({
   const suggestions = useMemo(() => {
     const normalizedQuery = (query ?? value).trim().toLocaleLowerCase();
     return options
-      .filter((option) => !normalizedQuery || option.toLocaleLowerCase().includes(normalizedQuery))
+      .filter((option) => {
+        const searchText = `${option} ${searchTextByOption?.get(option) ?? ''}`;
+        return !normalizedQuery || searchText.toLocaleLowerCase().includes(normalizedQuery);
+      })
       .slice(0, 8);
-  }, [options, query, value]);
+  }, [options, query, searchTextByOption, value]);
 
   useLayoutEffect(() => {
     if (!isOpen || !inputRef.current) return;
@@ -633,9 +645,25 @@ function InlineSearchDropdown({
 
 function PlayerSearchInput(props: PlayerSearchInputProps) {
   const { players, ...inputProps } = props;
-  const options = useMemo(() => players.map((player) => player.name), [players]);
+  const { options, searchTextByOption } = useMemo(() => {
+    const searchTextByOption = new Map<string, string>();
+    const options = players.map((player) => {
+      searchTextByOption.set(
+        player.name,
+        [player.name, player.full_name?.trim()].filter((name): name is string => Boolean(name)).join(' ')
+      );
+      return player.name;
+    });
+    return { options, searchTextByOption };
+  }, [players]);
 
-  return <InlineSearchDropdown {...inputProps} options={options} />;
+  return (
+    <InlineSearchDropdown
+      {...inputProps}
+      options={options}
+      searchTextByOption={searchTextByOption}
+    />
+  );
 }
 
 function emptyBattingRow(): BattingRowDraft {
@@ -2147,7 +2175,7 @@ export function MatchScorecardEditorModal({
                                       ),
                                     }))
                                   }
-                                  placeholder="Over"
+                                  placeholder="Over (e.g. 4.6)"
                                   className="col-span-2 apple-input bg-white px-2 py-1 text-xs "
                                 />
                                 <PlayerSearchInput

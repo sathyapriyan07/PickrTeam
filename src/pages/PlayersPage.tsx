@@ -101,6 +101,7 @@ export function PlayersPage() {
       if (
         q &&
         !p.name.toLowerCase().includes(q) &&
+        !(p.full_name ?? '').toLowerCase().includes(q) &&
         !p.nationality.toLowerCase().includes(q) &&
         !(p.team?.short_code ?? '').toLowerCase().includes(q) &&
         !(p.team?.name ?? '').toLowerCase().includes(q) &&

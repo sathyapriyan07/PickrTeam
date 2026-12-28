@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   ArrowLeft,
   ArrowUpDown,
@@ -55,6 +55,7 @@ import {
   getPlayerFormatStats,
   hasFormatStats,
 } from '../../lib/formatStats';
+import { fetchWikipediaPlayerInfo } from '../../lib/wikipediaPlayerInfo';
 import { getCompetitionDisplayFormat, getDisplayCompetitionName } from '../../lib/resultsLeague';
 import { playerFormSchema, playerTournamentEntrySchema } from '../../lib/validation';
 import type {
@@ -423,6 +424,12 @@ export function PlayersManager() {
   const [formFullName, setFormFullName] = useState('');
   const [formDateOfBirth, setFormDateOfBirth] = useState('');
   const [formBio, setFormBio] = useState('');
+  const [wikipediaImportLoading, setWikipediaImportLoading] = useState(false);
+  const [wikipediaImportNotice, setWikipediaImportNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+  const wikipediaImportRequestId = useRef(0);
   const [formRole, setFormRole] = useState<PlayerRole>('BAT');
   const [formNationality, setFormNationality] = useState('');
   const [customNationalityMode, setCustomNationalityMode] = useState(false);
@@ -617,6 +624,7 @@ export function PlayersManager() {
         if (
           q &&
           !p.name.toLowerCase().includes(q) &&
+          !(p.full_name ?? '').toLowerCase().includes(q) &&
           !p.nationality.toLowerCase().includes(q) &&
           !(p.team?.short_code ?? '').toLowerCase().includes(q) &&
           !assignedTeams.some(
@@ -664,7 +672,10 @@ export function PlayersManager() {
   const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const openCreate = () => {
+    wikipediaImportRequestId.current += 1;
+    setWikipediaImportLoading(false);
     setEditing(null);
+    setWikipediaImportNotice(null);
     setFormLeagueId('');
     setFormTeamIds([]);
     setFormName('');
@@ -694,7 +705,10 @@ export function PlayersManager() {
   };
 
   const openEdit = (player: Player) => {
+    wikipediaImportRequestId.current += 1;
+    setWikipediaImportLoading(false);
     setEditing(player);
+    setWikipediaImportNotice(null);
     setFormLeagueId(player.league_id ?? '');
     setFormTeamIds(
       player.team_ids && player.team_ids.length > 0
@@ -742,6 +756,53 @@ export function PlayersManager() {
     setFormError(null);
     setStatsUploadNotice(null);
     setModalOpen(true);
+  };
+
+  const importWikipediaPlayerInfo = async () => {
+    const searchName = formFullName.trim() || formName.trim();
+    if (!searchName) {
+      setWikipediaImportNotice({
+        type: 'error',
+        text: 'Enter a player name before importing Wikipedia details.',
+      });
+      return;
+    }
+
+    setWikipediaImportLoading(true);
+    setWikipediaImportNotice(null);
+    const requestId = ++wikipediaImportRequestId.current;
+    try {
+      const info = await fetchWikipediaPlayerInfo(searchName);
+      if (requestId !== wikipediaImportRequestId.current) return;
+      setFormFullName((current) => current.trim() || info.fullName);
+      if (info.dateOfBirth) {
+        setFormDateOfBirth((current) => current.trim() || info.dateOfBirth || '');
+      }
+      if (info.bio) {
+        setFormBio((current) => current.trim() || info.bio || '');
+      }
+
+      const unavailable = [
+        !info.dateOfBirth ? 'date of birth' : null,
+        !info.bio ? 'biography' : null,
+      ].filter((field): field is string => Boolean(field));
+      setWikipediaImportNotice({
+        type: 'success',
+        text: `Imported available details for ${info.title}. Existing values were kept.${
+          unavailable.length ? ` Wikipedia did not provide a ${unavailable.join(' or ')}.` : ''
+        }`,
+      });
+    } catch (error) {
+      if (requestId !== wikipediaImportRequestId.current) return;
+      setWikipediaImportNotice({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not import Wikipedia details.',
+      });
+    } finally {
+      if (requestId === wikipediaImportRequestId.current) {
+        setWikipediaImportLoading(false);
+      }
+    }
   };
 
   const tournamentsById = useMemo(
@@ -2416,6 +2477,33 @@ export function PlayersManager() {
                     </div>
                   )}
                 </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-[#6E6E73]">
+                  Import a player bio, full name, and date of birth from English Wikipedia.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void importWikipediaPlayerInfo()}
+                  disabled={wikipediaImportLoading}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-black/10 px-3 py-1.5 text-xs font-semibold text-[#1D1D1F] hover:bg-black/[0.03] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {wikipediaImportLoading ? 'Importing…' : 'Import from Wikipedia'}
+                </button>
+                {wikipediaImportNotice && (
+                  <p
+                    role={wikipediaImportNotice.type === 'error' ? 'alert' : 'status'}
+                    className={`w-full text-xs ${
+                      wikipediaImportNotice.type === 'error'
+                        ? 'text-red-600'
+                        : 'text-[#6E6E73]'
+                    }`}
+                  >
+                    {wikipediaImportNotice.text}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3">
