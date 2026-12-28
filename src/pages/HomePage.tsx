@@ -1,10 +1,9 @@
-import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, RefreshCw, Trophy } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { SetupBanner } from '../components/SetupBanner';
 import { useTheme } from '../context/ThemeContext';
-import { useAllMatchesForResults } from '../hooks/useMatchQueries';
+import { useMatchArchiveSummary } from '../hooks/useHomeQueries';
 import { useLeagues, usePlayers } from '../hooks/useQueries';
 import { getLeagueTheme, sanitizeUrl } from '../lib/constants';
 import { getDisplayCompetitionName } from '../lib/resultsLeague';
@@ -24,18 +23,7 @@ export function HomePage() {
   const { isDark } = useTheme();
   const { data: leagues, isLoading, isError, error, refetch } = useLeagues(true);
   const { data: players = [] } = usePlayers(undefined, true);
-  const { data: matches = [] } = useAllMatchesForResults();
-
-  const totalSeasons = useMemo(() => {
-    const years = new Set<string>();
-    for (const m of matches) {
-      const yr =
-        (m.match_date ?? '').match(/^(\d{4})/)?.[1] ??
-        (m.season ?? '').match(/(\d{4})/)?.[1];
-      if (yr) years.add(yr);
-    }
-    return years.size;
-  }, [matches]);
+  const { data: archiveSummary } = useMatchArchiveSummary();
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10">
@@ -89,14 +77,14 @@ export function HomePage() {
               <div className="p-3.5 sm:p-4">
                 <div className="text-xs text-[#6E6E73]">Matches</div>
                 <div className="text-2xl font-semibold text-[#1D1D1F] mt-1">
-                {isSupabaseConfigured ? matches.length : '—'}
+                {isSupabaseConfigured ? archiveSummary?.matchCount ?? '—' : '—'}
               </div>
                 <div className="text-[11px] text-[#86868B] mt-0.5">Full scorecards</div>
               </div>
               <div className="p-3.5 sm:p-4">
                 <div className="text-xs text-[#6E6E73]">Seasons</div>
                 <div className="text-2xl font-semibold text-[#1D1D1F] mt-1">
-                {isSupabaseConfigured ? totalSeasons : '—'}
+                {isSupabaseConfigured ? archiveSummary?.seasonCount ?? '—' : '—'}
               </div>
                 <div className="text-[11px] text-[#86868B] mt-0.5">Years archived</div>
               </div>

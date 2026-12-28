@@ -216,6 +216,7 @@ interface TeamLeaderboardPlayer {
   key: string;
   playerId: string | null;
   name: string;
+  recordLabel?: string;
   matches: number;
   runs: number;
   ballsFaced: number;
@@ -229,6 +230,31 @@ interface TeamLeaderboardPlayer {
   fifties: number;
   highestRuns: number;
   highestNotOut: boolean;
+  battingInnings: Array<{
+    matchId: string;
+    inningsId: string;
+    date: string;
+    runs: number;
+    balls: number;
+    fours: number;
+    sixes: number;
+    isNotOut: boolean;
+  }>;
+  bowlingInnings: Array<{
+    matchId: string;
+    inningsId: string;
+    date: string;
+    wickets: number;
+    runsConceded: number;
+    balls: number;
+    overs: string;
+  }>;
+  scoreInnings: Array<{
+    matchId: string;
+    inningsId: string;
+    runs: number;
+    isNotOut: boolean;
+  }>;
   bestBowlingWickets: number;
   bestBowlingRuns: number;
   bestBowlingOvers: string;
@@ -245,6 +271,7 @@ function buildTeamLeaderboard(
   battingRows: YearBattingRow[],
   bowlingRows: YearBowlingRow[]
 ): TeamLeaderboardPlayer[] {
+  const matchById = new Map(matches.map((match) => [match.id, match]));
   const inningsById = new Map<string, { battingTeam: string; bowlingTeam: string }>();
   for (const match of matches) {
     for (const innings of match.innings ?? []) {
@@ -278,6 +305,9 @@ function buildTeamLeaderboard(
         fifties: 0,
         highestRuns: -1,
         highestNotOut: false,
+        battingInnings: [],
+        bowlingInnings: [],
+        scoreInnings: [],
         bestBowlingWickets: -1,
         bestBowlingRuns: Number.POSITIVE_INFINITY,
         bestBowlingOvers: '',
@@ -298,9 +328,25 @@ function buildTeamLeaderboard(
     const player = getPlayer(row.player_id, row.player_name);
     player.matchIds.add(row.match_id);
     if (row.did_not_bat) continue;
+    player.battingInnings.push({
+      matchId: row.match_id,
+      inningsId: row.innings_id,
+      date: matchById.get(row.match_id)?.match_date.slice(0, 10) ?? '',
+      runs: row.runs,
+      balls: row.balls,
+      fours: row.fours,
+      sixes: row.sixes,
+      isNotOut: row.is_not_out,
+    });
     player.runs += row.runs;
     player.ballsFaced += row.balls;
     if (!row.is_not_out) player.dismissals += 1;
+    player.scoreInnings.push({
+      matchId: row.match_id,
+      inningsId: row.innings_id,
+      runs: row.runs,
+      isNotOut: row.is_not_out,
+    });
     player.fours += row.fours;
     player.sixes += row.sixes;
     if (row.runs >= 100) player.hundreds += 1;
@@ -326,6 +372,15 @@ function buildTeamLeaderboard(
     if (!innings || !teamNameMatches(innings.bowlingTeam, team)) continue;
     const player = getPlayer(row.player_id, row.player_name);
     player.matchIds.add(row.match_id);
+    player.bowlingInnings.push({
+      matchId: row.match_id,
+      inningsId: row.innings_id,
+      date: matchById.get(row.match_id)?.match_date.slice(0, 10) ?? '',
+      wickets: row.wickets,
+      runsConceded: row.runs_conceded,
+      balls: row.balls_bowled,
+      overs: row.overs,
+    });
     player.hasBowled = true;
     player.wickets += row.wickets;
     player.runsConceded += row.runs_conceded;
@@ -425,7 +480,10 @@ function BattingLeaderboardTable({
                     fallbackToPlayerPlaceholder
                   />
                 </span>
-                <span className="min-w-0 self-center text-[11px] font-semibold leading-tight">{player.name}</span>
+                <span className="min-w-0 self-center text-[11px] font-semibold leading-tight">
+                  <span className="block">{player.name}</span>
+                  {player.recordLabel && <span className="block text-[9px] font-normal opacity-70">{player.recordLabel}</span>}
+                </span>
               </div>
               {showAverage && (
                 <span className="self-center text-right text-[10px] font-medium">
@@ -701,35 +759,64 @@ export function TeamDetailPage() {
     [players]
   );
   const battingLeaderboards = useMemo(() => {
+    const perInnings = (
+      include: (innings: TeamLeaderboardPlayer['battingInnings'][number]) => boolean,
+      compare: (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) => number
+    ) => teamLeaderboardPlayers.flatMap((player) =>
+      player.battingInnings.filter(include).map((innings) => ({
+        ...player,
+        key: `${player.key}:${innings.matchId}:${innings.inningsId}`,
+        recordLabel: innings.date,
+        runs: innings.runs,
+        ballsFaced: innings.balls,
+        highestRuns: innings.runs,
+        highestNotOut: innings.isNotOut,
+        fours: innings.fours,
+        sixes: innings.sixes,
+        fastestFiftyBalls: innings.runs >= 50 ? innings.balls : null,
+        fastestHundredBalls: innings.runs >= 100 ? innings.balls : null,
+      }))
+    ).sort(compare);
     const byRuns = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
       b.runs - a.runs || a.name.localeCompare(b.name);
     const byAverage = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
       b.runs / b.dismissals - a.runs / a.dismissals || byRuns(a, b);
     const byHighestScore = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
       b.highestRuns - a.highestRuns || byRuns(a, b);
-    const byCount = (field: 'hundreds' | 'fifties' | 'fours' | 'sixes') =>
-      (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) => b[field] - a[field] || byRuns(a, b);
-    const byFastestMilestone = (field: 'fastestFiftyBalls' | 'fastestHundredBalls') =>
-      (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
-        (a[field] ?? Number.POSITIVE_INFINITY) - (b[field] ?? Number.POSITIVE_INFINITY) || byRuns(a, b);
     const sorted = (
       test: (player: TeamLeaderboardPlayer) => boolean,
       compare: (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) => number
     ) => teamLeaderboardPlayers.filter(test).sort(compare);
 
     return [
-      { title: 'Most Runs', players: sorted((p) => p.runs > 0, byRuns), getValue: (p: TeamLeaderboardPlayer) => String(p.runs), showAverage: true },
+      { title: 'Most Runs', players: perInnings((inn) => inn.runs > 0, byRuns), getValue: (p: TeamLeaderboardPlayer) => String(p.runs) },
       { title: 'Highest Average', players: sorted((p) => p.runs > 0 && p.dismissals > 0, byAverage), getValue: (p: TeamLeaderboardPlayer) => (p.runs / p.dismissals).toFixed(1) },
-      { title: 'Highest Score', players: sorted((p) => p.highestRuns > 0, byHighestScore), getValue: (p: TeamLeaderboardPlayer) => `${p.highestRuns}${p.highestNotOut ? '*' : ''}` },
-      { title: 'Most 100s', players: sorted((p) => p.hundreds > 0, byCount('hundreds')), getValue: (p: TeamLeaderboardPlayer) => String(p.hundreds) },
-      { title: 'Most 50s', players: sorted((p) => p.fifties > 0, byCount('fifties')), getValue: (p: TeamLeaderboardPlayer) => String(p.fifties) },
-      { title: 'Fastest 50', players: sorted((p) => p.fastestFiftyBalls !== null, byFastestMilestone('fastestFiftyBalls')), getValue: (p: TeamLeaderboardPlayer) => `${p.fastestFiftyBalls} balls` },
-      { title: 'Fastest 100', players: sorted((p) => p.fastestHundredBalls !== null, byFastestMilestone('fastestHundredBalls')), getValue: (p: TeamLeaderboardPlayer) => `${p.fastestHundredBalls} balls` },
-      { title: 'Most 4s', players: sorted((p) => p.fours > 0, byCount('fours')), getValue: (p: TeamLeaderboardPlayer) => String(p.fours) },
-      { title: 'Most 6s', players: sorted((p) => p.sixes > 0, byCount('sixes')), getValue: (p: TeamLeaderboardPlayer) => String(p.sixes) },
+      { title: 'Highest Score', players: perInnings((inn) => inn.runs > 0, byHighestScore), getValue: (p: TeamLeaderboardPlayer) => `${p.highestRuns}${p.highestNotOut ? '*' : ''}` },
+      { title: 'Most 100s', players: perInnings((inn) => inn.runs >= 100, byHighestScore), getValue: (p: TeamLeaderboardPlayer) => String(p.highestRuns) },
+      { title: 'Most 50s', players: perInnings((inn) => inn.runs >= 50 && inn.runs < 100, byHighestScore), getValue: (p: TeamLeaderboardPlayer) => String(p.highestRuns) },
+      { title: 'Fastest 50', players: perInnings((inn) => inn.runs >= 50 && inn.balls > 0, (a, b) => a.ballsFaced - b.ballsFaced || byRuns(a, b)), getValue: (p: TeamLeaderboardPlayer) => `${p.ballsFaced} balls` },
+      { title: 'Fastest 100', players: perInnings((inn) => inn.runs >= 100 && inn.balls > 0, (a, b) => a.ballsFaced - b.ballsFaced || byRuns(a, b)), getValue: (p: TeamLeaderboardPlayer) => `${p.ballsFaced} balls` },
+      { title: 'Most 4s', players: perInnings((inn) => inn.fours > 0, (a, b) => b.fours - a.fours || byRuns(a, b)), getValue: (p: TeamLeaderboardPlayer) => String(p.fours) },
+      { title: 'Most 6s', players: perInnings((inn) => inn.sixes > 0, (a, b) => b.sixes - a.sixes || byRuns(a, b)), getValue: (p: TeamLeaderboardPlayer) => String(p.sixes) },
     ];
   }, [teamLeaderboardPlayers]);
   const bowlingLeaderboards = useMemo(() => {
+    const perSpell = (
+      include: (innings: TeamLeaderboardPlayer['bowlingInnings'][number]) => boolean,
+      compare: (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) => number
+    ) => teamLeaderboardPlayers.flatMap((player) =>
+      player.bowlingInnings.filter(include).map((innings) => ({
+        ...player,
+        key: `${player.key}:${innings.matchId}:${innings.inningsId}`,
+        recordLabel: innings.date,
+        wickets: innings.wickets,
+        runsConceded: innings.runsConceded,
+        ballsBowled: innings.balls,
+        bestBowlingWickets: innings.wickets,
+        bestBowlingRuns: innings.runsConceded,
+        bestBowlingOvers: innings.overs,
+      }))
+    ).sort(compare);
     const byWickets = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
       b.wickets - a.wickets || a.runsConceded - b.runsConceded || a.name.localeCompare(b.name);
     const byAverage = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
@@ -738,17 +825,12 @@ export function TeamDetailPage() {
       (a.runsConceded * 6) / a.ballsBowled - (b.runsConceded * 6) / b.ballsBowled || byWickets(a, b);
     const byStrikeRate = (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) =>
       a.ballsBowled / a.wickets - b.ballsBowled / b.wickets || byWickets(a, b);
-    const sorted = (
-      test: (player: TeamLeaderboardPlayer) => boolean,
-      compare: (a: TeamLeaderboardPlayer, b: TeamLeaderboardPlayer) => number
-    ) => teamLeaderboardPlayers.filter(test).sort(compare);
-
     return [
-      { title: 'Most Wickets', players: sorted((p) => p.wickets > 0, byWickets), getValue: (p: TeamLeaderboardPlayer) => String(p.wickets) },
-      { title: 'Best Bowling', players: sorted((p) => p.bestBowlingWickets > 0, (a, b) => b.bestBowlingWickets - a.bestBowlingWickets || a.bestBowlingRuns - b.bestBowlingRuns), getValue: (p: TeamLeaderboardPlayer) => `${p.bestBowlingWickets}/${p.bestBowlingRuns}` },
-      { title: 'Best Average', players: sorted((p) => p.wickets > 0, byAverage), getValue: (p: TeamLeaderboardPlayer) => (p.runsConceded / p.wickets).toFixed(2) },
-      { title: 'Best Economy', players: sorted((p) => p.ballsBowled > 0, byEconomy), getValue: (p: TeamLeaderboardPlayer) => ((p.runsConceded * 6) / p.ballsBowled).toFixed(2) },
-      { title: 'Best Strike Rate', players: sorted((p) => p.wickets > 0, byStrikeRate), getValue: (p: TeamLeaderboardPlayer) => (p.ballsBowled / p.wickets).toFixed(1) },
+      { title: 'Most Wickets', players: perSpell((inn) => inn.wickets > 0, byWickets), getValue: (p: TeamLeaderboardPlayer) => String(p.wickets) },
+      { title: 'Best Bowling', players: perSpell((inn) => inn.wickets > 0, (a, b) => b.bestBowlingWickets - a.bestBowlingWickets || a.bestBowlingRuns - b.bestBowlingRuns), getValue: (p: TeamLeaderboardPlayer) => `${p.bestBowlingWickets}/${p.bestBowlingRuns}` },
+      { title: 'Best Average', players: perSpell((inn) => inn.wickets > 0, byAverage), getValue: (p: TeamLeaderboardPlayer) => (p.runsConceded / p.wickets).toFixed(2) },
+      { title: 'Best Economy', players: perSpell((inn) => inn.balls > 0, byEconomy), getValue: (p: TeamLeaderboardPlayer) => ((p.runsConceded * 6) / p.ballsBowled).toFixed(2) },
+      { title: 'Best Strike Rate', players: perSpell((inn) => inn.wickets > 0, byStrikeRate), getValue: (p: TeamLeaderboardPlayer) => (p.ballsBowled / p.wickets).toFixed(1) },
     ];
   }, [teamLeaderboardPlayers]);
   const roster =
@@ -941,14 +1023,14 @@ export function TeamDetailPage() {
       </div>
 
       {/* Tab bar */}
-      <div className="bg-white dark:bg-[#1C1C21] border-b border-black/[0.06] dark:border-white/[0.08] px-4 sm:px-6">
-        <div className="flex gap-0">
+      <div className="overflow-x-auto bg-white dark:bg-[#1C1C21] border-b border-black/[0.06] dark:border-white/[0.08] px-4 sm:px-6">
+        <div className="flex w-max min-w-full gap-0">
           {TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors ${
+              className={`shrink-0 px-3 py-3 text-xs font-semibold border-b-2 transition-colors sm:px-4 sm:text-sm ${
                 activeTab === tab.id
                   ? 'border-[#E03A3A] text-[#1D1D1F] dark:text-[#F5F5F7]'
                   : 'border-transparent text-[#6E6E73] dark:text-[#A1A1AA]'
@@ -1012,7 +1094,6 @@ export function TeamDetailPage() {
               </div>
               <div className="flex w-full flex-col gap-1 sm:w-auto sm:items-end">
                 <SearchableYearSelect value={displaySquadYear} options={yearOptions} onChange={setSelectedSquadYear} />
-                <span className="text-right text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA]">{roster.length} players</span>
               </div>
             </div>
             {activityError && (
@@ -1037,13 +1118,19 @@ export function TeamDetailPage() {
                 </Link>
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2 lg:grid-cols-6">
-                {roster.map((player, idx) => (
-                  <Link
-                    key={player.id}
-                    to={`/players/${player.id}`}
-                    className="rounded-md overflow-hidden shadow-sm bg-white dark:bg-[#1C1C21]"
-                  >
+              <div className="space-y-5">
+                {rosterGroups.map((group) => (
+                  <section key={group.role} className="space-y-2">
+                    <h3 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      {ROLE_META[group.role].fullName}
+                    </h3>
+                    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2 lg:grid-cols-6">
+                      {group.players.map((player) => (
+                        <Link
+                          key={player.id}
+                          to={`/players/${player.id}`}
+                          className="rounded-md overflow-hidden shadow-sm bg-white dark:bg-[#1C1C21]"
+                        >
                     {/* Card image area with sunburst */}
                     <div
                       className="relative overflow-hidden"
@@ -1079,7 +1166,10 @@ export function TeamDetailPage() {
                       <div className="break-words text-[10px] font-bold leading-tight text-[#1D1D1F] dark:text-[#F5F5F7]">{player.name}</div>
                       <div className="truncate text-[9px] leading-tight text-[#6E6E73] dark:text-[#A1A1AA]">{ROLE_META[player.role].fullName}</div>
                     </div>
-                  </Link>
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
                 ))}
               </div>
             )}
@@ -1167,7 +1257,7 @@ export function TeamDetailPage() {
                         getValue={leaderboard.getValue}
                         playerById={playersById}
                         accent={accent}
-                        showAverage={'showAverage' in leaderboard && leaderboard.showAverage}
+                        showAverage={'showAverage' in leaderboard && Boolean(leaderboard.showAverage)}
                       />
                     ))}
                   </div>
