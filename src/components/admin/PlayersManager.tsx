@@ -893,29 +893,28 @@ export function PlayersManager() {
       const unmatchedTeamNames = new Set<string>();
       for (const importedTeam of info.teamSeasons) {
         const importedName = normalizeWikipediaTeamName(importedTeam.teamName);
-        const matchingTeams = teams.filter(
-          (team) =>
-            normalizeWikipediaTeamName(team.name) === importedName ||
-            normalizeWikipediaTeamName(team.short_code) === importedName
+        const nameMatches = teams.filter(
+          (team) => normalizeWikipediaTeamName(team.name) === importedName
         );
-        const leagueMatches = formLeagueId
-          ? matchingTeams.filter((team) => team.league_id === formLeagueId)
-          : [];
-        const matchedTeam =
-          leagueMatches.length === 1
-            ? leagueMatches[0]
-            : matchingTeams.length === 1
-            ? matchingTeams[0]
-            : null;
+        const codeMatches =
+          nameMatches.length === 0
+            ? teams.filter(
+                (team) => normalizeWikipediaTeamName(team.short_code) === importedName
+              )
+            : [];
+        const matchingTeams =
+          nameMatches.length > 0 ? nameMatches : codeMatches.length === 1 ? codeMatches : [];
 
-        if (!matchedTeam) {
+        if (matchingTeams.length === 0) {
           unmatchedTeamNames.add(importedTeam.teamName);
           continue;
         }
 
-        const years = teamYearsById.get(matchedTeam.id) ?? new Set<number>();
-        importedTeam.seasons.forEach((year) => years.add(year));
-        teamYearsById.set(matchedTeam.id, years);
+        for (const matchedTeam of matchingTeams) {
+          const years = teamYearsById.get(matchedTeam.id) ?? new Set<number>();
+          importedTeam.seasons.forEach((year) => years.add(year));
+          teamYearsById.set(matchedTeam.id, years);
+        }
       }
       const importedTeamYears = Array.from(teamYearsById, ([teamId, years]) => [
         teamId,
@@ -2658,7 +2657,7 @@ export function PlayersManager() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-[#6E6E73]">
                   Imports bio, full name, date of birth, role, batting and bowling styles,
-                  nationality, and team years when available.
+                  nationality, and team years for matching teams across all leagues.
                 </p>
                 <button
                   type="button"
