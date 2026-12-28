@@ -1,3 +1,5 @@
+import type { PlayerRole } from '../types/database';
+
 interface WikipediaSummary {
   title: string;
   extract: string;
@@ -10,6 +12,10 @@ export interface WikipediaPlayerInfo {
   fullName: string;
   dateOfBirth: string | null;
   bio: string | null;
+  role: PlayerRole | null;
+  battingStyle: string | null;
+  bowlingStyle: string | null;
+  nationality: string | null;
 }
 
 export interface WikipediaSearchResult {
@@ -96,6 +102,151 @@ async function fetchWikipediaSummary(name: string): Promise<WikipediaSummary> {
   };
 }
 
+function updateTemplateDepth(line: string, initialDepth: number): number {
+  let depth = initialDepth;
+  for (let index = 0; index < line.length; index += 1) {
+    const brace = line[index];
+    if (brace !== '{' && brace !== '}') continue;
+
+    let runLength = 1;
+    while (line[index + runLength] === brace) runLength += 1;
+    const nestedTemplates = Math.floor(runLength / 2);
+    depth =
+      brace === '{'
+        ? depth + nestedTemplates
+        : Math.max(0, depth - nestedTemplates);
+    index += runLength - 1;
+  }
+  return depth;
+}
+
+function cleanWikipediaMarkup(value: string): string {
+  let text = value
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<ref\b[^>]*\/\s*>/gi, ' ')
+    .replace(/<ref\b[^>]*>[\s\S]*?<\/ref>/gi, ' ');
+  for (let pass = 0; pass < 5; pass += 1) {
+    text = text.replace(/\{\{[^{}]*\}\}/g, ' ');
+  }
+
+  return text
+    .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
+    .replace(/\[\[([^\]]+)\]\]/g, '$1')
+    .replace(/\[https?:\/\/\S+\s+([^\]]+)\]/g, '$1')
+    .replace(/<\/?[^>]+>/g, ' ')
+    .replace(/'''|''/g, '')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function parseCricketerInfobox(wikitext: string): Map<string, string> {
+  const start = wikitext.search(/\{\{\s*Infobox\s+cricketer\b/i);
+  if (start < 0) return new Map();
+
+  const opening = wikitext.slice(start).match(/^\{\{\s*Infobox\s+cricketer\b/i);
+  if (!opening) return new Map();
+
+  const fields = new Map<string, string>();
+  let templateDepth = 1;
+  for (const line of wikitext.slice(start + opening[0].length).split(/\r?\n/)) {
+    if (templateDepth === 1) {
+      const match = line.match(
+        /^\s*\|\s*(role|batting|bowling|country|nationality)\s*=\s*(.*)$/i
+      );
+      if (match) {
+        const key = match[1].toLowerCase();
+        const value = cleanWikipediaMarkup(match[2]);
+        if (value && !fields.has(key)) fields.set(key, value);
+      }
+    }
+    templateDepth = updateTemplateDepth(line, templateDepth);
+    if (templateDepth === 0) break;
+  }
+  return fields;
+}
+
+async function fetchWikipediaCricketerInfobox(title: string): Promise<Map<string, string>> {
+  const url = new URL('https://en.wikipedia.org/w/api.php');
+  url.search = new URLSearchParams({
+    action: 'parse',
+    page: title,
+    prop: 'wikitext',
+    format: 'json',
+    origin: '*',
+  }).toString();
+
+  const response = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!response.ok) {
+    throw new Error(`Wikipedia player details request failed with status ${response.status}.`);
+  }
+
+  const data = asRecord(await response.json());
+  const parse = asRecord(data?.parse);
+  const wikitext = asRecord(parse?.wikitext);
+  const rawText = getString(wikitext?.['*']);
+  if (!rawText) {
+    throw new Error('Wikipedia returned invalid player infobox data.');
+  }
+  return parseCricketerInfobox(rawText);
+}
+
+function parsePlayerRole(value: string | undefined): PlayerRole | null {
+  if (!value) return null;
+  const normalized = value.toLowerCase().replace(/[-_]/g, ' ');
+  if (/wicket\s*keeper|\bkeeper\b/.test(normalized)) return 'WK';
+  if (/all\s*rounder/.test(normalized)) return 'AR';
+  if (/\bbowler\b/.test(normalized)) return 'BOWL';
+  if (/\b(batter|batsman|batswoman)\b|batting/.test(normalized)) return 'BAT';
+  return null;
+}
+
+function parseBattingStyle(value: string | undefined): string | null {
+  if (!value) return null;
+  const normalized = value.toLowerCase();
+  if (/\bright[\s-]*hand/.test(normalized)) return 'Right-Handed Bat';
+  if (/\bleft[\s-]*hand/.test(normalized)) return 'Left-Handed Bat';
+  return null;
+}
+
+function parseBowlingStyle(value: string | undefined): string | null {
+  if (!value) return null;
+  const normalized = value.toLowerCase().replace(/[-–—]/g, ' ').replace(/\s+/g, ' ');
+  const arm = normalized.includes('left arm')
+    ? 'Left-Arm'
+    : normalized.includes('right arm')
+    ? 'Right-Arm'
+    : null;
+  if (!arm) return null;
+  if (arm === 'Left-Arm' && normalized.includes('orthodox')) {
+    return 'Slow Left-Arm Orthodox';
+  }
+  if (arm === 'Left-Arm' && normalized.includes('wrist spin')) {
+    return 'Left-Arm Wrist-Spin';
+  }
+  if (arm === 'Right-Arm' && /off ?(break|spin)/.test(normalized)) {
+    return 'Right-Arm Offbreak';
+  }
+  if (arm === 'Right-Arm' && /leg ?(break|spin)/.test(normalized)) {
+    return 'Right-Arm Legbreak';
+  }
+  if (/fast\s+medium|medium\s+fast/.test(normalized)) {
+    return `${arm} Fast-Medium`;
+  }
+  if (normalized.includes('fast')) return `${arm} Fast`;
+  if (normalized.includes('medium')) return `${arm} Medium`;
+  return null;
+}
+
+function parseNationality(value: string | undefined): string | null {
+  if (!value) return null;
+  const normalized = value.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  if (/^united states(?: of america)?$/i.test(normalized)) return 'USA';
+  if (/^united arab emirates$/i.test(normalized)) return 'UAE';
+  return normalized || null;
+}
+
 function getClaimValues(entity: JsonRecord, property: string): JsonRecord[] {
   const claims = asRecord(entity.claims);
   const entries = claims?.[property];
@@ -178,9 +329,10 @@ export async function fetchWikipediaPlayerInfo(name: string): Promise<WikipediaP
   }
 
   const summary = await fetchWikipediaSummary(normalizedName);
-  const entity = summary.wikidataId
-    ? await fetchWikidataEntity(summary.wikidataId)
-    : null;
+  const [entity, infobox] = await Promise.all([
+    summary.wikidataId ? fetchWikidataEntity(summary.wikidataId) : Promise.resolve(null),
+    fetchWikipediaCricketerInfobox(summary.title),
+  ]);
 
   return {
     title: summary.title,
@@ -190,5 +342,9 @@ export async function fetchWikipediaPlayerInfo(name: string): Promise<WikipediaP
       summary.title,
     dateOfBirth: entity ? getDateOfBirth(entity) : null,
     bio: createAttributedBio(summary.extract, summary.title, summary.pageUrl),
+    role: parsePlayerRole(infobox.get('role')),
+    battingStyle: parseBattingStyle(infobox.get('batting')),
+    bowlingStyle: parseBowlingStyle(infobox.get('bowling')),
+    nationality: parseNationality(infobox.get('nationality') ?? infobox.get('country')),
   };
 }
