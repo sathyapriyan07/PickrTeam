@@ -55,7 +55,11 @@ import {
   getPlayerFormatStats,
   hasFormatStats,
 } from '../../lib/formatStats';
-import { fetchWikipediaPlayerInfo } from '../../lib/wikipediaPlayerInfo';
+import {
+  fetchWikipediaPlayerInfo,
+  searchWikipediaArticles,
+  type WikipediaSearchResult,
+} from '../../lib/wikipediaPlayerInfo';
 import { getCompetitionDisplayFormat, getDisplayCompetitionName } from '../../lib/resultsLeague';
 import { playerFormSchema, playerTournamentEntrySchema } from '../../lib/validation';
 import type {
@@ -424,11 +428,18 @@ export function PlayersManager() {
   const [formFullName, setFormFullName] = useState('');
   const [formDateOfBirth, setFormDateOfBirth] = useState('');
   const [formBio, setFormBio] = useState('');
+  const [wikipediaSearchQuery, setWikipediaSearchQuery] = useState('');
+  const [wikipediaSearchLoading, setWikipediaSearchLoading] = useState(false);
+  const [wikipediaSearchResults, setWikipediaSearchResults] = useState<
+    WikipediaSearchResult[]
+  >([]);
+  const [wikipediaSelectedTitle, setWikipediaSelectedTitle] = useState('');
   const [wikipediaImportLoading, setWikipediaImportLoading] = useState(false);
   const [wikipediaImportNotice, setWikipediaImportNotice] = useState<{
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const wikipediaSearchRequestId = useRef(0);
   const wikipediaImportRequestId = useRef(0);
   const [formRole, setFormRole] = useState<PlayerRole>('BAT');
   const [formNationality, setFormNationality] = useState('');
@@ -672,7 +683,12 @@ export function PlayersManager() {
   const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const openCreate = () => {
+    wikipediaSearchRequestId.current += 1;
     wikipediaImportRequestId.current += 1;
+    setWikipediaSearchQuery('');
+    setWikipediaSearchLoading(false);
+    setWikipediaSearchResults([]);
+    setWikipediaSelectedTitle('');
     setWikipediaImportLoading(false);
     setEditing(null);
     setWikipediaImportNotice(null);
@@ -705,7 +721,12 @@ export function PlayersManager() {
   };
 
   const openEdit = (player: Player) => {
+    wikipediaSearchRequestId.current += 1;
     wikipediaImportRequestId.current += 1;
+    setWikipediaSearchQuery(player.full_name?.trim() || player.name);
+    setWikipediaSearchLoading(false);
+    setWikipediaSearchResults([]);
+    setWikipediaSelectedTitle('');
     setWikipediaImportLoading(false);
     setEditing(player);
     setWikipediaImportNotice(null);
@@ -758,21 +779,59 @@ export function PlayersManager() {
     setModalOpen(true);
   };
 
-  const importWikipediaPlayerInfo = async () => {
-    const searchName = formFullName.trim() || formName.trim();
-    if (!searchName) {
+  const searchWikipedia = async () => {
+    const query = wikipediaSearchQuery.trim();
+    if (!query) {
       setWikipediaImportNotice({
         type: 'error',
-        text: 'Enter a player name before importing Wikipedia details.',
+        text: 'Enter a player name to search Wikipedia.',
       });
       return;
     }
 
+    const requestId = ++wikipediaSearchRequestId.current;
+    setWikipediaSearchLoading(true);
+    setWikipediaSearchResults([]);
+    setWikipediaSelectedTitle('');
+    setWikipediaImportNotice(null);
+    try {
+      const results = await searchWikipediaArticles(query);
+      if (requestId !== wikipediaSearchRequestId.current) return;
+      setWikipediaSearchResults(results);
+      if (results.length === 0) {
+        setWikipediaImportNotice({
+          type: 'success',
+          text: `No English Wikipedia articles matched "${query}".`,
+        });
+      }
+    } catch (error) {
+      if (requestId !== wikipediaSearchRequestId.current) return;
+      setWikipediaImportNotice({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not search Wikipedia.',
+      });
+    } finally {
+      if (requestId === wikipediaSearchRequestId.current) {
+        setWikipediaSearchLoading(false);
+      }
+    }
+  };
+
+  const importWikipediaPlayerInfo = async () => {
+    if (!wikipediaSelectedTitle) {
+      setWikipediaImportNotice({
+        type: 'error',
+        text: 'Search Wikipedia and select an article before importing.',
+      });
+      return;
+    }
+
+    wikipediaSearchRequestId.current += 1;
     setWikipediaImportLoading(true);
     setWikipediaImportNotice(null);
     const requestId = ++wikipediaImportRequestId.current;
     try {
-      const info = await fetchWikipediaPlayerInfo(searchName);
+      const info = await fetchWikipediaPlayerInfo(wikipediaSelectedTitle);
       if (requestId !== wikipediaImportRequestId.current) return;
       setFormFullName((current) => current.trim() || info.fullName);
       if (info.dateOfBirth) {
@@ -2479,23 +2538,90 @@ export function PlayersManager() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-2 rounded-xl border border-black/[0.08] p-3">
                 <p className="text-xs text-[#6E6E73]">
-                  Import a player bio, full name, and date of birth from English Wikipedia.
+                  Search English Wikipedia and select the correct player article to import.
+                  Existing field values are preserved.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => void importWikipediaPlayerInfo()}
-                  disabled={wikipediaImportLoading}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-black/10 px-3 py-1.5 text-xs font-semibold text-[#1D1D1F] hover:bg-black/[0.03] disabled:cursor-not-allowed disabled:opacity-50"
+                <form
+                  className="flex gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void searchWikipedia();
+                  }}
                 >
-                  <Download className="h-3.5 w-3.5" />
-                  {wikipediaImportLoading ? 'Importing…' : 'Import from Wikipedia'}
-                </button>
+                  <input
+                    type="search"
+                    value={wikipediaSearchQuery}
+                    onChange={(event) => {
+                      wikipediaSearchRequestId.current += 1;
+                      setWikipediaSearchQuery(event.target.value);
+                      setWikipediaSearchLoading(false);
+                      setWikipediaSearchResults([]);
+                      setWikipediaSelectedTitle('');
+                      setWikipediaImportNotice(null);
+                    }}
+                    placeholder="Search Wikipedia articles"
+                    aria-label="Search English Wikipedia"
+                    className="apple-input min-w-0 flex-1 px-3 py-2 text-sm"
+                  />
+                  <button
+                    type="submit"
+                    disabled={wikipediaSearchLoading}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-black/10 px-3 py-2 text-xs font-semibold text-[#1D1D1F] hover:bg-black/[0.03] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Search className="h-3.5 w-3.5" />
+                    {wikipediaSearchLoading ? 'Searching…' : 'Search'}
+                  </button>
+                </form>
+                {wikipediaSearchResults.length > 0 && (
+                  <div
+                    role="listbox"
+                    aria-label="Wikipedia search results"
+                    className="max-h-48 overflow-y-auto rounded-lg border border-black/[0.08]"
+                  >
+                    {wikipediaSearchResults.map((result) => {
+                      const isSelected = wikipediaSelectedTitle === result.title;
+                      return (
+                        <button
+                          key={result.title}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => {
+                            setWikipediaSelectedTitle(result.title);
+                            setWikipediaImportNotice(null);
+                          }}
+                          className={`block w-full border-b border-black/[0.05] px-3 py-2 text-left text-sm last:border-b-0 ${
+                            isSelected
+                              ? 'bg-black/[0.05] font-semibold text-[#1D1D1F]'
+                              : 'text-[#3A3A3C] hover:bg-black/[0.03]'
+                          }`}
+                        >
+                          {result.title}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-[#6E6E73]">
+                    Imports bio, full name, and date of birth when available.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void importWikipediaPlayerInfo()}
+                    disabled={!wikipediaSelectedTitle || wikipediaImportLoading}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-black/10 px-3 py-1.5 text-xs font-semibold text-[#1D1D1F] hover:bg-black/[0.03] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {wikipediaImportLoading ? 'Importing…' : 'Import selected article'}
+                  </button>
+                </div>
                 {wikipediaImportNotice && (
                   <p
                     role={wikipediaImportNotice.type === 'error' ? 'alert' : 'status'}
-                    className={`w-full text-xs ${
+                    className={`text-xs ${
                       wikipediaImportNotice.type === 'error'
                         ? 'text-red-600'
                         : 'text-[#6E6E73]'

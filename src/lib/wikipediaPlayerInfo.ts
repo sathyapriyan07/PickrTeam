@@ -12,6 +12,10 @@ export interface WikipediaPlayerInfo {
   bio: string | null;
 }
 
+export interface WikipediaSearchResult {
+  title: string;
+}
+
 type JsonRecord = Record<string, unknown>;
 
 function asRecord(value: unknown): JsonRecord | null {
@@ -22,6 +26,41 @@ function asRecord(value: unknown): JsonRecord | null {
 
 function getString(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+export async function searchWikipediaArticles(query: string): Promise<WikipediaSearchResult[]> {
+  const normalizedQuery = query.trim();
+  if (!normalizedQuery) {
+    throw new Error('Enter a player name to search Wikipedia.');
+  }
+
+  const url = new URL('https://en.wikipedia.org/w/api.php');
+  url.search = new URLSearchParams({
+    action: 'query',
+    list: 'search',
+    srnamespace: '0',
+    srlimit: '8',
+    srsearch: normalizedQuery,
+    format: 'json',
+    origin: '*',
+  }).toString();
+
+  const response = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!response.ok) {
+    throw new Error(`Wikipedia search failed with status ${response.status}.`);
+  }
+
+  const data = asRecord(await response.json());
+  const queryData = asRecord(data?.query);
+  const results = queryData?.search;
+  if (!Array.isArray(results)) {
+    throw new Error('Wikipedia returned invalid search results.');
+  }
+
+  return results.flatMap((result) => {
+    const title = getString(asRecord(result)?.title);
+    return title ? [{ title }] : [];
+  });
 }
 
 async function fetchWikipediaSummary(name: string): Promise<WikipediaSummary> {
