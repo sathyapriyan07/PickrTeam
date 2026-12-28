@@ -167,18 +167,36 @@ export function parseWikipediaInfoboxFields(
 
   const fields = new Map<string, string>();
   let templateDepth = 1;
+  let currentKey: string | null = null;
+  let currentLines: string[] = [];
+
+  const flushField = () => {
+    if (currentKey && currentLines.length > 0) {
+      const value = currentLines.join(' ').replace(/\s+/g, ' ').trim();
+      if (value && !fields.has(currentKey)) fields.set(currentKey, value);
+    }
+    currentKey = null;
+    currentLines = [];
+  };
+
   for (const line of wikitext.slice(start + opening[0].length).split(/\r?\n/)) {
     if (templateDepth === 1) {
       const match = line.match(/^\s*\|\s*([a-z][a-z0-9_-]*)\s*=\s*(.*)$/i);
       if (match) {
-        const key = match[1].toLowerCase();
-        const value = match[2].trim();
-        if (value && !fields.has(key)) fields.set(key, value);
+        flushField();
+        currentKey = match[1].toLowerCase();
+        currentLines = [match[2].trim()];
+      } else if (currentKey) {
+        currentLines.push(line.trim());
       }
     }
     templateDepth = updateTemplateDepth(line, templateDepth);
-    if (templateDepth === 0) break;
+    if (templateDepth === 0) {
+      flushField();
+      break;
+    }
   }
+  flushField();
   return fields;
 }
 
@@ -203,6 +221,7 @@ function parseWikipediaTeamSeasons(fields: Map<string, string>) {
 
     const normalizedYears = yearValue
       .replace(/\b(?:present|current)\b/gi, String(currentYear))
+      .replace(/[–—]/g, '-')
       .replace(/\bto\b/gi, '-');
     const seasons = parsePlayerTeamSeasons(normalizedYears);
     if (seasons?.length) teams.push({ teamName, seasons });
@@ -287,6 +306,20 @@ function parseNationality(value: string | undefined): string | null {
   const normalized = value.replace(/\s*\([^)]*\)\s*$/, '').trim();
   if (/^united states(?: of america)?$/i.test(normalized)) return 'USA';
   if (/^united arab emirates$/i.test(normalized)) return 'UAE';
+  if (/^american$/i.test(normalized)) return 'USA';
+  if (/^indian$/i.test(normalized)) return 'India';
+  if (/^australian$/i.test(normalized)) return 'Australia';
+  if (/^english$/i.test(normalized)) return 'England';
+  if (/^pakistani$/i.test(normalized)) return 'Pakistan';
+  if (/^south african$/i.test(normalized)) return 'South Africa';
+  if (/^west indian$/i.test(normalized)) return 'West Indies';
+  if (/^sri lankan$/i.test(normalized)) return 'Sri Lanka';
+  if (/^new zealander$/i.test(normalized)) return 'New Zealand';
+  if (/^bangladeshi$/i.test(normalized)) return 'Bangladesh';
+  if (/^zimbabwean$/i.test(normalized)) return 'Zimbabwe';
+  if (/^afghan$/i.test(normalized)) return 'Afghanistan';
+  if (/^irish$/i.test(normalized)) return 'Ireland';
+  if (/^scottish$/i.test(normalized)) return 'Scotland';
   return normalized || null;
 }
 
