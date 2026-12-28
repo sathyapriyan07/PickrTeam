@@ -316,10 +316,10 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
   return (
     <article
-      className={`apple-card-sm flex flex-col justify-between transition-[transform,border-color,background-color] duration-150 ${
+      className={`flex flex-col justify-between overflow-hidden rounded-sm border border-border bg-card transition-colors duration-150 ${
         isSelected
-          ? 'bg-[#EAF2FF] dark:bg-[#142A48] ring-1 ring-[#007AFF]/40 border-[#007AFF]/30'
-          : 'bg-gradient-to-br from-white to-[#F6F7F6] dark:from-[#222523] dark:to-[#1A1C1B] hover:-translate-y-0.5 hover:border-[#007AFF]/35 dark:hover:border-[#007AFF]/45'
+          ? 'ring-1 ring-primary/40 border-primary/40'
+          : 'hover:border-foreground/25'
       } ${isAddBlocked ? 'opacity-75' : ''} ${className}`}
     >
       <div className="flex-1 flex flex-col justify-between">
@@ -329,13 +329,13 @@ function PlayerCardComponent(props: PlayerCardProps) {
             role={roleMeta.fullName}
             avatarUrl={photoUrl}
             teamColor={avatarTeam?.color_hex}
-            className={`mx-1.5 mt-1.5 ${compact ? 'h-24' : directory ? 'h-28 sm:h-32' : 'h-32 sm:h-36'}`}
+            className={`${compact ? 'h-24' : directory ? 'h-28 sm:h-32' : 'h-32 sm:h-36'}`}
           />
         </Link>
         {/* Bottom Section (Below Divider Line): Full-Width Role Stats Grid */}
         {!compact && (
           <div
-            className={`border-t border-black/[0.06] dark:border-white/[0.08] ${
+            className={`border-t border-border ${
               directory
                 ? 'px-2 py-1.5 sm:px-3 sm:py-2.5'
                 : 'px-2.5 py-2 sm:px-3 sm:py-2.5'
@@ -348,7 +348,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
       {/* Variant Action Footer */}
       <div
-        className={`border-t border-black/[0.06] dark:border-white/[0.08] rounded-b-2xl ${
+        className={`border-t border-border ${
           compact
             ? 'px-2 py-1.5'
             : directory
@@ -356,8 +356,8 @@ function PlayerCardComponent(props: PlayerCardProps) {
             : 'px-2.5 sm:px-3 py-2'
         } ${
           isSelected
-            ? 'bg-[#EAF3FF]/60 dark:bg-[#0B192E]'
-            : 'bg-[#FAFAFC] dark:bg-[#15151A]'
+            ? 'bg-surface-raised'
+            : 'bg-card'
         }`}
       >
         {renderFooter()}

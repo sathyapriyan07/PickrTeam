@@ -1401,24 +1401,21 @@ export function PlayerDetailPage() {
     ) : null;
 
   return (
-    <main className="min-h-screen w-full bg-[#F5F5F3] pb-8 dark:bg-[#111312]">
-      <div className="relative left-1/2 w-screen -translate-x-1/2 bg-[#06265C] pb-4 text-white">
+    <main className="min-h-screen w-full bg-[#F7F7F6] pb-8 text-[#111]">
+      <div className="relative left-1/2 w-screen -translate-x-1/2 bg-[#F7F7F6] pb-4 text-[#111]">
         <section className="mx-auto max-w-7xl px-3 pb-0.5 pt-3 sm:px-8 sm:pt-4">
-          <div className="mb-4 flex items-center gap-1.5 text-[11px] font-medium text-white/75">
+          <div className="mb-4 flex items-center gap-1.5 text-[11px] font-medium text-[#555]">
             <Link to="/" className="transition-colors hover:text-white">
               Home
             </Link>
             <ChevronRight className="h-3 w-3" aria-hidden="true" />
-            <span className="truncate text-white">{playerFullName}</span>
+            <span className="truncate text-[#111]">{playerFullName}</span>
           </div>
 
-          <article
-            className="relative isolate min-h-[420px] overflow-hidden rounded-lg border border-white/10 text-white sm:min-h-[440px]"
-            style={{ backgroundColor: playerHeroBlue }}
-          >
+          <article className="relative isolate min-h-[330px] overflow-hidden text-[#111] sm:min-h-[390px]">
             <div
               aria-hidden="true"
-              className="absolute inset-0 z-0 opacity-30"
+              className="absolute inset-0 z-0 hidden opacity-30"
               style={{
                 backgroundImage:
                   'repeating-conic-gradient(from 220deg at 50% 100%, rgba(32,92,170,.45) 0deg 7deg, transparent 7deg 23deg)',
@@ -1436,22 +1433,22 @@ export function PlayerDetailPage() {
                   setFailedPlayerImageUrl(playerImageUrl);
                 }
               }}
-              className="pointer-events-none absolute left-1/2 top-0 z-0 h-[250px] w-[78%] max-w-[360px] -translate-x-1/2 object-contain object-bottom drop-shadow-[0_8px_12px_rgba(0,0,0,0.2)] sm:h-[270px]"
+              className="pointer-events-none absolute left-0 top-8 z-0 h-[250px] w-[48%] max-w-[360px] object-contain object-bottom [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] sm:top-4 sm:h-[310px]"
             />
 
             <div
-              className="absolute inset-x-0 bottom-0 z-10 px-3 pb-3 pt-20 sm:px-4 sm:pb-4 sm:pt-24"
+              className="absolute right-0 top-12 z-10 w-[48%] px-2 text-right sm:top-16"
               style={{
-                backgroundImage: `linear-gradient(to bottom, transparent 0%, ${playerHeroBlue} 30%)`,
+                backgroundImage: 'none',
               }}
             >
-              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-white/75">
+              <div className="mb-1 text-xs font-medium uppercase text-[#555] dark:text-white/75">
                 {roleMeta.fullName}
               </div>
-              <h1 className="mb-3 truncate font-display text-2xl font-bold leading-tight text-white sm:text-3xl">
+              <h1 className="mb-3 font-display text-xl font-bold uppercase leading-tight sm:text-3xl">
                 {playerFullName}
               </h1>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:gap-x-8 sm:gap-y-3">
+              <dl className="flex flex-col items-end gap-y-1">
                 {[
                   {
                     label: 'Nationality',
@@ -1484,10 +1481,10 @@ export function PlayerDetailPage() {
                   },
                 ].map((item) => (
                   <div key={item.label} className="min-w-0">
-                    <dt className="text-[10px] font-medium leading-4 text-white/70 sm:text-[11px]">
+                <dt className="text-[10px] font-medium leading-4 text-[#666] sm:text-[11px]">
                       {item.label}
                     </dt>
-                    <dd className="truncate text-[13px] font-bold leading-5 text-white sm:text-sm">
+                    <dd className="truncate text-[13px] font-bold leading-5 text-[#111] sm:text-sm">
                       {item.value}
                     </dd>
                   </div>
@@ -1498,7 +1495,7 @@ export function PlayerDetailPage() {
         </section>
       </div>
 
-      <div className="border-y border-white/10 bg-[#092B6A]">
+      <div className="border-y border-black/10 bg-[#F7F7F6]">
         <div
           role="tablist"
           aria-label="Player sections"
@@ -1522,15 +1519,15 @@ export function PlayerDetailPage() {
                 onClick={() => setActivePageTab(tab.key)}
                 className={`relative shrink-0 py-3 text-xs font-medium transition-colors sm:text-[13px] ${
                   isActive
-                    ? 'text-white'
-                    : 'text-white/60 hover:text-white/90'
+                    ? 'text-[#111]'
+                    : 'text-[#777] hover:text-[#111]'
                 }`}
               >
                 {tab.label}
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#E8808C]"
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#16749A]"
                   />
                 )}
               </button>
@@ -1543,6 +1540,8 @@ export function PlayerDetailPage() {
 
       {activePageTab === 'overview' && (
         <section className="space-y-5">
+          {playerBio.trim() && <section className="border-b border-black/10 pb-5"><h2 className="mb-2 text-sm font-bold uppercase">Biography</h2><p className="text-sm leading-relaxed text-[#333]">{playerBio.trim()}</p></section>}
+          <section className="space-y-3"><h2 className="font-display text-lg font-semibold">{playerFullName} Career Stats</h2><CareerStatsTable title="Batting & Fielding" rows={careerFormatRows} columns={[{header:'Format',value:r=>r.label},{header:'Mat',value:r=>r.matches},{header:'Inns',value:r=>r.battingInnings},{header:'NO',value:r=>r.notOuts},{header:'Runs',value:r=>r.runs},{header:'HS',value:r=>r.highest},{header:'Ave',value:r=>r.battingAvg.toFixed(2)},{header:'BF',value:r=>r.strikeRate > 0 ? (r.runs / r.strikeRate * 100).toFixed(0) : '—'},{header:'SR',value:r=>r.strikeRate.toFixed(2)},{header:'100s',value:r=>r.hundreds},{header:'50s',value:r=>r.fifties}]} /><CareerStatsTable title="Bowling" rows={careerFormatRows.filter(hasCareerBowlingStats)} columns={[{header:'Format',value:r=>r.label},{header:'Mat',value:r=>r.matches},{header:'Inns',value:r=>r.bowlingInnings},{header:'Balls',value:r=>r.bowlingStrikeRate ? Math.round(r.bowlingStrikeRate*r.wickets) : '—'},{header:'Runs',value:r=>r.economy && r.bowlingInnings ? Math.round(r.economy*r.bowlingInnings*6) : '—'},{header:'Wkts',value:r=>r.wickets},{header:'BBI',value:r=>r.bestBowling},{header:'Ave',value:r=>r.bowlingAvg.toFixed(2)},{header:'Econ',value:r=>r.economy.toFixed(2)}]} /></section>
           <section className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
               <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">

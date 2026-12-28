@@ -1,5 +1,4 @@
-import { BarChart3 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+﻿import { Link } from 'react-router-dom';
 import { sanitizeUrl } from '../lib/constants';
 import type { CricketMatch, MatchInnings } from '../types/database';
 
@@ -13,16 +12,16 @@ function normalizeTeamName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-function teamCode(name: string, shortCode?: string | null): string {
-  if (shortCode?.trim()) return shortCode.trim().toUpperCase();
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 4)
-    .toUpperCase();
-}
+const FALLBACK_TEAM_COLORS: Record<string, string> = {
+  'adelaide strikers': '#0086C3',
+  'brisbane heat': '#00A6B2',
+  'hobart hurricanes': '#5B2C91',
+  'melbourne renegades': '#D71920',
+  'melbourne stars': '#00A651',
+  'perth scorchers': '#F5A623',
+  'sydney sixers': '#E5007D',
+  'sydney thunder': '#A6CE39',
+};
 
 function findTeamInnings(
   match: CricketMatch,
@@ -40,61 +39,69 @@ function findTeamInnings(
     .find((innings) => teamNames.has(normalizeTeamName(innings.batting_team_name)));
 }
 
-function formatMatchDate(matchDate: string): string {
-  if (!matchDate) return 'Date unavailable';
-  const date = new Date(`${matchDate.slice(0, 10)}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return matchDate;
-  return date.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+function matchWinnerIsSide(match: CricketMatch, side: 'home' | 'away'): boolean {
+  const winner = normalizeTeamName(match.winning_team);
+  if (!winner) return false;
+  const name = side === 'home' ? match.home_team_name : match.away_team_name;
+  const team = side === 'home' ? match.home_team : match.away_team;
+  const meta = side === 'home' ? match.home_tournament_team : match.away_tournament_team;
+  return [name, team?.name ?? '', team?.short_code ?? '', meta?.name ?? '', meta?.short_code ?? '']
+    .some((candidate) => normalizeTeamName(candidate) === winner);
 }
 
-function TeamPanel({
+function dateParts(matchDate: string) {
+  if (!matchDate) return { weekday: 'TBD', day: '--', month: '' };
+  const date = new Date(`${matchDate.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return { weekday: 'TBD', day: '--', month: '' };
+  return {
+    weekday: date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase(),
+    day: date.toLocaleDateString('en-US', { day: 'numeric' }),
+    month: date.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+  };
+}
+
+function TeamRow({
   name,
   innings,
   meta,
-  fallbackColor,
+  isWinner,
 }: {
   name: string;
   innings?: MatchInnings;
   meta: MatchCardTeamMeta;
-  fallbackColor: string;
+  isWinner: boolean;
 }) {
   const logoUrl = sanitizeUrl(meta.logoUrl);
-  const code = teamCode(name, meta.shortCode);
+  const teamColor = meta.colorHex || FALLBACK_TEAM_COLORS[normalizeTeamName(name)] || '#6B7280';
+  const score = innings ? `${innings.total_runs}/${innings.total_wickets}` : '—';
 
   return (
-    <div
-      className="relative flex min-w-0 flex-1 flex-col items-center justify-center text-white"
-      style={{
-        backgroundColor: meta.colorHex || fallbackColor,
-        backgroundImage:
-          'linear-gradient(rgba(3,18,42,.28), rgba(3,18,42,.28)), repeating-conic-gradient(from 220deg at 50% 100%, rgba(255,255,255,.12) 0deg 8deg, transparent 8deg 24deg)',
-      }}
-    >
-      {logoUrl ? (
-        <img
-          src={logoUrl}
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          className="h-8 w-8 object-contain sm:h-9 sm:w-9"
-        />
-      ) : (
-        <span className="grid h-8 w-8 place-items-center rounded-full border border-white/30 text-[10px] font-bold">
-          {code.slice(0, 2)}
-        </span>
-      )}
-      <span className="mt-1 text-[10px] font-bold">{code}</span>
-      <span className="mt-0.5 text-sm font-bold leading-4 sm:text-base">
-        {innings ? `${innings.total_runs}/${innings.total_wickets}` : '—'}
+    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <div className="flex h-8 w-9 shrink-0 items-center justify-center sm:h-10 sm:w-12">
+        {logoUrl ? (
+          <img
+            src={logoUrl}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-contain"
+          />
+        ) : (
+          <span
+            className="grid h-7 w-7 place-items-center rounded-sm text-[9px] font-bold text-white sm:h-8 sm:w-8"
+            style={{ backgroundColor: teamColor }}
+          >
+            {(meta.shortCode || name.slice(0, 3)).slice(0, 3).toUpperCase()}
+          </span>
+        )}
+      </div>
+      <span className={`min-w-0 flex-1 truncate text-xs uppercase leading-tight sm:text-sm ${isWinner ? 'font-bold text-foreground' : 'font-medium text-muted-foreground'}`}>
+        {name}
       </span>
-      <span className="text-[10px] leading-3 text-white/75">
-        {innings?.overs ? `${innings.overs}` : ''}
+      <span className={`score-number shrink-0 text-sm leading-none sm:text-base ${isWinner ? 'font-bold text-primary' : 'font-semibold text-foreground'}`} data-tabular>
+        {score}
       </span>
     </div>
   );
@@ -112,72 +119,62 @@ export function MatchResultCard({
   const homeName = match.home_team_name || match.home_team?.name || 'Home';
   const awayName = match.away_team_name || match.away_team?.name || 'Away';
   const homeMeta = {
-    logoUrl: homeTeamMeta?.logoUrl ?? match.home_team?.logo_url,
-    shortCode: homeTeamMeta?.shortCode ?? match.home_team?.short_code,
-    colorHex: homeTeamMeta?.colorHex ?? match.home_team?.color_hex,
+    logoUrl: homeTeamMeta?.logoUrl ?? match.home_tournament_team?.logo_url ?? match.home_team?.logo_url,
+    shortCode: homeTeamMeta?.shortCode ?? match.home_tournament_team?.short_code ?? match.home_team?.short_code,
+    colorHex: homeTeamMeta?.colorHex ?? match.home_tournament_team?.color_hex ?? match.home_team?.color_hex,
   };
   const awayMeta = {
-    logoUrl: awayTeamMeta?.logoUrl ?? match.away_team?.logo_url,
-    shortCode: awayTeamMeta?.shortCode ?? match.away_team?.short_code,
-    colorHex: awayTeamMeta?.colorHex ?? match.away_team?.color_hex,
+    logoUrl: awayTeamMeta?.logoUrl ?? match.away_tournament_team?.logo_url ?? match.away_team?.logo_url,
+    shortCode: awayTeamMeta?.shortCode ?? match.away_tournament_team?.short_code ?? match.away_team?.short_code,
+    colorHex: awayTeamMeta?.colorHex ?? match.away_tournament_team?.color_hex ?? match.away_team?.color_hex,
   };
   const homeInnings = findTeamInnings(match, homeName, match.home_team?.name);
   const awayInnings = findTeamInnings(match, awayName, match.away_team?.name);
-  const result = match.match_result?.trim() ||
-    (match.winning_team ? `${match.winning_team} won` : match.status);
+  const completed = match.status === 'Completed';
+  const stageSource = `${match.match_number} ${match.title}`;
+  const stageMatch = stageSource.match(/\b(final|eliminator|qualifier\s*[12]?|[12](?:st|nd)\s+qualifier)\b/i)?.[0];
+  const stage = stageMatch
+    ? stageMatch.replace(/\s+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+    : completed ? 'Result' : match.status;
+  const result = match.match_result?.trim() || (match.winning_team ? `${match.winning_team} won` : '');
+  const date = dateParts(match.match_date);
   const matchHref = `/matches/${match.id}`;
+  const homeIsWinner = matchWinnerIsSide(match, 'home');
+  const awayIsWinner = matchWinnerIsSide(match, 'away');
 
   return (
-    <article className="apple-card overflow-hidden rounded-xl border border-[#E1E5EB] bg-white dark:border-white/[0.1] dark:bg-[#1C1C21]">
-      <Link to={matchHref} className="block">
-        <div className="px-3 py-1.5 text-[10px] font-semibold leading-4 text-[#1D1D1F] dark:text-[#F5F5F7] sm:px-3.5">
-          {result}
+    <article className="overflow-hidden rounded-sm border border-border bg-card shadow-none">
+      <Link to={matchHref} aria-label={`Open scorecard: ${homeName} vs ${awayName}`} className="group flex min-h-[112px] text-inherit no-underline sm:min-h-[124px]">
+        <div
+          className="flex w-7 shrink-0 items-center justify-center bg-primary text-[9px] font-bold uppercase tracking-wider text-primary-foreground sm:w-8 sm:text-[10px]"
+          style={{
+            writingMode: 'vertical-rl',
+            transform: 'rotate(180deg)',
+          }}
+        >
+          {stage}
         </div>
-        <div className="relative flex h-[104px] overflow-hidden">
-          <div
-            className="z-10 -mr-[8%] flex min-w-0 flex-1"
-            style={{ clipPath: 'polygon(0 0, 100% 0, 82% 100%, 0 100%)' }}
-          >
-            <TeamPanel
-              name={homeName}
-              innings={homeInnings}
-              meta={homeMeta}
-              fallbackColor="#C8102E"
-            />
-          </div>
-          <div
-            className="-ml-[8%] flex min-w-0 flex-1"
-            style={{ clipPath: 'polygon(18% 0, 100% 0, 100% 100%, 0 100%)' }}
-          >
-            <TeamPanel
-              name={awayName}
-              innings={awayInnings}
-              meta={awayMeta}
-              fallbackColor="#082142"
-            />
-          </div>
-          <span className="absolute left-1/2 top-1/2 z-20 grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#06172D] text-[9px] font-bold text-white shadow">
-            VS
-          </span>
+        <div className="flex w-12 shrink-0 flex-col items-center justify-center border-r border-border px-1 text-center sm:w-16">
+          <span className="text-[9px] font-semibold text-muted-foreground sm:text-[10px]">{date.weekday}</span>
+          <span className="score-number tabular-nums text-xl font-bold leading-none text-foreground sm:text-2xl" data-tabular>{date.day}</span>
+          <span className="text-[9px] font-semibold text-muted-foreground sm:text-[10px]">{date.month}</span>
         </div>
-        <div className="px-3 pb-1.5 pt-2 text-[10px] leading-4 text-[#1D1D1F] dark:text-[#F5F5F7] sm:px-3.5">
-          <div className="font-semibold">
-            {match.status === 'Completed' ? 'Final' : match.status} · {formatMatchDate(match.match_date)}
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-2 py-2 sm:gap-1.5 sm:px-3">
+          <div className="truncate text-[9px] font-semibold text-muted-foreground sm:text-[10px]">
+            {match.format.toUpperCase()} • {stage}
+            {match.venue && <span className="font-normal"> • {match.venue}</span>}
           </div>
-          {match.venue && (
-            <div className="truncate text-[#6E6E73] dark:text-[#A1A1AA]">{match.venue}</div>
-          )}
+          <TeamRow name={homeName} innings={homeInnings} meta={homeMeta} isWinner={homeIsWinner} />
+          <TeamRow name={awayName} innings={awayInnings} meta={awayMeta} isWinner={awayIsWinner} />
+          <div className="flex min-w-0 items-center justify-between gap-2 border-t border-border pt-1">
+            {result ? (
+              <span className="min-w-0 truncate text-[10px] font-medium text-muted-foreground sm:text-[11px]">{result}</span>
+            ) : <span />}
+            <span className="shrink-0 text-[10px] font-semibold text-primary group-hover:underline sm:text-[11px]">Scorecard →</span>
+          </div>
         </div>
       </Link>
-      <div className="px-3 pb-2 sm:px-3.5">
-        <Link
-          to={matchHref}
-          className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#E8ECF4] px-2 py-1 text-[10px] font-semibold text-[#17315E] transition-colors hover:bg-[#DDE4F0] dark:bg-[#252B33] dark:text-[#D1D5D8] dark:hover:bg-[#303946]"
-        >
-          <BarChart3 className="h-3 w-3" />
-          Results
-        </Link>
-      </div>
     </article>
   );
 }
+

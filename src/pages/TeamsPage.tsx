@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Search, Shield } from 'lucide-react';
+﻿import { useMemo, useState } from 'react';
+import { ChevronRight, Search, Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SetupBanner } from '../components/SetupBanner';
 import { useLeagues, useTeams } from '../hooks/useQueries';
@@ -42,29 +42,17 @@ export function TeamsPage() {
   }
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-10 space-y-4 sm:space-y-6">
-      <section className="apple-card rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C21] p-3 sm:p-7 flex flex-col md:flex-row md:items-end md:justify-between gap-3 sm:gap-5">
-        <div className="space-y-1.5 sm:space-y-2">
-          <div className="text-[11px] font-semibold tracking-wide text-[#007AFF] dark:text-[#64B5F6]">
-            TEAM DIRECTORY
-          </div>
-          <h1 className="font-display text-xl sm:text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
-            Teams
-          </h1>
-          <p className="max-w-2xl text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-            Explore clubs across the leagues and view each team’s active player roster.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-          <Shield className="w-4 h-4" />
-          <span>
-            {filteredTeams.length} {filteredTeams.length === 1 ? 'team' : 'teams'}
-          </span>
+    <main className="mx-auto max-w-7xl space-y-3 px-3 py-3 sm:space-y-4 sm:px-6 sm:py-5">
+      <section className="flex items-center justify-between gap-3 border-b border-border pb-2">
+        <h1 className="font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">Teams</h1>
+        <div className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+          <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{filteredTeams.length} {filteredTeams.length === 1 ? 'team' : 'teams'}</span>
         </div>
       </section>
 
-      <section className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-2.5 sm:p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_220px] gap-2 sm:gap-3">
+      <section aria-label="Filter teams" className="border-b border-border pb-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_220px] sm:gap-3">
           <label className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#86868B]" />
             <input
@@ -73,19 +61,19 @@ export function TeamsPage() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search teams or leagues"
               aria-label="Search teams"
-              className="apple-input w-full pl-9 sm:pl-10 pr-3 py-2 text-xs sm:text-sm"
+              className="apple-input w-full rounded-sm py-2 pl-9 pr-3 text-xs sm:pl-10 sm:text-sm"
             />
           </label>
           <select
             value={leagueFilter}
             onChange={(event) => setLeagueFilter(event.target.value)}
             aria-label="Filter teams by league"
-            className="apple-input w-full px-2.5 sm:px-3 py-2 text-xs sm:text-sm"
+            className="apple-input w-full rounded-sm px-2.5 py-2 text-xs sm:px-3 sm:text-sm"
           >
             <option value="ALL">All leagues</option>
             {leagues.map((league) => (
               <option key={league.id} value={league.id}>
-                {getDisplayCompetitionName(league.code)} · {getDisplayCompetitionName(league.name)}
+                {getDisplayCompetitionName(league.code)} Â· {getDisplayCompetitionName(league.name)}
               </option>
             ))}
           </select>
@@ -93,78 +81,71 @@ export function TeamsPage() {
       </section>
 
       {teamsError ? (
-        <section className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-6 space-y-3">
-          <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+        <section className="space-y-2 border-y border-border py-4">
+          <h2 className="font-display text-sm font-semibold text-foreground">
             Could not load teams
           </h2>
-          <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+          <p className="text-xs text-muted-foreground">
             {teamsLoadError instanceof Error ? teamsLoadError.message : 'Unexpected database error'}
           </p>
           <button
             type="button"
             onClick={() => void refetchTeams()}
-            className="apple-btn-primary px-4 py-2 text-sm"
+            className="apple-btn-primary rounded-sm px-3 py-1.5 text-xs"
           >
             Try again
           </button>
         </section>
       ) : teamsLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-4">
+        <div className="grid grid-cols-2 gap-x-3 sm:gap-x-4 xl:grid-cols-3">
           {Array.from({ length: 6 }, (_, index) => (
             <div
               key={index}
-              className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] h-28 sm:h-36 animate-pulse"
+              className="h-14 animate-pulse border-b border-border bg-surface-raised"
             />
           ))}
         </div>
       ) : filteredTeams.length === 0 ? (
-        <section className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-10 text-center space-y-2">
-          <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+        <section className="space-y-2 border-y border-border py-8 text-center">
+          <h2 className="font-display text-sm font-semibold text-foreground">
             No teams found
           </h2>
-          <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+          <p className="text-xs text-muted-foreground">
             Try a different search or league.
           </p>
         </section>
       ) : (
-        <section className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+        <section aria-label="Teams" className="grid grid-cols-2 gap-x-3 sm:gap-x-4 xl:grid-cols-3">
           {filteredTeams.map((team) => {
             const color = team.color_hex?.startsWith('#') ? team.color_hex : `#${team.color_hex ?? '1a1a2e'}`;
+            const league = leagues.find((item) => item.id === team.league_id);
             return (
               <Link
                 key={team.id}
                 to={`/teams/${team.id}`}
-                className="rounded-2xl overflow-hidden shadow-md"
+                className="group flex min-w-0 items-center gap-2 border-b border-border px-1.5 py-2 transition-colors hover:bg-surface-raised focus-visible:bg-surface-raised sm:gap-3 sm:px-2"
+                style={{ borderLeft: `2px solid ${color}` }}
               >
-                {/* Coloured hero with burst */}
-                <div
-                  className="relative flex items-center justify-center"
-                  style={{
-                    backgroundColor: color,
-                    height: '160px',
-                    background: `radial-gradient(ellipse at 60% 40%, ${color}cc 0%, ${color} 60%), repeating-conic-gradient(${color}33 0deg 10deg, transparent 10deg 20deg)`,
-                  }}
-                >
-                  {/* Sunburst lines overlay */}
-                  <div
-                    className="absolute inset-0 opacity-20"
-                    style={{
-                      background: `repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.15) 0deg 8deg, transparent 8deg 18deg)`,
-                    }}
-                  />
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center sm:h-9 sm:w-9">
                   {team.logo_url ? (
                     <img
                       src={team.logo_url}
                       alt={team.name}
-                      className="relative z-10 w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-lg"
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-contain"
                     />
                   ) : (
-                    <span className="relative z-10 text-3xl font-bold text-white/80">
+                    <span className="grid h-7 w-7 place-items-center rounded-sm text-[9px] font-bold text-white" style={{ backgroundColor: color }}>
                       {team.short_code}
                     </span>
                   )}
                 </div>
-
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[11px] font-semibold leading-tight text-foreground sm:text-xs">{team.name}</span>
+                  <span className="mt-0.5 block truncate text-[9px] font-medium text-muted-foreground sm:text-[10px]">{league ? getDisplayCompetitionName(league.name) : team.short_code}</span>
+                </span>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
             );
           })}
