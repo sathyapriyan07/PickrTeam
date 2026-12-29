@@ -183,7 +183,10 @@ function TeamMark({
 
 function buildTeamMetaByName(matches: CricketMatch[]): Map<string, ResultsTeamMeta> {
   const map = new Map<string, ResultsTeamMeta>();
-  const register = (name: string, team: CricketMatch['home_team']) => {
+  const register = (
+    name: string,
+    team: CricketMatch['home_team'] | CricketMatch['home_tournament_team']
+  ) => {
     const key = normalizeTeamName(name);
     if (!key) return;
     const existing = map.get(key);
@@ -193,12 +196,29 @@ function buildTeamMetaByName(matches: CricketMatch[]): Map<string, ResultsTeamMe
       colorHex: existing?.colorHex || team?.color_hex?.trim() || '',
     });
   };
+  const findRelatedTeam = (
+    match: CricketMatch,
+    teamName: string
+  ): CricketMatch['home_team'] | CricketMatch['home_tournament_team'] => {
+    const key = normalizeTeamName(teamName);
+    if (!key) return null;
+    return [
+      match.home_team,
+      match.away_team,
+      match.home_tournament_team,
+      match.away_tournament_team,
+    ].find(
+      (team) =>
+        team &&
+        [team.name, team.short_code].some(
+          (candidate) => normalizeTeamName(candidate) === key
+        )
+    ) ?? null;
+  };
 
   for (const match of matches) {
-    register(match.home_team_name, match.home_team);
-    register(match.away_team_name, match.away_team);
-    register(match.home_team_name, match.home_tournament_team);
-    register(match.away_team_name, match.away_tournament_team);
+    register(match.home_team_name, findRelatedTeam(match, match.home_team_name));
+    register(match.away_team_name, findRelatedTeam(match, match.away_team_name));
     if (match.home_team) register(match.home_team.name, match.home_team);
     if (match.away_team) register(match.away_team.name, match.away_team);
     if (match.home_tournament_team) {

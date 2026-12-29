@@ -39,6 +39,23 @@ function findTeamInnings(
     .find((innings) => teamNames.has(normalizeTeamName(innings.batting_team_name)));
 }
 
+function findRelatedTeamByName(match: CricketMatch, name: string) {
+  const key = normalizeTeamName(name);
+  if (!key) return null;
+  return [
+    match.home_team,
+    match.away_team,
+    match.home_tournament_team,
+    match.away_tournament_team,
+  ].find(
+    (team) =>
+      team &&
+      [team.name, team.short_code].some(
+        (candidate) => normalizeTeamName(candidate) === key
+      )
+  ) ?? null;
+}
+
 function matchWinnerIsSide(match: CricketMatch, side: 'home' | 'away'): boolean {
   const winner = normalizeTeamName(match.winning_team);
   if (!winner) return false;
@@ -118,15 +135,17 @@ export function MatchResultCard({
 }) {
   const homeName = match.home_team_name || match.home_team?.name || 'Home';
   const awayName = match.away_team_name || match.away_team?.name || 'Away';
+  const homeLinkedTeam = findRelatedTeamByName(match, homeName);
+  const awayLinkedTeam = findRelatedTeamByName(match, awayName);
   const homeMeta = {
-    logoUrl: homeTeamMeta?.logoUrl ?? match.home_tournament_team?.logo_url ?? match.home_team?.logo_url,
-    shortCode: homeTeamMeta?.shortCode ?? match.home_tournament_team?.short_code ?? match.home_team?.short_code,
-    colorHex: homeTeamMeta?.colorHex ?? match.home_tournament_team?.color_hex ?? match.home_team?.color_hex,
+    logoUrl: homeTeamMeta?.logoUrl ?? homeLinkedTeam?.logo_url,
+    shortCode: homeTeamMeta?.shortCode ?? homeLinkedTeam?.short_code,
+    colorHex: homeTeamMeta?.colorHex ?? homeLinkedTeam?.color_hex,
   };
   const awayMeta = {
-    logoUrl: awayTeamMeta?.logoUrl ?? match.away_tournament_team?.logo_url ?? match.away_team?.logo_url,
-    shortCode: awayTeamMeta?.shortCode ?? match.away_tournament_team?.short_code ?? match.away_team?.short_code,
-    colorHex: awayTeamMeta?.colorHex ?? match.away_tournament_team?.color_hex ?? match.away_team?.color_hex,
+    logoUrl: awayTeamMeta?.logoUrl ?? awayLinkedTeam?.logo_url,
+    shortCode: awayTeamMeta?.shortCode ?? awayLinkedTeam?.short_code,
+    colorHex: awayTeamMeta?.colorHex ?? awayLinkedTeam?.color_hex,
   };
   const homeInnings = findTeamInnings(match, homeName, match.home_team?.name);
   const awayInnings = findTeamInnings(match, awayName, match.away_team?.name);

@@ -281,24 +281,39 @@ interface HeroTeamSide {
   isWinner: boolean;
 }
 
-function mergeTeamCrestData(
-  primary: HeroTeamSide['team'] | null | undefined,
-  fallback: HeroTeamSide['team'] | null | undefined,
+function findMatchTeamCrestData(
+  match: CricketMatch,
   teamName: string
 ): HeroTeamSide['team'] | null {
-  const matchingTeam = [fallback, primary].find((candidate) =>
-    candidate && teamNamesMatch(candidate.name, teamName)
+  const teamCode = toShortTeamCode(teamName);
+  const matchingTeams = [
+    match.home_team,
+    match.away_team,
+    match.home_tournament_team,
+    match.away_tournament_team,
+  ].filter(
+    (team): team is NonNullable<typeof team> =>
+      Boolean(
+        team &&
+          (teamNamesMatch(team.name, teamName) ||
+            teamNamesMatch(team.short_code, teamName) ||
+            teamNamesMatch(team.name, teamCode) ||
+            teamNamesMatch(team.short_code, teamCode))
+      )
   );
-  const team = matchingTeam ?? primary ?? fallback;
+  const team = matchingTeams.find((candidate) => sanitizeUrl(candidate.logo_url)) ??
+    matchingTeams[0];
   if (!team) return null;
 
   return {
     ...team,
     logo_url:
-      sanitizeUrl(matchingTeam?.logo_url) ??
-      sanitizeUrl(primary?.logo_url) ??
-      sanitizeUrl(fallback?.logo_url),
-    color_hex: matchingTeam?.color_hex || primary?.color_hex || fallback?.color_hex || team.color_hex,
+      matchingTeams
+        .map((candidate) => sanitizeUrl(candidate.logo_url))
+        .find((logo): logo is string => Boolean(logo)) ?? null,
+    color_hex:
+      matchingTeams.find((candidate) => candidate.color_hex)?.color_hex ??
+      team.color_hex,
   };
 }
 
@@ -938,16 +953,8 @@ export function MatchScorecardView({
     .map(({ x, y }) => `${x},${y}`)
     .join(' ');
   const hundredMatch = isHundredCompetition(match);
-  const homeTeam = mergeTeamCrestData(
-    match.home_team,
-    match.home_tournament_team,
-    match.home_team_name
-  );
-  const awayTeam = mergeTeamCrestData(
-    match.away_team,
-    match.away_tournament_team,
-    match.away_team_name
-  );
+  const homeTeam = findMatchTeamCrestData(match, match.home_team_name);
+  const awayTeam = findMatchTeamCrestData(match, match.away_team_name);
   const potmTeamName = potmBatting?.teamName ?? potmBowling?.teamName ?? '';
   const potmMatchTeam = teamNamesMatch(potmTeamName, match.home_team_name)
     ? homeTeam

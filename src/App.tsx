@@ -34,7 +34,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <BrowserRouter>
-            <div className="min-h-screen flex flex-col bg-background text-foreground transition-colors duration-200">
+            <div className="app-shell min-h-screen flex flex-col bg-background text-foreground transition-colors duration-200">
               <div className="flex-1">
                 <Suspense fallback={<div className="mx-auto flex min-h-48 max-w-7xl items-center justify-center text-sm text-muted-foreground">Loading page…</div>}>
                   <Routes>
