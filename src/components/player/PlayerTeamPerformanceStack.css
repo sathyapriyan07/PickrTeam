@@ -211,10 +211,29 @@
   letter-spacing: -0.025em;
 }
 
+.player-team-stack__metric-tabs {
+  display: flex;
+  width: 100%;
+  margin-top: 12px;
+  box-sizing: border-box;
+}
+
+.player-team-stack__metric-tabs .pill-nav__bar,
+.player-team-stack__metric-tabs .pill-nav__track,
+.player-team-stack__metric-tabs .pill-nav__list {
+  width: 100%;
+  min-width: 0;
+}
+
+.player-team-stack__metric-tabs .pill-nav__slot,
+.player-team-stack__metric-tabs .pill-nav__item {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .player-team-stack__stats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
   margin-top: 12px;
 }
 
@@ -222,22 +241,25 @@
   min-width: 0;
 }
 
-.player-team-stack__stats h4 {
-  margin: 0 0 5px;
-  color: var(--pt-muted);
-  font-size: 11px;
-  font-weight: 500;
-}
-
 .player-team-stack__stats dl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 0;
   margin: 0;
 }
 
 .player-team-stack__stats dl > div {
   min-width: 0;
+  padding: 8px 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--pt-ink) 10%, transparent);
+}
+
+.player-team-stack__stats dl > div:not(:nth-child(3n)) {
+  border-right: 1px solid color-mix(in srgb, var(--pt-ink) 10%, transparent);
+}
+
+.player-team-stack__stats dl > div:nth-last-child(-n + 3) {
+  border-bottom: 0;
 }
 
 .player-team-stack__stats dt {
@@ -247,36 +269,8 @@
 
 .player-team-stack__stats dd {
   margin: 1px 0 0;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.player-team-stack__milestones {
-  margin-top: 12px;
-}
-
-.player-team-stack__milestones h4 {
-  margin: 0 0 5px;
-  color: var(--pt-muted);
+  overflow-wrap: anywhere;
   font-size: 11px;
-  font-weight: 500;
-}
-
-.player-team-stack__milestones dl {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0;
-}
-
-.player-team-stack__milestones dt {
-  color: var(--pt-muted);
-  font-size: 10px;
-}
-
-.player-team-stack__milestones dd {
-  margin: 1px 0 0;
-  font-size: 12px;
   font-weight: 600;
 }
 
@@ -296,6 +290,20 @@
 @media (max-width: 640px) {
   .player-team-stack {
     --pt-compact-width: calc(100% - 16px);
+    --pt-bg: #f1f1f3;
     max-width: none;
+  }
+
+  html.dark .player-team-stack {
+    --pt-bg: #1b1b1e;
+  }
+
+  .player-team-stack__panel {
+    border: 1px solid rgba(24, 24, 27, 0.12);
+    background: var(--pt-bg);
+  }
+
+  html.dark .player-team-stack__panel {
+    border-color: rgba(255, 255, 255, 0.12);
   }
 }

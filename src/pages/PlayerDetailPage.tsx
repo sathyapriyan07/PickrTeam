@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Award, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
+import { Award, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { expandPlayerStyleLabel } from '../components/PlayerRoleStats';
 import { SetupBanner } from '../components/SetupBanner';
@@ -10,15 +10,6 @@ import {
   type PlayerTeamPerformance,
 } from '../components/player/PlayerTeamPerformanceStack';
 import { PillNavTabs } from '../components/ui/PillNavTabs';
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../components/ui/table';
 import { usePlayerMatchScores, type PlayerMatchScoreEntry } from '../hooks/useMatchQueries';
 import { useLeagues, usePlayerById } from '../hooks/useQueries';
 import { DEFAULT_PLAYER_CARD_IMAGE, ROLE_META, sanitizeUrl } from '../lib/constants';
@@ -148,6 +139,30 @@ function formatBirthDate(dateStr?: string | null): string {
     month: 'short',
     year: 'numeric',
   });
+}
+
+function getPlayerAge(dateStr?: string | null): number | null {
+  if (!dateStr) return null;
+  const [year, month, day] = dateStr.slice(0, 10).split('-').map(Number);
+  if (!year || !month || !day) return null;
+  const birthDate = new Date(year, month - 1, day);
+  if (
+    birthDate.getFullYear() !== year ||
+    birthDate.getMonth() !== month - 1 ||
+    birthDate.getDate() !== day
+  ) {
+    return null;
+  }
+
+  const today = new Date();
+  let age = today.getFullYear() - year;
+  if (
+    today.getMonth() < month - 1 ||
+    (today.getMonth() === month - 1 && today.getDate() < day)
+  ) {
+    age -= 1;
+  }
+  return age >= 0 ? age : null;
 }
 
 function formatMonthDay(dateStr?: string | null): string {
@@ -280,6 +295,175 @@ function buildMatchContextBreakdowns(
     .sort((a, b) => b.matches - a.matches || a.label.localeCompare(b.label));
 }
 
+interface PerformanceContextIdentity {
+  key: string;
+  label: string;
+  shortCode: string;
+  logoUrl: string | null;
+}
+
+function buildPlayerPerformanceGroups(
+  entries: PlayerMatchScoreEntry[],
+  getContext: (entry: PlayerMatchScoreEntry) => PerformanceContextIdentity
+): PlayerTeamPerformance[] {
+  const groups = new Map<
+    string,
+    {
+      context: PerformanceContextIdentity;
+      matches: number;
+      innings: number;
+      runs: number;
+      dismissals: number;
+      ballsFaced: number;
+      notOuts: number;
+      ducks: number;
+      highestScore: number;
+      playerOfTheMatch: number;
+      fastestFiftyBalls: number | null;
+      fastestHundredBalls: number | null;
+      fours: number;
+      sixes: number;
+      fifties: number;
+      hundreds: number;
+      wickets: number;
+      runsConceded: number;
+      ballsBowled: number;
+      bestBowling: { wickets: number; runsConceded: number } | null;
+      threeWicketHauls: number;
+      fourWicketHauls: number;
+      fiveWicketHauls: number;
+    }
+  >();
+
+  for (const entry of entries) {
+    const context = getContext(entry);
+    const key = context.key.trim().toLowerCase();
+    if (!key || context.label.trim().toLowerCase() === 'unknown') continue;
+
+    let stats = groups.get(key);
+    if (!stats) {
+      stats = {
+        context,
+        matches: 0,
+        innings: 0,
+        runs: 0,
+        dismissals: 0,
+        ballsFaced: 0,
+        notOuts: 0,
+        ducks: 0,
+        highestScore: 0,
+        playerOfTheMatch: 0,
+        fastestFiftyBalls: null,
+        fastestHundredBalls: null,
+        fours: 0,
+        sixes: 0,
+        fifties: 0,
+        hundreds: 0,
+        wickets: 0,
+        runsConceded: 0,
+        ballsBowled: 0,
+        bestBowling: null,
+        threeWicketHauls: 0,
+        fourWicketHauls: 0,
+        fiveWicketHauls: 0,
+      };
+      groups.set(key, stats);
+    } else if (!stats.context.logoUrl && context.logoUrl) {
+      stats.context.logoUrl = context.logoUrl;
+    }
+
+    stats.matches += 1;
+    if (entry.isPotm) stats.playerOfTheMatch += 1;
+    if (entry.fastestFiftyBalls !== null) {
+      stats.fastestFiftyBalls =
+        stats.fastestFiftyBalls === null
+          ? entry.fastestFiftyBalls
+          : Math.min(stats.fastestFiftyBalls, entry.fastestFiftyBalls);
+    }
+    if (entry.fastestHundredBalls !== null) {
+      stats.fastestHundredBalls =
+        stats.fastestHundredBalls === null
+          ? entry.fastestHundredBalls
+          : Math.min(stats.fastestHundredBalls, entry.fastestHundredBalls);
+    }
+
+    for (const batting of entry.battingEntries) {
+      if (batting.did_not_bat || batting.innings?.super_over) continue;
+      const runs = Number(batting.runs) || 0;
+      stats.innings += 1;
+      stats.runs += runs;
+      stats.ballsFaced += Number(batting.balls) || 0;
+      stats.fours += Number(batting.fours) || 0;
+      stats.sixes += Number(batting.sixes) || 0;
+      stats.notOuts += batting.is_not_out ? 1 : 0;
+      stats.highestScore = Math.max(stats.highestScore, runs);
+      if (!batting.is_not_out) stats.dismissals += 1;
+      if (runs === 0 && !batting.is_not_out) stats.ducks += 1;
+      if (runs >= 100) stats.hundreds += 1;
+      else if (runs >= 50) stats.fifties += 1;
+    }
+
+    for (const bowling of entry.bowlingEntries) {
+      if (bowling.innings?.super_over) continue;
+      const wickets = Number(bowling.wickets) || 0;
+      const runsConceded = Number(bowling.runs_conceded) || 0;
+      stats.wickets += wickets;
+      stats.runsConceded += runsConceded;
+      stats.ballsBowled += parseOversToBalls(bowling.overs, bowling.balls_bowled);
+      if (
+        !stats.bestBowling ||
+        wickets > stats.bestBowling.wickets ||
+        (wickets === stats.bestBowling.wickets &&
+          runsConceded < stats.bestBowling.runsConceded)
+      ) {
+        stats.bestBowling = { wickets, runsConceded };
+      }
+      if (wickets === 3) stats.threeWicketHauls += 1;
+      else if (wickets === 4) stats.fourWicketHauls += 1;
+      else if (wickets >= 5) stats.fiveWicketHauls += 1;
+    }
+  }
+
+  return [...groups.values()]
+    .map(({ context, ...stats }) => ({
+      label: context.label,
+      shortCode: context.shortCode,
+      logoUrl: context.logoUrl,
+      matches: stats.matches,
+      innings: stats.innings,
+      ballsBowled: stats.ballsBowled,
+      ballsFaced: stats.ballsFaced,
+      notOuts: stats.notOuts,
+      ducks: stats.ducks,
+      highestScore: stats.highestScore,
+      playerOfTheMatch: stats.playerOfTheMatch,
+      fastestFiftyBalls: stats.fastestFiftyBalls,
+      fastestHundredBalls: stats.fastestHundredBalls,
+      bestBowling: stats.bestBowling,
+      threeWicketHauls: stats.threeWicketHauls,
+      fourWicketHauls: stats.fourWicketHauls,
+      fiveWicketHauls: stats.fiveWicketHauls,
+      runs: stats.runs,
+      fours: stats.fours,
+      sixes: stats.sixes,
+      fifties: stats.fifties,
+      hundreds: stats.hundreds,
+      wickets: stats.wickets,
+      bowlingStrikeRate: stats.wickets > 0 ? stats.ballsBowled / stats.wickets : 0,
+      battingAverage:
+        stats.dismissals > 0
+          ? stats.runs / stats.dismissals
+          : stats.innings > 0
+            ? stats.runs
+            : 0,
+      strikeRate: stats.ballsFaced > 0 ? (stats.runs / stats.ballsFaced) * 100 : 0,
+      bowlingAverage: stats.wickets > 0 ? stats.runsConceded / stats.wickets : 0,
+      economy:
+        stats.ballsBowled > 0 ? stats.runsConceded / (stats.ballsBowled / 6) : 0,
+    }))
+    .sort((a, b) => b.matches - a.matches || a.label.localeCompare(b.label));
+}
+
 function getPlayerMatchResult(entry: PlayerMatchScoreEntry): 'W' | 'L' | null {
   const winner = entry.match.winning_team.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!winner) return null;
@@ -290,14 +474,13 @@ function getPlayerMatchResult(entry: PlayerMatchScoreEntry): 'W' | 'L' | null {
   return null;
 }
 
-function PlayerMatchCollapsibleCard({
+function PlayerMatchPerformanceCard({
   entry,
   activeCraft,
 }: {
   entry: PlayerMatchScoreEntry;
   activeCraft: 'batting' | 'bowling';
 }) {
-  const [isExpanded, setIsExpanded] = useState(false);
   const battingEntries = entry.battingEntries.filter(
     (batting) => !batting.did_not_bat && !batting.innings?.super_over
   );
@@ -317,13 +500,8 @@ function PlayerMatchCollapsibleCard({
       : 'Did not bowl';
 
   return (
-    <article className="overflow-hidden rounded-xl border border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#1A1C1B]">
-      <button
-        type="button"
-        aria-expanded={isExpanded}
-        onClick={() => setIsExpanded((expanded) => !expanded)}
-        className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
-      >
+    <article className="overflow-hidden rounded-2xl bg-white shadow-[inset_0_0_0_1px_#0000000a] dark:bg-[#101012]">
+      <div className="flex items-center justify-between gap-3 px-3 py-3">
         <span className="min-w-0">
           <span className="block truncate text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
             vs {entry.opponentName || 'Opponent'}
@@ -347,74 +525,67 @@ function PlayerMatchCollapsibleCard({
               {result}
             </span>
           )}
-          {isExpanded ? (
-            <ChevronDown className="h-4 w-4 text-[#6E6E73]" aria-hidden="true" />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-[#6E6E73]" aria-hidden="true" />
-          )}
         </span>
-      </button>
+      </div>
 
-      {isExpanded && (
-        <div className="space-y-2 border-t border-black/[0.06] px-3 py-2.5 dark:border-white/[0.08]">
-          {activeCraft === 'batting' ? (
-            battingEntries.length > 0 ? (
-              battingEntries.map((batting) => {
-                const runs = Number(batting.runs) || 0;
-                const balls = Number(batting.balls) || 0;
-                const strikeRate =
-                  Number(batting.strike_rate) ||
-                  (balls > 0 ? (runs / balls) * 100 : 0);
-                return (
-                  <div
-                    key={batting.id}
-                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]"
-                  >
-                    <span className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
-                      Innings {batting.innings?.innings_number ?? '—'} · {runs}
-                      {batting.is_not_out ? '*' : ''}
-                    </span>
-                    <span className="text-[#6E6E73] dark:text-[#A1A1AA]">
-                      {balls} balls · {batting.fours} fours · {batting.sixes} sixes · SR{' '}
-                      {strikeRate.toFixed(2)}
-                    </span>
-                  </div>
-                );
-              })
-            ) : (
-              <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                {entry.battingEntries.some((batting) => batting.did_not_bat)
-                  ? 'Did not bat'
-                  : 'No batting data'}
-              </p>
-            )
-          ) : bowlingEntries.length > 0 ? (
-            bowlingEntries.map((bowling) => {
-              const ballsBowled =
-                Number(bowling.balls_bowled) || parseOversToBalls(bowling.overs);
-              const runsConceded = Number(bowling.runs_conceded) || 0;
-              const economy =
-                Number(bowling.economy) ||
-                (ballsBowled > 0 ? runsConceded / (ballsBowled / 6) : 0);
+      <div className="space-y-2 border-t border-black/[0.06] px-3 py-2.5 dark:border-white/[0.08]">
+        {activeCraft === 'batting' ? (
+          battingEntries.length > 0 ? (
+            battingEntries.map((batting) => {
+              const runs = Number(batting.runs) || 0;
+              const balls = Number(batting.balls) || 0;
+              const strikeRate =
+                Number(batting.strike_rate) ||
+                (balls > 0 ? (runs / balls) * 100 : 0);
               return (
                 <div
-                  key={bowling.id}
+                  key={batting.id}
                   className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]"
                 >
                   <span className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    Innings {bowling.innings?.innings_number ?? '—'} · {bowling.wickets}/{runsConceded}
+                    Innings {batting.innings?.innings_number ?? '—'} · {runs}
+                    {batting.is_not_out ? '*' : ''}
                   </span>
                   <span className="text-[#6E6E73] dark:text-[#A1A1AA]">
-                    {bowling.overs} overs · Econ {economy.toFixed(2)}
+                    {balls} balls · {batting.fours} fours · {batting.sixes} sixes · SR{' '}
+                    {strikeRate.toFixed(2)}
                   </span>
                 </div>
               );
             })
           ) : (
-            <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">Did not bowl</p>
-          )}
-        </div>
-      )}
+            <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+              {entry.battingEntries.some((batting) => batting.did_not_bat)
+                ? 'Did not bat'
+                : 'No batting data'}
+            </p>
+          )
+        ) : bowlingEntries.length > 0 ? (
+          bowlingEntries.map((bowling) => {
+            const ballsBowled =
+              Number(bowling.balls_bowled) || parseOversToBalls(bowling.overs);
+            const runsConceded = Number(bowling.runs_conceded) || 0;
+            const economy =
+              Number(bowling.economy) ||
+              (ballsBowled > 0 ? runsConceded / (ballsBowled / 6) : 0);
+            return (
+              <div
+                key={bowling.id}
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]"
+              >
+                <span className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  Innings {bowling.innings?.innings_number ?? '—'} · {bowling.wickets}/{runsConceded}
+                </span>
+                <span className="text-[#6E6E73] dark:text-[#A1A1AA]">
+                  {bowling.overs} overs · Econ {economy.toFixed(2)}
+                </span>
+              </div>
+            );
+          })
+        ) : (
+          <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">Did not bowl</p>
+        )}
+      </div>
     </article>
   );
 }
@@ -630,65 +801,6 @@ function hasCareerBowlingStats(row: CareerFormatRow): boolean {
   );
 }
 
-function CareerStatsTable({
-  title,
-  rows,
-  columns,
-}: {
-  title: string;
-  rows: CareerFormatRow[];
-  columns: { header: string; value: (row: CareerFormatRow) => string | number }[];
-}) {
-  return (
-    <section className="space-y-2">
-      <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
-        {title}
-      </h2>
-      <div className="overflow-hidden rounded-xl border border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#1A1C1B]">
-        <Table className="min-w-[760px] border-collapse text-xs sm:text-[13px]">
-          <TableCaption className="sr-only">{title} career statistics by format.</TableCaption>
-          <TableHeader className="bg-[#F4F4F2] text-[#6E6E73] dark:bg-[#202321] dark:text-[#A1A1AA]">
-            <TableRow className="hover:bg-transparent">
-              {columns.map((column, index) => (
-                <TableHead
-                  key={column.header}
-                  scope="col"
-                  className={`whitespace-nowrap px-3 py-3 font-medium ${
-                    index === 0 ? 'text-left' : 'text-right'
-                  }`}
-                >
-                  {column.header}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow
-                key={row.key}
-                className="border-t border-black/[0.06] text-[#1D1D1F] hover:bg-[#F8F8F6] dark:border-white/[0.06] dark:text-[#E5E5EA] dark:hover:bg-white/[0.03]"
-              >
-                {columns.map((column, index) => (
-                  <TableCell
-                    key={column.header}
-                    className={`whitespace-nowrap px-3 py-3 ${
-                      index === 0
-                        ? 'text-left font-medium'
-                        : 'text-right'
-                    }`}
-                  >
-                    {column.value(row)}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </section>
-  );
-}
-
 function MatchContextBreakdownTable({
   title,
   rows,
@@ -863,8 +975,10 @@ export function PlayerDetailPage() {
     'overview' | 'matches' | 'performance' | 'info'
   >('overview');
   const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
-  const [seriesCraftTabs, setSeriesCraftTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
-  const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
+  const [seriesCraftSelection, setSeriesCraftSelection] = useState<'batting' | 'bowling' | null>(
+    null
+  );
+  const [seriesMatchIndexes, setSeriesMatchIndexes] = useState<Record<string, number>>({});
   const [failedPlayerImageUrl, setFailedPlayerImageUrl] = useState<string | null>(null);
   const [matchLeagueFilter, setMatchLeagueFilter] = useState('all');
   const [matchSeasonFilter, setMatchSeasonFilter] = useState('all');
@@ -1115,7 +1229,7 @@ export function PlayerDetailPage() {
       const sampleMatch = group.matches[0]?.match;
       if (sampleMatch) {
         const leagueInfo = getMatchLeagueInfo(sampleMatch);
-        tabs.set(group.leagueKey, leagueInfo.label);
+        tabs.set(group.leagueKey, leagueInfo.shortCode);
       }
     }
     return [...tabs.entries()]
@@ -1131,6 +1245,8 @@ export function PlayerDetailPage() {
     (group) =>
       activeMatchScoresLeagueTab === 'all' || group.leagueKey === activeMatchScoresLeagueTab
   );
+  const activeSeriesCraft =
+    seriesCraftSelection ?? (filteredMatchScoreGroups[0]?.showBowlingSummary ? 'bowling' : 'batting');
 
   const careerContextBreakdowns = useMemo(
     () => ({
@@ -1145,62 +1261,37 @@ export function PlayerDetailPage() {
     }),
     [filteredFormatMatchScores]
   );
-  const teamPerformanceGroups = useMemo<PlayerTeamPerformance[]>(
-    () => {
-      const logoByTeam = new Map<string, string>();
-      const battingMilestonesByTeam = new Map<
-        string,
-        { fours: number; sixes: number; fifties: number; hundreds: number }
-      >();
-      for (const entry of filteredFormatMatchScores) {
-        const key = normalizeTeamLookupName(entry.playerTeamName);
-        if (!key) continue;
-
-        if (!logoByTeam.has(key)) {
-          const logoUrl = findPlayerTeamLogo(entry.match, entry.playerTeamName);
-          if (logoUrl) logoByTeam.set(key, logoUrl);
-        }
-
-        let milestones = battingMilestonesByTeam.get(key);
-        if (!milestones) {
-          milestones = { fours: 0, sixes: 0, fifties: 0, hundreds: 0 };
-          battingMilestonesByTeam.set(key, milestones);
-        }
-        for (const batting of entry.battingEntries) {
-          if (batting.did_not_bat || batting.innings?.super_over) continue;
-          milestones.fours += Number(batting.fours) || 0;
-          milestones.sixes += Number(batting.sixes) || 0;
-          const runs = Number(batting.runs) || 0;
-          if (runs >= 100) milestones.hundreds += 1;
-          else if (runs >= 50) milestones.fifties += 1;
-        }
-      }
-
-      return buildMatchContextBreakdowns(
-        filteredFormatMatchScores,
-        (entry) => entry.playerTeamName
-      )
-        .filter((team) => team.label.toLowerCase() !== 'unknown')
-        .map((team) => ({
-          label: team.label,
-          shortCode: toShortTeamCode(team.label),
-          logoUrl: logoByTeam.get(normalizeTeamLookupName(team.label)) ?? null,
-          matches: team.matches,
-          innings: team.innings,
-          ballsBowled: team.ballsBowled,
-          runs: team.runs,
-          fours: battingMilestonesByTeam.get(normalizeTeamLookupName(team.label))?.fours ?? 0,
-          sixes: battingMilestonesByTeam.get(normalizeTeamLookupName(team.label))?.sixes ?? 0,
-          fifties: battingMilestonesByTeam.get(normalizeTeamLookupName(team.label))?.fifties ?? 0,
-          hundreds: battingMilestonesByTeam.get(normalizeTeamLookupName(team.label))?.hundreds ?? 0,
-          battingAverage: team.battingAverage,
-          strikeRate: team.strikeRate,
-          wickets: team.wickets,
-          bowlingAverage: team.bowlingAverage,
-          economy: team.economy,
-        }));
-    },
+  const teamPerformanceGroups = useMemo(
+    () =>
+      buildPlayerPerformanceGroups(filteredFormatMatchScores, (entry) => {
+        const label = entry.playerTeamName.trim() || 'Unknown';
+        return {
+          key: normalizeTeamLookupName(label),
+          label,
+          shortCode: toShortTeamCode(label),
+          logoUrl: findPlayerTeamLogo(entry.match, label),
+        };
+      }),
     [filteredFormatMatchScores]
+  );
+  const leaguePerformanceGroups = useMemo(
+    () =>
+      buildPlayerPerformanceGroups(filteredFormatMatchScores, (entry) => {
+        const leagueInfo = getMatchLeagueInfo(entry.match);
+        return {
+          key: leagueInfo.key,
+          label: leagueInfo.label,
+          shortCode: leagueInfo.shortCode,
+          logoUrl: findLeagueLogoUrl(
+            leagues,
+            leagueInfo.code ?? leagueInfo.shortCode,
+            leagueInfo.label,
+            leagueInfo.label,
+            leagueInfo.shortCode
+          ),
+        };
+      }),
+    [filteredFormatMatchScores, leagues]
   );
 
   const dismissalBreakdowns = useMemo(() => {
@@ -1532,7 +1623,6 @@ export function PlayerDetailPage() {
     )
   );
   const playerHeroBlue = '#06265C';
-  const isBowler = player.role === 'BOWL';
   const formatStats = getPlayerFormatStats(player, activeFormat);
   const hasBattingData =
     formatStats.innings > 0 ||
@@ -1586,48 +1676,11 @@ export function PlayerDetailPage() {
           { label: 'HS', value: hasBattingData ? formatStats.highest : '—' },
         ];
 
-  const recentBattingInnings = formatMatchScores
-    .flatMap((entry) =>
-      entry.battingEntries
-        .filter((batting) => !batting.did_not_bat && !batting.innings?.super_over)
-        .map((batting) => ({ match: entry.match, opponentName: entry.opponentName, batting }))
-    )
-    .sort(
-      (a, b) =>
-        (b.match.match_date || '').localeCompare(a.match.match_date || '') ||
-        (b.batting.innings?.innings_number ?? 0) - (a.batting.innings?.innings_number ?? 0)
-    )
-    .slice(0, 5);
-  const recentBowlingSpells = formatMatchScores
-    .flatMap((entry) =>
-      entry.bowlingEntries
-        .filter((bowling) => !bowling.innings?.super_over)
-        .map((bowling) => ({ match: entry.match, opponentName: entry.opponentName, bowling }))
-    )
-    .sort(
-      (a, b) =>
-        (b.match.match_date || '').localeCompare(a.match.match_date || '') ||
-        (b.bowling.innings?.innings_number ?? 0) - (a.bowling.innings?.innings_number ?? 0)
-    )
-    .slice(0, 5);
-  const showBowlingRecentForm =
-    isBowler || (player.role === 'AR' && recentBattingInnings.length === 0);
-  const recentFormItems = showBowlingRecentForm
-    ? recentBowlingSpells.map(({ match, opponentName, bowling }) => ({
-        key: `${match.id}-${bowling.innings_id}`,
-        figure: `${bowling.wickets}/${bowling.runs_conceded}`,
-        context: `vs ${toShortTeamCode(opponentName)} · ${formatDayMonth(match.match_date)}`,
-      }))
-    : recentBattingInnings.map(({ match, opponentName, batting }) => ({
-        key: `${match.id}-${batting.innings_id}`,
-        figure: `${batting.runs}${batting.is_not_out ? '*' : ''} (${batting.balls})`,
-        context: `vs ${toShortTeamCode(opponentName)} · ${formatDayMonth(match.match_date)}`,
-      }));
-
   const roleChipLabel =
     player.role === 'WK' ? 'WicketKeeper Batter' : roleMeta.fullName;
 
   const playerFullName = player.full_name?.trim() || player.name;
+  const playerAge = getPlayerAge(player.date_of_birth);
   const legacyBioAttribution = splitWikipediaBioAttribution(player.bio ?? '');
   const playerBio = legacyBioAttribution.bio;
   const bioSourceTitle = player.bio_source_title?.trim() || legacyBioAttribution.title;
@@ -1672,7 +1725,7 @@ export function PlayerDetailPage() {
             <span className="truncate text-[#111]">{playerFullName}</span>
           </div>
 
-          <article className="relative isolate min-h-[330px] overflow-hidden text-[#111] sm:min-h-[390px]">
+          <article className="relative isolate flex flex-col items-center overflow-hidden pb-4 text-center text-[#111]">
             <div
               aria-hidden="true"
               className="absolute inset-0 z-0 hidden opacity-30"
@@ -1693,22 +1746,19 @@ export function PlayerDetailPage() {
                   setFailedPlayerImageUrl(playerImageUrl);
                 }
               }}
-              className="pointer-events-none absolute left-0 top-8 z-0 h-[250px] w-[48%] max-w-[360px] object-contain object-bottom [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] sm:top-4 sm:h-[310px]"
+              className="pointer-events-none relative z-0 mx-auto block h-[260px] w-full max-w-[360px] object-contain object-bottom [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] sm:h-[310px]"
             />
 
             <div
-              className="absolute right-0 top-12 z-10 w-[48%] px-2 text-right sm:top-16"
+              className="relative z-10 mx-auto w-full max-w-xl px-2 text-center"
               style={{
                 backgroundImage: 'none',
               }}
             >
-              <div className="mb-1 text-xs font-medium uppercase text-[#555] dark:text-white/75">
-                {roleMeta.fullName}
-              </div>
-              <h1 className="mb-3 font-display text-xl font-bold uppercase leading-tight sm:text-3xl">
+              <h1 className="mb-2 font-display text-lg font-bold leading-tight sm:text-2xl">
                 {playerFullName}
               </h1>
-              <dl className="flex flex-col items-end gap-y-1">
+              <dl className="grid w-full grid-cols-2">
                 {[
                   {
                     label: 'Nationality',
@@ -1720,7 +1770,17 @@ export function PlayerDetailPage() {
                     ),
                   },
                   { label: 'Role', value: roleChipLabel },
-                  { label: 'Born', value: formatBirthDate(player.date_of_birth) },
+                  {
+                    label: 'Born',
+                    value: formatBirthDate(player.date_of_birth),
+                  },
+                  {
+                    label: 'Age',
+                    value:
+                      playerAge === null
+                        ? '—'
+                        : `${playerAge} ${playerAge === 1 ? 'year' : 'years'}`,
+                  },
                   {
                     label: 'Bowling Style',
                     value: expandPlayerStyleLabel(player.bowling_style) || '—',
@@ -1729,22 +1789,23 @@ export function PlayerDetailPage() {
                     label: 'Batting Style',
                     value: expandPlayerStyleLabel(player.batting_style) || '—',
                   },
-                  {
-                    label: 'Teams',
-                    value:
-                      assignedTeams
-                        .map((team) => {
-                          const seasons = formatPlayerTeamSeasons(team.seasons);
-                          return seasons ? `${team.short_code} (${seasons})` : team.short_code;
-                        })
-                        .join(' · ') || 'Free Agent',
-                  },
-                ].map((item) => (
-                  <div key={item.label} className="min-w-0">
-                <dt className="text-[10px] font-medium leading-4 text-[#666] sm:text-[11px]">
+                ].map((item, index, items) => (
+                  <div
+                    key={item.label}
+                    className={`min-w-0 px-2 py-1.5 ${
+                      index % 2 === 0 && index < items.length - 1
+                        ? 'border-r border-black/[0.08] dark:border-white/[0.1]'
+                        : ''
+                    } ${
+                      index < items.length - 2
+                        ? 'border-b border-black/[0.08] dark:border-white/[0.1]'
+                        : ''
+                    }`}
+                  >
+                    <dt className="text-[9px] font-medium leading-4 text-[#666] sm:text-[10px]">
                       {item.label}
                     </dt>
-                    <dd className="truncate text-[13px] font-bold leading-5 text-[#111] sm:text-sm">
+                    <dd className="break-words text-xs font-semibold leading-4 text-[#111] sm:text-[13px]">
                       {item.value}
                     </dd>
                   </div>
@@ -1773,28 +1834,7 @@ export function PlayerDetailPage() {
 
       {activePageTab === 'overview' && (
         <section className="space-y-5">
-          {playerBio.trim() && <section className="border-b border-black/10 pb-5"><h2 className="mb-2 text-xs font-bold uppercase">Biography</h2><p className={`text-justify text-xs leading-snug text-[#333] ${isBiographyExpanded ? '' : 'line-clamp-3'}`}>{playerBio.trim()}</p><button type="button" onClick={() => setIsBiographyExpanded((expanded) => !expanded)} className="mt-1 text-xs font-semibold text-[#16749A] hover:underline">{isBiographyExpanded ? 'View less' : 'View more'}</button></section>}
-          <section className="space-y-3"><h2 className="font-display text-lg font-semibold">{playerFullName} Career Stats</h2><CareerStatsTable title="Batting & Fielding" rows={careerFormatRows} columns={[{header:'Format',value:r=>r.label},{header:'Mat',value:r=>r.matches},{header:'Inns',value:r=>r.battingInnings},{header:'NO',value:r=>r.notOuts},{header:'Runs',value:r=>r.runs},{header:'HS',value:r=>r.highest},{header:'Ave',value:r=>r.battingAvg.toFixed(2)},{header:'BF',value:r=>r.strikeRate > 0 ? (r.runs / r.strikeRate * 100).toFixed(0) : '—'},{header:'SR',value:r=>r.strikeRate.toFixed(2)},{header:'100s',value:r=>r.hundreds},{header:'50s',value:r=>r.fifties}]} /><CareerStatsTable title="Bowling" rows={careerFormatRows.filter(hasCareerBowlingStats)} columns={[{header:'Format',value:r=>r.label},{header:'Mat',value:r=>r.matches},{header:'Inns',value:r=>r.bowlingInnings},{header:'Balls',value:r=>r.bowlingStrikeRate ? Math.round(r.bowlingStrikeRate*r.wickets) : '—'},{header:'Runs',value:r=>r.economy && r.bowlingInnings ? Math.round(r.economy*r.bowlingInnings*6) : '—'},{header:'Wkts',value:r=>r.wickets},{header:'BBI',value:r=>r.bestBowling},{header:'Ave',value:r=>r.bowlingAvg.toFixed(2)},{header:'Econ',value:r=>r.economy.toFixed(2)}]} /></section>
-          <section className="space-y-2">
-            <h2 className="px-1 font-display text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-              Recent Form
-              <span className="ml-1.5 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
-                (Last 5 {showBowlingRecentForm ? 'Bowling Spells' : 'Innings'})
-              </span>
-            </h2>
-            {recentFormItems.length > 0 ? (
-              <div className="overflow-x-auto rounded-lg border border-black/[0.08]">
-                <table className="w-full border-collapse text-xs">
-                  <thead className="bg-black/[0.03] text-[#6E6E73]"><tr><th className="px-3 py-2 text-left font-medium">Match</th><th className="px-3 py-2 text-right font-medium">{showBowlingRecentForm ? 'Bowling' : 'Batting'}</th></tr></thead>
-                  <tbody>{recentFormItems.map((item) => <tr key={item.key} className="border-t border-black/[0.06]"><td className="px-3 py-2 text-[#555]">{item.context}</td><td className="px-3 py-2 text-right font-semibold text-[#17315E]">{item.figure}</td></tr>)}</tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="px-1 py-2 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-                No recent {showBowlingRecentForm ? 'bowling figures' : 'batting innings'} available.
-              </p>
-            )}
-          </section>
+          {playerBio.trim() && <section className="border-b border-black/10 pb-5"><h2 className="mb-2 text-xs font-bold uppercase">Biography</h2><p className={`text-left text-xs leading-snug text-[#333] ${isBiographyExpanded ? '' : 'line-clamp-3'}`}>{playerBio.trim()}</p><button type="button" onClick={() => setIsBiographyExpanded((expanded) => !expanded)} className="mt-1 text-xs font-semibold text-[#16749A] hover:underline">{isBiographyExpanded ? 'View less' : 'View more'}</button></section>}
         </section>
       )}
 
@@ -1824,6 +1864,12 @@ export function PlayerDetailPage() {
 
           {teamPerformanceGroups.length > 0 && (
             <PlayerTeamPerformanceStack teams={teamPerformanceGroups} />
+          )}
+          {leaguePerformanceGroups.length > 0 && (
+            <PlayerTeamPerformanceStack
+              teams={leaguePerformanceGroups}
+              contextLabel="league"
+            />
           )}
 
           <section className="space-y-3 rounded-2xl border border-black/[0.08] bg-white p-3 dark:border-white/[0.08] dark:bg-[#1A1C1B] sm:p-4">
@@ -1884,7 +1930,27 @@ export function PlayerDetailPage() {
                 ...matchScoresLeagueTabs,
               ]}
               size="sm"
+              className="player-league-filter"
             />
+          )}
+
+          {filteredMatchScoreGroups.length > 0 && (
+            <div className="flex justify-end px-1">
+              <PillNavTabs
+                ariaLabel="Match score statistics"
+                items={[
+                  { key: 'batting', label: 'Batting' },
+                  { key: 'bowling', label: 'Bowling' },
+                ]}
+                selectedKey={activeSeriesCraft}
+                onSelectionChange={(key) =>
+                  setSeriesCraftSelection(key === 'bowling' ? 'bowling' : 'batting')
+                }
+                collapse="never"
+                size="sm"
+                className="player-match-craft-nav"
+              />
+            </div>
           )}
 
           {formatMatchScores.length === 0 ? (
@@ -1894,15 +1960,27 @@ export function PlayerDetailPage() {
           ) : null}
 
           <div className="space-y-2 sm:space-y-4">
-            {filteredMatchScoreGroups.map((group, groupIndex) => {
-              const isExpanded = expandedSeries[group.key] ?? groupIndex === 0;
+            {filteredMatchScoreGroups.map((group) => {
+              const matchCount = group.matches.length;
+              const matchIndex = Math.min(
+                seriesMatchIndexes[group.key] ?? 0,
+                Math.max(0, matchCount - 1)
+              );
+              const selectedMatch = group.matches[matchIndex];
               const resultsHref = buildResultsUrl(group.year, group.leagueKey);
-
-              const activeCraft: 'batting' | 'bowling' =
-                seriesCraftTabs[group.key] ?? (group.showBowlingSummary ? 'bowling' : 'batting');
+              const changeMatch = (direction: number) => {
+                if (matchCount < 2) return;
+                setSeriesMatchIndexes((previous) => {
+                  const current = (previous[group.key] ?? 0) % matchCount;
+                  return {
+                    ...previous,
+                    [group.key]: (current + direction + matchCount) % matchCount,
+                  };
+                });
+              };
 
               const summaryCells =
-                activeCraft === 'bowling'
+                activeSeriesCraft === 'bowling'
                   ? [
                       { value: group.wickets, label: 'WICKETS' },
                       { value: group.overs, label: 'OVERS' },
@@ -1919,7 +1997,7 @@ export function PlayerDetailPage() {
               return (
                 <div
                   key={group.key}
-                  className="space-y-2 overflow-hidden rounded-2xl border border-black/[0.08] p-3 dark:border-white/[0.1] sm:space-y-3.5 sm:p-4"
+                  className="space-y-3 overflow-hidden rounded-[22px] border border-black/[0.06] bg-[#F5F5F6] p-3 shadow-[0_2px_3px_#0000000a,0_10px_24px_-10px_#00000030] dark:border-white/[0.08] dark:bg-[#19191B] sm:space-y-3.5 sm:p-4"
                 >
                   {/* Series Header */}
                   <div className="flex items-center justify-between gap-3">
@@ -1929,11 +2007,11 @@ export function PlayerDetailPage() {
                           src={group.logoUrl}
                           alt={group.title}
                           referrerPolicy="no-referrer"
-                          className="h-8 w-8 shrink-0 object-contain select-none sm:h-12 sm:w-12"
+                          className="h-9 w-9 shrink-0 object-contain select-none sm:h-12 sm:w-12"
                         />
                       ) : (
                         <div
-                          className={`h-8 w-8 shrink-0 rounded-lg bg-gradient-to-br ${group.badgeTheme} flex items-center justify-center shadow-xs select-none sm:h-12 sm:w-12 sm:rounded-xl`}
+                          className={`h-9 w-9 shrink-0 rounded-lg bg-gradient-to-br ${group.badgeTheme} flex items-center justify-center shadow-xs select-none sm:h-12 sm:w-12 sm:rounded-xl`}
                           aria-hidden="true"
                         >
                           <span className="text-[9px] font-semibold tracking-tight sm:text-xs">
@@ -1945,11 +2023,11 @@ export function PlayerDetailPage() {
                       <div className="min-w-0">
                         <Link
                           to={resultsHref}
-                          className="block truncate text-[12px] font-medium leading-tight text-[#1D1D1F] hover:underline dark:text-[#F5F5F7] sm:text-base sm:leading-snug"
+                          className="block truncate text-sm font-medium leading-tight text-[#1D1D1F] hover:underline dark:text-[#F5F5F7] sm:text-base sm:leading-snug"
                         >
                           {group.title}
                         </Link>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0 text-[10px] font-normal leading-tight text-[#6E6E73] dark:text-[#A1A1AA] sm:gap-x-1.5 sm:gap-y-0.5 sm:text-[13px] sm:leading-normal">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0 text-[11px] font-normal leading-tight text-[#6E6E73] dark:text-[#A1A1AA] sm:gap-x-1.5 sm:gap-y-0.5 sm:text-[13px] sm:leading-normal">
                           {group.dateSpan && <span>{group.dateSpan}</span>}
                           {group.dateSpan && group.teamPlayedFor && (
                             <span aria-hidden="true">·</span>
@@ -1961,68 +2039,56 @@ export function PlayerDetailPage() {
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedSeries((prev) => ({
-                          ...prev,
-                          [group.key]: !isExpanded,
-                        }))
-                      }
-                      aria-expanded={isExpanded}
-                      aria-label={isExpanded ? 'Collapse series matches' : 'Expand series matches'}
-                      className="inline-flex shrink-0 items-center gap-0.5 rounded-lg px-1 py-0.5 text-[10px] font-medium text-[#6E6E73] transition-colors hover:bg-black/[0.04] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:bg-white/[0.06] dark:hover:text-[#F5F5F7] sm:gap-1 sm:px-2 sm:py-1 sm:text-[11px]"
-                    >
-                      <span className="hidden sm:inline ">
-                        {group.matches.length}{' '}
-                        {group.matches.length === 1 ? 'Match' : 'Matches'}
-                      </span>
-                      {isExpanded ? (
-                        <ChevronDown className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                      ) : (
-                        <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                      )}
-                    </button>
+                    {matchCount > 1 && (
+                      <div className="flex shrink-0 items-center gap-1">
+                        <span
+                          className="min-w-8 text-center text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]"
+                          aria-live="polite"
+                        >
+                          {matchIndex + 1} / {matchCount}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Previous match in ${group.title}`}
+                          onClick={() => changeMatch(-1)}
+                          className="grid h-8 w-8 place-items-center rounded-lg text-[#6E6E73] transition-colors hover:bg-black/[0.05] hover:text-[#1D1D1F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current dark:text-[#A1A1AA] dark:hover:bg-white/[0.06] dark:hover:text-[#F5F5F7]"
+                        >
+                          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Next match in ${group.title}`}
+                          onClick={() => changeMatch(1)}
+                          className="grid h-8 w-8 place-items-center rounded-lg text-[#6E6E73] transition-colors hover:bg-black/[0.05] hover:text-[#1D1D1F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current dark:text-[#A1A1AA] dark:hover:bg-white/[0.06] dark:hover:text-[#F5F5F7]"
+                        >
+                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Thin Divider */}
                   <div className="border-t border-black/[0.06] dark:border-white/[0.08]" />
 
                   {/* Format Label + Batting / Bowling Tabs + Tinted 4-Column Summary Box */}
-                  <div className="space-y-1.5 sm:space-y-2.5">
+                  <div className="space-y-2 sm:space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="text-[11px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-sm">
+                      <div className="text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-sm">
                         {activeFormat}
                       </div>
-
-                      <PillNavTabs
-                        ariaLabel={`${group.title} stats view`}
-                        items={[
-                          { key: 'batting', label: 'Batting' },
-                          { key: 'bowling', label: 'Bowling' },
-                        ]}
-                        selectedKey={activeCraft}
-                        onSelectionChange={(key) =>
-                          setSeriesCraftTabs((prev) => ({
-                            ...prev,
-                            [group.key]: key as 'batting' | 'bowling',
-                          }))
-                        }
-                        size="sm"
-                      />
                     </div>
 
-                    <div className="grid grid-cols-4 divide-x divide-black/[0.08] dark:divide-white/[0.08]">
+                    <div className="grid grid-cols-4 divide-x divide-black/[0.08] rounded-2xl bg-white px-1 py-1 shadow-[inset_0_0_0_1px_#0000000a] dark:divide-white/[0.08] dark:bg-[#101012]">
                       {summaryCells.map((cell) => (
                         <div
                           key={cell.label}
-                          className="flex h-12 min-w-0 flex-col items-center justify-center px-1 sm:h-[72px] sm:px-2"
+                          className="flex h-16 min-w-0 flex-col items-center justify-center px-1 sm:h-[72px] sm:px-2"
                         >
                           <div className="inline-flex flex-col items-center text-center">
-                            <div className="whitespace-nowrap text-[6px] font-bold leading-2.5 text-[#454545] dark:text-[#A1A1AA] sm:text-[10px] sm:leading-3">
+                            <div className="whitespace-nowrap text-[8px] font-medium leading-3 text-[#6E6E73] dark:text-[#A1A1AA] sm:text-[10px] sm:leading-3">
                               {cell.label}
                             </div>
-                            <div className="whitespace-nowrap text-base font-bold leading-5 text-[#454545] dark:text-[#F5F5F7] sm:text-[34px] sm:leading-9">
+                            <div className="whitespace-nowrap text-xl font-semibold leading-7 text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-[30px] sm:leading-9">
                               {cell.value}
                             </div>
                           </div>
@@ -2031,17 +2097,12 @@ export function PlayerDetailPage() {
                     </div>
                   </div>
 
-                  {/* Collapsible Match Cards */}
-                  {isExpanded && (
-                    <div className="ml-3 space-y-2 border-l border-black/[0.08] pl-2 dark:border-white/[0.1] sm:ml-5 sm:pl-3">
-                      {group.matches.map((entry) => (
-                        <PlayerMatchCollapsibleCard
-                          key={entry.match.id}
-                          entry={entry}
-                          activeCraft={activeCraft}
-                        />
-                      ))}
-                    </div>
+                  {selectedMatch && (
+                    <PlayerMatchPerformanceCard
+                      key={selectedMatch.match.id}
+                      entry={selectedMatch}
+                      activeCraft={activeSeriesCraft}
+                    />
                   )}
                 </div>
               );

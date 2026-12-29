@@ -1614,6 +1614,8 @@ export interface PlayerMatchScoreEntry {
   opponentName: string;
   playerTeamName: string;
   isPotm: boolean;
+  fastestFiftyBalls: number | null;
+  fastestHundredBalls: number | null;
   battingEntries: Array<MatchBatting & { innings: MatchInnings | null }>;
   bowlingEntries: Array<MatchBowling & { innings: MatchInnings | null }>;
   bowlingWicketEntries: Array<
@@ -1635,7 +1637,7 @@ export function usePlayerMatchScores(playerId?: string) {
         match:matches(
           id, title, format, season, series_name, match_number, league_id, tournament_id,
           home_team_name, away_team_name, venue, match_date, match_result,
-          winning_team, player_of_match_player_id, status, data_source,
+          winning_team, player_of_match_player_id, player_of_match_name, status, data_source,
           league:leagues(id, code, name),
           tournament:tournaments(id, name, short_code, format, season),
           home_team:teams!matches_home_team_id_fkey(id, name, short_code, logo_url),
@@ -1703,6 +1705,105 @@ export function usePlayerMatchScores(playerId?: string) {
         }
       }
 
+      type PlayerDelivery = Pick<
+        MatchDelivery,
+        'id' | 'match_id' | 'innings_id' | 'over_number' | 'ball_number' | 'runs_batter' | 'extras_type'
+      >;
+      const potentialFiftyInnings = new Set(
+        batRows
+          .filter(
+            (row) =>
+              !row.did_not_bat &&
+              !row.innings?.super_over &&
+              Number(row.runs) >= 50
+          )
+          .map((row) => row.innings_id)
+      );
+      const potentialFiftyMatchIds = [
+        ...new Set(
+          batRows
+            .filter((row) => potentialFiftyInnings.has(row.innings_id))
+            .map((row) => row.match?.id)
+            .filter((matchId): matchId is string => Boolean(matchId))
+        ),
+      ];
+      const playerDeliveries: PlayerDelivery[] = [];
+      try {
+        for (let index = 0; index < potentialFiftyMatchIds.length; index += 100) {
+          const matchIds = potentialFiftyMatchIds.slice(index, index + 100);
+          playerDeliveries.push(
+            ...(await fetchAllPages<PlayerDelivery>((from, to) =>
+              sb
+                .from('match_deliveries')
+                .select('id, match_id, innings_id, over_number, ball_number, runs_batter, extras_type')
+                .in('match_id', matchIds)
+                .eq('batter_player_id', playerId)
+                .order('over_number', { ascending: true })
+                .order('ball_number', { ascending: true })
+                .order('id', { ascending: true })
+                .range(from, to)
+            ))
+          );
+        }
+      } catch (error) {
+        if (!isMissingMatchSchema(error instanceof Error ? error.message : String(error))) {
+          throw error;
+        }
+      }
+
+      const deliveriesByInnings = new Map<string, PlayerDelivery[]>();
+      for (const delivery of playerDeliveries) {
+        if (!potentialFiftyInnings.has(delivery.innings_id)) continue;
+        const inningsDeliveries = deliveriesByInnings.get(delivery.innings_id) ?? [];
+        inningsDeliveries.push(delivery);
+        deliveriesByInnings.set(delivery.innings_id, inningsDeliveries);
+      }
+      const fastestMilestonesByMatch = new Map<
+        string,
+        { fifty: number | null; hundred: number | null }
+      >();
+      for (const inningsDeliveries of deliveriesByInnings.values()) {
+        inningsDeliveries.sort(
+          (a, b) =>
+            a.over_number - b.over_number ||
+            a.ball_number - b.ball_number ||
+            a.id.localeCompare(b.id)
+        );
+        let runs = 0;
+        let ballsFaced = 0;
+        let fastestFiftyBalls: number | null = null;
+        let fastestHundredBalls: number | null = null;
+        for (const delivery of inningsDeliveries) {
+          runs += Number(delivery.runs_batter) || 0;
+          if (!String(delivery.extras_type ?? '').toLowerCase().includes('wide')) ballsFaced += 1;
+          if (runs >= 50 && fastestFiftyBalls === null) fastestFiftyBalls = ballsFaced;
+          if (runs >= 100 && fastestHundredBalls === null) fastestHundredBalls = ballsFaced;
+          if (fastestFiftyBalls !== null && fastestHundredBalls !== null) break;
+        }
+        if (fastestFiftyBalls !== null || fastestHundredBalls !== null) {
+          const matchId = inningsDeliveries[0]?.match_id;
+          if (!matchId) continue;
+          const fastest = fastestMilestonesByMatch.get(matchId) ?? {
+            fifty: null,
+            hundred: null,
+          };
+          fastestMilestonesByMatch.set(matchId, {
+            fifty:
+              fastestFiftyBalls === null
+                ? fastest.fifty
+                : fastest.fifty === null
+                  ? fastestFiftyBalls
+                  : Math.min(fastest.fifty, fastestFiftyBalls),
+            hundred:
+              fastestHundredBalls === null
+                ? fastest.hundred
+                : fastest.hundred === null
+                  ? fastestHundredBalls
+                  : Math.min(fastest.hundred, fastestHundredBalls),
+          });
+        }
+      }
+
       const byMatch = new Map<string, PlayerMatchScoreEntry>();
 
       const getOrCreate = (m: CricketMatch): PlayerMatchScoreEntry => {
@@ -1713,6 +1814,8 @@ export function usePlayerMatchScores(playerId?: string) {
             opponentName: '',
             playerTeamName: '',
             isPotm: m.player_of_match_player_id === playerId,
+            fastestFiftyBalls: fastestMilestonesByMatch.get(m.id)?.fifty ?? null,
+            fastestHundredBalls: fastestMilestonesByMatch.get(m.id)?.hundred ?? null,
             battingEntries: [],
             bowlingEntries: [],
             bowlingWicketEntries: [],
@@ -1721,10 +1824,16 @@ export function usePlayerMatchScores(playerId?: string) {
         }
         return entry;
       };
+      const isNamedPlayerOfMatch = (match: CricketMatch, playerName: string) => {
+        const normalizeName = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
+        const playerOfMatchName = normalizeName(match.player_of_match_name ?? '');
+        return Boolean(playerOfMatchName) && playerOfMatchName === normalizeName(playerName);
+      };
 
       for (const row of batRows) {
         if (!row.match) continue;
         const entry = getOrCreate(row.match);
+        if (isNamedPlayerOfMatch(row.match, row.player_name)) entry.isPotm = true;
         entry.battingEntries.push(row);
         if (!entry.playerTeamName && row.innings?.batting_team_name) {
           entry.playerTeamName = row.innings.batting_team_name;
@@ -1735,6 +1844,7 @@ export function usePlayerMatchScores(playerId?: string) {
       for (const row of bowlRows) {
         if (!row.match) continue;
         const entry = getOrCreate(row.match);
+        if (isNamedPlayerOfMatch(row.match, row.player_name)) entry.isPotm = true;
         entry.bowlingEntries.push(row);
         if (!entry.playerTeamName && row.innings?.bowling_team_name) {
           entry.playerTeamName = row.innings.bowling_team_name;
@@ -1752,6 +1862,9 @@ export function usePlayerMatchScores(playerId?: string) {
       }
 
       const entries = [...byMatch.values()].map((entry) => {
+        const fastest = fastestMilestonesByMatch.get(entry.match.id);
+        entry.fastestFiftyBalls = fastest?.fifty ?? null;
+        entry.fastestHundredBalls = fastest?.hundred ?? null;
         entry.battingEntries.sort(
           (a, b) => (a.innings?.innings_number ?? 0) - (b.innings?.innings_number ?? 0)
         );

@@ -71,6 +71,29 @@
     padding-inline: 2px;
     font-size: 11px;
   }
+
+  .pill-nav.player-match-craft-nav,
+  .pill-nav.player-league-filter {
+    display: flex;
+    width: 100%;
+  }
+
+  .pill-nav.player-match-craft-nav .pill-nav__bar,
+  .pill-nav.player-match-craft-nav .pill-nav__track,
+  .pill-nav.player-match-craft-nav .pill-nav__list,
+  .pill-nav.player-league-filter .pill-nav__bar,
+  .pill-nav.player-league-filter .pill-nav__track,
+  .pill-nav.player-league-filter .pill-nav__list {
+    width: 100%;
+  }
+
+  .pill-nav.player-match-craft-nav .pill-nav__slot,
+  .pill-nav.player-match-craft-nav .pill-nav__item,
+  .pill-nav.player-league-filter .pill-nav__slot,
+  .pill-nav.player-league-filter .pill-nav__item {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }
 
 .pill-nav[data-layout='joined'] {
@@ -446,6 +469,26 @@
 
 .pill-nav[data-layout='joined'] .pill-nav__panel {
   padding-top: calc(var(--pn-h) + 4px);
+}
+
+.player-league-filter[data-collapsed][data-panel] {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.player-league-filter[data-collapsed][data-panel] .pill-nav__toggle {
+  align-self: flex-start;
+}
+
+.player-league-filter[data-collapsed][data-panel] .pill-nav__panel {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  width: 100%;
+  padding: 6px;
+  overflow: hidden;
 }
 
 .pill-nav__menu {

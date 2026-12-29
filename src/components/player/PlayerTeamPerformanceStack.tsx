@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Transition } from 'motion/react';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { CSSProperties } from 'react';
+import { PillNavTabs } from '../ui/PillNavTabs';
 import './PlayerTeamPerformanceStack.css';
 
 export interface PlayerTeamPerformance {
@@ -11,6 +12,18 @@ export interface PlayerTeamPerformance {
   matches: number;
   innings: number;
   ballsBowled: number;
+  bowlingStrikeRate: number;
+  bestBowling: { wickets: number; runsConceded: number } | null;
+  threeWicketHauls: number;
+  fourWicketHauls: number;
+  fiveWicketHauls: number;
+  ballsFaced: number;
+  notOuts: number;
+  ducks: number;
+  highestScore: number;
+  playerOfTheMatch: number;
+  fastestFiftyBalls: number | null;
+  fastestHundredBalls: number | null;
   runs: number;
   fours: number;
   sixes: number;
@@ -25,12 +38,17 @@ export interface PlayerTeamPerformance {
 
 interface PlayerTeamPerformanceStackProps {
   teams: PlayerTeamPerformance[];
+  contextLabel?: 'team' | 'league';
 }
 
-export function PlayerTeamPerformanceStack({ teams }: PlayerTeamPerformanceStackProps) {
+export function PlayerTeamPerformanceStack({
+  teams,
+  contextLabel = 'team',
+}: PlayerTeamPerformanceStackProps) {
   const [expanded, setExpanded] = useState(false);
   const [active, setActive] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [activeMetric, setActiveMetric] = useState<'batting' | 'bowling'>('batting');
   const [failedLogoUrls, setFailedLogoUrls] = useState<Set<string>>(() => new Set());
   const ref = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -39,6 +57,7 @@ export function PlayerTeamPerformanceStack({ teams }: PlayerTeamPerformanceStack
   const index = Math.max(0, Math.min(active, count - 1));
   const selected = teams[index];
   const open = expanded && count > 0;
+  const countLabel = `${count} ${count === 1 ? contextLabel : `${contextLabel}s`}`;
   const limit = Math.min(3, count);
   const first = Math.max(0, Math.min(index - 1, count - limit));
   const size = 30;
@@ -84,25 +103,51 @@ export function PlayerTeamPerformanceStack({ teams }: PlayerTeamPerformanceStack
   const hasBattingStats = selected.innings > 0;
   const hasBowlingStats =
     selected.ballsBowled > 0 || selected.wickets > 0 || selected.bowlingAverage > 0;
-  const battingStats = [
-    { label: 'Runs', value: hasBattingStats ? String(selected.runs) : '—' },
-    { label: 'Avg', value: hasBattingStats ? selected.battingAverage.toFixed(2) : '—' },
-    { label: 'SR', value: hasBattingStats ? selected.strikeRate.toFixed(2) : '—' },
-  ];
   const bowlingStats = [
+    {
+      label: 'Best bowling',
+      value: selected.bestBowling
+        ? `${selected.bestBowling.wickets}/${selected.bestBowling.runsConceded}`
+        : '—',
+    },
     { label: 'Wkts', value: hasBowlingStats ? String(selected.wickets) : '—' },
     {
       label: 'Avg',
       value: selected.wickets > 0 ? selected.bowlingAverage.toFixed(2) : '—',
     },
     { label: 'Econ', value: hasBowlingStats ? selected.economy.toFixed(2) : '—' },
+    {
+      label: 'SR',
+      value: selected.wickets > 0 ? selected.bowlingStrikeRate.toFixed(2) : '—',
+    },
+    { label: '3W', value: String(selected.threeWicketHauls) },
+    { label: '4W', value: String(selected.fourWicketHauls) },
+    { label: '5W', value: String(selected.fiveWicketHauls) },
   ];
-  const battingMilestones = [
+  const battingStats = [
+    { label: 'Runs', value: hasBattingStats ? String(selected.runs) : '—' },
+    { label: 'HS', value: hasBattingStats ? String(selected.highestScore) : '—' },
+    { label: 'Inns', value: hasBattingStats ? String(selected.innings) : '—' },
+    { label: 'Not outs', value: hasBattingStats ? String(selected.notOuts) : '—' },
+    { label: 'Avg', value: hasBattingStats ? selected.battingAverage.toFixed(2) : '—' },
+    { label: 'SR', value: hasBattingStats ? selected.strikeRate.toFixed(2) : '—' },
+    { label: 'Balls faced', value: hasBattingStats ? String(selected.ballsFaced) : '—' },
+    { label: 'Ducks', value: hasBattingStats ? String(selected.ducks) : '—' },
+    { label: 'Player of match', value: String(selected.playerOfTheMatch) },
+    {
+      label: 'Fastest 50',
+      value: selected.fastestFiftyBalls === null ? '—' : `${selected.fastestFiftyBalls} balls`,
+    },
+    {
+      label: 'Fastest 100',
+      value: selected.fastestHundredBalls === null ? '—' : `${selected.fastestHundredBalls} balls`,
+    },
     { label: '4s', value: String(selected.fours) },
     { label: '6s', value: String(selected.sixes) },
-    { label: '100s', value: String(selected.hundreds) },
     { label: '50s', value: String(selected.fifties) },
+    { label: '100s', value: String(selected.hundreds) },
   ];
+  const visibleStats = activeMetric === 'batting' ? battingStats : bowlingStats;
 
   return (
     <div
@@ -142,7 +187,7 @@ export function PlayerTeamPerformanceStack({ teams }: PlayerTeamPerformanceStack
             className="player-team-stack__tap player-team-stack__toggle"
             aria-expanded={open}
             aria-controls={id}
-            aria-label={open ? 'Collapse team performance' : `${count} teams`}
+            aria-label={open ? `Collapse ${contextLabel} performance` : countLabel}
             onClick={() => toggle(!open)}
           >
             <motion.span
@@ -153,7 +198,7 @@ export function PlayerTeamPerformanceStack({ teams }: PlayerTeamPerformanceStack
               animate={{ opacity: open ? 0 : 1, x: open ? 10 : 0 }}
               transition={{ duration: time * 0.28, delay: open ? 0 : time * 0.32 }}
             >
-              {count} {count === 1 ? 'team' : 'teams'}
+              {countLabel}
             </motion.span>
             <motion.span
               className="player-team-stack__collapse"
@@ -284,22 +329,28 @@ export function PlayerTeamPerformanceStack({ teams }: PlayerTeamPerformanceStack
                       </span>
                     </span>
                     <span className="player-team-stack__headline">{selected.label}</span>
+                    <PillNavTabs
+                      ariaLabel="Team performance statistic"
+                      items={[
+                        { key: 'batting', label: 'Batting' },
+                        { key: 'bowling', label: 'Bowling' },
+                      ]}
+                      selectedKey={activeMetric}
+                      onSelectionChange={(key) =>
+                        setActiveMetric(key === 'bowling' ? 'bowling' : 'batting')
+                      }
+                      collapse="never"
+                      size="sm"
+                      className="player-team-stack__metric-tabs"
+                    />
                     <div className="player-team-stack__stats">
-                      <section aria-label="Batting performance">
-                        <h4>Batting</h4>
+                      <section
+                        aria-label={
+                          activeMetric === 'batting' ? 'Batting performance' : 'Bowling performance'
+                        }
+                      >
                         <dl>
-                          {battingStats.map((stat) => (
-                            <div key={stat.label}>
-                              <dt>{stat.label}</dt>
-                              <dd>{stat.value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      </section>
-                      <section aria-label="Bowling performance">
-                        <h4>Bowling</h4>
-                        <dl>
-                          {bowlingStats.map((stat) => (
+                          {visibleStats.map((stat) => (
                             <div key={stat.label}>
                               <dt>{stat.label}</dt>
                               <dd>{stat.value}</dd>
@@ -308,17 +359,6 @@ export function PlayerTeamPerformanceStack({ teams }: PlayerTeamPerformanceStack
                         </dl>
                       </section>
                     </div>
-                    <section className="player-team-stack__milestones" aria-label="Batting boundaries and milestones">
-                      <h4>Boundaries and milestones</h4>
-                      <dl>
-                        {battingMilestones.map((stat) => (
-                          <div key={stat.label}>
-                            <dt>{stat.label}</dt>
-                            <dd>{stat.value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </section>
                   </motion.span>
                 </AnimatePresence>
               </div>

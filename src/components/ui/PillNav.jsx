@@ -622,6 +622,15 @@ const PillNav = ({
     if (open) {
       if (reduce) return undefined;
       running.push(panel.animate([{ clipPath: start }, { clipPath: end }], { duration: 560, easing: EASE_OUT }));
+      if (root.classList.contains('player-league-filter')) {
+        running.push(
+          panel.animate([{ height: '0px' }, { height: `${panel.scrollHeight}px` }], {
+            duration: 560,
+            easing: EASE_OUT,
+            fill: 'forwards'
+          })
+        );
+      }
       rows.forEach((row, index) => {
         running.push(
           row.animate(
@@ -645,6 +654,15 @@ const PillNav = ({
       });
       morph.onfinish = () => setPanelShown(false);
       running.push(morph);
+      if (root.classList.contains('player-league-filter')) {
+        running.push(
+          panel.animate([{ height: `${panel.getBoundingClientRect().height}px` }, { height: '0px' }], {
+            duration: 380,
+            easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+            fill: 'forwards'
+          })
+        );
+      }
       rows.forEach(row => {
         running.push(row.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
       });
