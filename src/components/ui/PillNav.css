@@ -17,27 +17,45 @@
 }
 
 @media (max-width: 640px) {
-  .match-view-nav,
-  .innings-nav {
+  .pill-nav.match-view-nav,
+  .pill-nav.innings-nav,
+  .pill-nav.playing-xi-nav {
+    display: flex;
     width: 100%;
   }
 
-  .match-view-nav .pill-nav__bar,
-  .match-view-nav .pill-nav__track,
-  .match-view-nav .pill-nav__list,
-  .innings-nav .pill-nav__bar,
-  .innings-nav .pill-nav__track,
-  .innings-nav .pill-nav__list {
-    width: 100%;
-  }
-
-  .match-view-nav .pill-nav__slot,
-  .innings-nav .pill-nav__slot {
+  .pill-nav.match-view-nav .pill-nav__bar,
+  .pill-nav.innings-nav .pill-nav__bar,
+  .pill-nav.playing-xi-nav .pill-nav__bar {
     flex: 1 1 0;
+    min-width: 0;
   }
 
-  .match-view-nav .pill-nav__item,
-  .innings-nav .pill-nav__item {
+  .pill-nav.match-view-nav .pill-nav__track,
+  .pill-nav.innings-nav .pill-nav__track,
+  .pill-nav.playing-xi-nav .pill-nav__track {
+    flex: 1 1 0;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .pill-nav.match-view-nav .pill-nav__list,
+  .pill-nav.innings-nav .pill-nav__list,
+  .pill-nav.playing-xi-nav .pill-nav__list {
+    width: 100%;
+  }
+
+  .pill-nav.match-view-nav .pill-nav__slot,
+  .pill-nav.innings-nav .pill-nav__slot,
+  .pill-nav.playing-xi-nav .pill-nav__slot {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .pill-nav.match-view-nav .pill-nav__item,
+  .pill-nav.innings-nav .pill-nav__item,
+  .pill-nav.playing-xi-nav .pill-nav__item {
+    flex: 1 1 0;
     width: 100%;
     min-width: 0;
     padding-inline: 10px;

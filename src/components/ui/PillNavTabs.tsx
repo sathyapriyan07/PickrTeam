@@ -48,6 +48,7 @@ export function PillNavTabs({
       layout="joined"
       size={size}
       surface={surface}
+      intro={false}
       collapse={collapse}
       ariaLabel={ariaLabel}
       className={className}

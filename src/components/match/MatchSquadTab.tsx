@@ -330,6 +330,7 @@ export function MatchSquadTab({
           ]}
           size="sm"
           collapse="never"
+          className="playing-xi-nav"
         />
       </div>
 

@@ -30,6 +30,7 @@ import {
 import type { CricketFormat, CricketMatch, MatchStatus } from '../../types/database';
 import { MatchScorecardView } from '../match/MatchScorecardView';
 import { MatchScorecardEditorModal } from './MatchScorecardEditorModal';
+import { TeamEmblem } from '../TeamEmblem';
 
 const STATUS_OPTIONS: MatchStatus[] = ['Scheduled', 'Live', 'Completed', 'Abandoned'];
 
@@ -1087,7 +1088,7 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
 
               <div>
                 <label className="block font-semibold text-[#6E6E73] mb-1">
-                  Link Home Club (optional)
+                  Link Home Club Logo
                 </label>
                 <select
                   value={editingForm.home_team_id}
@@ -1103,11 +1104,30 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                     </option>
                   ))}
                 </select>
+                {(() => {
+                  const linkedTeam = teams.find(
+                    (team) => team.id === editingForm.home_team_id
+                  );
+                  return linkedTeam ? (
+                    <div className="mt-2 flex items-center gap-2">
+                      <TeamEmblem team={linkedTeam} size="sm" />
+                      <span className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                        {linkedTeam.logo_url
+                          ? `Scorecard logo: ${linkedTeam.name}`
+                          : `${linkedTeam.name} has no logo configured; scorecard will show its short code.`}
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                      Choose the matching club to display its saved logo on the scorecard.
+                    </p>
+                  );
+                })()}
               </div>
 
               <div>
                 <label className="block font-semibold text-[#6E6E73] mb-1">
-                  Link Away Club (optional)
+                  Link Away Club Logo
                 </label>
                 <select
                   value={editingForm.away_team_id}
@@ -1123,6 +1143,25 @@ export function MatchManager({ initialTournamentId }: MatchManagerProps = {}) {
                     </option>
                   ))}
                 </select>
+                {(() => {
+                  const linkedTeam = teams.find(
+                    (team) => team.id === editingForm.away_team_id
+                  );
+                  return linkedTeam ? (
+                    <div className="mt-2 flex items-center gap-2">
+                      <TeamEmblem team={linkedTeam} size="sm" />
+                      <span className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                        {linkedTeam.logo_url
+                          ? `Scorecard logo: ${linkedTeam.name}`
+                          : `${linkedTeam.name} has no logo configured; scorecard will show its short code.`}
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                      Choose the matching club to display its saved logo on the scorecard.
+                    </p>
+                  );
+                })()}
               </div>
 
               {formTournament?.teams && formTournament.teams.length > 0 && (

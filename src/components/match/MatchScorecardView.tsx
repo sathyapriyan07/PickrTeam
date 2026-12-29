@@ -1327,23 +1327,10 @@ export function MatchScorecardView({
 
             <div className="relative mt-2 flex h-[126px] overflow-hidden rounded-lg">
               {[{ side: leftSide, score: leftScore }, { side: rightSide, score: rightScore }].map(
-                ({ side, score }, index) => (
+                ({ side, score }) => (
                   <div
                     key={side.id ?? side.name}
-                    className={`relative flex min-w-0 flex-1 flex-col items-center justify-center text-white ${
-                      index === 0
-                        ? 'z-10 -mr-[8%] pr-[8%]'
-                        : '-ml-[8%] pl-[8%]'
-                    }`}
-                    style={{
-                      backgroundColor: side.team?.color_hex || (index === 0 ? '#C8102E' : '#082142'),
-                      backgroundImage:
-                        'linear-gradient(rgba(3,18,42,.38), rgba(3,18,42,.38)), repeating-conic-gradient(from 220deg at 50% 100%, rgba(255,255,255,.08) 0deg 8deg, transparent 8deg 24deg)',
-                      clipPath:
-                        index === 0
-                          ? 'polygon(0 0, 100% 0, 82% 100%, 0 100%)'
-                          : 'polygon(18% 0, 100% 0, 100% 100%, 0 100%)',
-                    }}
+                    className="relative flex min-w-0 flex-1 flex-col items-center justify-center text-[#1D1D1F] dark:text-[#F5F5F7]"
                   >
                     <TeamCrest side={side} size="hero" />
                     <span className="mt-0.5 text-[10px] font-bold">{side.shortCode}</span>
@@ -1356,7 +1343,7 @@ export function MatchScorecardView({
                   </div>
                 )
               )}
-              <span className="absolute left-1/2 top-1/2 z-20 grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#06172D] text-[9px] font-bold text-white shadow">
+              <span className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 text-[10px] font-bold text-[#6E6E73] dark:text-[#A1A1AA]">
                 VS
               </span>
             </div>
@@ -1590,7 +1577,6 @@ export function MatchScorecardView({
                             statGrid: [
                               { label: '4s', value: entry.fours },
                               { label: '6s', value: entry.sixes },
-                              { label: 'SR', value: Number(entry.strike_rate).toFixed(2) },
                             ],
                       }));
                     const bowlingPerformers = [...(inn.bowling ?? [])]
@@ -1688,7 +1674,13 @@ export function MatchScorecardView({
                                           {performer.figure}
                                         </div>
                                       </div>
-                                          <div className="grid grid-cols-3 gap-1.5">
+                                          <div
+                                            className={`grid gap-1.5 ${
+                                              performer.statGrid.length === 2
+                                                ? 'grid-cols-2'
+                                                : 'grid-cols-3'
+                                            }`}
+                                          >
                                             {performer.statGrid.map((stat) => (
                                               <div
                                                 key={stat.label}
