@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { Navbar } from './components/Navbar';
+import { MobileActionNavbar } from './components/MobileActionNavbar';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 
@@ -35,7 +35,6 @@ export default function App() {
         <AuthProvider>
           <BrowserRouter>
             <div className="min-h-screen flex flex-col bg-background text-foreground transition-colors duration-200">
-              <Navbar />
               <div className="flex-1">
                 <Suspense fallback={<div className="mx-auto flex min-h-48 max-w-7xl items-center justify-center text-sm text-muted-foreground">Loading page…</div>}>
                   <Routes>
@@ -62,6 +61,7 @@ export default function App() {
                   <span>IPL · BBL · SA20 · MLC</span>
                 </div>
               </footer>
+              <MobileActionNavbar />
             </div>
           </BrowserRouter>
         </AuthProvider>
