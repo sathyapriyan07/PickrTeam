@@ -1,0 +1,19 @@
+﻿{
+    "scanned":  "2026-12-29",
+    "findings":  {
+                     "fonts":  "ABCDiatype is loaded from src/index.css:6-11 and assigned to display/body/mono at :22-29; Legend is loaded at :14-20",
+                     "palette":  "Portal CSS token ramp and blue accent in src/index.css:708-760; homepage also uses forest green and blue accents in src/pages/HomePage.tsx:60-105",
+                     "motion":  "Vite + React + TypeScript (package.json:5-10, 14-30); motion package is present at package.json:24; global reduced-motion rule at src/index.css:642",
+                     "spacing":  "Tailwind utilities with portal spacing tokens at src/index.css:708-729",
+                     "framework":  "React 19 + Vite 8 + TypeScript 7; home route is / in src/App.tsx:42, implemented by src/pages/HomePage.tsx"
+                 },
+    "preserve":  [
+                     "ABCDiatype and the established token system",
+                     "All home-page content, links, search behavior, match data and setup states"
+                 ],
+    "introduce":  [
+                      "Full home-page composition and theme treatment",
+                      "Hero visual hierarchy and section compositions",
+                      "Hallmark tokens, stamp, log and verified rendering"
+                  ]
+}

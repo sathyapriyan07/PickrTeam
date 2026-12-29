@@ -167,7 +167,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
             }}
             aria-label={`View T20 stats for ${player.name}`}
             title={`View T20 stats for ${player.name}`}
-            className={`apple-btn-white py-1.5 text-[10px] sm:text-xs inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 ${
+            className={`apple-btn-white min-h-9 py-1.5 text-xs inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 ${
               hasQuickCaptainControls ? 'px-2 sm:px-2.5' : 'px-2 sm:px-2.5'
             }`}
           >
@@ -188,7 +188,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
                 title="Set Captain (2x points)"
                 className={`min-w-7 px-1.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
                   isCaptain
-                    ? 'bg-[#FF9500] text-white'
+                    ? 'bg-[#A34A35] text-white'
                     : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
                 }`}
               >
@@ -205,7 +205,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
                 title="Set Vice-Captain (1.5x points)"
                 className={`min-w-7 px-1.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold transition-colors cursor-pointer shrink-0 ${
                   isViceCaptain
-                    ? 'bg-[#007AFF] text-white'
+                    ? 'border border-[#A34A35]/35 bg-[#F0E8E2] text-[#7B3929] dark:bg-[#34251F] dark:text-[#F0C5B7]'
                     : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
                 }`}
               >
@@ -232,8 +232,8 @@ function PlayerCardComponent(props: PlayerCardProps) {
               isAddBlocked
                 ? 'bg-[#E8E8ED] dark:bg-[#1C1C22] text-[#86868B] dark:text-[#71717A] border border-black/[0.06] dark:border-white/[0.08] cursor-not-allowed'
                 : props.isSelected
-                ? 'apple-btn-dark'
-                : 'apple-btn-primary'
+                ? 'apple-btn-dark !bg-[#465449] hover:!bg-[#364438]'
+                : 'apple-btn-primary !bg-[#A34A35] hover:!bg-[#873B2B]'
             }`}
           >
             {isAddBlocked ? (
@@ -273,9 +273,9 @@ function PlayerCardComponent(props: PlayerCardProps) {
           aria-label={`Set ${player.name} as Captain`}
           aria-pressed={isCaptain}
           title="Set Captain (2x points)"
-          className={`flex-1 min-w-8 min-h-8 rounded-md text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center justify-center ${
+          className={`flex-1 min-w-8 min-h-9 rounded-md text-xs font-bold transition-colors cursor-pointer inline-flex items-center justify-center ${
             isCaptain
-              ? 'bg-[#FF9500] text-white'
+              ? 'bg-[#A34A35] text-white'
               : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
           }`}
         >
@@ -290,9 +290,9 @@ function PlayerCardComponent(props: PlayerCardProps) {
           aria-label={`Set ${player.name} as Vice-Captain`}
           aria-pressed={isViceCaptain}
           title="Set Vice-Captain (1.5x points)"
-          className={`flex-1 min-w-8 min-h-8 rounded-md text-[10px] sm:text-[11px] font-semibold transition-colors cursor-pointer inline-flex items-center justify-center ${
+          className={`flex-1 min-w-8 min-h-9 rounded-md text-xs font-medium transition-colors cursor-pointer inline-flex items-center justify-center ${
             isViceCaptain
-              ? 'bg-[#007AFF] text-white'
+              ? 'border border-[#A34A35]/35 bg-[#F0E8E2] text-[#7B3929] dark:bg-[#34251F] dark:text-[#F0C5B7]'
               : 'bg-white dark:bg-[#1C1C21] border border-black/[0.08] dark:border-white/[0.12] text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
           }`}
         >
@@ -316,10 +316,10 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
   return (
     <article
-      className={`flex flex-col justify-between overflow-hidden ${directory ? 'rounded-xl' : 'rounded-sm'} border border-border bg-card transition-colors duration-150 ${
+      className={`flex flex-col justify-between overflow-hidden rounded-xl border border-[#D8D7D0] bg-card transition-colors duration-150 dark:border-[#343A34] ${
         isSelected
-          ? 'ring-1 ring-primary/40 border-primary/40'
-          : 'hover:border-foreground/25'
+          ? 'ring-1 ring-[#A34A35]/35 border-[#A34A35]/50'
+          : 'hover:border-[#777E77]/60'
       } ${isAddBlocked ? 'opacity-75' : ''} ${className}`}
     >
       <div className="flex-1 flex flex-col justify-between">
@@ -335,7 +335,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
         {/* Bottom Section (Below Divider Line): Full-Width Role Stats Grid */}
         {!compact && (
           <div
-            className={`border-t border-border ${
+            className={`border-t border-[#DFDED7] bg-[#F7F6F1] dark:border-[#343A34] dark:bg-[#191F1A] ${
               directory
                 ? 'px-2 py-1.5 sm:px-3 sm:py-2.5'
                 : 'px-2.5 py-2 sm:px-3 sm:py-2.5'
@@ -348,7 +348,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
       {/* Variant Action Footer */}
       <div
-        className={`border-t border-border ${
+        className={`border-t border-[#DFDED7] dark:border-[#343A34] ${
           compact
             ? 'px-2 py-1.5'
             : directory

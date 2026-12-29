@@ -82,15 +82,15 @@ export function PlayerRoleStats({
   }
 
   return (
-    <dl className="grid grid-cols-4 gap-x-1 gap-y-2 sm:gap-x-2">
+    <dl className="grid grid-cols-4 gap-x-2 gap-y-2 sm:gap-x-3">
       {items.map((item) => (
         <div key={item.label} className="text-center">
-          <dt className="truncate text-[11px] font-medium text-muted-foreground">
+          <dt className="truncate text-xs font-medium text-muted-foreground">
             {item.label}
           </dt>
           <dd
             className={`${
-              compact ? 'text-[11px]' : 'text-xs sm:text-sm'
+              compact ? 'text-xs' : 'text-sm'
             } stat-number tabular-nums whitespace-nowrap font-semibold text-foreground mt-1`}
           >
             {item.value}
