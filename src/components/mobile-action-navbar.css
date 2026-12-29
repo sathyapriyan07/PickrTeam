@@ -19,7 +19,7 @@
 }
 
 .mobile-action-shell {
-  position: absolute;
+  position: fixed;
   left: 50%;
   bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   display: flex;

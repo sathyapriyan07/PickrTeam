@@ -2,12 +2,6 @@ import { memo, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart3, Lock, Plane, X } from 'lucide-react';
 import { ROLE_META, sanitizeUrl } from '../lib/constants';
-import {
-  getBattingHandTag,
-  getRatingBadgeClasses,
-  getRatingTier,
-  splitPlayerName,
-} from '../lib/playerCardUtils';
 import type { Player } from '../types/database';
 import { PlayerCardArt } from './player/PlayerCardArt';
 import { PlayerRoleStats } from './PlayerRoleStats';
@@ -78,12 +72,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
   const isAddBlocked = isOverseasBlocked || isSquadBlocked;
 
   const photoUrl = sanitizeUrl(player.card_image_url);
-  const teamLogo = sanitizeUrl(player.team?.logo_url);
   const roleMeta = ROLE_META[player.role];
-  const { first, last } = splitPlayerName(player.name);
-  const handTag = getBattingHandTag(player.batting_style);
-  const ratingTier = getRatingTier(player.overall_rating);
-  const ratingBadgeClasses = getRatingBadgeClasses(ratingTier, isCaptain, isViceCaptain);
   const assignedTeams =
     player.teams && player.teams.length > 0
       ? player.teams
@@ -91,9 +80,6 @@ function PlayerCardComponent(props: PlayerCardProps) {
       ? [player.team]
       : [];
   const avatarTeam = player.team ?? assignedTeams[0] ?? null;
-  const extraTeamsCount = Math.max(0, assignedTeams.length - 1);
-  const teamsTooltip =
-    assignedTeams.length > 0 ? assignedTeams.map((t) => t.name).join(' · ') : undefined;
 
   const stopAction = (e: MouseEvent) => {
     e.stopPropagation();
@@ -316,24 +302,54 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
   return (
     <article
-      className={`flex flex-col justify-between overflow-hidden ${directory ? 'rounded-xl' : 'rounded-sm'} border border-border bg-card transition-colors duration-150 ${
+      className={`flex flex-col justify-between overflow-hidden ${directory ? 'mx-auto w-full max-w-sm rounded-xl pt-0' : 'rounded-sm'} border border-border bg-card transition-colors duration-150 ${
         isSelected
           ? 'ring-1 ring-primary/40 border-primary/40'
           : 'hover:border-foreground/25'
       } ${isAddBlocked ? 'opacity-75' : ''} ${className}`}
     >
       <div className="flex-1 flex flex-col justify-between">
-        <Link to={`/players/${player.id}`} className="group block">
-          <PlayerCardArt
-            name={player.full_name?.trim() || player.name}
-            role={roleMeta.fullName}
-            avatarUrl={photoUrl}
-            teamColor={avatarTeam?.color_hex}
-            className={`${compact ? 'h-24' : directory ? 'h-36 sm:h-40' : 'h-32 sm:h-36'}`}
-          />
-        </Link>
+        {directory ? (
+          <>
+            <Link to={`/players/${player.id}`} className="group relative block h-24 overflow-hidden bg-[#171719]">
+              <img
+                src={photoUrl || '/assets/placeholder.png'}
+                alt={`${player.full_name?.trim() || player.name} player portrait`}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={(event) => {
+                  if (event.currentTarget.dataset.fallbackApplied) return;
+                  event.currentTarget.dataset.fallbackApplied = 'true';
+                  event.currentTarget.src = '/assets/placeholder.png';
+                }}
+                className="relative z-20 h-full w-full scale-100 object-contain transition-transform duration-300 group-hover:scale-[1.05]"
+              />
+            </Link>
+            <div className="px-3 pb-2.5 pt-3">
+              <h3 className="truncate text-sm font-semibold tracking-tight text-foreground">
+                {player.full_name?.trim() || player.name}
+              </h3>
+              {player.bio?.trim() && (
+                <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-muted-foreground">
+                  {player.bio.trim()}
+                </p>
+              )}
+            </div>
+          </>
+        ) : (
+          <Link to={`/players/${player.id}`} className="group block">
+            <PlayerCardArt
+              name={player.full_name?.trim() || player.name}
+              role={roleMeta.fullName}
+              avatarUrl={photoUrl}
+              teamColor={avatarTeam?.color_hex}
+              className={`${compact ? 'h-24' : 'h-32 sm:h-36'}`}
+            />
+          </Link>
+        )}
         {/* Bottom Section (Below Divider Line): Full-Width Role Stats Grid */}
-        {!compact && (
+        {!compact && !directory && (
           <div
             className={`border-t border-border ${
               directory
@@ -346,22 +362,15 @@ function PlayerCardComponent(props: PlayerCardProps) {
         )}
       </div>
 
-      {/* Variant Action Footer */}
-      <div
-        className={`border-t border-border ${
-          compact
-            ? 'px-2 py-1.5'
-            : directory
-            ? 'px-3 py-2 sm:px-4 sm:py-3'
-            : 'px-2.5 sm:px-3 py-2'
-        } ${
-          isSelected
-            ? 'bg-surface-raised'
-            : 'bg-card'
-        }`}
-      >
-        {renderFooter()}
-      </div>
+      {!directory && (
+        <div
+          className={`border-t border-border ${
+            compact ? 'px-2 py-1.5' : 'px-2.5 sm:px-3 py-2'
+          } ${isSelected ? 'bg-surface-raised' : 'bg-card'}`}
+        >
+          {renderFooter()}
+        </div>
+      )}
     </article>
   );
 }
