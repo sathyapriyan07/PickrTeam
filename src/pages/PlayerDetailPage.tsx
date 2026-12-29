@@ -4,9 +4,9 @@ import { Award, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { expandPlayerStyleLabel } from '../components/PlayerRoleStats';
 import { SetupBanner } from '../components/SetupBanner';
-import { PlayerPerformanceChart, type PlayerPerformancePoint } from '../components/player/PlayerPerformanceChart';
 import {
   PlayerTeamPerformanceStack,
+  PlayerTeamSeasonStack,
   type PlayerTeamPerformance,
 } from '../components/player/PlayerTeamPerformanceStack';
 import { PillNavTabs } from '../components/ui/PillNavTabs';
@@ -965,15 +965,15 @@ function PerformanceSplitTable({
 
 export function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { data: player, isLoading, isError, error } = usePlayerById(id);
-  const { data: matchScores = [] } = usePlayerMatchScores(id);
-  const { data: leagues = [] } = useLeagues(false);
-  const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('T20');
-  const [selectedCareerStatsKey, setSelectedCareerStatsKey] = useState<string | null>(null);
-  const [isBiographyExpanded, setIsBiographyExpanded] = useState(false);
   const [activePageTab, setActivePageTab] = useState<
     'overview' | 'matches' | 'performance' | 'info'
   >('overview');
+  const { data: player, isLoading, isError, error } = usePlayerById(id);
+  const { data: matchScores = [] } = usePlayerMatchScores(id, activePageTab !== 'overview');
+  const { data: leagues = [] } = useLeagues(false, activePageTab !== 'overview');
+  const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('T20');
+  const [selectedCareerStatsKey, setSelectedCareerStatsKey] = useState<string | null>(null);
+  const [isBiographyExpanded, setIsBiographyExpanded] = useState(false);
   const [tournamentTabs, setTournamentTabs] = useState<Record<string, 'batting' | 'bowling'>>({});
   const [seriesCraftSelection, setSeriesCraftSelection] = useState<'batting' | 'bowling' | null>(
     null
@@ -985,7 +985,6 @@ export function PlayerDetailPage() {
   const [matchOpponentFilter, setMatchOpponentFilter] = useState('all');
   const [matchVenueFilter, setMatchVenueFilter] = useState('all');
   const [matchScoresLeagueTab, setMatchScoresLeagueTab] = useState('all');
-  const [performanceMetric, setPerformanceMetric] = useState<'runs' | 'wickets'>('runs');
 
   const availableFormats = useMemo(() => {
     const base = player ? getAvailablePlayerFormats(player) : [];
@@ -1009,25 +1008,6 @@ export function PlayerDetailPage() {
   const formatMatchScores = useMemo(
     () => matchScores.filter((entry) => entry.match.format === activeFormat),
     [matchScores, activeFormat]
-  );
-
-  const performancePoints = useMemo<PlayerPerformancePoint[]>(() =>
-    [...formatMatchScores]
-      .sort((a, b) => (a.match.match_date ?? '').localeCompare(b.match.match_date ?? ''))
-      .slice(-12)
-      .map((entry) => ({
-        key: entry.match.id,
-        opponent: toShortTeamCode(entry.opponentName),
-        date: formatDayMonth(entry.match.match_date),
-        value: performanceMetric === 'runs'
-          ? entry.battingEntries
-              .filter((batting) => !batting.did_not_bat && !batting.innings?.super_over)
-              .reduce((total, batting) => total + (Number(batting.runs) || 0), 0)
-          : entry.bowlingEntries
-              .filter((bowling) => !bowling.innings?.super_over)
-              .reduce((total, bowling) => total + (Number(bowling.wickets) || 0), 0),
-      })),
-    [formatMatchScores, performanceMetric]
   );
 
   const matchFilterOptions = useMemo(() => {
@@ -1623,59 +1603,6 @@ export function PlayerDetailPage() {
     )
   );
   const playerHeroBlue = '#06265C';
-  const formatStats = getPlayerFormatStats(player, activeFormat);
-  const hasBattingData =
-    formatStats.innings > 0 ||
-    formatStats.runs > 0 ||
-    formatStats.avg > 0 ||
-    formatStats.strike_rate > 0 ||
-    formatStats.highest !== '0';
-  const hasBowlingData =
-    formatStats.wickets > 0 ||
-    formatStats.economy > 0 ||
-    formatStats.bowling_avg > 0 ||
-    (formatStats.best_bowling !== '0/0' && formatStats.best_bowling !== '-');
-  const battingMilestones = [
-    formatStats.fifties > 0 ? `${formatStats.fifties} 50s` : '',
-    formatStats.hundreds > 0 ? `${formatStats.hundreds} 100s` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const boundaryPercent =
-    formatStats.runs > 0
-      ? (((formatStats.fours * 4 + formatStats.sixes * 6) / formatStats.runs) * 100).toFixed(1)
-      : null;
-  const battingSubLabel =
-    battingMilestones || (boundaryPercent ? `Boundary ${boundaryPercent}%` : '');
-
-  const atGlanceStats =
-    player.role === 'BOWL'
-      ? [
-          { label: 'Wkts', value: hasBowlingData ? formatStats.wickets : '—' },
-          { label: 'Econ', value: hasBowlingData ? formatStats.economy.toFixed(2) : '—' },
-          { label: 'Avg', value: hasBowlingData ? formatStats.bowling_avg.toFixed(2) : '—' },
-          {
-            label: 'BBI',
-            value:
-              hasBowlingData && formatStats.best_bowling !== '0/0' && formatStats.best_bowling !== '-'
-                ? formatStats.best_bowling
-                : '—',
-          },
-        ]
-      : player.role === 'AR'
-      ? [
-          { label: 'Runs', value: hasBattingData ? formatStats.runs : '—' },
-          { label: 'SR', value: hasBattingData ? formatStats.strike_rate.toFixed(2) : '—' },
-          { label: 'Wkts', value: hasBowlingData ? formatStats.wickets : '—' },
-          { label: 'Econ', value: hasBowlingData ? formatStats.economy.toFixed(2) : '—' },
-        ]
-      : [
-          { label: 'Runs', value: hasBattingData ? formatStats.runs : '—' },
-          { label: 'Avg', value: hasBattingData ? formatStats.avg.toFixed(2) : '—' },
-          { label: 'SR', value: hasBattingData ? formatStats.strike_rate.toFixed(2) : '—' },
-          { label: 'HS', value: hasBattingData ? formatStats.highest : '—' },
-        ];
-
   const roleChipLabel =
     player.role === 'WK' ? 'WicketKeeper Batter' : roleMeta.fullName;
 
@@ -1835,6 +1762,7 @@ export function PlayerDetailPage() {
       {activePageTab === 'overview' && (
         <section className="space-y-5">
           {playerBio.trim() && <section className="border-b border-black/10 pb-5"><h2 className="mb-2 text-xs font-bold uppercase">Biography</h2><p className={`text-left text-xs leading-snug text-[#333] ${isBiographyExpanded ? '' : 'line-clamp-3'}`}>{playerBio.trim()}</p><button type="button" onClick={() => setIsBiographyExpanded((expanded) => !expanded)} className="mt-1 text-xs font-semibold text-[#16749A] hover:underline">{isBiographyExpanded ? 'View less' : 'View more'}</button></section>}
+          {assignedTeams.length > 0 && <PlayerTeamSeasonStack teams={assignedTeams} />}
         </section>
       )}
 
@@ -1843,23 +1771,6 @@ export function PlayerDetailPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-lg font-semibold">{playerFullName} Performance</h2>
             {FormatSelector}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {[
-              { label: 'Matches', value: formatStats.matches },
-              { label: 'Runs', value: hasBattingData ? formatStats.runs : '—' },
-              { label: 'Wickets', value: hasBowlingData ? formatStats.wickets : '—' },
-              {
-                label: 'Batting Average',
-                value: hasBattingData ? formatStats.avg.toFixed(2) : '—',
-              },
-            ].map((metric) => (
-              <div key={metric.label} className="rounded-xl border border-black/[0.08] bg-white px-3 py-2.5 dark:border-white/[0.08] dark:bg-[#1A1C1B]">
-                <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">{metric.label}</div>
-                <div className="mt-0.5 text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">{metric.value}</div>
-              </div>
-            ))}
           </div>
 
           {teamPerformanceGroups.length > 0 && (
@@ -1872,46 +1783,6 @@ export function PlayerDetailPage() {
             />
           )}
 
-          <section className="space-y-3 rounded-2xl border border-black/[0.08] bg-white p-3 dark:border-white/[0.08] dark:bg-[#1A1C1B] sm:p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  {performanceMetric === 'runs' ? 'Runs by match' : 'Wickets by match'}
-                </h3>
-                <p className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
-                  Latest {performancePoints.length} {activeFormat} matches
-                </p>
-              </div>
-              <div className="inline-flex items-center gap-0.5 rounded-lg bg-black/[0.05] p-0.5 dark:bg-white/[0.08]" role="group" aria-label="Performance chart metric">
-                <button
-                  type="button"
-                  aria-pressed={performanceMetric === 'runs'}
-                  onClick={() => setPerformanceMetric('runs')}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${performanceMetric === 'runs' ? 'apple-segment-active' : 'text-[#6E6E73] dark:text-[#A1A1AA]'}`}
-                >
-                  Runs
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={performanceMetric === 'wickets'}
-                  onClick={() => setPerformanceMetric('wickets')}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${performanceMetric === 'wickets' ? 'apple-segment-active' : 'text-[#6E6E73] dark:text-[#A1A1AA]'}`}
-                >
-                  Wickets
-                </button>
-              </div>
-            </div>
-            {performancePoints.length > 0 ? (
-              <PlayerPerformanceChart
-                points={performancePoints}
-                metric={performanceMetric === 'runs' ? 'Runs' : 'Wickets'}
-              />
-            ) : (
-              <p className="py-12 text-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-                No match-level performance data is available for {activeFormat}.
-              </p>
-            )}
-          </section>
         </section>
       )}
 
@@ -2186,28 +2057,31 @@ export function PlayerDetailPage() {
                 label: 'Teams',
                 value:
                   assignedTeams.length > 0 ? (
-                    <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                    <span className="flex w-full flex-col gap-2 text-left">
                       {assignedTeams.map((team) => {
                         const logo = sanitizeUrl(team.logo_url);
+                        const seasons = formatPlayerTeamSeasons(team.seasons);
                         return (
                           <span
                             key={team.id}
-                            className="inline-flex items-center gap-1.5"
+                            className="flex w-full min-w-0 items-center justify-between gap-3"
                           >
-                            {logo && (
-                              <img
-                                src={logo}
-                                alt={team.name}
-                                referrerPolicy="no-referrer"
-                                className="w-4 h-4 rounded object-contain shrink-0"
-                              />
-                            )}
-                            <span>
-                              {team.short_code} — {team.name}
+                            <span className="inline-flex min-w-0 items-center gap-1.5">
+                              {logo && (
+                                <img
+                                  src={logo}
+                                  alt=""
+                                  referrerPolicy="no-referrer"
+                                  className="h-4 w-4 shrink-0 rounded object-contain"
+                                />
+                              )}
+                              <span className="break-words">
+                                {team.short_code} — {team.name}
+                              </span>
                             </span>
-                            {team.seasons && team.seasons.length > 0 && (
-                              <span className="text-xs text-[#6E6E73]">
-                                {formatPlayerTeamSeasons(team.seasons)}
+                            {seasons && (
+                              <span className="shrink-0 text-xs text-[#6E6E73]">
+                                {seasons}
                               </span>
                             )}
                           </span>
@@ -2234,7 +2108,11 @@ export function PlayerDetailPage() {
                 <dt className="text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
                   {row.label}
                 </dt>
-                <dd className="text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-right">
+                <dd
+                  className={`text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] ${
+                    row.label === 'Teams' ? 'text-left sm:flex-1' : 'sm:text-right'
+                  }`}
+                >
                   {row.value}
                 </dd>
               </div>

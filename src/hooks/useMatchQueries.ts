@@ -401,7 +401,7 @@ export function useYearMatchStats(year: string | undefined, matchIds: string[]) 
   return useQuery<{ batting: YearBattingRow[]; bowling: YearBowlingRow[] }>({
     queryKey: matchQueryKeys.yearMatchStats(year, signature),
     enabled: isSupabaseConfigured && Boolean(year) && matchIds.length > 0,
-    staleTime: 60_000,
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const sb = getSupabase();
       const chunkSize = 80;
@@ -487,7 +487,7 @@ export function usePlayerMatchActivity() {
   return useQuery<PlayerMatchActivity>({
     queryKey: matchQueryKeys.playerMatchActivity,
     enabled: isSupabaseConfigured,
-    staleTime: 60_000,
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const empty: PlayerMatchActivity = {
         byPlayer: {},
@@ -1623,10 +1623,10 @@ export interface PlayerMatchScoreEntry {
   >;
 }
 
-export function usePlayerMatchScores(playerId?: string) {
+export function usePlayerMatchScores(playerId?: string, enabled = true) {
   return useQuery<PlayerMatchScoreEntry[]>({
     queryKey: matchQueryKeys.playerScores(playerId),
-    enabled: isSupabaseConfigured && Boolean(playerId),
+    enabled: isSupabaseConfigured && Boolean(playerId) && enabled,
     queryFn: async () => {
       if (!playerId) return [];
       const sb = getSupabase();

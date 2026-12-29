@@ -274,6 +274,45 @@
   font-weight: 600;
 }
 
+.player-team-stack__membership-list {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 14px;
+}
+
+.player-team-stack__membership-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 0;
+}
+
+.player-team-stack__membership-row + .player-team-stack__membership-row {
+  border-top: 1px solid color-mix(in srgb, var(--pt-ink) 10%, transparent);
+}
+
+.player-team-stack__membership-logo {
+  flex: 0 0 var(--pt-size);
+}
+
+.player-team-stack__membership-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.player-team-stack__membership-name {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 570;
+}
+
+.player-team-stack__membership-seasons {
+  color: var(--pt-muted);
+  font-size: 11px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .player-team-stack__collapse,
   .player-team-stack__arrow {

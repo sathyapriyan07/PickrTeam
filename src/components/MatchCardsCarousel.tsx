@@ -36,7 +36,7 @@ export function MatchCardsCarousel({
     <MatchCarousel
       items={matches.map(renderMatch)}
       baseWidth={460}
-      aspectRatio={2.25}
+      aspectRatio={1.8}
       peek={26}
       gap={16}
       frame={false}

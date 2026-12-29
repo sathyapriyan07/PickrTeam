@@ -71,9 +71,9 @@ function dateParts(matchDate: string) {
   const date = new Date(`${matchDate.slice(0, 10)}T00:00:00`);
   if (Number.isNaN(date.getTime())) return { weekday: 'TBD', day: '--', month: '' };
   return {
-    weekday: date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase(),
+    weekday: date.toLocaleDateString('en-US', { weekday: 'short' }),
     day: date.toLocaleDateString('en-US', { day: 'numeric' }),
-    month: date.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+    month: date.toLocaleDateString('en-US', { month: 'short' }),
   };
 }
 
@@ -93,8 +93,8 @@ function TeamRow({
   const score = innings ? `${innings.total_runs}/${innings.total_wickets}` : '—';
 
   return (
-    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-      <div className="flex h-8 w-9 shrink-0 items-center justify-center sm:h-10 sm:w-12">
+    <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex h-8 w-9 shrink-0 items-center justify-center">
         {logoUrl ? (
           <img
             src={logoUrl}
@@ -107,17 +107,20 @@ function TeamRow({
           />
         ) : (
           <span
-            className="grid h-7 w-7 place-items-center rounded-sm text-[9px] font-bold text-white sm:h-8 sm:w-8"
+            className="grid h-7 w-7 place-items-center rounded-sm text-[9px] font-bold text-white"
             style={{ backgroundColor: teamColor }}
           >
             {(meta.shortCode || name.slice(0, 3)).slice(0, 3).toUpperCase()}
           </span>
         )}
       </div>
-      <span className={`min-w-0 flex-1 truncate text-xs uppercase leading-tight sm:text-sm ${isWinner ? 'font-bold text-foreground' : 'font-medium text-muted-foreground'}`}>
+      <span
+        title={name}
+        className={`min-w-0 flex-1 truncate text-xs leading-tight ${isWinner ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground'}`}
+      >
         {name}
       </span>
-      <span className={`shrink-0 text-sm leading-none sm:text-base ${isWinner ? 'font-bold text-primary' : 'font-semibold text-foreground'}`}>
+      <span className={`shrink-0 text-sm leading-none tabular-nums ${isWinner ? 'font-semibold text-primary' : 'font-medium text-foreground'}`}>
         {score}
       </span>
     </div>
@@ -156,41 +159,52 @@ export function MatchResultCard({
     ? stageMatch.replace(/\s+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
     : completed ? 'Result' : match.status;
   const result = match.match_result?.trim() || (match.winning_team ? `${match.winning_team} won` : '');
+  const resultWithoutWinner = match.winning_team && result.toLowerCase().startsWith(match.winning_team.toLowerCase())
+    ? result.slice(match.winning_team.length).replace(/^[\s:,-]+/, '').trim()
+    : result;
+  const resultLabel = resultWithoutWinner
+    ? `${resultWithoutWinner.charAt(0).toUpperCase()}${resultWithoutWinner.slice(1)}`
+    : result;
   const date = dateParts(match.match_date);
   const matchHref = `/matches/${match.id}`;
   const homeIsWinner = matchWinnerIsSide(match, 'home');
   const awayIsWinner = matchWinnerIsSide(match, 'away');
 
   return (
-    <article className="overflow-hidden rounded-sm border border-border bg-card shadow-none">
-      <Link to={matchHref} aria-label={`Open scorecard: ${homeName} vs ${awayName}`} className="group flex min-h-[112px] text-inherit no-underline sm:min-h-[124px]">
-        <div
-          className="flex w-7 shrink-0 items-center justify-center bg-primary text-[9px] font-bold uppercase tracking-wider text-primary-foreground sm:w-8 sm:text-[10px]"
-          style={{
-            writingMode: 'vertical-rl',
-            transform: 'rotate(180deg)',
-          }}
-        >
-          {stage}
-        </div>
-        <div className="flex w-12 shrink-0 flex-col items-center justify-center border-r border-border px-1 text-center sm:w-16">
-          <span className="text-[9px] font-semibold text-muted-foreground sm:text-[10px]">{date.weekday}</span>
-          <span className="text-xl font-bold leading-none text-foreground sm:text-2xl">{date.day}</span>
-          <span className="text-[9px] font-semibold text-muted-foreground sm:text-[10px]">{date.month}</span>
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-2 py-2 sm:gap-1.5 sm:px-3">
-          <div className="truncate text-[9px] font-semibold text-muted-foreground sm:text-[10px]">
-            {match.format.toUpperCase()} • {stage}
-            {match.venue && <span className="font-normal"> • {match.venue}</span>}
+    <article className="rounded-xl border border-border">
+      <Link
+        to={matchHref}
+        aria-label={`Open scorecard: ${homeName} vs ${awayName}`}
+        className="group block rounded-xl p-3 text-inherit no-underline transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-4"
+      >
+        <div className="flex min-w-0 items-start justify-between gap-3 border-b border-border pb-2">
+          <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-1.5 text-[10px]">
+              <span className="shrink-0 font-semibold text-foreground">{match.format.toUpperCase()}</span>
+              <span className="shrink-0 text-muted-foreground">·</span>
+              <span className="truncate text-muted-foreground">{stage}</span>
+            </div>
+            {match.venue && (
+              <div title={match.venue} className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                {match.venue}
+              </div>
+            )}
           </div>
+          <time className="shrink-0 text-[10px] font-medium text-muted-foreground">
+            {date.weekday}, {date.month} {date.day}
+          </time>
+        </div>
+        <div className="space-y-2 py-2">
           <TeamRow name={homeName} innings={homeInnings} meta={homeMeta} isWinner={homeIsWinner} />
           <TeamRow name={awayName} innings={awayInnings} meta={awayMeta} isWinner={awayIsWinner} />
-          <div className="flex min-w-0 items-center justify-between gap-2 border-t border-border pt-1">
-            {result ? (
-              <span className="min-w-0 truncate text-[10px] font-medium text-muted-foreground sm:text-[11px]">{result}</span>
-            ) : <span />}
-            <span className="shrink-0 text-[10px] font-semibold text-primary group-hover:underline sm:text-[11px]">Scorecard →</span>
-          </div>
+        </div>
+        <div className="flex min-w-0 items-center justify-between gap-3 border-t border-border pt-2">
+          {result ? (
+            <span title={result} className="min-w-0 flex-1 truncate text-[10px] font-medium text-muted-foreground">
+              {resultLabel}
+            </span>
+          ) : <span aria-hidden="true" />}
+          <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-primary group-hover:underline">Scorecard →</span>
         </div>
       </Link>
     </article>

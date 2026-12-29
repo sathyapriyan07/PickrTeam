@@ -77,10 +77,10 @@ async function fetchAllPages<T>(
   }
 }
 
-export function useLeagues(activeOnly = false) {
+export function useLeagues(activeOnly = false, enabled = true) {
   return useQuery<LeagueWithCounts[]>({
     queryKey: queryKeys.leagues(activeOnly),
-    enabled: isSupabaseConfigured,
+    enabled: isSupabaseConfigured && enabled,
     queryFn: async () => {
       const sb = getSupabase();
       const buildLeagueQuery = () => {

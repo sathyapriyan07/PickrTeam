@@ -3,6 +3,9 @@ import { AnimatePresence, motion, useReducedMotion, type Transition } from 'moti
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { PillNavTabs } from '../ui/PillNavTabs';
+import { formatPlayerTeamSeasons } from '../../lib/playerTeamSeasons';
+import { sanitizeUrl } from '../../lib/constants';
+import type { PlayerTeamSummary } from '../../types/database';
 import './PlayerTeamPerformanceStack.css';
 
 export interface PlayerTeamPerformance {
@@ -83,6 +86,7 @@ export function PlayerTeamPerformanceStack({
           ?.focus({ preventScroll: true })
       );
     }
+
   };
 
   useEffect(() => {
@@ -361,6 +365,178 @@ export function PlayerTeamPerformanceStack({
                     </div>
                   </motion.span>
                 </AnimatePresence>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}
+
+export function PlayerTeamSeasonStack({ teams }: { teams: PlayerTeamSummary[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const [failedLogoUrls, setFailedLogoUrls] = useState<Set<string>>(() => new Set());
+  const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const count = teams.length;
+  const countLabel = `${count} ${count === 1 ? 'team' : 'teams'}`;
+  const limit = Math.min(3, count);
+  const size = 30;
+  const step = size - 9;
+  const closedWidth = size + step * (limit - 1);
+  const reduce = useReducedMotion();
+  const time = reduce ? 0 : 0.34;
+  const spring: Transition = time
+    ? { type: 'spring', duration: time, bounce: 0 }
+    : { duration: 0 };
+  const open = expanded && count > 0;
+
+  useEffect(() => {
+    if (!open) return;
+    const node = ref.current;
+    if (!node) return;
+    const outside = (event: PointerEvent) => {
+      if (!node.contains(event.target as Node)) setExpanded(false);
+    };
+    const doc = node.ownerDocument;
+    doc.addEventListener('pointerdown', outside);
+    return () => doc.removeEventListener('pointerdown', outside);
+  }, [open]);
+
+  if (!count) return null;
+
+  return (
+    <div
+      ref={ref}
+      className="player-team-stack"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && open) {
+          event.preventDefault();
+          setExpanded(false);
+          trigger.current?.focus();
+        }
+      }}
+      style={{ '--pt-closed-width-px': `${closedWidth + 138}px` } as CSSProperties}
+    >
+      <motion.div
+        className="player-team-stack__panel"
+        initial={false}
+        animate={{
+          width: open ? '100%' : 'var(--pt-compact-width)',
+          borderRadius: open ? 22 : Math.min(22, (size + 20) / 2),
+        }}
+        transition={spring}
+      >
+        <div className="player-team-stack__bar">
+          <button
+            type="button"
+            ref={trigger}
+            className="player-team-stack__tap player-team-stack__toggle"
+            aria-expanded={open}
+            aria-controls={id}
+            aria-label={open ? 'Collapse teams' : countLabel}
+            onClick={() => setExpanded((value) => !value)}
+          >
+            <span
+              className="player-team-stack__label"
+              aria-hidden="true"
+              style={{ paddingLeft: closedWidth + 12 }}
+            >
+              {countLabel}
+            </span>
+            <span className="player-team-stack__collapse" aria-hidden="true">
+              <ChevronDown size={17} strokeWidth={1.9} />
+            </span>
+          </button>
+          {teams.slice(0, limit).map((team, index) => {
+            const logoUrl = sanitizeUrl(team.logo_url);
+            const visibleLogoUrl =
+              logoUrl && !failedLogoUrls.has(logoUrl) ? logoUrl : null;
+            return (
+              <span
+                key={team.id}
+                className="player-team-stack__mark"
+                aria-hidden="true"
+                style={{
+                  zIndex: limit - index,
+                  transform: `translateX(${index * step}px)`,
+                }}
+              >
+                <span
+                  className={`player-team-stack__icon${visibleLogoUrl ? ' player-team-stack__icon--logo' : ''}`}
+                >
+                  {visibleLogoUrl ? (
+                    <img
+                      src={visibleLogoUrl}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={() =>
+                        setFailedLogoUrls((previous) => new Set(previous).add(visibleLogoUrl))
+                      }
+                    />
+                  ) : (
+                    team.short_code
+                  )}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+        <motion.div
+          id={id}
+          className="player-team-stack__clip"
+          aria-hidden={!open}
+          initial={false}
+          animate={{ gridTemplateRows: open ? '1fr' : '0fr', opacity: open ? 1 : 0 }}
+          transition={{ ...spring, opacity: { duration: time * 0.55 } }}
+          inert={!open}
+        >
+          <div className="player-team-stack__body">
+            <div className="player-team-stack__page">
+              <div className="player-team-stack__membership-list">
+                {teams.map((team) => {
+                  const logoUrl = sanitizeUrl(team.logo_url);
+                  const visibleLogoUrl =
+                    logoUrl && !failedLogoUrls.has(logoUrl) ? logoUrl : null;
+                  const seasons = formatPlayerTeamSeasons(team.seasons);
+                  return (
+                    <div key={team.id} className="player-team-stack__membership-row">
+                      <span
+                        className={`player-team-stack__icon player-team-stack__membership-logo${visibleLogoUrl ? ' player-team-stack__icon--logo' : ''}`}
+                        aria-hidden="true"
+                      >
+                        {visibleLogoUrl ? (
+                          <img
+                            src={visibleLogoUrl}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setFailedLogoUrls((previous) =>
+                                new Set(previous).add(visibleLogoUrl)
+                              )
+                            }
+                          />
+                        ) : (
+                          team.short_code
+                        )}
+                      </span>
+                      <span className="player-team-stack__membership-copy">
+                        <span className="player-team-stack__membership-name">{team.name}</span>
+                        {seasons && (
+                          <span className="player-team-stack__membership-seasons">
+                            {seasons}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
