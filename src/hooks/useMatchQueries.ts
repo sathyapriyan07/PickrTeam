@@ -187,6 +187,8 @@ export function useMatches(filters?: MatchFilters) {
               tournament:tournaments(id, name, short_code, format, season),
               home_team:teams!matches_home_team_id_fkey(id, name, short_code, color_hex, logo_url),
               away_team:teams!matches_away_team_id_fkey(id, name, short_code, color_hex, logo_url),
+              home_tournament_team:tournament_teams!matches_home_tournament_team_id_fkey(id, name, short_code, color_hex, logo_url),
+              away_tournament_team:tournament_teams!matches_away_tournament_team_id_fkey(id, name, short_code, color_hex, logo_url),
               innings:match_innings(id, innings_number, batting_team_name, bowling_team_name, total_runs, total_wickets, overs, run_rate, target_runs, declared, super_over)
             `
             )
@@ -348,6 +350,8 @@ export function useAllMatchesForResults() {
               tournament:tournaments(id, name, short_code, format, season),
               home_team:teams!matches_home_team_id_fkey(id, name, short_code, color_hex, logo_url),
               away_team:teams!matches_away_team_id_fkey(id, name, short_code, color_hex, logo_url),
+              home_tournament_team:tournament_teams!matches_home_tournament_team_id_fkey(id, name, short_code, color_hex, logo_url),
+              away_tournament_team:tournament_teams!matches_away_tournament_team_id_fkey(id, name, short_code, color_hex, logo_url),
               innings:match_innings(id, innings_number, batting_team_name, bowling_team_name, total_runs, total_wickets, overs, run_rate, target_runs, declared, super_over)
             `
             )

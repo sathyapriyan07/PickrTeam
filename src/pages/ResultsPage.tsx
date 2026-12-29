@@ -194,8 +194,18 @@ function buildTeamMetaByName(matches: CricketMatch[]): Map<string, ResultsTeamMe
   for (const match of matches) {
     register(match.home_team_name, match.home_team);
     register(match.away_team_name, match.away_team);
+    register(match.home_team_name, match.home_tournament_team);
+    register(match.away_team_name, match.away_tournament_team);
     if (match.home_team) register(match.home_team.name, match.home_team);
     if (match.away_team) register(match.away_team.name, match.away_team);
+    if (match.home_tournament_team) {
+      register(match.home_tournament_team.name, match.home_tournament_team);
+      register(match.home_tournament_team.short_code, match.home_tournament_team);
+    }
+    if (match.away_tournament_team) {
+      register(match.away_tournament_team.name, match.away_tournament_team);
+      register(match.away_tournament_team.short_code, match.away_tournament_team);
+    }
   }
 
   return map;
@@ -514,14 +524,15 @@ export function ResultsPage() {
       shortCode: string,
       colorHex: string
     ) => {
-      const key = normalizeTeamName(name);
-      if (!key) return;
-      const existing = metaByName.get(key);
-      metaByName.set(key, {
-        logoUrl: existing?.logoUrl || sanitizeUrl(logoUrl),
-        shortCode: existing?.shortCode || shortCode,
-        colorHex: existing?.colorHex || colorHex,
-      });
+      const keys = new Set([name, shortCode].map(normalizeTeamName).filter(Boolean));
+      for (const key of keys) {
+        const existing = metaByName.get(key);
+        metaByName.set(key, {
+          logoUrl: existing?.logoUrl || sanitizeUrl(logoUrl),
+          shortCode: existing?.shortCode || shortCode,
+          colorHex: existing?.colorHex || colorHex,
+        });
+      }
     };
 
     for (const team of dbTeams) {

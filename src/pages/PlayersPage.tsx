@@ -30,7 +30,7 @@ export function PlayersPage() {
     refetch,
   } = usePlayers(undefined, true, true);
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
   const [leagueFilter, setLeagueFilter] = useState('ALL');
   const [teamFilter, setTeamFilter] = useState('ALL');
   const [roleFilter, setRoleFilter] = useState<PlayerRole | 'ALL'>('ALL');
