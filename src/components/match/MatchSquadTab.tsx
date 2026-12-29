@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Plane } from 'lucide-react';
+import { FlipCard } from '../ui/FlipCard';
 import { PillNavTabs } from '../ui/PillNavTabs';
 import {
   useMatchPlayingXIPlayers,
@@ -31,6 +32,8 @@ interface SquadRowPlayer {
   name: string;
   fullName: string | null;
   roleLabel: string;
+  battingStyle: string | null;
+  bowlingStyle: string | null;
   isOverseas: boolean;
   imageUrl: string | null;
   change?: 'in' | 'out' | null;
@@ -93,32 +96,6 @@ function SmallTeamLogo({ meta }: { meta: SquadTeamMeta }) {
   );
 }
 
-function SquadCardImage({ player }: { player: SquadRowPlayer }) {
-  const photoUrl = sanitizeUrl(player.imageUrl);
-  const [failed, setFailed] = useState(false);
-  const usingPlaceholder = !photoUrl || failed;
-  const src = photoUrl && !failed ? photoUrl : DEFAULT_PLAYER_CARD_IMAGE;
-  return (
-    <div
-      className={`w-8 h-8 sm:w-9 sm:h-9 shrink-0 self-center flex items-center justify-center overflow-hidden rounded-md ${
-        usingPlaceholder ? 'bg-[#243247] dark:bg-black' : 'bg-[#F2F4F7] dark:bg-[#25252B]'
-      }`}
-    >
-      <img
-        src={src}
-        alt={player.name}
-        loading="eager"
-        decoding="async"
-        referrerPolicy="no-referrer"
-        onError={() => {
-          if (photoUrl && !failed) setFailed(true);
-        }}
-        className="w-full h-full object-cover object-center block select-none"
-      />
-    </div>
-  );
-}
-
 function formatDisplayName(player: SquadRowPlayer): ReactNode {
   const base = player.fullName?.trim() || player.name.trim();
   const name = base.replace(/\s*\(wk\)$/i, '');
@@ -133,69 +110,78 @@ function formatDisplayName(player: SquadRowPlayer): ReactNode {
   );
 }
 
-function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'left' | 'right' }) {
-  if (!player) {
-    return <div className="px-2 sm:px-3.5 min-h-[42px]" aria-hidden="true" />;
-  }
-
+function SquadPlayerFlipCard({ player }: { player: SquadRowPlayer }) {
+  const photoUrl = sanitizeUrl(player.imageUrl);
+  const [failed, setFailed] = useState(false);
+  const imageSrc = photoUrl && !failed ? photoUrl : DEFAULT_PLAYER_CARD_IMAGE;
   const displayName = formatDisplayName(player);
-  const nameText = player.playerId ? (
-    <Link
-      to={`/players/${player.playerId}`}
-      className="text-[11px] sm:text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline truncate leading-tight transition-colors"
-    >
-      {displayName}
-    </Link>
-  ) : (
-    <span className="text-[11px] sm:text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate leading-tight">
-      {displayName}
-    </span>
-  );
-
-  if (align === 'left') {
-    return (
-      <div
-        className="px-2 sm:px-3.5 pt-0.5 pb-0 flex items-center gap-1.5 sm:gap-2.5 min-w-0 min-h-[42px] hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors"
-      >
-        <SquadCardImage player={player} />
-        <div className="min-w-0 flex-1 py-1.5">
-          <div className="flex items-center gap-1 min-w-0">
-            {nameText}
-          </div>
-          <div className="text-[9.5px] sm:text-[10.5px] font-normal text-[#6E6E73] dark:text-[#AEAEB2] truncate leading-tight mt-0.5">
-            {player.roleLabel}
-          </div>
-        </div>
-        {player.isOverseas && (
-          <Plane
-            className="w-3 h-3 text-[#8E8E93] dark:text-[#98989D] rotate-45 shrink-0"
-            aria-label="Overseas player"
-          />
-        )}
-      </div>
-    );
-  }
 
   return (
-    <div
-      className="px-2 sm:px-3.5 pt-0.5 pb-0 flex items-center justify-end gap-1.5 sm:gap-2.5 min-w-0 min-h-[42px] hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors"
-    >
-      {player.isOverseas && (
-        <Plane
-          className="w-3 h-3 text-[#8E8E93] dark:text-[#98989D] -rotate-45 shrink-0"
-          aria-label="Overseas player"
-        />
-      )}
-      <div className="min-w-0 flex-1 text-right py-1.5">
-        <div className="flex items-center justify-end gap-1 min-w-0">
-          {nameText}
+    <FlipCard
+      ariaLabel={`Flip ${player.name} Playing XI card`}
+      front={
+        <div className="relative flex h-full flex-col items-center overflow-hidden p-1.5 text-center text-[#1D1D1F] dark:text-white">
+          <div className="absolute inset-x-0 top-0 h-[58%] overflow-hidden bg-[#E9EEF6] dark:bg-[#202833]">
+            <img
+              src={imageSrc}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => {
+                if (photoUrl && !failed) setFailed(true);
+              }}
+              className="h-full w-full object-contain"
+            />
+          </div>
+          <div className="relative z-[1] mt-auto flex h-[42%] w-full flex-col items-center justify-center px-1">
+            <div title={player.name} className="w-full truncate text-[10px] font-semibold leading-4 sm:text-sm">
+              {player.playerId ? (
+                <Link
+                  to={`/players/${player.playerId}`}
+                  onClick={(event) => event.stopPropagation()}
+                  className="hover:underline"
+                >
+                  {displayName}
+                </Link>
+              ) : displayName}
+            </div>
+            <div className="mt-0.5 text-[8px] text-[#6E6E73] dark:text-[#A1A1AA]">
+              {player.roleLabel}
+            </div>
+          </div>
         </div>
-        <div className="text-[9.5px] sm:text-[10.5px] font-normal text-[#6E6E73] dark:text-[#AEAEB2] truncate leading-tight mt-0.5">
-          {player.roleLabel}
+      }
+      back={
+        <div className="flex h-full flex-col items-center justify-center gap-2 p-2 text-center text-[#1D1D1F] dark:text-[#F5F5F7]">
+          <div className="w-full truncate text-[10px] font-semibold sm:text-xs">
+            {player.fullName || player.name}
+          </div>
+          <div className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">{player.roleLabel}</div>
+          {(player.battingStyle || player.bowlingStyle) && (
+            <div className="w-full space-y-0.5 text-[8px] leading-3 text-[#6E6E73] dark:text-[#A1A1AA]">
+              {player.battingStyle && (
+                <div title={player.battingStyle} className="truncate">
+                  <span className="font-semibold">Batting</span> · {player.battingStyle}
+                </div>
+              )}
+              {player.bowlingStyle && (
+                <div title={player.bowlingStyle} className="truncate">
+                  <span className="font-semibold">Bowling</span> · {player.bowlingStyle}
+                </div>
+              )}
+            </div>
+          )}
+          {player.isOverseas && (
+            <div className="flex items-center gap-1 text-[9px] text-[#6E6E73] dark:text-[#A1A1AA]">
+              <Plane className="h-3 w-3 rotate-45" aria-hidden="true" />
+              Overseas
+            </div>
+          )}
+          <div className="text-[8px] font-medium text-[#8A929E]">Tap to flip</div>
         </div>
-      </div>
-      <SquadCardImage player={player} />
-    </div>
+      }
+    />
   );
 }
 
@@ -292,6 +278,8 @@ export function MatchSquadTab({
         name: displayName,
         fullName: info?.full_name?.trim() || null,
         roleLabel: getRoleLabel(info?.role),
+        battingStyle: info?.batting_style?.trim() || null,
+        bowlingStyle: info?.bowling_style?.trim() || null,
         isOverseas:
           info?.nationality && leagueCountry
             ? normalizeCountry(info.nationality) !== normalizeCountry(leagueCountry)
@@ -334,9 +322,9 @@ export function MatchSquadTab({
         />
       </div>
 
-      <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+      <div className="grid grid-cols-3 gap-2 px-3 py-2 sm:grid-cols-4 lg:grid-cols-5">
         {selectedXI.map((player) => (
-          <SquadCell key={player.key} player={player} align="left" />
+          <SquadPlayerFlipCard key={player.key} player={player} />
         ))}
         {selectedXI.length === 0 && !isLoading && (
           <div className="px-3 py-4 text-center text-[10px] text-[#6E6E73] dark:text-[#AEAEB2]">

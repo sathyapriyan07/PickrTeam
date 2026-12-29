@@ -1581,10 +1581,10 @@ export function MatchScorecardView({
                             ? ['Not out']
                             : []),
                         ],
-                            statGrid: [
-                              { label: '4s', value: entry.fours },
-                              { label: '6s', value: entry.sixes },
-                            ],
+                        statGrid: [
+                          { label: '4s', value: entry.fours },
+                          { label: '6s', value: entry.sixes },
+                        ],
                       }));
                     const bowlingPerformers = [...(inn.bowling ?? [])]
                       .filter((entry) => entry.wickets > 0)
@@ -1609,7 +1609,6 @@ export function MatchScorecardView({
                         statGrid: [
                           { label: 'W', value: entry.wickets },
                           { label: 'R', value: entry.runs_conceded },
-                          { label: 'Econ', value: Number(entry.economy).toFixed(2) },
                         ],
                       }));
                     const battingTeam = toShortTeamCode(inn.batting_team_name);
@@ -1637,7 +1636,7 @@ export function MatchScorecardView({
                                   key={performer.key}
                                   ariaLabel={`Flip ${performer.name} performance card`}
                                   front={
-                                    <div className="relative flex h-full flex-col items-center justify-end overflow-hidden p-1.5 text-[#1D1D1F] dark:text-white">
+                                    <div className="relative flex h-full flex-col items-center overflow-hidden p-1.5 text-[#1D1D1F] dark:text-white">
                                       <div className="absolute inset-x-0 top-0 h-[48%] overflow-hidden bg-[#E9EEF6] dark:bg-[#202833]">
                                         <img
                                           src={imageSrc}
@@ -1648,7 +1647,7 @@ export function MatchScorecardView({
                                           className="h-full w-full object-contain"
                                         />
                                       </div>
-                                      <div className="relative z-[1] w-full rounded-lg bg-white px-1 py-1.5 text-center shadow-sm dark:bg-[#11151b]">
+                                      <div className="relative z-[1] mt-auto flex h-[52%] w-full flex-col items-center justify-center px-1 text-center">
                                         <div className="truncate text-[10px] font-semibold sm:text-sm">
                                           {performer.playerId ? (
                                             <Link
@@ -1672,40 +1671,31 @@ export function MatchScorecardView({
                                     </div>
                                   }
                                   back={
-                                    <div className="flex h-full flex-col justify-between p-3 text-[#1D1D1F] dark:text-[#F5F5F7]">
-                                      <div>
-                                        <div className="text-[12px] font-semibold sm:text-sm">
+                                    <div className="flex h-full flex-col items-center justify-center gap-2 p-2 text-center text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                      <div className="w-full min-w-0">
+                                        <div className="truncate text-[10px] font-semibold leading-4 sm:text-xs">
                                           {performer.name}
                                         </div>
-                                        <div className="mt-1 text-lg font-bold text-[#203F91] dark:text-[#8ABEFF]">
+                                        <div className="mt-0.5 text-base font-semibold leading-5 text-[#203F91] dark:text-[#8ABEFF]">
                                           {performer.figure}
                                         </div>
                                       </div>
-                                          <div
-                                            className={`grid gap-1.5 ${
-                                              performer.statGrid.length === 2
-                                                ? 'grid-cols-2'
-                                                : 'grid-cols-3'
-                                            }`}
-                                          >
-                                            {performer.statGrid.map((stat) => (
-                                              <div
-                                                key={stat.label}
-                                                className="rounded-lg bg-[#F5F7FA] px-1 py-2 text-center dark:bg-[#252B33]"
-                                              >
-                                                <div className="text-[8px] font-medium uppercase text-[#6E6E73] dark:text-[#A1A1AA]">
-                                                  {stat.label}
-                                                </div>
-                                                <div className="mt-0.5 text-[12px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                                                  {stat.value}
-                                                </div>
-                                              </div>
-                                            ))}
+                                      <div className="flex w-full items-stretch divide-x divide-[#D8DEE5] dark:divide-white/[0.12]">
+                                        {performer.statGrid.map((stat) => (
+                                          <div key={stat.label} className="min-w-0 flex-1 px-0.5 text-center">
+                                            <div className="text-[7px] font-medium uppercase text-[#6E6E73] dark:text-[#A1A1AA] sm:text-[8px]">
+                                              {stat.label}
+                                            </div>
+                                            <div className="mt-0.5 text-[11px] font-semibold leading-4 tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                              {stat.value}
+                                            </div>
                                           </div>
-                                          <div className="text-center text-[9px] font-medium text-[#586474] dark:text-[#C7CDD5]">
-                                            {performer.metric}
-                                          </div>
-                                      <div className="text-center text-[9px] font-medium text-[#8A929E]">
+                                        ))}
+                                      </div>
+                                      <div className="text-center text-[8px] font-medium text-[#586474] dark:text-[#C7CDD5]">
+                                        {performer.metric}
+                                      </div>
+                                      <div className="text-[8px] font-medium text-[#8A929E]">
                                         Tap to flip
                                       </div>
                                     </div>
