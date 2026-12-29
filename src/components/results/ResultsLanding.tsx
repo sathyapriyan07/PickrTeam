@@ -57,7 +57,7 @@ export function ResultsLanding({
   const seasonCount = seasons.filter((season) => season.year !== 'Unknown').length;
 
   return (
-    <main className="min-h-screen bg-[#F3F4F2] text-[#18251F]">
+    <main className="min-h-screen bg-paper-2 text-[#18251F]">
       <header className="bg-[#14251E] text-white" style={{ backgroundColor: '#14251E' }}>
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
@@ -92,7 +92,7 @@ export function ResultsLanding({
         {leagues.length > 0 && (
           <nav
             aria-label="Filter results by league"
-            className="-mx-4 flex gap-2 overflow-x-auto border-b border-[#D8DDD8] px-4 py-4 sm:mx-0 sm:px-0"
+            className="-mx-4 flex gap-2 overflow-x-auto border-b border-rule px-4 py-4 sm:mx-0 sm:px-0"
           >
             {leagues.map((league) => {
               const selected = activeLeague?.info.key === league.info.key;
@@ -107,7 +107,7 @@ export function ResultsLanding({
                   className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#315840] focus-visible:ring-offset-2 ${
                     selected
                       ? 'border-[#233D30] bg-[#233D30] text-white'
-                      : 'border-[#D8DDD8] bg-white text-[#45534B] hover:bg-[#E9ECE9]'
+                      : 'border-rule bg-white text-[#45534B] hover:bg-paper-2'
                   }`}
                 >
                   {logo && (
@@ -122,7 +122,7 @@ export function ResultsLanding({
                     />
                   )}
                   <span>{league.info.label}</span>
-                  <span className={selected ? 'tabular-nums text-white/70' : 'tabular-nums text-[#77827A]'}>
+                  <span className={selected ? 'tabular-nums text-white/70' : 'tabular-nums text-muted'}>
                     {league.matches.length}
                   </span>
                 </button>
@@ -134,7 +134,7 @@ export function ResultsLanding({
         <section className="pt-6 sm:pt-8">
           <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-sm font-medium text-[#52665A]">
+              <p className="text-sm font-medium text-muted">
                 {activeLeague?.info.label ?? 'All competitions'}
               </p>
               <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -142,47 +142,47 @@ export function ResultsLanding({
               </h2>
             </div>
             <label className="block sm:w-72">
-              <span className="mb-1.5 block text-xs font-medium text-[#52665A]">Search seasons</span>
+              <span className="mb-1.5 block text-xs font-medium text-muted">Search seasons</span>
               <span className="relative block">
-                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#758178]" />
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <input
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Year, team, or format"
                   aria-label="Search seasons"
-                  className="h-11 w-full rounded-lg border border-[#D5DAD5] bg-white pl-10 pr-3 text-sm text-[#18251F] outline-none placeholder:text-[#758178] focus:border-[#315840] focus:ring-2 focus:ring-[#315840]/15"
+                  className="h-11 w-full rounded-lg border border-rule bg-white pl-10 pr-3 text-sm text-[#18251F] outline-none placeholder:text-muted focus:border-[#315840] focus:ring-2 focus:ring-[#315840]/15"
                 />
               </span>
             </label>
           </div>
 
           {visibleSeasons.length ? (
-            <ol className="overflow-hidden rounded-xl border border-[#D8DDD8] bg-white">
+            <ol className="overflow-hidden rounded-xl border border-rule bg-white">
               {visibleSeasons.map((season) => (
                 <li key={`${activeLeague?.info.key ?? 'league'}-${season.year}`}>
                   <Link
                     to={buildResultsUrl(season.year, activeLeague?.info.key)}
-                    className="group grid gap-4 border-b border-[#E5E8E5] px-4 py-5 last:border-b-0 hover:bg-[#F8F9F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#315840] sm:grid-cols-[minmax(120px,0.7fr)_minmax(180px,1.4fr)_minmax(220px,1.1fr)_auto] sm:items-center sm:px-6"
+                    className="group grid gap-4 border-b border-rule px-4 py-5 last:border-b-0 hover:bg-paper-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#315840] sm:grid-cols-[minmax(120px,0.7fr)_minmax(180px,1.4fr)_minmax(220px,1.1fr)_auto] sm:items-center sm:px-6"
                   >
                     <div>
                       <div className="font-display text-2xl font-medium tracking-tight tabular-nums">
                         {season.year}
                       </div>
-                      <div className="mt-1 text-sm text-[#66736A]">
+                      <div className="mt-1 text-sm text-muted">
                         {season.formats.join(' / ') || 'Season'}
                       </div>
                     </div>
 
                     <div className="min-w-0">
-                      <div className="text-xs text-[#66736A]">Season winner</div>
+                      <div className="text-xs text-muted">Season winner</div>
                       <div className="mt-1 flex min-w-0 items-center gap-2 text-sm font-medium">
                         <Trophy aria-hidden="true" className="h-4 w-4 shrink-0 text-[#8A6B31]" />
                         <span className="truncate">{season.winner ?? 'Not recorded'}</span>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#66736A]">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
                       <span><span className="tabular-nums text-[#18251F]">{season.matches.length}</span> matches</span>
                       <span><span className="tabular-nums text-[#18251F]">{season.completedCount}</span> completed</span>
                       {season.firstDate && season.lastDate && (
@@ -202,11 +202,11 @@ export function ResultsLanding({
               ))}
             </ol>
           ) : (
-            <div className="border-y border-[#D8DDD8] px-6 py-10 text-center">
+            <div className="border-y border-rule px-6 py-10 text-center">
               <h3 className="font-display text-lg font-medium">
                 {seasons.length ? 'No seasons found' : 'No match results yet'}
               </h3>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#66736A]">
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
                 {seasons.length
                   ? 'Try another search to find a season or team.'
                   : 'Import scorecards to start building your cricket results archive.'}

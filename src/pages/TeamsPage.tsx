@@ -43,23 +43,18 @@ export function TeamsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
-      <header className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-sm font-medium text-primary">T20 directory</p>
-          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            Teams
-          </h1>
-        </div>
+    <main className="mx-auto max-w-7xl px-4 pb-12 pt-7 sm:px-6 sm:pt-10">
+      <header className="flex flex-col justify-between gap-4 border-b-2 border-rule-2 pb-5 sm:flex-row sm:items-end">
+        <h1 className="font-display text-4xl font-extrabold leading-none tracking-tight text-ink sm:text-5xl">Teams</h1>
         <p className="text-sm text-muted-foreground" aria-live="polite">
-          <span className="font-medium tabular-nums text-foreground">{filteredTeams.length}</span>{' '}
+          <span className="console-mono text-ink">{filteredTeams.length}</span>{' '}
           {filteredTeams.length === 1 ? 'team' : 'teams'}
         </p>
       </header>
 
-      <section aria-label="Filter teams" className="grid grid-cols-1 gap-3 border-b border-border pb-6 sm:grid-cols-[minmax(0,1fr)_280px]">
+      <section aria-label="Filter teams" className="grid grid-cols-1 gap-3 border-b border-rule py-5 sm:grid-cols-[minmax(0,1fr)_280px]">
         <label className="block min-w-0">
-          <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Search teams</span>
+          <span className="mb-1.5 block text-sm font-medium text-muted-foreground">Search teams</span>
           <span className="relative block">
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -68,22 +63,22 @@ export function TeamsPage() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Name, code, or league"
               aria-label="Search teams"
-              className="h-11 w-full rounded-lg border border-border bg-card pl-10 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+              className="h-11 w-full rounded-card border border-rule-2 bg-paper-2 pl-10 pr-3 text-sm text-ink outline-none placeholder:text-muted focus:border-focus focus-visible:ring-2 focus-visible:ring-focus/30"
             />
           </span>
         </label>
         <label className="block min-w-0">
-          <span className="mb-1.5 block text-xs font-medium text-muted-foreground">League</span>
+          <span className="mb-1.5 block text-sm font-medium text-muted-foreground">League</span>
           <select
             value={leagueFilter}
             onChange={(event) => setLeagueFilter(event.target.value)}
             aria-label="Filter teams by league"
-            className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+            className="h-11 w-full rounded-card border border-rule-2 bg-paper-2 px-3 text-sm font-medium text-ink outline-none focus:border-focus focus-visible:ring-2 focus-visible:ring-focus/30"
           >
             <option value="ALL">All leagues</option>
             {leagues.map((league) => (
               <option key={league.id} value={league.id}>
-                {getDisplayCompetitionName(league.code)} · {getDisplayCompetitionName(league.name)}
+                {getDisplayCompetitionName(league.code)} / {getDisplayCompetitionName(league.name)}
               </option>
             ))}
           </select>
@@ -91,58 +86,48 @@ export function TeamsPage() {
       </section>
 
       {teamsError ? (
-        <section className="space-y-3 border-y border-border py-6">
-          <h2 className="font-display text-base font-semibold text-foreground">Could not load teams</h2>
+        <section className="space-y-3 border-y border-rule py-6">
+          <h2 className="font-display text-2xl font-extrabold text-ink">Could not load teams</h2>
           <p className="text-sm text-muted-foreground">
             {teamsLoadError instanceof Error ? teamsLoadError.message : 'Unexpected database error'}
           </p>
-          <button
-            type="button"
-            onClick={() => void refetchTeams()}
-            className="apple-btn-primary rounded-lg px-4 py-2 text-sm"
-          >
+          <button type="button" onClick={() => void refetchTeams()} className="apple-btn-primary px-4 py-2 text-sm">
             Try again
           </button>
         </section>
       ) : teamsLoading ? (
-        <div aria-label="Loading teams" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div aria-label="Loading teams" className="divide-y divide-rule border-b border-rule-2">
           {Array.from({ length: 6 }, (_, index) => (
-            <div key={index} className="h-[88px] rounded-xl border border-border bg-surface-raised" />
+            <div key={index} className="h-20 animate-pulse bg-paper-2" />
           ))}
         </div>
       ) : filteredTeams.length === 0 ? (
-        <section className="space-y-2 border-y border-border py-10 text-center">
-          <h2 className="font-display text-base font-semibold text-foreground">No teams found</h2>
+        <section className="space-y-2 border-y border-rule py-10">
+          <h2 className="font-display text-2xl font-extrabold text-ink">No teams found</h2>
           <p className="text-sm text-muted-foreground">Try another name, code, or league.</p>
         </section>
       ) : (
-        <section aria-label="Teams" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <section aria-label="Teams" className="border-b-2 border-rule-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(7rem,0.55fr)_5rem] gap-3 border-b border-rule py-2 text-sm font-medium text-muted-foreground sm:grid-cols-[minmax(0,1.2fr)_minmax(8rem,0.65fr)_8rem]">
+            <span>Team</span><span>League</span><span className="text-right">Code</span>
+          </div>
           {filteredTeams.map((team) => {
-            const color = team.color_hex?.startsWith('#')
-              ? team.color_hex
-              : `#${team.color_hex ?? '1a1a2e'}`;
             const league = leagues.find((item) => item.id === team.league_id);
             return (
               <Link
                 key={team.id}
                 to={`/teams/${team.id}`}
-                className="group flex min-h-[88px] min-w-0 items-center gap-4 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="group grid min-h-16 grid-cols-[minmax(0,1fr)_minmax(7rem,0.55fr)_5rem] items-center gap-3 border-t border-rule px-1 py-2 text-ink no-underline transition-colors hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-focus sm:grid-cols-[minmax(0,1.2fr)_minmax(8rem,0.65fr)_8rem] sm:py-3"
               >
-                <span aria-hidden="true" className="h-12 w-1 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-surface-raised">
-                  <TeamEmblem team={team} size="sm" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-display text-base font-medium leading-snug text-foreground">
-                    {team.name}
-                  </span>
-                  <span className="mt-1 block truncate text-sm text-muted-foreground">
-                    {league ? getDisplayCompetitionName(league.name) : 'Independent team'}
+                <span className="flex min-w-0 items-center gap-3">
+                  <TeamEmblem team={team} size="sm" bare />
+                  <span className="min-w-0">
+                    <span className="block truncate font-display text-xl font-bold uppercase leading-none text-ink">{team.name}</span>
+                    <span className="mt-1 block truncate text-xs text-muted-foreground sm:hidden">{league ? getDisplayCompetitionName(league.name) : 'Independent team'}</span>
                   </span>
                 </span>
-                <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
-                  {team.short_code}
-                </span>
+                <span className="hidden truncate text-sm text-ink-2 sm:block">{league ? getDisplayCompetitionName(league.name) : 'Independent team'}</span>
+                <span className="console-mono text-right text-xs text-muted-foreground">{team.short_code}</span>
               </Link>
             );
           })}

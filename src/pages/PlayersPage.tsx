@@ -165,54 +165,53 @@ export function PlayersPage() {
   }
 
   return (
-    <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+    <main className="mx-auto max-w-7xl space-y-0 px-4 py-7 sm:px-6 sm:py-9">
       {/* Page Header */}
-      <section className="flex flex-col justify-between gap-5 border-b border-border pb-6 sm:flex-row sm:items-end">
+      <section className="flex flex-col justify-between gap-5 border-b-2 border-rule-2 pb-5 sm:flex-row sm:items-end">
         <div className="max-w-2xl">
-          <div className="text-sm font-medium text-primary">Player directory</div>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">T20 players</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          <h1 className="font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">T20 players</h1>
+          <p className="mt-2 text-sm leading-6 text-ink-2">
             Compare roles, teams, and career numbers, then open a profile for the full record.
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-5">
-          <div className="text-sm text-muted-foreground" aria-live="polite">
-            <span className="font-semibold tabular-nums text-foreground">{filteredPlayers.length}</span>
+          <div className="text-sm text-muted" aria-live="polite">
+            <span className="font-semibold tabular-nums text-ink">{filteredPlayers.length}</span>
             <span> of </span>
-            <span className="tabular-nums text-foreground">{players.length}</span>
+            <span className="tabular-nums text-ink">{players.length}</span>
             <span> players</span>
           </div>
-          <Link to="/results" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:opacity-75">
-            Results <ArrowRight className="h-4 w-4" />
+          <Link to="/results" className="inline-flex items-center gap-1.5 border-b border-accent-deep pb-1 text-sm font-semibold text-ink transition-colors hover:text-accent-deep">
+            Results <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </Link>
         </div>
       </section>
 
       {/* Search, Filters & Sort */}
-      <section aria-label="Filter players" className="space-y-4 border-b border-border pb-5">
+      <section aria-label="Filter players" className="space-y-4 border-b border-rule pb-5 pt-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="block min-w-0 sm:col-span-2 xl:col-span-1">
-            <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Search players</span>
+            <span className="mb-1.5 block text-xs font-medium text-muted">Search players</span>
             <span className="relative block">
-              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Name, country, team, or style"
                 aria-label="Search players"
-                className="h-11 w-full rounded-lg border border-border bg-card pl-10 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+                className="h-10 w-full rounded-control border border-rule-2 bg-paper-2 pl-10 pr-3 text-sm text-ink outline-none placeholder:text-muted focus-visible:border-focus"
               />
             </span>
           </label>
 
           <label className="block min-w-0">
-            <span className="mb-1.5 block text-xs font-medium text-muted-foreground">League</span>
+            <span className="mb-1.5 block text-xs font-medium text-muted">League</span>
             <select
               value={leagueFilter}
               onChange={(e) => { setLeagueFilter(e.target.value); setTeamFilter('ALL'); }}
               aria-label="Filter by league"
-              className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+              className="h-10 w-full rounded-control border border-rule-2 bg-paper-2 px-3 text-sm font-medium text-ink outline-none focus-visible:border-focus"
             >
               <option value="ALL">All leagues</option>
               <option value="NONE">Global (no league)</option>
@@ -221,12 +220,12 @@ export function PlayersPage() {
           </label>
 
           <label className="block min-w-0">
-            <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Team</span>
+            <span className="mb-1.5 block text-xs font-medium text-muted">Team</span>
             <select
               value={teamFilter}
               onChange={(e) => setTeamFilter(e.target.value)}
               aria-label="Filter by team"
-              className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+              className="h-10 w-full rounded-control border border-rule-2 bg-paper-2 px-3 text-sm font-medium text-ink outline-none focus-visible:border-focus"
             >
               <option value="ALL">All teams</option>
               <option value="UNASSIGNED">Free agents</option>
@@ -235,14 +234,14 @@ export function PlayersPage() {
           </label>
 
           <label className="block min-w-0">
-            <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Sort by</span>
+            <span className="mb-1.5 block text-xs font-medium text-muted">Sort by</span>
             <span className="relative block">
-              <ArrowDownUp aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <ArrowDownUp aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                 aria-label="Sort players"
-                className="h-11 w-full rounded-lg border border-border bg-card pl-10 pr-3 text-sm font-medium text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                className="h-10 w-full rounded-control border border-rule-2 bg-paper-2 pl-10 pr-3 text-sm font-medium text-ink outline-none focus-visible:border-focus"
               >
                 <option value="NAME_ASC">Name (A to Z)</option>
                 <option value="OVR_DESC">Overall rating (high to low)</option>
@@ -256,13 +255,13 @@ export function PlayersPage() {
 
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-            <span className="shrink-0 text-xs font-medium text-muted-foreground">Role</span>
+            <span className="shrink-0 text-xs font-medium text-muted">Role</span>
             <div role="group" aria-label="Filter by player role" className="flex flex-wrap gap-1.5">
               <button
                 type="button"
                 aria-pressed={roleFilter === 'ALL'}
                 onClick={() => setRoleFilter('ALL')}
-                className={`min-h-9 rounded-lg border px-3 text-xs font-medium transition-colors ${roleFilter === 'ALL' ? 'border-primary/40 bg-primary/10 text-foreground' : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                className={`min-h-9 rounded-control border px-3 text-xs font-medium transition-colors ${roleFilter === 'ALL' ? 'border-accent bg-accent text-accent-ink' : 'border-rule text-muted hover:bg-paper-3 hover:text-ink'}`}
               >All roles</button>
               {ROLES_ORDER.map((role) => (
                 <button
@@ -270,14 +269,14 @@ export function PlayersPage() {
                   type="button"
                   aria-pressed={roleFilter === role}
                   onClick={() => setRoleFilter(role)}
-                  className={`min-h-9 rounded-lg border px-3 text-xs font-medium transition-colors ${roleFilter === role ? 'border-primary/40 bg-primary/10 text-foreground' : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                  className={`min-h-9 rounded-control border px-3 text-xs font-medium transition-colors ${roleFilter === role ? 'border-accent bg-accent text-accent-ink' : 'border-rule text-muted hover:bg-paper-3 hover:text-ink'}`}
                 >{ROLE_META[role].fullName}</button>
               ))}
             </div>
           </div>
 
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-            <span className="shrink-0 text-xs font-medium text-muted-foreground">Player type</span>
+            <span className="shrink-0 text-xs font-medium text-muted">Player type</span>
             <div role="group" aria-label="Filter by player type" className="flex flex-wrap gap-1.5">
               {([
                 { id: 'ALL', label: 'All players' },
@@ -289,7 +288,7 @@ export function PlayersPage() {
                   type="button"
                   aria-pressed={overseasFilter === opt.id}
                   onClick={() => setOverseasFilter(opt.id)}
-                  className={`min-h-9 rounded-lg border px-3 text-xs font-medium transition-colors ${overseasFilter === opt.id ? 'border-primary/40 bg-primary/10 text-foreground' : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                  className={`min-h-9 rounded-control border px-3 text-xs font-medium transition-colors ${overseasFilter === opt.id ? 'border-accent bg-accent text-accent-ink' : 'border-rule text-muted hover:bg-paper-3 hover:text-ink'}`}
                 >{opt.label}</button>
               ))}
             </div>
@@ -297,8 +296,8 @@ export function PlayersPage() {
         </div>
 
         {hasActiveFilters && (
-          <div className="flex justify-end border-t border-border pt-3">
-            <button type="button" onClick={clearFilters} className="text-xs font-medium text-primary transition-colors hover:opacity-75">
+          <div className="flex justify-end border-t border-rule pt-3">
+            <button type="button" onClick={clearFilters} className="text-xs font-medium text-ink underline decoration-accent-deep underline-offset-4 transition-colors hover:text-accent-deep">
               Clear filters
             </button>
           </div>

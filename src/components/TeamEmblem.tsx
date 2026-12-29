@@ -27,7 +27,7 @@ export function TeamEmblem({ team, size = 'md', bare = false }: TeamEmblemProps)
         alt={`${team.name} logo`}
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className={`${dimensions} shrink-0 object-contain ${bare ? '' : 'rounded-full'}`}
+        className={`${dimensions} shrink-0 object-contain`}
       />
     );
   }
@@ -36,9 +36,9 @@ export function TeamEmblem({ team, size = 'md', bare = false }: TeamEmblemProps)
     <div
       aria-label={`${team.name} emblem`}
       className={`${dimensions} shrink-0 flex items-center justify-center font-display font-semibold ${
-        bare ? 'text-[#6E6E73] dark:text-[#A1A1AA]' : 'rounded-full text-white shadow-sm'
+        bare ? 'text-muted-foreground' : 'rounded-card text-accent-ink'
       }`}
-      style={bare ? undefined : { backgroundColor: team.color_hex || '#2563EB' }}
+      style={bare ? undefined : { backgroundColor: team.color_hex || 'var(--color-paper-3)' }}
     >
       {team.short_code.slice(0, 4)}
     </div>

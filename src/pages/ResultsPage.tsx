@@ -1001,7 +1001,7 @@ export function ResultsPage() {
   if (isLoading) {
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        <div className="py-12 text-center text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+        <div className="py-12 text-center text-sm text-muted dark:text-muted">
           Loading results…
         </div>
       </main>
@@ -1011,7 +1011,7 @@ export function ResultsPage() {
   if (error) {
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        <div className="apple-card p-8 text-sm text-[#1D1D1F] dark:text-[#F5F5F7]">
+        <div className="apple-card p-8 text-sm text-ink dark:text-[#F5F5F7]">
           Unable to load match results: {error instanceof Error ? error.message : 'Unknown error'}
         </div>
       </main>
@@ -1041,16 +1041,16 @@ export function ResultsPage() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-5">
         <Link
           to="/results"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted dark:text-muted hover:text-ink dark:hover:text-white"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>All Years</span>
         </Link>
         <div className="apple-card p-10 text-center space-y-2">
-          <h1 className="font-display text-2xl font-semibold text-[#1D1D1F] dark:text-white">
+          <h1 className="font-display text-2xl font-semibold text-ink dark:text-white">
             No Results Found for {year}
           </h1>
-          <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+          <p className="text-sm text-muted dark:text-muted">
             There are no imported matches recorded for this year yet.
           </p>
         </div>
@@ -1072,21 +1072,21 @@ export function ResultsPage() {
   const activeLeagueLogoUrl = leagueLogosByKey.get(activeLeague.info.key);
 
   return (
-    <main className="min-h-screen w-full bg-[#F2F1EB] pb-8 text-[#20251F] dark:bg-[#111512] dark:text-[#E8E5DA]">
-      <section className="border-b border-[#D5D3CA] bg-[#E9E7DF] dark:border-[#303630] dark:bg-[#1B211C]">
+    <main className="min-h-screen w-full bg-paper-2 pb-8 text-ink dark:bg-[#111512] dark:text-[#E8E5DA]">
+      <section className="border-b border-[#D5D3CA] bg-paper-2 dark:border-[#303630] dark:bg-[#1B211C]">
         <div className="mx-auto max-w-7xl px-4 pb-6 pt-4 sm:px-8 sm:pb-8 sm:pt-5">
           <div className="flex min-h-9 items-center justify-between gap-4">
           <Link
             to={`/results?league=${encodeURIComponent(activeLeague.info.key)}`}
             aria-label={`Back to ${activeLeague.info.shortCode} results`}
-            className="inline-flex items-center gap-2 rounded-md py-1 text-sm font-medium text-[#69736B] transition-colors hover:text-[#20251F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A34A35] dark:text-[#AEB6AA] dark:hover:text-white"
+            className="inline-flex items-center gap-2 rounded-md py-1 text-sm font-medium text-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A34A35] dark:text-[#AEB6AA] dark:hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>All {activeLeague.info.shortCode} seasons</span>
           </Link>
 
           <div className="flex items-center gap-2 text-sm">
-            <label htmlFor="results-year-switcher" className="font-medium text-[#69736B] dark:text-[#AEB6AA]">
+            <label htmlFor="results-year-switcher" className="font-medium text-muted dark:text-[#AEB6AA]">
               Season
             </label>
             <select
@@ -1107,7 +1107,7 @@ export function ResultsPage() {
                 setVisibleLimit(50);
                 navigate(buildResultsUrl(nextYear, nextLeagueKey));
               }}
-              className="max-w-[148px] rounded-md border border-[#C9C7BE] bg-[#F7F6F1] px-2.5 py-2 font-medium text-[#20251F] outline-none focus-visible:ring-2 focus-visible:ring-[#A34A35] dark:border-[#3B433C] dark:bg-[#222922] dark:text-[#E8E5DA]"
+              className="max-w-[148px] rounded-md border border-rule bg-paper-2 px-2.5 py-2 font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-[#A34A35] dark:border-[#3B433C] dark:bg-[#222922] dark:text-[#E8E5DA]"
             >
               {yearSummaries
                 .filter((s) => s.leagues.some((l) => l.info.key === activeLeague.info.key))
@@ -1126,15 +1126,15 @@ export function ResultsPage() {
           </div>
           <div className="mt-6 flex items-center justify-between gap-5 sm:mt-8">
           <div className="min-w-0 max-w-3xl">
-            <div className="mb-2 text-sm font-medium text-[#69736B] dark:text-[#AEB6AA]">
+            <div className="mb-2 text-sm font-medium text-muted dark:text-[#AEB6AA]">
               {activeLeague.info.shortCode}
               {activeLeague.formats.length > 0 ? ` · ${activeLeague.formats.join(', ')}` : ''}
             </div>
-            <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight text-[#20251F] dark:text-[#F1EEE5] sm:text-4xl">
+            <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight text-ink dark:text-[#F1EEE5] sm:text-4xl">
               {activeLeague.info.shortCode} {activeYearSummary.year} Results
             </h1>
             {activeLeague.firstDate && activeLeague.lastDate && (
-              <p className="mt-2 text-sm text-[#69736B] dark:text-[#AEB6AA]">
+              <p className="mt-2 text-sm text-muted dark:text-[#AEB6AA]">
                 {formatFullDate(activeLeague.firstDate)} – {formatFullDate(activeLeague.lastDate)}
               </p>
             )}
@@ -1157,7 +1157,7 @@ export function ResultsPage() {
         </div>
       </section>
 
-      <div className="border-b border-[#D5D3CA] bg-[#E2E0D8] dark:border-[#303630] dark:bg-[#202720]">
+      <div className="border-b border-[#D5D3CA] bg-paper-2 dark:border-[#303630] dark:bg-[#202720]">
         <div
           role="tablist"
           aria-label="Results sections"
@@ -1181,7 +1181,7 @@ export function ResultsPage() {
                 aria-selected={isActive}
                 onClick={() => setActiveResultsTab(tab.key)}
                 className={`relative shrink-0 py-3 text-xs font-medium transition-colors ${
-                  isActive ? 'text-[#26382F]' : 'text-[#69736B] hover:text-[#26382F] dark:text-[#AEB6AA] dark:hover:text-white'
+                  isActive ? 'text-ink' : 'text-muted hover:text-ink dark:text-[#AEB6AA] dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -1202,20 +1202,20 @@ export function ResultsPage() {
       {activeResultsTab === 'overview' && (
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-lg font-semibold text-[#20251F] dark:text-white">
+            <h2 className="font-display text-lg font-semibold text-ink dark:text-white">
               Recent Matches
             </h2>
             <button
               type="button"
               onClick={() => setActiveResultsTab('matches')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:text-white"
+              className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-ink dark:text-muted dark:hover:text-white"
             >
               View all
               <ArrowRight className="h-3 w-3" />
             </button>
           </div>
           {recentMatches.length === 0 ? (
-            <div className="py-5 text-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+            <div className="py-5 text-center text-xs text-muted dark:text-muted">
               No recent matches for this season.
             </div>
           ) : (
@@ -1295,29 +1295,29 @@ export function ResultsPage() {
                   <Link
                     key={match.id}
                     to={`/matches/${match.id}`}
-                    className="block py-3.5 transition-colors hover:bg-[#F5F5F7]/50 dark:hover:bg-white/[0.025] sm:py-4"
+                    className="block py-3.5 transition-colors hover:bg-paper-2/50 dark:hover:bg-white/[0.025] sm:py-4"
                   >
-                    <div className="text-[13px] text-[#3A3A3C] dark:text-[#E5E5EA]">
+                    <div className="text-[13px] text-ink dark:text-[#E5E5EA]">
                       {formatWeekdayDate(match.match_date)}
                     </div>
-            <div className="mt-3 text-xs text-[#69736B] dark:text-[#AEB6AA]">
+            <div className="mt-3 text-xs text-muted dark:text-[#AEB6AA]">
                       {matchTitle}
                     </div>
                     <div className="mt-3 grid grid-cols-[minmax(0,1fr)_92px_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] sm:gap-4">
                       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                         <TeamMark name={match.home_team_name} meta={homeMeta} sizeClass="h-6 w-6 sm:h-7 sm:w-7" />
                         <div className="min-w-0">
-                          <div className="truncate text-[13px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                          <div className="truncate text-[13px] text-muted dark:text-muted">
                             {getTeamDisplayCode(match.home_team_name, homeMeta)}
                           </div>
-                          <div className="whitespace-nowrap text-[13px] text-[#1D1D1F] dark:text-white">
+                          <div className="whitespace-nowrap text-[13px] text-ink dark:text-white">
                             <span className="font-semibold">
                               {homeInnings
                                 ? `${homeInnings.total_runs}/${homeInnings.total_wickets}`
                                 : '—'}
                             </span>
                             {homeInnings && (
-                              <span className="ml-1 text-[#86868B] dark:text-[#A1A1AA]">
+                              <span className="ml-1 text-muted dark:text-muted">
                                 {homeInnings.overs}
                               </span>
                             )}
@@ -1334,18 +1334,18 @@ export function ResultsPage() {
                               {winnerCode} Won
                             </div>
                             {resultMargin && (
-                              <div className="mt-0.5 truncate text-[11px] text-[#86868B] dark:text-[#A1A1AA]">
+                              <div className="mt-0.5 truncate text-[11px] text-muted dark:text-muted">
                                 {resultMargin}
                               </div>
                             )}
                           </>
                         ) : (
                           <>
-                            <div className="truncate text-[13px] font-semibold text-[#6E6E73] dark:text-[#A1A1AA]">
+                            <div className="truncate text-[13px] font-semibold text-muted dark:text-muted">
                               No Result
                             </div>
                             {rawResult && (
-                              <div className="mt-0.5 truncate text-[11px] text-[#86868B] dark:text-[#A1A1AA]">
+                              <div className="mt-0.5 truncate text-[11px] text-muted dark:text-muted">
                                 {rawResult}
                               </div>
                             )}
@@ -1354,17 +1354,17 @@ export function ResultsPage() {
                       </div>
                       <div className="flex min-w-0 items-center justify-end gap-2 text-right sm:gap-3">
                         <div className="min-w-0">
-                          <div className="truncate text-[13px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                          <div className="truncate text-[13px] text-muted dark:text-muted">
                             {getTeamDisplayCode(match.away_team_name, awayMeta)}
                           </div>
-                          <div className="whitespace-nowrap text-[13px] text-[#1D1D1F] dark:text-white">
+                          <div className="whitespace-nowrap text-[13px] text-ink dark:text-white">
                             <span className="font-semibold">
                               {awayInnings
                                 ? `${awayInnings.total_runs}/${awayInnings.total_wickets}`
                                 : '—'}
                             </span>
                             {awayInnings && (
-                              <span className="ml-1 text-[#86868B] dark:text-[#A1A1AA]">
+                              <span className="ml-1 text-muted dark:text-muted">
                                 {awayInnings.overs}
                               </span>
                             )}
@@ -1393,44 +1393,44 @@ export function ResultsPage() {
 
       {/* Season KPI Strip */}
       {activeResultsTab === 'details' && (
-      <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] divide-y divide-[#D9D7CF] dark:divide-[#303630] dark:border-[#303630] dark:bg-[#171D18] lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+      <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-rule bg-paper-2 divide-y divide-[#D9D7CF] dark:divide-[#303630] dark:border-[#303630] dark:bg-[#171D18] lg:grid-cols-4 lg:divide-x lg:divide-y-0">
         <div className="p-4 sm:p-5">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="text-[11px] font-medium text-muted dark:text-muted">
             Total Matches
           </div>
-          <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white mt-1">
+          <div className="font-display text-2xl sm:text-3xl font-semibold text-ink dark:text-white mt-1">
             {activeLeague.matches.length}
           </div>
-          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
+          <div className="text-[11px] text-muted dark:text-muted mt-0.5">
             {activeLeague.completedCount} completed
           </div>
         </div>
 
         <div className="p-4 sm:p-5">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="text-[11px] font-medium text-muted dark:text-muted">
             Avg 1st Innings Score
           </div>
-          <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white mt-1">
+          <div className="font-display text-2xl sm:text-3xl font-semibold text-ink dark:text-white mt-1">
             {yearAnalytics.avgFirstInnings ?? '—'}
           </div>
-          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
+          <div className="text-[11px] text-muted dark:text-muted mt-0.5">
             Across recorded matches
           </div>
         </div>
 
         <div className="p-4 sm:p-5">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="text-[11px] font-medium text-muted dark:text-muted">
             Highest Team Total
           </div>
           {yearAnalytics.highestTotal ? (
             <>
               <Link
                 to={`/matches/${yearAnalytics.highestTotal.matchId}`}
-                className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline mt-1 inline-block"
+                className="font-display text-2xl sm:text-3xl font-semibold text-ink dark:text-[#F5F5F7] hover:underline mt-1 inline-block"
               >
                 {yearAnalytics.highestTotal.runs}/{yearAnalytics.highestTotal.wickets}
               </Link>
-              <div className="flex items-center gap-1 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 min-w-0">
+              <div className="flex items-center gap-1 text-[11px] text-muted dark:text-muted mt-0.5 min-w-0">
                 <TeamMark
                   name={yearAnalytics.highestTotal.team}
                   meta={teamMetaByName.get(normalizeTeamName(yearAnalytics.highestTotal.team))}
@@ -1455,17 +1455,17 @@ export function ResultsPage() {
               </div>
             </>
           ) : (
-            <div className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white mt-1">
+            <div className="font-display text-2xl sm:text-3xl font-semibold text-ink dark:text-white mt-1">
               —
             </div>
           )}
         </div>
 
         <div className="p-4 sm:p-5">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="text-[11px] font-medium text-muted dark:text-muted">
             Most Wins
           </div>
-          <div className="flex items-center gap-1.5 font-display text-2xl sm:text-3xl font-semibold text-[#1D1D1F] dark:text-white mt-1 min-w-0">
+          <div className="flex items-center gap-1.5 font-display text-2xl sm:text-3xl font-semibold text-ink dark:text-white mt-1 min-w-0">
             {mostWinsTeam && (
               <TeamMark
                 name={mostWinsTeam.name}
@@ -1474,7 +1474,7 @@ export function ResultsPage() {
             )}
             <span className="truncate">{mostWinsTeamCode}</span>
           </div>
-          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5">
+          <div className="text-[11px] text-muted dark:text-muted mt-0.5">
             {mostWinsTeam
               ? `${mostWinsTeam.wins}W · ${mostWinsTeam.losses}L`
               : 'No results yet'}
@@ -1485,17 +1485,17 @@ export function ResultsPage() {
 
       {activeResultsTab === 'details' && (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <div className="rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] p-4 dark:border-[#303630] dark:bg-[#171D18]">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+        <div className="rounded-xl border border-rule bg-paper-2 p-4 dark:border-[#303630] dark:bg-[#171D18]">
+          <div className="text-[11px] font-medium text-muted dark:text-muted">
             Bat 1st vs Chase Wins
           </div>
-          <div className="mt-1 flex items-baseline gap-2 font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 flex items-baseline gap-2 font-semibold proportional-nums text-ink dark:text-white">
             <span>
               {yearAnalytics.battingFirstWinPercentage === null
                 ? '—'
                 : `${yearAnalytics.battingFirstWinPercentage.toFixed(1)}%`}
             </span>
-            <span className="text-[10px] font-normal text-[#6E6E73] dark:text-[#A1A1AA]">
+            <span className="text-[10px] font-normal text-muted dark:text-muted">
               /
             </span>
             <span>
@@ -1504,60 +1504,60 @@ export function ResultsPage() {
                 : `${yearAnalytics.chaseWinPercentage.toFixed(1)}%`}
             </span>
           </div>
-          <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="mt-0.5 text-[10px] text-muted dark:text-muted">
             Bat first / chase · {yearAnalytics.decidedLimitedOversMatches} decided
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] p-4 dark:border-[#303630] dark:bg-[#171D18]">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+        <div className="rounded-xl border border-rule bg-paper-2 p-4 dark:border-[#303630] dark:bg-[#171D18]">
+          <div className="text-[11px] font-medium text-muted dark:text-muted">
             Avg Winning 1st Innings
           </div>
-          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-ink dark:text-white">
             {yearAnalytics.avgWinningFirstInningsScore ?? '—'}
           </div>
-          <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="mt-0.5 text-[10px] text-muted dark:text-muted">
             Bat-first wins only
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] p-4 dark:border-[#303630] dark:bg-[#171D18]">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+        <div className="rounded-xl border border-rule bg-paper-2 p-4 dark:border-[#303630] dark:bg-[#171D18]">
+          <div className="text-[11px] font-medium text-muted dark:text-muted">
             Highest Chase
           </div>
-          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-ink dark:text-white">
             {yearAnalytics.highestSuccessfulChase ?? '—'}
           </div>
-          <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="mt-0.5 text-[10px] text-muted dark:text-muted">
             Successful second innings
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] p-4 dark:border-[#303630] dark:bg-[#171D18]">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+        <div className="rounded-xl border border-rule bg-paper-2 p-4 dark:border-[#303630] dark:bg-[#171D18]">
+          <div className="text-[11px] font-medium text-muted dark:text-muted">
             Lowest Defended
           </div>
-          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-ink dark:text-white">
             {yearAnalytics.lowestSuccessfulDefense ?? '—'}
           </div>
-          <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="mt-0.5 text-[10px] text-muted dark:text-muted">
             Successful bat-first total
           </div>
         </div>
 
         <div
-          className="rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] p-4 dark:border-[#303630] dark:bg-[#171D18]"
+          className="rounded-xl border border-rule bg-paper-2 p-4 dark:border-[#303630] dark:bg-[#171D18]"
           title="Batter runs divided by team runs across completed innings with recorded batting scorecards."
         >
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="text-[11px] font-medium text-muted dark:text-muted">
             Batting Contribution
           </div>
-          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-ink dark:text-white">
             {yearAnalytics.battingContributionPercentage === null
               ? '—'
               : `${yearAnalytics.battingContributionPercentage.toFixed(1)}%`}
           </div>
-          <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="mt-0.5 text-[10px] text-muted dark:text-muted">
             Batter runs / team runs
           </div>
         </div>
@@ -1567,11 +1567,11 @@ export function ResultsPage() {
       {activeResultsTab === 'details' && (
       <div className="apple-card rounded-2xl dark:bg-[#0A0A0A] p-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div className="space-y-1.5 min-w-0">
-          <h2 className="text-[13px] font-semibold text-[#6E6E73] dark:text-[#A1A1AA]">
+          <h2 className="text-[13px] font-semibold text-muted dark:text-muted">
             Season Winner
           </h2>
           {seasonWinner ? (
-            <div className="inline-flex items-center gap-2 min-w-0 text-sm font-semibold text-[#1D1D1F] dark:text-white">
+            <div className="inline-flex items-center gap-2 min-w-0 text-sm font-semibold text-ink dark:text-white">
               <TeamMark
                 name={seasonWinner}
                 meta={teamMetaByName.get(normalizeTeamName(seasonWinner))}
@@ -1579,13 +1579,13 @@ export function ResultsPage() {
               <span className="truncate">{seasonWinner}</span>
             </div>
           ) : (
-            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+            <p className="text-sm text-muted dark:text-muted">
               Final winner not recorded
             </p>
           )}
         </div>
         <div className="space-y-1.5 min-w-0">
-          <h2 className="text-[13px] font-semibold text-[#6E6E73] dark:text-[#A1A1AA]">
+          <h2 className="text-[13px] font-semibold text-muted dark:text-muted">
             Qualified Teams
           </h2>
           {qualifiedTeams.length > 0 ? (
@@ -1593,7 +1593,7 @@ export function ResultsPage() {
               {qualifiedTeams.map((team) => (
                 <span
                   key={team.name}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1D1D1F] dark:text-white"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink dark:text-white"
                 >
                   <TeamMark
                     name={team.name}
@@ -1604,7 +1604,7 @@ export function ResultsPage() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+            <p className="text-sm text-muted dark:text-muted">
               No standings available
             </p>
           )}
@@ -1616,23 +1616,23 @@ export function ResultsPage() {
       {activeResultsTab === 'standings' && (
         <section className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-lg font-semibold text-[#20251F] dark:text-white">
+            <h2 className="font-display text-lg font-semibold text-ink dark:text-white">
               Standings ({activeLeague.info.shortCode} {activeYearSummary.year})
             </h2>
             {teamFilter && (
               <button
                 type="button"
                 onClick={() => setTeamFilter('')}
-                className="text-xs font-semibold text-[#1D1D1F] hover:underline cursor-pointer"
+                className="text-xs font-semibold text-ink hover:underline cursor-pointer"
               >
                 Clear team filter
               </button>
             )}
           </div>
-          <div className="overflow-x-auto rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] dark:border-[#303630] dark:bg-[#171D18]">
+          <div className="overflow-x-auto rounded-xl border border-rule bg-paper-2 dark:border-[#303630] dark:bg-[#171D18]">
             <table className="w-full min-w-[520px] text-left text-sm tabular-nums">
               <thead>
-                <tr className="border-b border-[#D9D7CF] bg-[#ECEAE3] text-[#69736B] dark:border-[#303630] dark:bg-[#202720] dark:text-[#AEB6AA]">
+                <tr className="border-b border-rule bg-paper-2 text-muted dark:border-[#303630] dark:bg-[#202720] dark:text-[#AEB6AA]">
                   <th className="py-2 pl-3 pr-2 font-medium">Team</th>
                   <th className="px-1.5 py-2 font-medium text-right">P</th>
                   <th className="px-1.5 py-2 font-medium text-right">W</th>
@@ -1650,11 +1650,11 @@ export function ResultsPage() {
                       key={row.name}
                       className={`transition-colors ${
                         selected
-                          ? 'bg-[#EDE8DD] dark:bg-[#2A302A]'
-                          : 'hover:bg-[#F0EFE9] dark:hover:bg-white/[0.04]'
+                          ? 'bg-paper-2 dark:bg-[#2A302A]'
+                          : 'hover:bg-paper-2 dark:hover:bg-white/[0.04]'
                       }`}
                     >
-                      <td className="py-3 pl-3 pr-2 font-medium text-[#303630] dark:text-[#E5E5EA]">
+                      <td className="py-3 pl-3 pr-2 font-medium text-ink dark:text-[#E5E5EA]">
                         <span className="flex min-w-0 items-center gap-2">
                           <TeamMark
                             name={row.name}
@@ -1664,19 +1664,19 @@ export function ResultsPage() {
                           <span className="truncate">{row.name}</span>
                         </span>
                       </td>
-                      <td className="px-1.5 py-3 text-right text-[#555D56] dark:text-[#D1D1D6]">
+                      <td className="px-1.5 py-3 text-right text-muted dark:text-[#D1D1D6]">
                         {row.played}
                       </td>
-                      <td className="px-1.5 py-3 text-right text-[#555D56] dark:text-[#D1D1D6]">
+                      <td className="px-1.5 py-3 text-right text-muted dark:text-[#D1D1D6]">
                         {row.wins}
                       </td>
-                      <td className="px-1.5 py-3 text-right text-[#555D56] dark:text-[#D1D1D6]">
+                      <td className="px-1.5 py-3 text-right text-muted dark:text-[#D1D1D6]">
                         {row.losses}
                       </td>
-                      <td className="px-1.5 py-3 text-right text-[#555D56] dark:text-[#D1D1D6]">
+                      <td className="px-1.5 py-3 text-right text-muted dark:text-[#D1D1D6]">
                         {row.noResults}
                       </td>
-                      <td className="px-2 py-3 text-right text-[#555D56] dark:text-[#D1D1D6]">
+                      <td className="px-2 py-3 text-right text-muted dark:text-[#D1D1D6]">
                         {row.netRunRate === null
                           ? '—'
                           : `${row.netRunRate > 0 ? '+' : ''}${row.netRunRate.toFixed(3)}`}
@@ -1706,11 +1706,11 @@ export function ResultsPage() {
               Unable to load season squads: {seasonSquadError.message}
             </div>
           ) : isLoadingSeasonSquads ? (
-            <div className="apple-card p-6 text-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+            <div className="apple-card p-6 text-center text-xs text-muted dark:text-muted">
               Loading season squads…
             </div>
           ) : squadRosters.length === 0 ? (
-            <div className="apple-card p-6 text-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+            <div className="apple-card p-6 text-center text-xs text-muted dark:text-muted">
               No teams were found in this season’s matches.
             </div>
           ) : (
@@ -1774,15 +1774,15 @@ export function ResultsPage() {
                         sizeClass="w-7 h-7"
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-[#55565A] dark:text-white">
+                        <span className="block truncate text-sm font-semibold text-muted dark:text-white">
                           {team.name}
                         </span>
-                        <span className="block text-[11px] text-[#86868B] dark:text-[#A1A1AA]">
+                        <span className="block text-[11px] text-muted dark:text-muted">
                           {rosterPlayers.length} {rosterPlayers.length === 1 ? 'Player' : 'Players'}
                         </span>
                       </span>
                       <ChevronDown
-                        className={`h-3.5 w-3.5 shrink-0 text-[#86868B] transition-transform ${
+                        className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform ${
                           isExpanded ? 'rotate-180' : ''
                         }`}
                       />
@@ -1790,14 +1790,14 @@ export function ResultsPage() {
                     {isExpanded && (
                       <div id={`squad-roster-${team.id}`} className="pb-3">
                         {rosterPlayers.length === 0 ? (
-                          <p className="py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                          <p className="py-3 text-xs text-muted dark:text-muted">
                             No players appeared for this team this season.
                           </p>
                         ) : (
                           <div className="space-y-3 pt-3">
                             {playerGroups.map((group) => (
                               <section key={group.key}>
-                                <h4 className="mb-1.5 text-xs font-medium text-[#1D1D1F] dark:text-white">
+                                <h4 className="mb-1.5 text-xs font-medium text-ink dark:text-white">
                                   {group.label} ({group.players.length})
                                 </h4>
                                 <div className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3">
@@ -1815,10 +1815,10 @@ export function ResultsPage() {
                                           />
                                         </span>
                                         <span className="min-w-0 self-center text-left">
-                                          <span className="block break-words text-[11px] font-medium leading-tight text-[#1D1D1F] dark:text-white sm:text-xs">
+                                          <span className="block break-words text-[11px] font-medium leading-tight text-ink dark:text-white sm:text-xs">
                                             {player.name}
                                           </span>
-                                          <span className="mt-0.5 block text-[9px] text-[#86868B] dark:text-[#A1A1AA] sm:text-[10px]">
+                                          <span className="mt-0.5 block text-[9px] text-muted dark:text-muted sm:text-[10px]">
                                             {group.roleLabel}
                                           </span>
                                         </span>
@@ -1860,11 +1860,11 @@ export function ResultsPage() {
       {activeResultsTab === 'details' && (
         <div className="space-y-4">
       <section className="apple-card p-5 space-y-3">
-          <h2 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-white">
+          <h2 className="font-display text-base font-semibold text-ink dark:text-white">
             Most POTM Awards
           </h2>
           {yearAnalytics.topPotm.length === 0 ? (
-            <div className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] py-4">
+            <div className="text-xs text-muted dark:text-muted py-4">
               No Player of the Match awards recorded for {activeLeague.info.shortCode} {activeYearSummary.year}.
             </div>
           ) : (
@@ -1907,11 +1907,11 @@ export function ResultsPage() {
                           meta={seasonTeamMeta}
                         />
                       ) : null}
-                      <span className="min-w-0 truncate font-medium text-[#1D1D1F] dark:text-white">
+                      <span className="min-w-0 truncate font-medium text-ink dark:text-white">
                         {item.name}
                       </span>
                     </button>
-                    <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] shrink-0">
+                    <span className="font-semibold text-ink dark:text-[#F5F5F7] shrink-0">
                       {item.count} {item.count === 1 ? 'award' : 'awards'}
                     </span>
                   </li>
@@ -1928,17 +1928,17 @@ export function ResultsPage() {
       {activeResultsTab === 'matches' && (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">
+          <h2 className="font-display text-xl font-semibold text-ink dark:text-white">
             Match Results ({filteredYearMatches.length})
           </h2>
-          <div className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="text-xs text-muted dark:text-muted">
             Click any match to view the full detailed scorecard.
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] p-3 text-sm dark:border-[#303630] dark:bg-[#171D18] lg:grid-cols-5 sm:gap-3 sm:p-4">
+        <div className="grid grid-cols-2 gap-2 rounded-xl border border-rule bg-paper-2 p-3 text-sm dark:border-[#303630] dark:bg-[#171D18] lg:grid-cols-5 sm:gap-3 sm:p-4">
           <div className="relative col-span-2 lg:col-span-2">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#69736B] dark:text-[#AEB6AA] pointer-events-none" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted dark:text-[#AEB6AA] pointer-events-none" />
             <input
               type="text"
               value={search}
@@ -1947,7 +1947,7 @@ export function ResultsPage() {
                 setVisibleLimit(50);
               }}
               placeholder="Search teams, venues, players, or results"
-              className="min-h-11 w-full rounded-lg border border-[#D2D0C8] bg-[#FDFCFA] py-2.5 pl-10 pr-3 text-sm text-[#20251F] placeholder:text-[#777E77] focus:border-[#A34A35] focus:outline-none focus:ring-2 focus:ring-[#A34A35]/20 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white dark:placeholder:text-[#AEB6AA]"
+              className="min-h-11 w-full rounded-lg border border-rule bg-paper-2 py-2.5 pl-10 pr-3 text-sm text-ink placeholder:text-muted focus:border-[#A34A35] focus:outline-none focus:ring-2 focus:ring-[#A34A35]/20 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white dark:placeholder:text-[#AEB6AA]"
             />
           </div>
 
@@ -1958,7 +1958,7 @@ export function ResultsPage() {
               setVisibleLimit(50);
             }}
             aria-label="Filter by team"
-            className="min-h-11 w-full min-w-0 rounded-lg border border-[#D2D0C8] bg-[#FDFCFA] px-3 py-2 text-sm text-[#20251F] focus:border-[#A34A35] focus:outline-none focus:ring-2 focus:ring-[#A34A35]/20 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-rule bg-paper-2 px-3 py-2 text-sm text-ink focus:border-[#A34A35] focus:outline-none focus:ring-2 focus:ring-[#A34A35]/20 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white"
           >
             <option value="">All Teams</option>
             {yearAnalytics.availableTeams.map((t) => (
@@ -1975,7 +1975,7 @@ export function ResultsPage() {
               setVisibleLimit(50);
             }}
             aria-label="Filter by format"
-            className="min-h-11 w-full min-w-0 rounded-lg border border-[#D2D0C8] bg-[#FDFCFA] px-3 py-2 text-sm text-[#20251F] focus:border-[#A34A35] focus:outline-none focus:ring-2 focus:ring-[#A34A35]/20 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-rule bg-paper-2 px-3 py-2 text-sm text-ink focus:border-[#A34A35] focus:outline-none focus:ring-2 focus:ring-[#A34A35]/20 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white"
           >
             <option value="">All Formats</option>
             {yearAnalytics.availableFormats.map((f) => (
@@ -1993,7 +1993,7 @@ export function ResultsPage() {
                 setVisibleLimit(50);
               }}
               aria-label="Filter by status"
-              className="min-h-11 min-w-0 flex-1 rounded-lg border border-[#D2D0C8] bg-[#FDFCFA] px-3 py-2 text-sm text-[#20251F] focus:border-[#A34A35] focus:outline-none focus:ring-2 focus:ring-[#A34A35]/20 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-rule bg-paper-2 px-3 py-2 text-sm text-ink focus:border-[#A34A35] focus:outline-none focus:ring-2 focus:ring-[#A34A35]/20 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white"
             >
               <option value="">All Status</option>
               <option value="Completed">Completed</option>
@@ -2005,7 +2005,7 @@ export function ResultsPage() {
             <button
               type="button"
               onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-              className="min-h-11 rounded-lg border border-[#D2D0C8] bg-[#FDFCFA] px-3 py-2 text-sm font-medium text-[#20251F] whitespace-nowrap cursor-pointer transition-colors hover:bg-[#F0EFE9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A34A35]/30 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white dark:hover:bg-[#283128]"
+              className="min-h-11 rounded-lg border border-rule bg-paper-2 px-3 py-2 text-sm font-medium text-ink whitespace-nowrap cursor-pointer transition-colors hover:bg-paper-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A34A35]/30 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white dark:hover:bg-[#283128]"
               title="Toggle date sort order"
             >
               {sortOrder === 'desc' ? 'Newest' : 'Oldest'}
@@ -2014,7 +2014,7 @@ export function ResultsPage() {
         </div>
 
         {filteredYearMatches.length === 0 ? (
-          <div className="apple-card p-8 text-center text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+          <div className="apple-card p-8 text-center text-sm text-muted dark:text-muted">
             No matches match the current filters.
           </div>
         ) : (

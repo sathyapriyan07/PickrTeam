@@ -1,0 +1,21 @@
+﻿[
+  {
+    "date": "2026-12-29",
+    "mode": "redesign",
+    "depth": "full",
+    "scope": "page",
+    "shape": "Workbench",
+    "theme": "console",
+    "axes": "paper to graphite, cards to records, search to workspace",
+    "hero": "Banner search and featured scorecard",
+    "nav": "Existing masthead, Console colors scoped to homepage",
+    "footer": "Existing mast footer, Console colors scoped to homepage",
+    "imagery": "Actual match records and team marks",
+    "signature": "Latest scorecard with its real team marks",
+    "sections": ["Search and featured scorecard", "Archive section links", "Recent match records"],
+    "entry": "Homepage search into player records",
+    "fingerprint": "workbench-console-scorecard-search-2026-12-29",
+    "prompt": "User requested a Hallmark redesign of the homepage, chose the Console theme, and delegated content decisions.",
+    "seed": "c0880f"
+  }
+]
