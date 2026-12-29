@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronDown, Search, Users } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { MatchResultCard } from '../components/MatchResultCard';
+import { MatchCardsCarousel } from '../components/MatchCardsCarousel';
 import { SetupBanner } from '../components/SetupBanner';
 import { TeamEmblem } from '../components/TeamEmblem';
 import { useTheme } from '../context/ThemeContext';
@@ -353,9 +354,11 @@ function LeagueDetailContent({ league }: { league: League }) {
           </div>
         ) : (
           <div className="space-y-2">
-            {visibleLeagueMatches.map((match) => (
-              <MatchResultCard key={match.id} match={match} />
-            ))}
+            <MatchCardsCarousel
+              matches={visibleLeagueMatches}
+              ariaLabel={`${league.name} match results`}
+              renderMatch={(match) => <MatchResultCard key={match.id} match={match} />}
+            />
             {filteredLeagueMatches.length > 3 && (
               <button
                 type="button"

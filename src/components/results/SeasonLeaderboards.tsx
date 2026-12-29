@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { PlayerAvatar } from '../PlayerAvatar';
+import { PillNavTabs } from '../ui/PillNavTabs';
 import { useYearMatchStats } from '../../hooks/useMatchQueries';
 import { useTeams } from '../../hooks/useQueries';
 import { sanitizeUrl } from '../../lib/constants';
@@ -1092,38 +1093,17 @@ export function SeasonLeaderboards({
         </div>
 
         {/* Group Switcher: Batting / Bowling */}
-        <div
-          role="tablist"
-          aria-label="Leaderboard group"
-          className="apple-segmented inline-flex shrink-0 items-center gap-0.5 text-[9px]"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={category === 'batting'}
-            onClick={() => setCategory('batting')}
-            className={`inline-flex items-center gap-1 px-2 py-0.5 font-medium transition-colors cursor-pointer ${
-              category === 'batting'
-                ? 'apple-segment-active'
-                : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
-            }`}
-          >
-            <span>Batting</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={category === 'bowling'}
-            onClick={() => setCategory('bowling')}
-            className={`inline-flex items-center gap-1 px-2 py-0.5 font-medium transition-colors cursor-pointer ${
-              category === 'bowling'
-                ? 'apple-segment-active'
-                : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
-            }`}
-          >
-            <span>Bowling</span>
-          </button>
-        </div>
+        <PillNavTabs
+          ariaLabel="Leaderboard group"
+          items={[
+            { key: 'batting', label: 'Batting' },
+            { key: 'bowling', label: 'Bowling' },
+          ]}
+          selectedKey={category}
+          onSelectionChange={(key) => setCategory(key as typeof category)}
+          size="sm"
+          collapse="never"
+        />
       </div>
 
       {isLoading ? (
@@ -1142,40 +1122,19 @@ export function SeasonLeaderboards({
       ) : (
         <div className="space-y-2">
           {/* Stat Tab Controller */}
-          <div
-            role="tablist"
-            aria-label={category === 'batting' ? 'Batting stats' : 'Bowling stats'}
-            className="flex items-center gap-1 overflow-x-auto border-b border-black/[0.08] dark:border-white/[0.1] -mx-1 px-1"
-          >
-            {(category === 'batting' ? battingTabs : bowlingTabs).map((tab) => {
-              const selected =
-                category === 'batting' ? activeBatTab === tab.id : activeBowlTab === tab.id;
-              return (
-                <button
-                  key={`${category}-${tab.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => {
-                    if (category === 'batting') {
-                      setActiveBatTab(tab.id as typeof activeBatTab);
-                    } else {
-                      setActiveBowlTab(tab.id as typeof activeBowlTab);
-                    }
-                  }}
-                  className={`whitespace-nowrap shrink-0 px-2 py-1 text-[9px] font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
-                    selected
-                      ? category === 'bowling'
-                        ? 'border-[#157347] dark:border-[#30D158] text-[#1D1D1F] dark:text-[#F5F5F7]'
-                        : 'border-[#007AFF] dark:border-[#409CFF] text-[#1D1D1F] dark:text-[#F5F5F7]'
-                      : 'border-transparent text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+          <PillNavTabs
+            ariaLabel={category === 'batting' ? 'Batting stats' : 'Bowling stats'}
+            items={(category === 'batting' ? battingTabs : bowlingTabs).map((tab) => ({
+              key: tab.id,
+              label: tab.label,
+            }))}
+            selectedKey={category === 'batting' ? activeBatTab : activeBowlTab}
+            onSelectionChange={(key) => {
+              if (category === 'batting') setActiveBatTab(key as typeof activeBatTab);
+              else setActiveBowlTab(key as typeof activeBowlTab);
+            }}
+            size="sm"
+          />
 
           {renderActiveTable()}
         </div>

@@ -4,6 +4,17 @@ import { Award, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { expandPlayerStyleLabel } from '../components/PlayerRoleStats';
 import { SetupBanner } from '../components/SetupBanner';
+import { PlayerPerformanceChart, type PlayerPerformancePoint } from '../components/player/PlayerPerformanceChart';
+import { PillNavTabs } from '../components/ui/PillNavTabs';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../components/ui/table';
 import { usePlayerMatchScores, type PlayerMatchScoreEntry } from '../hooks/useMatchQueries';
 import { useLeagues, usePlayerById } from '../hooks/useQueries';
 import { DEFAULT_PLAYER_CARD_IMAGE, ROLE_META, sanitizeUrl } from '../lib/constants';
@@ -470,12 +481,13 @@ function CareerStatsTable({
       <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
         {title}
       </h2>
-      <div className="overflow-x-auto rounded-xl border border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#1A1C1B]">
-        <table className="w-full min-w-[760px] border-collapse text-xs sm:text-[13px]">
-          <thead className="bg-[#F4F4F2] text-[#6E6E73] dark:bg-[#202321] dark:text-[#A1A1AA]">
-            <tr>
+      <div className="overflow-hidden rounded-xl border border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#1A1C1B]">
+        <Table className="min-w-[760px] border-collapse text-xs sm:text-[13px]">
+          <TableCaption className="sr-only">{title} career statistics by format.</TableCaption>
+          <TableHeader className="bg-[#F4F4F2] text-[#6E6E73] dark:bg-[#202321] dark:text-[#A1A1AA]">
+            <TableRow className="hover:bg-transparent">
               {columns.map((column, index) => (
-                <th
+                <TableHead
                   key={column.header}
                   scope="col"
                   className={`whitespace-nowrap px-3 py-3 font-medium ${
@@ -483,18 +495,18 @@ function CareerStatsTable({
                   }`}
                 >
                   {column.header}
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((row) => (
-              <tr
+              <TableRow
                 key={row.key}
                 className="border-t border-black/[0.06] text-[#1D1D1F] hover:bg-[#F8F8F6] dark:border-white/[0.06] dark:text-[#E5E5EA] dark:hover:bg-white/[0.03]"
               >
                 {columns.map((column, index) => (
-                  <td
+                  <TableCell
                     key={column.header}
                     className={`whitespace-nowrap px-3 py-3 proportional-nums ${
                       index === 0
@@ -503,12 +515,12 @@ function CareerStatsTable({
                     }`}
                   >
                     {column.value(row)}
-                  </td>
+                  </TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </section>
   );
@@ -696,6 +708,7 @@ export function PlayerDetailPage() {
   const [matchOpponentFilter, setMatchOpponentFilter] = useState('all');
   const [matchVenueFilter, setMatchVenueFilter] = useState('all');
   const [matchScoresLeagueTab, setMatchScoresLeagueTab] = useState('all');
+  const [performanceMetric, setPerformanceMetric] = useState<'runs' | 'wickets'>('runs');
 
   const availableFormats = useMemo(() => {
     const base = player ? getAvailablePlayerFormats(player) : [];
@@ -719,6 +732,25 @@ export function PlayerDetailPage() {
   const formatMatchScores = useMemo(
     () => matchScores.filter((entry) => entry.match.format === activeFormat),
     [matchScores, activeFormat]
+  );
+
+  const performancePoints = useMemo<PlayerPerformancePoint[]>(() =>
+    [...formatMatchScores]
+      .sort((a, b) => (a.match.match_date ?? '').localeCompare(b.match.match_date ?? ''))
+      .slice(-12)
+      .map((entry) => ({
+        key: entry.match.id,
+        opponent: toShortTeamCode(entry.opponentName),
+        date: formatDayMonth(entry.match.match_date),
+        value: performanceMetric === 'runs'
+          ? entry.battingEntries
+              .filter((batting) => !batting.did_not_bat && !batting.innings?.super_over)
+              .reduce((total, batting) => total + (Number(batting.runs) || 0), 0)
+          : entry.bowlingEntries
+              .filter((bowling) => !bowling.innings?.super_over)
+              .reduce((total, bowling) => total + (Number(bowling.wickets) || 0), 0),
+      })),
+    [formatMatchScores, performanceMetric]
   );
 
   const matchFilterOptions = useMemo(() => {
@@ -1401,6 +1433,13 @@ export function PlayerDetailPage() {
       </div>
     ) : null;
 
+  const playerDetailTabs = [
+    { key: 'overview', label: 'Overview' },
+    { key: 'matches', label: 'Matches' },
+    { key: 'performance', label: 'Detailed Performance' },
+    { key: 'info', label: 'Player Info' },
+  ] as const;
+
   return (
     <main className="min-h-screen w-full bg-[#F7F7F6] pb-8 text-[#111]">
       <div className="relative left-1/2 w-screen -translate-x-1/2 bg-[#F7F7F6] pb-4 text-[#111]">
@@ -1497,43 +1536,14 @@ export function PlayerDetailPage() {
       </div>
 
       <div className="border-y border-black/10 bg-[#F7F7F6]">
-        <div
-          role="tablist"
-          aria-label="Player sections"
-          className="mx-auto flex max-w-7xl items-center gap-4 overflow-x-auto px-4 sm:gap-8 sm:px-8"
-        >
-          {(
-            [
-              { key: 'overview', label: 'Overview' },
-              { key: 'matches', label: 'Matches' },
-              { key: 'performance', label: 'Detailed Performance' },
-              { key: 'info', label: 'Player Info' },
-            ] as const
-          ).map((tab) => {
-            const isActive = activePageTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActivePageTab(tab.key)}
-                className={`relative shrink-0 py-3 text-xs font-medium transition-colors sm:text-[13px] ${
-                  isActive
-                    ? 'text-[#111]'
-                    : 'text-[#777] hover:text-[#111]'
-                }`}
-              >
-                {tab.label}
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#16749A]"
-                  />
-                )}
-              </button>
-            );
-          })}
+        <div className="mx-auto max-w-7xl px-4 py-2 sm:px-8">
+          <PillNavTabs
+            items={playerDetailTabs.map((tab) => ({ key: tab.key, label: tab.label }))}
+            selectedKey={activePageTab}
+            onSelectionChange={(key) => setActivePageTab(key as typeof activePageTab)}
+            ariaLabel="Player sections"
+            size="md"
+          />
         </div>
       </div>
 
@@ -1566,40 +1576,89 @@ export function PlayerDetailPage() {
         </section>
       )}
 
+      {activePageTab === 'performance' && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-lg font-semibold">{playerFullName} Performance</h2>
+            {FormatSelector}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              { label: 'Matches', value: formatStats.matches },
+              { label: 'Runs', value: hasBattingData ? formatStats.runs : '—' },
+              { label: 'Wickets', value: hasBowlingData ? formatStats.wickets : '—' },
+              {
+                label: 'Batting Average',
+                value: hasBattingData ? formatStats.avg.toFixed(2) : '—',
+              },
+            ].map((metric) => (
+              <div key={metric.label} className="rounded-xl border border-black/[0.08] bg-white px-3 py-2.5 dark:border-white/[0.08] dark:bg-[#1A1C1B]">
+                <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">{metric.label}</div>
+                <div className="mt-0.5 text-lg font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">{metric.value}</div>
+              </div>
+            ))}
+          </div>
+
+          <section className="space-y-3 rounded-2xl border border-black/[0.08] bg-white p-3 dark:border-white/[0.08] dark:bg-[#1A1C1B] sm:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  {performanceMetric === 'runs' ? 'Runs by match' : 'Wickets by match'}
+                </h3>
+                <p className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                  Latest {performancePoints.length} {activeFormat} matches
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-0.5 rounded-lg bg-black/[0.05] p-0.5 dark:bg-white/[0.08]" role="group" aria-label="Performance chart metric">
+                <button
+                  type="button"
+                  aria-pressed={performanceMetric === 'runs'}
+                  onClick={() => setPerformanceMetric('runs')}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${performanceMetric === 'runs' ? 'apple-segment-active' : 'text-[#6E6E73] dark:text-[#A1A1AA]'}`}
+                >
+                  Runs
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={performanceMetric === 'wickets'}
+                  onClick={() => setPerformanceMetric('wickets')}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${performanceMetric === 'wickets' ? 'apple-segment-active' : 'text-[#6E6E73] dark:text-[#A1A1AA]'}`}
+                >
+                  Wickets
+                </button>
+              </div>
+            </div>
+            {performancePoints.length > 0 ? (
+              <PlayerPerformanceChart
+                points={performancePoints}
+                metric={performanceMetric === 'runs' ? 'Runs' : 'Wickets'}
+              />
+            ) : (
+              <p className="py-12 text-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+                No match-level performance data is available for {activeFormat}.
+              </p>
+            )}
+          </section>
+        </section>
+      )}
+
       {/* MATCHES TAB: Match Scores for Active Format grouped by Series / Year */}
       {activePageTab === 'matches' && (
         <section className="space-y-4">
           {FormatSelector && <div className="flex justify-end px-1">{FormatSelector}</div>}
 
           {matchScoresLeagueTabs.length > 0 && (
-            <div
-              role="tablist"
-              aria-label="Filter match scores by league"
-              className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-black/[0.05] p-0.5 dark:bg-white/[0.08]"
-            >
-              {[
+            <PillNavTabs
+              ariaLabel="Filter match scores by league"
+              selectedKey={activeMatchScoresLeagueTab}
+              onSelectionChange={setMatchScoresLeagueTab}
+              items={[
                 { key: 'all', label: 'All Leagues' },
                 ...matchScoresLeagueTabs,
-              ].map((tab) => {
-                const isSelected = activeMatchScoresLeagueTab === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => setMatchScoresLeagueTab(tab.key)}
-                    className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                      isSelected
-                        ? 'apple-segment-active'
-                        : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:text-white'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
+              ]}
+              size="sm"
+            />
           )}
 
           {formatMatchScores.length === 0 ? (
@@ -1710,48 +1769,21 @@ export function PlayerDetailPage() {
                         {activeFormat}
                       </div>
 
-                      <div
-                        role="tablist"
-                        aria-label={`${group.title} stats view`}
-                        className="inline-flex items-center gap-0.5 rounded-lg bg-black/[0.05] p-0.5 dark:bg-white/[0.08]"
-                      >
-                        <button
-                          type="button"
-                          role="tab"
-                          aria-selected={activeCraft === 'batting'}
-                          onClick={() =>
-                            setSeriesCraftTabs((prev) => ({
-                              ...prev,
-                              [group.key]: 'batting',
-                            }))
-                          }
-                          className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer sm:px-3 sm:py-1 sm:text-[11px] ${
-                            activeCraft === 'batting'
-                              ? 'apple-segment-active'
-                              : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
-                          }`}
-                        >
-                          Batting
-                        </button>
-                        <button
-                          type="button"
-                          role="tab"
-                          aria-selected={activeCraft === 'bowling'}
-                          onClick={() =>
-                            setSeriesCraftTabs((prev) => ({
-                              ...prev,
-                              [group.key]: 'bowling',
-                            }))
-                          }
-                          className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer sm:px-3 sm:py-1 sm:text-[11px] ${
-                            activeCraft === 'bowling'
-                              ? 'apple-segment-active'
-                              : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
-                          }`}
-                        >
-                          Bowling
-                        </button>
-                      </div>
+                      <PillNavTabs
+                        ariaLabel={`${group.title} stats view`}
+                        items={[
+                          { key: 'batting', label: 'Batting' },
+                          { key: 'bowling', label: 'Bowling' },
+                        ]}
+                        selectedKey={activeCraft}
+                        onSelectionChange={(key) =>
+                          setSeriesCraftTabs((prev) => ({
+                            ...prev,
+                            [group.key]: key as 'batting' | 'bowling',
+                          }))
+                        }
+                        size="sm"
+                      />
                     </div>
 
                     <div className="grid grid-cols-4 divide-x divide-black/[0.08] dark:divide-white/[0.08]">

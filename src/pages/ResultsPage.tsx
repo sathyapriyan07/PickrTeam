@@ -11,9 +11,11 @@ import {
   Trophy,
 } from 'lucide-react';
 import { MatchResultCard } from '../components/MatchResultCard';
+import { MatchCardsCarousel } from '../components/MatchCardsCarousel';
 import { SeasonLeaderboards } from '../components/results/SeasonLeaderboards';
 import { ResultsLanding } from '../components/results/ResultsLanding';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { PillNavTabs } from '../components/ui/PillNavTabs';
 import { useAllMatchesForResults, useYearMatchStats } from '../hooks/useMatchQueries';
 import { useLeagues, usePlayers, useTeams, useTournaments } from '../hooks/useQueries';
 import { sanitizeUrl } from '../lib/constants';
@@ -1154,42 +1156,20 @@ export function ResultsPage() {
       </section>
 
       <div className="border-y border-white/10 bg-[#10191D]">
-        <div
-          role="tablist"
-          aria-label="Results sections"
-          className="mx-auto flex max-w-7xl items-center gap-6 overflow-x-auto px-4 sm:gap-8 sm:px-8"
-        >
-          {(
-            [
+        <div className="mx-auto max-w-7xl px-4 py-2 sm:px-8">
+          <PillNavTabs
+            ariaLabel="Results sections"
+            items={[
               { key: 'overview', label: 'Overview' },
               { key: 'matches', label: 'Matches' },
               { key: 'squad', label: 'Squad' },
               { key: 'standings', label: 'Standings' },
               { key: 'details', label: 'Details' },
-            ] as const
-          ).map((tab) => {
-            const isActive = activeResultsTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveResultsTab(tab.key)}
-                className={`relative shrink-0 py-3 text-xs font-medium transition-colors ${
-                  isActive ? 'text-white' : 'text-white/60 hover:text-white/90'
-                }`}
-              >
-                {tab.label}
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#E8808C]"
-                  />
-                )}
-              </button>
-            );
-          })}
+            ]}
+            selectedKey={activeResultsTab}
+            onSelectionChange={(key) => setActiveResultsTab(key as typeof activeResultsTab)}
+            size="md"
+          />
         </div>
       </div>
 
@@ -2014,16 +1994,18 @@ export function ResultsPage() {
             No matches match the current filters.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {filteredYearMatches.slice(0, visibleLimit).map((match) => (
+          <MatchCardsCarousel
+            matches={filteredYearMatches.slice(0, visibleLimit)}
+            ariaLabel={`${activeYearSummary.year} match results`}
+            renderMatch={(match) => (
               <MatchResultCard
                 key={match.id}
                 match={match}
                 homeTeamMeta={teamMetaByName.get(normalizeTeamName(match.home_team_name))}
                 awayTeamMeta={teamMetaByName.get(normalizeTeamName(match.away_team_name))}
               />
-            ))}
-          </div>
+            )}
+          />
         )}
 
         {filteredYearMatches.length > visibleLimit && (

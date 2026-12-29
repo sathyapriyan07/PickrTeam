@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronDown, Search, Users } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { MatchResultCard } from '../components/MatchResultCard';
+import { MatchCardsCarousel } from '../components/MatchCardsCarousel';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCardArt } from '../components/player/PlayerCardArt';
 import { NationalityFlag } from '../components/NationalityFlag';
@@ -1130,9 +1131,11 @@ export function TeamDetailPage() {
               visibleMatchCardsByYear.map(([year, matches]) => (
                 <section key={year} className="space-y-2">
                   <h3 className="font-display text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">{year}</h3>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                    {matches.map((match) => <MatchResultCard key={match.id} match={match} />)}
-                  </div>
+                  <MatchCardsCarousel
+                    matches={matches}
+                    ariaLabel={`${team.name} matches in ${year}`}
+                    renderMatch={(match) => <MatchResultCard key={match.id} match={match} />}
+                  />
                 </section>
               ))
             )}

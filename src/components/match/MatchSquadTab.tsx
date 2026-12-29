@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Plane } from 'lucide-react';
+import { PillNavTabs } from '../ui/PillNavTabs';
 import {
   useMatchPlayingXIPlayers,
   type MatchPlayerImageInfo,
@@ -319,34 +320,17 @@ export function MatchSquadTab({
   return (
     <section aria-busy={isLoading} className="overflow-hidden">
       <div className="px-3 py-1">
-        <div
-          role="tablist"
-          aria-label="Select team Playing XI"
-          className="flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[#CBD2E0] bg-[#E8EBF3] p-0.5 dark:border-[#343B49] dark:bg-[#252B33]"
-        >
-          {([
-            { key: 'left', team: leftTeam },
-            { key: 'right', team: rightTeam },
-          ] as const).map(({ key, team }) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={selectedTeam === key}
-              onClick={() => setSelectedTeam(key)}
-              className={`flex min-w-[calc(50%-0.25rem)] flex-1 items-center justify-center rounded-full px-2 py-1 text-center text-[9px] font-semibold transition-colors ${
-                selectedTeam === key
-                  ? 'bg-[#203F91] text-white'
-                  : 'text-[#17315E] hover:bg-white/50 dark:text-[#D1D5D8]'
-              }`}
-            >
-              <span className="inline-flex min-w-0 items-center justify-center gap-1.5">
-                <SmallTeamLogo meta={team} />
-                <span className="truncate">{team.shortCode}</span>
-              </span>
-            </button>
-          ))}
-        </div>
+        <PillNavTabs
+          ariaLabel="Select team Playing XI"
+          selectedKey={selectedTeam}
+          onSelectionChange={(key) => setSelectedTeam(key as 'left' | 'right')}
+          items={[
+            { key: 'left', label: leftTeam.shortCode, icon: <SmallTeamLogo meta={leftTeam} /> },
+            { key: 'right', label: rightTeam.shortCode, icon: <SmallTeamLogo meta={rightTeam} /> },
+          ]}
+          size="sm"
+          collapse="never"
+        />
       </div>
 
       <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">

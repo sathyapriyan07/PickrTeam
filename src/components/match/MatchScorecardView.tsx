@@ -24,6 +24,7 @@ import {
 import { usePlayers } from '../../hooks/useQueries';
 import { DEFAULT_PLAYER_CARD_IMAGE, sanitizeUrl } from '../../lib/constants';
 import { MatchSquadTab } from './MatchSquadTab';
+import { PillNavTabs } from '../ui/PillNavTabs';
 import type {
   CricketMatch,
   MatchFullScorecard,
@@ -1187,13 +1188,6 @@ export function MatchScorecardView({
     (match.match_number.trim()
       ? formatMatchOrdinal(match.match_number, 'Match')
       : '');
-  const activeTabClass = compactHeader
-    ? 'text-[#005DBA] dark:text-[#8ABEFF] border-[#007AFF]'
-    : 'text-white border-[#FF4A3D]';
-  const inactiveTabClass = compactHeader
-    ? 'text-[#6E6E73] dark:text-[#A1A1AA] border-transparent hover:text-[#1D1D1F] dark:hover:text-white'
-    : 'text-white/70 border-transparent hover:text-white';
-
   return (
     <div className={compactHeader ? 'space-y-4' : 'space-y-0'}>
       <div
@@ -1391,51 +1385,19 @@ export function MatchScorecardView({
 
       {/* Tab Controller: Summary | Scorecard | Match Info */}
       <div className={compactHeader ? 'w-full' : 'border-y border-white/10 bg-[#092B6A]'}>
-        <div
-          role="tablist"
-          aria-label="Match view tabs"
-          className={`mx-auto grid w-full grid-cols-3 items-center gap-1 sm:gap-3 ${
-            compactHeader
-              ? 'border-b border-black/[0.08] dark:border-white/[0.08]'
-              : 'max-w-7xl px-4 sm:px-8'
-          }`}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'summary'}
-            onClick={() => setActiveTab('summary')}
-            className={`relative w-full justify-center px-1 sm:px-4 py-2 border-b-2 text-[10px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
-              activeTab === 'summary' ? activeTabClass : inactiveTabClass
-            }`}
-          >
-            <Trophy className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Summary</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'scorecard'}
-            onClick={() => setActiveTab('scorecard')}
-            className={`relative w-full justify-center px-2 sm:px-4 py-2 border-b-2 text-[10px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
-              activeTab === 'scorecard' ? activeTabClass : inactiveTabClass
-            }`}
-          >
-            <ListOrdered className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Scorecard</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'info'}
-            onClick={() => setActiveTab('info')}
-            className={`relative w-full justify-center px-2 sm:px-4 py-2 border-b-2 text-[10px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
-              activeTab === 'info' ? activeTabClass : inactiveTabClass
-            }`}
-          >
-            <Info className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Match Info</span>
-          </button>
+        <div className={`mx-auto flex justify-center py-1 ${compactHeader ? '' : 'max-w-7xl px-4 sm:px-8'}`}>
+          <PillNavTabs
+            ariaLabel="Match view"
+            selectedKey={activeTab}
+            onSelectionChange={(key) => setActiveTab(key as typeof activeTab)}
+            items={[
+              { key: 'summary', label: 'Summary', icon: <Trophy /> },
+              { key: 'scorecard', label: 'Scorecard', icon: <ListOrdered /> },
+              { key: 'info', label: 'Match Info', icon: <Info /> },
+            ]}
+            collapse="never"
+            size="sm"
+          />
         </div>
       </div>
       </div>
