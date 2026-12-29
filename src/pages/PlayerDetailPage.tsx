@@ -1805,121 +1805,16 @@ export function PlayerDetailPage() {
                     </div>
                   </div>
 
-                  {/* Match Scores Table */}
+                  {/* Collapsible Match Cards */}
                   {isExpanded && (
-                    <div className="overflow-x-auto -mx-4 sm:-mx-5">
-                      <table className="w-full text-center border-collapse">
-                        <thead>
-                          <tr className="bg-[#ECECEE] text-[9px] font-medium text-[#64748B] dark:bg-white/[0.06] dark:text-[#A1A1AA] sm:text-[11px]">
-                            <th className="py-1 pl-4 pr-2 text-left font-medium sm:py-2 sm:pl-5 sm:pr-4">Match</th>
-                            <th className="px-2 py-1 text-center font-medium sm:px-4 sm:py-2">
-                              {activeCraft === 'bowling' ? 'Figures' : 'Score'}
-                            </th>
-                            <th className="px-2 py-1 font-medium sm:px-4 sm:py-2">Date</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-black/[0.06] text-[10px] text-[#1D1D1F] dark:divide-white/[0.06] dark:text-[#F5F5F7] sm:text-xs">
-                          {group.matches.map((entry) => {
-                            const activeBatting = entry.battingEntries.filter(
-                              (b) => !b.did_not_bat
-                            );
-                            const onlyDnb =
-                              entry.battingEntries.length > 0 && activeBatting.length === 0;
-                            const opponentShort = toShortTeamCode(entry.opponentName);
-                            const matchOrdinal = formatMatchOrdinal(
-                              entry.match.match_number,
-                              getMatchDisplayFormat(entry.match)
-                            );
-                            const matchResult = getPlayerMatchResult(entry);
-
-                            const battingDisplay = activeBatting
-                              .map((b) => ({
-                                id: b.id,
-                                runsText: `${b.runs}${b.is_not_out ? '*' : ''}`,
-                                ballsText: `(${b.balls})`,
-                              }));
-                            const bowlingDisplay = entry.bowlingEntries.map((bw) => ({
-                              id: bw.id,
-                              figText: `${bw.wickets}/${bw.runs_conceded}`,
-                              oversText: `(${bw.overs})`,
-                            }));
-
-                            return (
-                              <tr
-                                key={entry.match.id}
-                                className="hover:bg-[#FAFAFC] dark:hover:bg-white/[0.03] transition-colors"
-                              >
-                                <td className="whitespace-nowrap py-1.5 pl-4 pr-2 text-left text-[10px] font-medium sm:py-2.5 sm:pl-5 sm:pr-4 sm:text-xs">
-                                  <Link
-                                    to={`/matches/${entry.match.id}`}
-                                    className="inline-flex items-center gap-1 hover:underline"
-                                  >
-                                    <span>
-                                      {matchOrdinal} vs {opponentShort}
-                                    </span>
-                                    {entry.isPotm && (
-                                      <Award
-                                        className="h-3 w-3 shrink-0 text-[#1D1D1F] dark:text-[#F5F5F7] sm:h-3.5 sm:w-3.5"
-                                        aria-label="Player of the Match"
-                                      />
-                                    )}
-                                    {matchResult && (
-                                      <span
-                                        aria-label={matchResult === 'W' ? 'Team won' : 'Team lost'}
-                                        className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold text-white sm:h-4 sm:w-4 sm:text-[9px] ${
-                                          matchResult === 'W' ? 'bg-[#15803D]' : 'bg-[#B42318]'
-                                        }`}
-                                      >
-                                        {matchResult}
-                                      </span>
-                                    )}
-                                  </Link>
-                                </td>
-
-                                <td className="whitespace-nowrap px-2 py-1.5 text-center text-[10px] sm:px-4 sm:py-2.5 sm:text-sm">
-                                  {activeCraft === 'batting' ? (
-                                    battingDisplay.length > 0 ? (
-                                      <span className="font-medium">
-                                        {battingDisplay.map((b, i) => (
-                                          <span key={b.id}>
-                                            {i > 0 ? ' & ' : ''}
-                                            {b.runsText}{' '}
-                                            <span className="font-normal text-[#64748B] dark:text-[#A1A1AA]">
-                                              {b.ballsText}
-                                            </span>
-                                          </span>
-                                        ))}
-                                      </span>
-                                    ) : onlyDnb ? (
-                                      <span className="text-[#64748B] dark:text-[#A1A1AA]">DNB</span>
-                                    ) : (
-                                      <span className="text-[#64748B] dark:text-[#A1A1AA]">—</span>
-                                    )
-                                  ) : bowlingDisplay.length > 0 ? (
-                                    <span className="font-medium">
-                                      {bowlingDisplay.map((bw, i) => (
-                                        <span key={bw.id}>
-                                          {i > 0 ? ' & ' : ''}
-                                          {bw.figText}{' '}
-                                          <span className="font-normal text-[#64748B] dark:text-[#A1A1AA]">
-                                            {bw.oversText}
-                                          </span>
-                                        </span>
-                                      ))}
-                                    </span>
-                                  ) : (
-                                    <span className="text-[#64748B] dark:text-[#A1A1AA]">—</span>
-                                  )}
-                                </td>
-
-                                <td className="whitespace-nowrap px-2 py-1.5 text-[10px] text-[#64748B] dark:text-[#A1A1AA] sm:px-4 sm:py-2.5 sm:text-xs">
-                                  {formatDayMonth(entry.match.match_date)}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
+                    <div className="ml-3 space-y-2 border-l border-black/[0.08] pl-2 dark:border-white/[0.1] sm:ml-5 sm:pl-3">
+                      {group.matches.map((entry) => (
+                        <PlayerMatchCollapsibleCard
+                          key={entry.match.id}
+                          entry={entry}
+                          activeCraft={activeCraft}
+                        />
+                      ))}
                     </div>
                   )}
                 </div>

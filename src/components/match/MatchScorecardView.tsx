@@ -25,6 +25,7 @@ import { usePlayers } from '../../hooks/useQueries';
 import { DEFAULT_PLAYER_CARD_IMAGE, sanitizeUrl } from '../../lib/constants';
 import { MatchSquadTab } from './MatchSquadTab';
 import { PillNavTabs } from '../ui/PillNavTabs';
+import { FlipCard } from '../ui/FlipCard';
 import type {
   CricketMatch,
   MatchFullScorecard,
@@ -743,7 +744,6 @@ export function MatchScorecardView({
   const [phaseInningsId, setPhaseInningsId] = useState<string | null>(null);
   const [showDeliveries, setShowDeliveries] = useState(false);
   const [failedPotmImageUrl, setFailedPotmImageUrl] = useState<string | null>(null);
-  const [expandedSummaryRows, setExpandedSummaryRows] = useState<Record<string, boolean>>({});
   const [expandedTeamFormRows, setExpandedTeamFormRows] = useState<Record<string, boolean>>({});
   const [showAllHeadToHead, setShowAllHeadToHead] = useState(false);
   const scorecardPlayerIds = useMemo(
@@ -1194,7 +1194,7 @@ export function MatchScorecardView({
         className={
           compactHeader
             ? ''
-            : 'relative left-1/2 w-screen -translate-x-1/2 bg-[#10191D]'
+            : 'relative left-1/2 w-screen -translate-x-1/2'
         }
       >
       {/* Match result header */}
@@ -1282,21 +1282,13 @@ export function MatchScorecardView({
         )}
       </section>
       ) : (
-        <section className="relative isolate overflow-hidden bg-[#06265C] text-white">
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 opacity-30"
-            style={{
-              backgroundImage:
-                'repeating-conic-gradient(from 220deg at 50% 100%, rgba(32,92,170,.45) 0deg 7deg, transparent 7deg 23deg)',
-            }}
-          />
+        <section className="relative isolate overflow-hidden bg-transparent text-[#1D1D1F] dark:text-[#F5F5F7]">
           <div className="relative mx-auto max-w-7xl px-3 py-2 sm:px-8 sm:py-3">
             <div className="flex h-6 items-center justify-between gap-2">
               <Link
                 to={seriesHref}
                 aria-label={`Back to ${seriesLabel || 'results'}`}
-                className="inline-flex min-w-0 items-center gap-1 rounded-md p-1 text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="inline-flex min-w-0 items-center gap-1 rounded-md p-1 text-[#586474] transition-colors hover:bg-black/[0.05] hover:text-[#1D1D1F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:bg-white/[0.08] dark:hover:text-white"
               >
                 <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span className="truncate text-[10px] font-medium">
@@ -1309,7 +1301,7 @@ export function MatchScorecardView({
                     <button
                       type="button"
                       onClick={onEditScorecard}
-                      className="rounded border border-white/20 bg-white/10 px-2 py-1 text-[9px] font-medium text-white transition-colors hover:bg-white/20"
+                      className="rounded border border-[#D8DEE5] bg-white/70 px-2 py-1 text-[9px] font-medium text-[#1D1D1F] transition-colors hover:bg-white dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.08]"
                     >
                       {innings.length === 0 ? 'Add Scorecard' : 'Edit Scorecard'}
                     </button>
@@ -1317,7 +1309,7 @@ export function MatchScorecardView({
                   {publicLinkTo && (
                     <Link
                       to={publicLinkTo}
-                      className="inline-flex items-center gap-1 rounded border border-white/20 bg-white/10 px-2 py-1 text-[9px] font-medium text-white transition-colors hover:bg-white/20"
+                      className="inline-flex items-center gap-1 rounded border border-[#D8DEE5] bg-white/70 px-2 py-1 text-[9px] font-medium text-[#1D1D1F] transition-colors hover:bg-white dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.08]"
                     >
                       Open Page
                       <ExternalLink className="h-3 w-3" />
@@ -1329,7 +1321,7 @@ export function MatchScorecardView({
             <h1 className="sr-only">
               {match.title || `${leftSide.name} vs ${rightSide.name}`}
             </h1>
-            <div className="mt-1 text-center text-[10px] font-semibold leading-4 text-white sm:text-xs">
+            <div className="mt-1 text-center text-[10px] font-semibold leading-4 text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-xs">
               {heroResultText}
             </div>
 
@@ -1369,13 +1361,13 @@ export function MatchScorecardView({
               </span>
             </div>
 
-            <div className="mt-2 text-center text-[10px] font-semibold leading-4 text-white">
+            <div className="mt-2 text-center text-[10px] font-semibold leading-4 text-[#1D1D1F] dark:text-[#F5F5F7]">
               {matchFooterStatus}
               {infoDate && `${matchFooterStatus ? ' · ' : ''}${infoDate}`}
               {matchTime && `, ${matchTime}`}
             </div>
             {match.venue && (
-              <div className="text-center text-[10px] leading-4 text-white/75">
+              <div className="text-center text-[10px] leading-4 text-[#586474] dark:text-[#A1A1AA]">
                 {match.venue}
               </div>
             )}
@@ -1384,7 +1376,7 @@ export function MatchScorecardView({
       )}
 
       {/* Tab Controller: Summary | Scorecard | Match Info */}
-      <div className={compactHeader ? 'w-full' : 'border-y border-white/10 bg-[#092B6A]'}>
+      <div className="w-full">
         <div className={`mx-auto flex justify-center py-1 ${compactHeader ? '' : 'max-w-7xl px-4 sm:px-8'}`}>
           <PillNavTabs
             ariaLabel="Match view"
@@ -1397,6 +1389,8 @@ export function MatchScorecardView({
             ]}
             collapse="never"
             size="sm"
+            surface="none"
+            className="match-view-nav"
           />
         </div>
       </div>
@@ -1593,6 +1587,11 @@ export function MatchScorecardView({
                             ? ['Not out']
                             : []),
                         ],
+                            statGrid: [
+                              { label: '4s', value: entry.fours },
+                              { label: '6s', value: entry.sixes },
+                              { label: 'SR', value: Number(entry.strike_rate).toFixed(2) },
+                            ],
                       }));
                     const bowlingPerformers = [...(inn.bowling ?? [])]
                       .filter((entry) => entry.wickets > 0)
@@ -1614,6 +1613,11 @@ export function MatchScorecardView({
                           `${entry.wickets} wickets · ${entry.runs_conceded} runs`,
                           `Economy: ${Number(entry.economy).toFixed(2)}`,
                         ],
+                        statGrid: [
+                          { label: 'W', value: entry.wickets },
+                          { label: 'R', value: entry.runs_conceded },
+                          { label: 'Econ', value: Number(entry.economy).toFixed(2) },
+                        ],
                       }));
                     const battingTeam = toShortTeamCode(inn.batting_team_name);
                     const performers = [...battingPerformers, ...bowlingPerformers];
@@ -1630,70 +1634,84 @@ export function MatchScorecardView({
                             No batting or bowling figures recorded.
                           </div>
                         ) : (
-                          <div className="divide-y divide-black/[0.08] dark:divide-white/[0.08]">
+                          <div className="grid grid-cols-3 gap-1.5 py-2 sm:gap-3 sm:py-3">
                             {performers.map((performer) => {
-                              const expanded = Boolean(expandedSummaryRows[performer.key]);
+                              const imageSrc =
+                                sanitizeUrl(playerImages[performer.playerId ?? '']?.cardImageUrl) ||
+                                DEFAULT_PLAYER_CARD_IMAGE;
                               return (
-                                <div key={performer.key} className="py-2.5 sm:py-3">
-                                  <div className="flex items-center gap-2 sm:gap-3">
-                                    <ScorecardPlayerImage
-                                      image={
-                                        performer.playerId
-                                          ? playerImages[performer.playerId]
-                                          : null
-                                      }
-                                      size="sm"
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                      {performer.playerId ? (
-                                        <Link
-                                          to={`/players/${performer.playerId}`}
-                                          className="block truncate text-[13px] font-semibold leading-4 text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline sm:text-sm"
-                                        >
-                                          {renderPlayerName(performer.playerId, performer.name)}
-                                        </Link>
-                                      ) : (
-                                        <div className="truncate text-[13px] font-semibold leading-4 text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-sm">
-                                          {renderPlayerName(performer.playerId, performer.name)}
+                                <FlipCard
+                                  key={performer.key}
+                                  ariaLabel={`Flip ${performer.name} performance card`}
+                                  front={
+                                    <div className="relative flex h-full flex-col items-center justify-end overflow-hidden p-1.5 text-[#1D1D1F] dark:text-white">
+                                      <div className="absolute inset-x-0 top-0 h-[48%] overflow-hidden bg-[#E9EEF6] dark:bg-[#202833]">
+                                        <img
+                                          src={imageSrc}
+                                          alt=""
+                                          loading="lazy"
+                                          decoding="async"
+                                          referrerPolicy="no-referrer"
+                                          className="h-full w-full object-contain"
+                                        />
+                                      </div>
+                                      <div className="relative z-[1] w-full rounded-lg bg-white px-1 py-1.5 text-center shadow-sm dark:bg-[#11151b]">
+                                        <div className="truncate text-[10px] font-semibold sm:text-sm">
+                                          {performer.playerId ? (
+                                            <Link
+                                              to={`/players/${performer.playerId}`}
+                                              onClick={(event) => event.stopPropagation()}
+                                              className="hover:underline"
+                                            >
+                                              {renderPlayerName(performer.playerId, performer.name)}
+                                            </Link>
+                                          ) : (
+                                            renderPlayerName(performer.playerId, performer.name)
+                                          )}
                                         </div>
-                                      )}
-                                      <div className="text-[10px] leading-4 text-[#6E6E73] dark:text-[#A1A1AA] sm:text-xs">
-                                        {performer.metric}
+                                        <div className="mt-0.5 truncate text-[8px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                                          {performer.metric}
+                                        </div>
+                                        <div className="mt-0.5 text-[14px] font-bold leading-4 sm:text-lg">
+                                          {performer.figure}
+                                        </div>
                                       </div>
                                     </div>
-                                    <button
-                                      type="button"
-                                      aria-expanded={expanded}
-                                      aria-label={`${expanded ? 'Hide' : 'Show'} ${performer.name} details`}
-                                      onClick={() =>
-                                        setExpandedSummaryRows((previous) => ({
-                                          ...previous,
-                                          [performer.key]: !previous[performer.key],
-                                        }))
-                                      }
-                                      className="shrink-0 inline-flex items-center gap-1 text-[13px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] sm:gap-1 sm:text-sm"
-                                    >
-                                      <span>{performer.figure}</span>
-                                      {expanded ? (
-                                        <ChevronDown className="h-4 w-4 rotate-180" />
-                                      ) : (
-                                        <ChevronDown className="h-4 w-4" />
-                                      )}
-                                    </button>
-                                  </div>
-                                  {expanded && (
-                                    <div className="ml-8 mt-2 grid grid-cols-1 gap-1 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] sm:ml-10 sm:mt-3 sm:grid-cols-3 sm:gap-2 sm:text-sm">
-                                      {performer.details.map((detail) => (
-                                        <span
-                                          key={detail}
-                                          className="rounded-md bg-[#F5F5F7] dark:bg-[#25252B] px-2.5 py-2"
-                                        >
-                                          {detail}
-                                        </span>
-                                      ))}
+                                  }
+                                  back={
+                                    <div className="flex h-full flex-col justify-between p-3 text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                      <div>
+                                        <div className="text-[12px] font-semibold sm:text-sm">
+                                          {performer.name}
+                                        </div>
+                                        <div className="mt-1 text-lg font-bold text-[#203F91] dark:text-[#8ABEFF]">
+                                          {performer.figure}
+                                        </div>
+                                      </div>
+                                          <div className="grid grid-cols-3 gap-1.5">
+                                            {performer.statGrid.map((stat) => (
+                                              <div
+                                                key={stat.label}
+                                                className="rounded-lg bg-[#F5F7FA] px-1 py-2 text-center dark:bg-[#252B33]"
+                                              >
+                                                <div className="text-[8px] font-medium uppercase text-[#6E6E73] dark:text-[#A1A1AA]">
+                                                  {stat.label}
+                                                </div>
+                                                <div className="mt-0.5 text-[12px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                                  {stat.value}
+                                                </div>
+                                              </div>
+                                            ))}
+                                          </div>
+                                          <div className="text-center text-[9px] font-medium text-[#586474] dark:text-[#C7CDD5]">
+                                            {performer.metric}
+                                          </div>
+                                      <div className="text-center text-[9px] font-medium text-[#8A929E]">
+                                        Tap to flip
+                                      </div>
                                     </div>
-                                  )}
-                                </div>
+                                  }
+                                />
                               );
                             })}
                           </div>
@@ -1835,35 +1853,28 @@ export function MatchScorecardView({
         >
           {/* Team and innings score switcher */}
           <div className="w-full">
-            <div
-              role="group"
-              aria-label="Select innings scorecard"
-              className="flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[#CBD2E0] bg-[#E8EBF3] p-1 dark:border-[#343B49] dark:bg-[#252B33]"
-            >
-              {innings.map((inn, idx) => {
+            <PillNavTabs
+              ariaLabel="Select innings scorecard"
+              selectedKey={activeInnings.id}
+              onSelectionChange={(key) =>
+                setActiveInningsIdx(innings.findIndex((inn) => inn.id === key))
+              }
+              items={innings.map((inn) => {
                 const code = teamNamesMatch(inn.batting_team_name, match.home_team_name)
                   ? homeShort
                   : teamNamesMatch(inn.batting_team_name, match.away_team_name)
                     ? awayShort
                     : toShortTeamCode(inn.batting_team_name);
-
-                return (
-                  <button
-                    key={inn.id}
-                    type="button"
-                    onClick={() => setActiveInningsIdx(idx)}
-                    aria-pressed={idx === activeInningsIdx}
-                    className={`min-w-[calc(50%-0.25rem)] flex-1 rounded-full px-3 py-1.5 text-center whitespace-nowrap text-[10px] font-semibold transition-colors cursor-pointer ${
-                      idx === activeInningsIdx
-                        ? 'bg-[#203F91] text-white'
-                        : 'text-[#17315E] hover:bg-white/50 dark:text-[#D1D5D8]'
-                    }`}
-                  >
-                    {inn.super_over ? `SO ${code}` : `1st ${code}`}
-                  </button>
-                );
+                return {
+                  key: inn.id,
+                  label: inn.super_over ? `SO ${code}` : `1st ${code}`,
+                };
               })}
-            </div>
+              collapse="never"
+              size="sm"
+              surface="none"
+              className="innings-nav"
+            />
           </div>
 
           {showDeliveries ? (
@@ -1926,14 +1937,14 @@ export function MatchScorecardView({
             <>
               {/* Batting Table */}
               <section
-                className={`overflow-hidden bg-transparent ${
-                  compactHeader ? '-mx-3 dark:-mx-4 sm:-mx-5' : '-mx-4 sm:-mx-6'
+                className={`overflow-hidden rounded-xl border border-[#D8DEE5] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#1D2830] dark:bg-[#080D10] ${
+                  compactHeader ? '-mx-1 sm:mx-0' : '-mx-1 sm:mx-0'
                 }`}
               >
-                <div className="overflow-x-hidden md:overflow-x-auto">
-                  <table className="w-full table-fixed text-left text-[11px]">
+                <div className="w-full overflow-x-auto">
+                  <table className="w-full min-w-[680px] table-fixed text-left text-[11px]">
                     <colgroup>
-                      <col className="w-[54%]" />
+                      <col className="w-[32%]" />
                       <col className="w-[8%]" />
                       <col className="w-[8%]" />
                       <col className="w-[8%]" />
@@ -1943,7 +1954,7 @@ export function MatchScorecardView({
                     </colgroup>
                     <thead>
                       <tr className="border-b border-[#D8DEE5] bg-[#F8F8F8] text-[#0F172A] dark:border-[#1D2830] dark:bg-[#10151D] dark:text-[#D1D5D8]">
-                        <th className="py-2 px-2 font-semibold sm:px-3">
+                        <th className="sticky left-0 z-10 bg-[#F8F8F8] py-2 px-2 font-semibold sm:px-3 dark:bg-[#10151D]">
                           Batting
                         </th>
                         <th className="py-2 px-1 text-right font-medium">R</th>
@@ -1963,7 +1974,7 @@ export function MatchScorecardView({
                                 key={b.id}
                                 className="border-b border-[#E5E7EB] text-[#65748B] dark:border-[#1D2830] dark:text-[#8B98AA]"
                               >
-                                <td className="min-w-0 px-2 py-2 sm:px-3">
+                                <td className="sticky left-0 z-[1] min-w-0 bg-white px-2 py-2 sm:px-3 dark:bg-[#080D10]">
                                   <div className="flex min-w-0 items-center gap-2">
                                     {b.player_id && (
                                       <ScorecardPlayerImage
@@ -1987,7 +1998,7 @@ export function MatchScorecardView({
                               key={b.id}
                               className="border-b border-[#E6E9ED] hover:bg-[#F7F9FA] dark:border-[#1D2830] dark:hover:bg-white/[0.025]"
                             >
-                            <td className="min-w-0 px-2 py-0 sm:px-3">
+                            <td className="sticky left-0 z-[1] min-w-0 bg-white px-2 py-0 sm:px-3 dark:bg-[#080D10]">
                               <div className="flex min-w-0 items-center gap-2">
                                 {b.player_id && (
                                   <ScorecardPlayerImage
@@ -2045,7 +2056,7 @@ export function MatchScorecardView({
 
                       {activeInnings.extras && (
                         <tr className="border-b border-[#DCE3EE] bg-[#EEF2FF] text-[#17315E] dark:border-b-[#1D2830] dark:bg-[#14213A] dark:text-[#E5E7EB]">
-                          <td className="py-2 px-2 font-semibold sm:px-3">Extras</td>
+                          <td className="sticky left-0 z-[1] bg-[#EEF2FF] py-2 px-2 font-semibold sm:px-3 dark:bg-[#14213A]">Extras</td>
                           <td className="py-2 px-1 text-right font-semibold">
                             {activeInnings.extras.total_extras}
                           </td>
@@ -2056,7 +2067,7 @@ export function MatchScorecardView({
                       )}
 
                       <tr className="bg-[#17316E] font-semibold text-white">
-                        <td className="py-2.5 px-2 sm:px-3">Total</td>
+                        <td className="sticky left-0 z-[1] bg-[#17316E] py-2.5 px-2 sm:px-3">Total</td>
                         <td colSpan={6} className="py-2.5 px-2 text-left sm:px-3">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                             <span className="font-bold">
@@ -2080,14 +2091,14 @@ export function MatchScorecardView({
 
               {/* Bowling Table */}
               <section
-                className={`overflow-hidden bg-transparent ${
-                  compactHeader ? '-mx-3 dark:-mx-4 sm:-mx-5' : '-mx-4 sm:-mx-6'
+                className={`overflow-hidden rounded-xl border border-[#D8DEE5] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#1D2830] dark:bg-[#080D10] ${
+                  compactHeader ? '-mx-1 sm:mx-0' : '-mx-1 sm:mx-0'
                 }`}
               >
-                <div className="overflow-x-hidden md:overflow-x-auto">
-                  <table className="w-full table-fixed text-left text-[11px]">
+                <div className="w-full overflow-x-auto">
+                  <table className="w-full min-w-[720px] table-fixed text-left text-[11px]">
                     <colgroup>
-                      <col className="w-[36%]" />
+                      <col className="w-[22%]" />
                       <col className="w-[10%]" />
                       <col className="w-[6%]" />
                       <col className="w-[7%]" />
@@ -2100,7 +2111,7 @@ export function MatchScorecardView({
                     </colgroup>
                     <thead>
                       <tr className="border-b border-[#D8DEE5] bg-[#F8F8F8] text-[#0F172A] dark:border-[#1D2830] dark:bg-[#10151D] dark:text-[#D1D5D8]">
-                        <th className="py-2 px-2 font-semibold sm:px-3">Bowler</th>
+                        <th className="sticky left-0 z-10 bg-[#F8F8F8] py-2 px-2 font-semibold sm:px-3 dark:bg-[#10151D]">Bowler</th>
                         <th className="py-2 px-1 text-right font-medium">
                           {hundredMatch ? 'Balls' : 'O'}
                         </th>
@@ -2120,7 +2131,7 @@ export function MatchScorecardView({
                           key={bw.id}
                           className="border-b border-[#E6E9ED] last:border-0 hover:bg-[#F7F9FA] dark:border-[#1D2830] dark:hover:bg-white/[0.025]"
                         >
-                          <td className="min-w-0 px-2 py-0 sm:px-3">
+                          <td className="sticky left-0 z-[1] min-w-0 bg-white px-2 py-0 sm:px-3 dark:bg-[#080D10]">
                             <div className="flex items-center gap-2">
                               {bw.player_id && (
                                 <ScorecardPlayerImage

@@ -16,6 +16,7 @@ export function PillNavTabs({
   className,
   collapse = 'auto',
   size = 'sm',
+  surface = 'glass',
 }: {
   items: PillNavTabItem[];
   selectedKey: string;
@@ -24,6 +25,7 @@ export function PillNavTabs({
   className?: string;
   collapse?: 'auto' | 'always' | 'never';
   size?: 'sm' | 'md' | 'lg';
+  surface?: 'glass' | 'solid' | 'none';
 }) {
   const { isDark } = useTheme();
   const navItems = items.map((item) => ({
@@ -45,6 +47,7 @@ export function PillNavTabs({
       theme={isDark ? 'dark' : 'light'}
       layout="joined"
       size={size}
+      surface={surface}
       collapse={collapse}
       ariaLabel={ariaLabel}
       className={className}
