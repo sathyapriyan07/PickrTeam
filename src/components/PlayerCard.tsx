@@ -105,7 +105,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
         <div className="flex items-center justify-between gap-2">
           <Link
             to={`/players/${player.id}`}
-            className="text-[11px] sm:text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:opacity-75 whitespace-nowrap"
+            className="text-xs font-medium text-foreground transition-colors hover:opacity-75 whitespace-nowrap"
           >
             Profile
           </Link>
@@ -117,9 +117,9 @@ function PlayerCardComponent(props: PlayerCardProps) {
                 props.onViewStats?.(player);
               }}
               aria-label={`View T20 stats for ${player.name}`}
-              className="apple-btn-white px-2.5 py-1 text-[11px] sm:text-xs inline-flex items-center gap-1 whitespace-nowrap"
+              className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted whitespace-nowrap"
             >
-              <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#6E6E73] dark:text-[#A1A1AA]" />
+              <BarChart3 className="h-4 w-4 text-muted-foreground" />
               <span>Stats</span>
             </button>
           )}
@@ -316,7 +316,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
 
   return (
     <article
-      className={`flex flex-col justify-between overflow-hidden rounded-sm border border-border bg-card transition-colors duration-150 ${
+      className={`flex flex-col justify-between overflow-hidden ${directory ? 'rounded-xl' : 'rounded-sm'} border border-border bg-card transition-colors duration-150 ${
         isSelected
           ? 'ring-1 ring-primary/40 border-primary/40'
           : 'hover:border-foreground/25'
@@ -329,7 +329,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
             role={roleMeta.fullName}
             avatarUrl={photoUrl}
             teamColor={avatarTeam?.color_hex}
-            className={`${compact ? 'h-24' : directory ? 'h-28 sm:h-32' : 'h-32 sm:h-36'}`}
+            className={`${compact ? 'h-24' : directory ? 'h-36 sm:h-40' : 'h-32 sm:h-36'}`}
           />
         </Link>
         {/* Bottom Section (Below Divider Line): Full-Width Role Stats Grid */}
@@ -352,7 +352,7 @@ function PlayerCardComponent(props: PlayerCardProps) {
           compact
             ? 'px-2 py-1.5'
             : directory
-            ? 'px-2 py-1.5 sm:px-3 sm:py-2'
+            ? 'px-3 py-2 sm:px-4 sm:py-3'
             : 'px-2.5 sm:px-3 py-2'
         } ${
           isSelected

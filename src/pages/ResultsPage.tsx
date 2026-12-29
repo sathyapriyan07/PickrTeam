@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { MatchResultCard } from '../components/MatchResultCard';
 import { SeasonLeaderboards } from '../components/results/SeasonLeaderboards';
+import { ResultsLanding } from '../components/results/ResultsLanding';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { useAllMatchesForResults, useYearMatchStats } from '../hooks/useMatchQueries';
 import { useLeagues, usePlayers, useTeams, useTournaments } from '../hooks/useQueries';
@@ -1021,207 +1022,14 @@ export function ResultsPage() {
   // YEAR OVERVIEW (/results)
   // ---------------------------------------------------------------------------
   if (!year) {
-    const activeLeagueMatches = activeOverviewLeague?.matches ?? [];
-    const totalMatches = activeLeagueMatches.length;
-    const totalSeasons = overviewYearSummaries.filter((y) => y.year !== 'Unknown').length;
-    const totalCompleted = activeOverviewLeague?.completedCount ?? 0;
-
     return (
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-4">
-        <div className="space-y-3 border-b border-black/[0.06] pb-4 dark:border-white/10">
-          <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-4">
-            <div className="space-y-0.5">
-              <div className="text-xs font-semibold text-[#1D1D1F]">Match Archive</div>
-              <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white">
-                {activeOverviewLeague ? `${activeOverviewLeague.info.shortCode} Results by Year` : 'Results by Year'}
-              </h1>
-              <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
-                {activeOverviewLeague
-                  ? `${activeOverviewLeague.info.label} seasons — select a year for standings, Top 5 leaderboards, and scorecards.`
-                  : 'Select a year to explore detailed season standings, top performers, and full match scorecards.'}
-              </p>
-            </div>
-            {totalMatches > 0 && (
-              <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] sm:gap-4 sm:text-xs">
-                <span>
-                  <strong className="text-[#1D1D1F] dark:text-white">{totalMatches}</strong> matches
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  <strong className="text-[#1D1D1F] dark:text-white">{totalSeasons}</strong>{' '}
-                  {totalSeasons === 1 ? 'year' : 'years'}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  <strong className="text-[#1D1D1F] dark:text-white">{totalCompleted}</strong> completed
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* League Switcher Tabs */}
-          {overviewLeagues.length > 0 && (
-            <div
-              role="tablist"
-              aria-label="Filter results by league"
-              className="apple-segmented flex w-full flex-nowrap items-center gap-0.5"
-            >
-              {overviewLeagues.map((l) => {
-                const selected = activeOverviewLeague?.info.key === l.info.key;
-                const logoUrl = leagueLogosByKey.get(l.info.key);
-                return (
-                  <button
-                    key={l.info.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    aria-label={`${l.info.label} (${l.matches.length} matches)`}
-                    onClick={() => setSearchParams({ league: l.info.key }, { replace: true })}
-                    className={`flex min-w-0 flex-1 items-center justify-center gap-1 px-1 py-1 text-[10px] font-medium leading-tight transition-colors cursor-pointer sm:gap-1.5 sm:px-2 sm:py-1.5 sm:text-xs ${
-                      selected
-                        ? 'apple-segment-active'
-                        : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
-                    }`}
-                  >
-                    {logoUrl && (
-                      <img
-                        src={logoUrl}
-                        alt=""
-                        referrerPolicy="no-referrer"
-                        className="hidden h-4 w-4 shrink-0 select-none object-contain sm:block"
-                      />
-                    )}
-                    <span className="truncate">{l.info.code || l.info.shortCode}</span>
-                    <span
-                      className={`hidden text-[10px] sm:inline ${
-                        selected
-                          ? 'text-[#6E6E73] dark:text-[#A1A1AA]'
-                          : 'text-[#8E8E93] dark:text-[#71717A]'
-                      }`}
-                    >
-                      {l.matches.length}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {overviewYearSummaries.length === 0 ? (
-          <div className="apple-card p-10 text-center space-y-3">
-            <Trophy className="w-8 h-8 text-[#6E6E73] mx-auto" />
-            <h2 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">
-              No Match Results Yet
-            </h2>
-            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA] max-w-md mx-auto">
-              Import scorecards in the Admin Console to browse season-by-season results and detailed match cards.
-            </p>
-            <div className="pt-2">
-              <Link to="/admin" className="apple-btn-primary inline-flex items-center gap-1.5 px-5 py-2 text-xs">
-                <span>Open Admin Importer</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {overviewYearSummaries.map((summary) => (
-              <Link
-                key={`${activeOverviewLeague?.info.key ?? 'league'}-${summary.year}`}
-                to={buildResultsUrl(summary.year, activeOverviewLeague?.info.key)}
-                className="apple-card group h-full p-4 flex flex-col gap-3 hover:border-[#007AFF]/40 dark:hover:border-[#0A84FF]/50 transition-colors"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="font-display text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white ">
-                      {summary.year}
-                    </div>
-                    <div className="text-xs text-[#6E6E73] dark:text-[#A1A1AA] mt-0.5 ">
-                      {summary.matches.length} {summary.matches.length === 1 ? 'match' : 'matches'}
-                      {summary.completedCount !== summary.matches.length
-                        ? ` · ${summary.completedCount} completed`
-                        : ''}
-                    </div>
-                  </div>
-                  <span className="rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-2 py-0.5 text-[11px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {summary.formats.join(', ')}
-                  </span>
-                </div>
-
-                <div className="flex-1 space-y-1 text-xs border-t border-black/[0.06] dark:border-white/[0.08] pt-2">
-                  {summary.firstDate && summary.lastDate && (
-                    <div className="flex items-center gap-1.5 text-[#6E6E73] dark:text-[#A1A1AA]">
-                      <Calendar className="w-3.5 h-3.5 shrink-0" />
-                      <span className=" truncate">
-                        {formatShortDate(summary.firstDate)} – {formatShortDate(summary.lastDate)}
-                      </span>
-                    </div>
-                  )}
-                  {summary.topTeam && (
-                    <div className="flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#E5E5EA]">
-                      <Trophy className="w-3.5 h-3.5 text-[#1D1D1F] shrink-0" />
-                      <span className="min-w-0 truncate">
-                        Most wins: <strong className="font-semibold">{summary.topTeam.name}</strong>{' '}
-                        <span className="text-[#6E6E73] dark:text-[#A1A1AA] ">
-                          ({summary.topTeam.wins})
-                        </span>
-                      </span>
-                    </div>
-                  )}
-                  <div className="grid grid-cols-[14px_48px_minmax(0,1fr)] items-center gap-1.5 text-[#1D1D1F] dark:text-[#E5E5EA]">
-                    <Award className="w-3.5 h-3.5" />
-                    <span className="text-[#6E6E73] dark:text-[#A1A1AA]">Winner:</span>
-                    {summary.winner ? (
-                      <span className="inline-flex items-center gap-1.5 w-fit max-w-full min-w-0 rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-1.5 py-0.5">
-                        <TeamMark
-                          name={summary.winner}
-                          meta={summary.teamMetaByName.get(normalizeTeamName(summary.winner))}
-                        />
-                        <strong className="font-semibold truncate">{summary.winner}</strong>
-                      </span>
-                    ) : (
-                      <span className="text-[#6E6E73] dark:text-[#A1A1AA]">Not recorded</span>
-                    )}
-                  </div>
-                  <div className="space-y-1 text-[#1D1D1F] dark:text-[#E5E5EA]">
-                    <span className="block text-[#6E6E73] dark:text-[#A1A1AA]">
-                      Qualified
-                    </span>
-                    {summary.qualifiedTeams.length > 0 ? (
-                      <div className="grid grid-cols-2 gap-1 min-w-0">
-                        {summary.qualifiedTeams.map((team) => (
-                          <span key={team} title={team} className="inline-flex items-center gap-1 max-w-full min-w-0 rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#F6F7F6] dark:bg-[#222523] px-1.5 py-0.5">
-                            <TeamMark
-                              name={team}
-                              meta={summary.teamMetaByName.get(normalizeTeamName(team))}
-                            />
-                            <span className="truncate">{team}</span>
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-[#6E6E73] dark:text-[#A1A1AA]">No standings</span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-auto space-y-1.5">
-                  {activeOverviewLeague && (
-                    <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1AA] truncate">
-                      {activeOverviewLeague.info.label}
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    <span>View detailed results</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </main>
+      <ResultsLanding
+        leagues={overviewLeagues}
+        activeLeague={activeOverviewLeague}
+        seasons={overviewYearSummaries}
+        leagueLogos={leagueLogosByKey}
+        onSelectLeague={(key) => setSearchParams({ league: key }, { replace: true })}
+      />
     );
   }
 

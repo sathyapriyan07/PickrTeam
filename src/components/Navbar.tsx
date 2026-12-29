@@ -11,13 +11,13 @@ export function Navbar() {
   const navigate = useNavigate();
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `whitespace-nowrap shrink-0 px-2 py-1.5 rounded-sm text-[11px] font-semibold transition-colors ${
+    `whitespace-nowrap shrink-0 px-2.5 py-2 rounded-md text-xs font-medium transition-colors ${
       isActive
         ? 'bg-[#EAF2FF] dark:bg-[#142A48] text-[#005DBA] dark:text-[#B9D7FF]'
         : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white hover:bg-[#F6F7F6] dark:hover:bg-[#222523]'
     }`;
   const mobileNavLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center min-h-9 px-3 rounded-sm text-xs font-semibold transition-colors ${
+    `flex items-center min-h-9 px-3 rounded-md text-xs font-medium transition-colors ${
       isActive
         ? 'bg-[#EAF2FF] dark:bg-[#142A48] text-[#005DBA] dark:text-[#B9D7FF]'
         : 'text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#EFEFEE] dark:hover:bg-[#222523]'
@@ -31,10 +31,10 @@ export function Navbar() {
 
   return (
     <header
-      className="sticky top-0 z-40 border-b border-border backdrop-blur-md"
+      className="sticky top-0 z-40 border-b border-border"
       style={{ backgroundColor: 'var(--portal-nav)' }}
     >
-      <div className="mx-auto flex h-12 max-w-7xl items-center justify-between gap-2 px-3 sm:px-5 md:gap-4">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 md:gap-4">
         {/* Zone 1: Brand wordmark */}
         <Link
           to="/"
@@ -60,7 +60,7 @@ export function Navbar() {
             Results
           </NavLink>
           <details className="group relative">
-            <summary className="flex cursor-pointer list-none items-center gap-1 whitespace-nowrap rounded-sm px-2 py-1.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+            <summary className="flex cursor-pointer list-none items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
               Tools
               <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" aria-hidden="true" />
             </summary>
@@ -82,7 +82,7 @@ export function Navbar() {
             onClick={toggleTheme}
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
             title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border border-border bg-surface-raised text-foreground transition-colors hover:bg-muted"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-border bg-surface-raised text-foreground transition-colors hover:bg-muted"
           >
             {isDark ? <Sun className="w-3.5 h-3.5 text-[#1D1D1F]" /> : <Moon className="w-3.5 h-3.5" />}
           </button>
@@ -107,7 +107,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-foreground transition-colors hover:bg-muted md:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted md:hidden"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
           >

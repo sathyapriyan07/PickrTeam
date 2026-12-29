@@ -92,7 +92,7 @@ export function useHomeMatchesAndStandings() {
         .limit(200);
 
       if (error) throw new Error(error.message);
-      const matches = (data ?? []) as CricketMatch[];
+      const matches = (data ?? []) as unknown as CricketMatch[];
 
       const leagueIds = [...new Set(matches.map((match) => match.league_id).filter((id): id is string => Boolean(id)))];
       const tournamentIds = [...new Set(matches.map((match) => match.tournament_id).filter((id): id is string => Boolean(id)))];

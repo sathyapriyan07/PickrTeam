@@ -2,30 +2,23 @@ import { Database } from 'lucide-react';
 
 export function SetupBanner() {
   return (
-    <div className="apple-card p-6 sm:p-8 bg-white">
-      <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-        <div className="w-11 h-11 rounded-2xl bg-[#EEF5FF] text-[#1D1D1F] flex items-center justify-center shrink-0">
-          <Database className="w-5 h-5" />
-        </div>
-        <div className="space-y-3">
-          <h2 className="font-display text-xl sm:text-2xl tracking-tight text-[#1D1D1F]">
-            Connect Your Supabase Project
+    <section aria-labelledby="setup-heading" className="border-y border-border py-6 sm:py-8">
+      <div className="flex items-start gap-4">
+        <Database aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
+        <div className="min-w-0">
+          <h2 id="setup-heading" className="font-display text-lg font-semibold text-foreground sm:text-xl">
+            Connect the match archive
           </h2>
-          <p className="text-sm text-[#6E6E73] leading-relaxed max-w-2xl">
-            All leagues, teams, players, and squads load directly from Supabase Postgres.
-            Set <code className="bg-[#F5F5F7] text-[#1D1D1F] px-1.5 py-0.5 rounded-md border border-black/[0.08] text-xs font-semibold">VITE_SUPABASE_URL</code>{' '}
-            and{' '}
-            <code className="bg-[#F5F5F7] text-[#1D1D1F] px-1.5 py-0.5 rounded-md border border-black/[0.08] text-xs font-semibold">VITE_SUPABASE_ANON_KEY</code>{' '}
-            in your environment, then run the SQL migration and seed files.
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+            Add your Supabase project URL and anon key to the environment, then run the SQL migration and seed files to load leagues, teams, players, and scorecards.
           </p>
-          <div className="apple-surface p-4 text-xs text-[#6E6E73] space-y-1.5">
-            <div className="font-semibold text-[#1D1D1F]">Setup Checklist</div>
-            <div>1. Run supabase/migrations/001_initial_schema.sql in Supabase SQL Editor</div>
-            <div>2. Run supabase/seed.sql to seed IPL, BBL, SA20, MLC, 18 teams &amp; 84 players</div>
-            <div>3. Add VITE_SUPABASE_URL &amp; VITE_SUPABASE_ANON_KEY to .env and restart</div>
+          <div className="mt-4 grid gap-2 text-xs leading-5 text-secondary-foreground sm:grid-cols-3">
+            <div><span className="mr-2 text-muted-foreground">01</span>Run the initial schema migration</div>
+            <div><span className="mr-2 text-muted-foreground">02</span>Run the seed file</div>
+            <div><span className="mr-2 text-muted-foreground">03</span>Add the Supabase values and restart</div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

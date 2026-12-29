@@ -5,7 +5,7 @@ import { PlayerCard } from '../components/PlayerCard';
 import { PlayerStatsModal } from '../components/PlayerStatsModal';
 import { SetupBanner } from '../components/SetupBanner';
 import { useLeagues, usePlayers, useTeams } from '../hooks/useQueries';
-import { ROLES_ORDER } from '../lib/constants';
+import { ROLE_META, ROLES_ORDER } from '../lib/constants';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { Player, PlayerRole } from '../types/database';
 
@@ -138,6 +138,14 @@ export function PlayersPage() {
   );
   const firstVisiblePlayer = filteredPlayers.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
   const lastVisiblePlayer = Math.min(currentPage * PAGE_SIZE, filteredPlayers.length);
+  const hasActiveFilters = Boolean(
+    search.trim() ||
+    leagueFilter !== 'ALL' ||
+    teamFilter !== 'ALL' ||
+    roleFilter !== 'ALL' ||
+    overseasFilter !== 'ALL' ||
+    sortBy !== 'NAME_ASC'
+  );
 
   const clearFilters = () => {
     setSearch('');
@@ -157,196 +165,182 @@ export function PlayersPage() {
   }
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+    <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
       {/* Page Header */}
-      <section className="apple-card rounded-3xl bg-white p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="text-[11px] font-medium text-[#1D1D1F]">
-            T20 Player Database
-          </div>
-          <h1 className="font-display text-lg sm:text-xl font-medium tracking-tight text-[#1D1D1F]">
-            All Players
-          </h1>
-          <p className="text-xs text-[#6E6E73] max-w-2xl">
-            Scout batting and bowling styles, compare T20 career numbers, and open full player profiles.
+      <section className="flex flex-col justify-between gap-5 border-b border-border pb-6 sm:flex-row sm:items-end">
+        <div className="max-w-2xl">
+          <div className="text-sm font-medium text-primary">Player directory</div>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">T20 players</h1>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            Compare roles, teams, and career numbers, then open a profile for the full record.
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <div className="apple-surface px-4 py-2 text-xs font-semibold text-[#1D1D1F] ">
-            {filteredPlayers.length} / {players.length} Players
+        <div className="flex shrink-0 items-center gap-5">
+          <div className="text-sm text-muted-foreground" aria-live="polite">
+            <span className="font-semibold tabular-nums text-foreground">{filteredPlayers.length}</span>
+            <span> of </span>
+            <span className="tabular-nums text-foreground">{players.length}</span>
+            <span> players</span>
           </div>
-          <Link
-            to="/results"
-            className="apple-btn-primary px-5 py-2.5 text-xs inline-flex items-center gap-2 whitespace-nowrap"
-          >
-            <span>View Results</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+          <Link to="/results" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:opacity-75">
+            Results <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </section>
 
       {/* Search, Filters & Sort */}
-      <section className="apple-card bg-white p-3 sm:p-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-2 sm:gap-3">
-          <div className="relative sm:col-span-2 xl:col-span-4">
-            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-[#86868B]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, country, club, or style"
-              aria-label="Search players"
-              className="apple-input w-full pl-8 sm:pl-10 pr-2 sm:pr-3.5 py-2 text-xs sm:text-sm"
-            />
-          </div>
+      <section aria-label="Filter players" className="space-y-4 border-b border-border pb-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <label className="block min-w-0 sm:col-span-2 xl:col-span-1">
+            <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Search players</span>
+            <span className="relative block">
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Name, country, team, or style"
+                aria-label="Search players"
+                className="h-11 w-full rounded-lg border border-border bg-card pl-10 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+              />
+            </span>
+          </label>
 
-          <div className="sm:col-span-1 xl:col-span-2">
+          <label className="block min-w-0">
+            <span className="mb-1.5 block text-xs font-medium text-muted-foreground">League</span>
             <select
               value={leagueFilter}
-              onChange={(e) => {
-                setLeagueFilter(e.target.value);
-                setTeamFilter('ALL');
-              }}
+              onChange={(e) => { setLeagueFilter(e.target.value); setTeamFilter('ALL'); }}
               aria-label="Filter by league"
-              className="apple-input w-full px-1.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold"
+              className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
             >
-              <option value="ALL">All Leagues</option>
-              <option value="NONE">Global (No League)</option>
-              {leagues.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.code}
-                </option>
-              ))}
+              <option value="ALL">All leagues</option>
+              <option value="NONE">Global (no league)</option>
+              {leagues.map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}
             </select>
-          </div>
+          </label>
 
-          <div className="sm:col-span-1 xl:col-span-3">
+          <label className="block min-w-0">
+            <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Team</span>
             <select
               value={teamFilter}
               onChange={(e) => setTeamFilter(e.target.value)}
               aria-label="Filter by team"
-              className="apple-input w-full px-1.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold"
+              className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
             >
-              <option value="ALL">All Teams</option>
-              <option value="UNASSIGNED">Free Agents</option>
-              {teamsInLeague.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.short_code} — {t.name}
-                </option>
-              ))}
+              <option value="ALL">All teams</option>
+              <option value="UNASSIGNED">Free agents</option>
+              {teamsInLeague.map((t) => <option key={t.id} value={t.id}>{t.short_code} ? {t.name}</option>)}
             </select>
-          </div>
+          </label>
 
-          <div className="sm:col-span-2 xl:col-span-3">
-            <div className="relative">
-              <ArrowDownUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 text-[#86868B] pointer-events-none" />
+          <label className="block min-w-0">
+            <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Sort by</span>
+            <span className="relative block">
+              <ArrowDownUp aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                 aria-label="Sort players"
-                className="apple-input w-full pl-6 sm:pl-9 pr-1.5 sm:pr-3 py-2 text-[11px] sm:text-xs font-semibold"
+                className="h-11 w-full rounded-lg border border-border bg-card pl-10 pr-3 text-sm font-medium text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
               >
-                <option value="NAME_ASC">Name: A–Z</option>
-                <option value="OVR_DESC">Overall Rating: High–Low</option>
-                <option value="RUNS_DESC">T20 Runs: High–Low</option>
-                <option value="WICKETS_DESC">T20 Wickets: High–Low</option>
-                <option value="SR_DESC">Strike Rate: High–Low</option>
+                <option value="NAME_ASC">Name (A to Z)</option>
+                <option value="OVR_DESC">Overall rating (high to low)</option>
+                <option value="RUNS_DESC">T20 runs (high to low)</option>
+                <option value="WICKETS_DESC">T20 wickets (high to low)</option>
+                <option value="SR_DESC">Strike rate (high to low)</option>
               </select>
+            </span>
+          </label>
+        </div>
+
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <span className="shrink-0 text-xs font-medium text-muted-foreground">Role</span>
+            <div role="group" aria-label="Filter by player role" className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                aria-pressed={roleFilter === 'ALL'}
+                onClick={() => setRoleFilter('ALL')}
+                className={`min-h-9 rounded-lg border px-3 text-xs font-medium transition-colors ${roleFilter === 'ALL' ? 'border-primary/40 bg-primary/10 text-foreground' : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+              >All roles</button>
+              {ROLES_ORDER.map((role) => (
+                <button
+                  key={role}
+                  type="button"
+                  aria-pressed={roleFilter === role}
+                  onClick={() => setRoleFilter(role)}
+                  className={`min-h-9 rounded-lg border px-3 text-xs font-medium transition-colors ${roleFilter === role ? 'border-primary/40 bg-primary/10 text-foreground' : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                >{ROLE_META[role].fullName}</button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <span className="shrink-0 text-xs font-medium text-muted-foreground">Player type</span>
+            <div role="group" aria-label="Filter by player type" className="flex flex-wrap gap-1.5">
+              {([
+                { id: 'ALL', label: 'All players' },
+                { id: 'DOMESTIC', label: 'Domestic' },
+                { id: 'OVERSEAS', label: 'Overseas' },
+              ] as Array<{ id: OverseasFilter; label: string }>).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={overseasFilter === opt.id}
+                  onClick={() => setOverseasFilter(opt.id)}
+                  className={`min-h-9 rounded-lg border px-3 text-xs font-medium transition-colors ${overseasFilter === opt.id ? 'border-primary/40 bg-primary/10 text-foreground' : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                >{opt.label}</button>
+              ))}
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-          <div className="apple-segmented inline-flex w-fit items-center gap-0.5">
-            <button
-              type="button"
-              onClick={() => setRoleFilter('ALL')}
-              className={`px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-colors  whitespace-nowrap ${
-                roleFilter === 'ALL'
-                  ? 'apple-segment-active'
-                  : 'text-[#6E6E73] hover:text-[#1D1D1F]'
-              }`}
-            >
-              All ({players.length})
+        {hasActiveFilters && (
+          <div className="flex justify-end border-t border-border pt-3">
+            <button type="button" onClick={clearFilters} className="text-xs font-medium text-primary transition-colors hover:opacity-75">
+              Clear filters
             </button>
-            {ROLES_ORDER.map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setRoleFilter(r)}
-                className={`px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
-                  roleFilter === r
-                    ? 'apple-segment-active'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
-                }`}
-              >
-                {r}
-              </button>
-            ))}
           </div>
-
-          <div className="apple-segmented inline-flex w-fit items-center gap-0.5">
-            {([
-              { id: 'ALL', label: 'All' },
-              { id: 'DOMESTIC', label: 'Domestic' },
-              { id: 'OVERSEAS', label: 'Overseas' },
-            ] as Array<{ id: OverseasFilter; label: string }>).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setOverseasFilter(opt.id)}
-                className={`px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
-                  overseasFilter === opt.id
-                    ? 'apple-segment-active'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        )}
       </section>
 
       {/* Player Grid Cards */}
       {isLoading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="apple-card bg-white h-52" />
+            <div key={i} aria-hidden="true" className="h-64 rounded-xl border border-border bg-card" />
           ))}
         </div>
       ) : isError ? (
-        <div className="apple-card bg-[#FEECEE] border-[#FF3B30]/20 p-6 space-y-3">
-          <h2 className="font-display text-lg text-[#1D1D1F]">Could Not Load Players</h2>
-          <p className="text-xs font-medium text-[#1D1D1F]">
+        <div role="alert" className="space-y-3 rounded-xl border border-[#d6a9a5] bg-[#fbf2f1] p-6 dark:border-[#653c38] dark:bg-[#251817]">
+          <h2 className="font-display text-lg font-semibold text-foreground">Could not load players</h2>
+          <p className="text-sm text-muted-foreground">
             {error instanceof Error ? error.message : 'Unexpected database error'}
           </p>
           <button
             type="button"
             onClick={() => refetch()}
-            className="apple-btn-white px-4 py-2 text-xs inline-flex items-center gap-1.5"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw className="h-4 w-4" />
             <span>Retry</span>
           </button>
         </div>
       ) : filteredPlayers.length === 0 ? (
-        <div className="apple-card bg-white p-10 text-center space-y-3">
-          <h2 className="font-display text-xl text-[#1D1D1F]">No Matching Players</h2>
-          <p className="text-sm text-[#6E6E73]">
-            Try adjusting your search, club, role, or overseas filters.
-          </p>
+        <div className="space-y-3 rounded-xl border border-border bg-card px-6 py-12 text-center">
+          <h2 className="font-display text-xl font-semibold text-foreground">No matching players</h2>
+          <p className="text-sm text-muted-foreground">Try changing the search or filters.</p>
           <button
             type="button"
             onClick={clearFilters}
-            className="apple-btn-primary px-5 py-2.5 text-xs"
+            className="mt-2 min-h-10 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:opacity-90"
           >
-            Reset Filters
+            Clear filters
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
           {visiblePlayers.map((player) => (
             <PlayerCard
               key={player.id}
@@ -359,33 +353,26 @@ export function PlayersPage() {
       )}
 
       {!isLoading && !isError && filteredPlayers.length > PAGE_SIZE && (
-        <nav
-          aria-label="Player pages"
-          className="flex flex-wrap items-center justify-between gap-3"
-        >
-          <p className="text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
-            Showing {firstVisiblePlayer}–{lastVisiblePlayer} of {filteredPlayers.length} players
+        <nav aria-label="Player pages" className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            Showing <span className="tabular-nums">{firstVisiblePlayer}?{lastVisiblePlayer}</span> of <span className="tabular-nums">{filteredPlayers.length}</span> players
           </p>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={currentPage === 1}
-              className="apple-btn-white px-3 py-1.5 text-xs disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <span className="min-w-16 text-center text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
+              className="min-h-10 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+            >Previous</button>
+            <span className="min-w-16 text-center text-sm tabular-nums text-muted-foreground">
               {currentPage} / {pageCount}
             </span>
             <button
               type="button"
               onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
               disabled={currentPage === pageCount}
-              className="apple-btn-white px-3 py-1.5 text-xs disabled:opacity-50"
-            >
-              Next
-            </button>
+              className="min-h-10 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+            >Next</button>
           </div>
         </nav>
       )}

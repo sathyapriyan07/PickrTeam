@@ -37,7 +37,7 @@ export function PlayerCardArt({
         <div className="line-clamp-2 font-['Legend'] text-sm uppercase leading-[0.98] text-white [-webkit-text-stroke:0.35px_currentColor] sm:text-lg">
           {givenNames}{surname && ' '}<span style={{ color: surnameColor }}>{surname}</span>
         </div>
-        <div className="mt-1 truncate text-[10px] font-semibold text-white/90 sm:text-xs">
+        <div className="mt-1 truncate text-[11px] font-semibold text-white/90 sm:text-xs">
           {role}
         </div>
       </div>
@@ -49,7 +49,7 @@ export function PlayerCardArt({
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImageFailed(true)}
-          className="h-full w-full object-contain object-bottom transition-transform duration-200 group-hover:scale-[1.03]"
+          className="h-full w-full object-contain object-bottom"
         />
       </div>
     </div>
