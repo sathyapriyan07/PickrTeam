@@ -1812,6 +1812,32 @@ export function useUpsertMatchMutation() {
   });
 }
 
+export function useUpdateMatchTeamLinksMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      matchId: string;
+      homeTeamId: string | null;
+      awayTeamId: string | null;
+    }) => {
+      const sb = getSupabase();
+      const { error } = await sb
+        .from('matches')
+        .update({
+          home_team_id: input.homeTeamId,
+          away_team_id: input.awayTeamId,
+        })
+        .eq('id', input.matchId);
+      if (error) throw new Error(error.message);
+      return input;
+    },
+    onSuccess: ({ matchId }) => {
+      qc.invalidateQueries({ queryKey: ['matches'] });
+      qc.invalidateQueries({ queryKey: matchQueryKeys.scorecard(matchId) });
+    },
+  });
+}
+
 export function useDeleteMatchMutation() {
   const qc = useQueryClient();
   return useMutation({

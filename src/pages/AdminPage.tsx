@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Download,
   Flag,
+  Link2,
   Lock,
   RefreshCw,
   Shield,
@@ -21,6 +22,7 @@ import { NationalitiesManager } from '../components/admin/NationalitiesManager';
 import { PlayersManager } from '../components/admin/PlayersManager';
 import { ScorecardImporter } from '../components/admin/ScorecardImporter';
 import { TeamsManager } from '../components/admin/TeamsManager';
+import { TeamLinksManager } from '../components/admin/TeamLinksManager';
 import { TournamentsManager } from '../components/admin/TournamentsManager';
 import { SetupBanner } from '../components/SetupBanner';
 import { useAuth } from '../context/AuthContext';
@@ -30,6 +32,7 @@ type AdminTab =
   | 'dashboard'
   | 'leagues'
   | 'teams'
+  | 'team-links'
   | 'tournaments'
   | 'matches'
   | 'importer'
@@ -164,6 +167,7 @@ where id = '${user.id}';`}
     { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
     { id: 'leagues', label: 'Leagues', icon: Trophy },
     { id: 'teams', label: 'Teams', icon: Shield },
+    { id: 'team-links', label: 'Team Links', icon: Link2 },
     { id: 'tournaments', label: 'Tournaments', icon: Award },
     { id: 'matches', label: 'Matches', icon: ClipboardList },
     { id: 'importer', label: 'Importer', icon: Upload },
@@ -212,6 +216,7 @@ where id = '${user.id}';`}
           {activeTab === 'dashboard' && <AdminDashboard />}
           {activeTab === 'leagues' && <LeaguesManager />}
           {activeTab === 'teams' && <TeamsManager />}
+          {activeTab === 'team-links' && <TeamLinksManager />}
           {activeTab === 'tournaments' && (
             <TournamentsManager
               onOpenTournamentMatches={(tid) => {
