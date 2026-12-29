@@ -1072,20 +1072,21 @@ export function ResultsPage() {
   const activeLeagueLogoUrl = leagueLogosByKey.get(activeLeague.info.key);
 
   return (
-    <main className="min-h-screen w-full bg-[#F5F5F3] pb-8 dark:bg-[#111312]">
-      <section className="relative isolate overflow-hidden bg-[#10191D] text-white">
-        <div className="absolute inset-0 bg-gradient-to-r from-[#10191D] via-[#10191D]/95 to-[#10191D]/60" />
-        <div className="relative mx-auto flex min-h-[176px] max-w-7xl items-end px-4 pt-12 sm:min-h-[216px] sm:px-8 sm:pt-12">
+    <main className="min-h-screen w-full bg-[#F2F1EB] pb-8 text-[#20251F] dark:bg-[#111512] dark:text-[#E8E5DA]">
+      <section className="border-b border-[#D5D3CA] bg-[#E9E7DF] dark:border-[#303630] dark:bg-[#1B211C]">
+        <div className="mx-auto max-w-7xl px-4 pb-6 pt-4 sm:px-8 sm:pb-8 sm:pt-5">
+          <div className="flex min-h-9 items-center justify-between gap-4">
           <Link
             to={`/results?league=${encodeURIComponent(activeLeague.info.key)}`}
             aria-label={`Back to ${activeLeague.info.shortCode} results`}
-            className="absolute left-3 top-3 z-20 inline-flex rounded-md p-1 text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-8 sm:top-4"
+            className="inline-flex items-center gap-2 rounded-md py-1 text-sm font-medium text-[#69736B] transition-colors hover:text-[#20251F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A34A35] dark:text-[#AEB6AA] dark:hover:text-white"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-4 w-4" />
+            <span>All {activeLeague.info.shortCode} seasons</span>
           </Link>
 
-          <div className="absolute right-4 top-3 z-20 flex items-center gap-1.5 text-[10px] sm:right-8 sm:top-4">
-            <label htmlFor="results-year-switcher" className="font-medium text-white/75">
+          <div className="flex items-center gap-2 text-sm">
+            <label htmlFor="results-year-switcher" className="font-medium text-[#69736B] dark:text-[#AEB6AA]">
               Season
             </label>
             <select
@@ -1106,7 +1107,7 @@ export function ResultsPage() {
                 setVisibleLimit(50);
                 navigate(buildResultsUrl(nextYear, nextLeagueKey));
               }}
-              className="max-w-[120px] rounded-md border border-white/20 bg-[#10191D]/80 px-1.5 py-1 font-semibold text-white"
+              className="max-w-[148px] rounded-md border border-[#C9C7BE] bg-[#F7F6F1] px-2.5 py-2 font-medium text-[#20251F] outline-none focus-visible:ring-2 focus-visible:ring-[#A34A35] dark:border-[#3B433C] dark:bg-[#222922] dark:text-[#E8E5DA]"
             >
               {yearSummaries
                 .filter((s) => s.leagues.some((l) => l.info.key === activeLeague.info.key))
@@ -1122,23 +1123,25 @@ export function ResultsPage() {
             </select>
           </div>
 
-          <div className="relative z-10 w-[72%] max-w-2xl pb-4 sm:w-[68%] sm:pb-5">
-            <div className="mb-1 text-[10px] font-medium text-white/75 sm:text-[11px]">
+          </div>
+          <div className="mt-6 flex items-center justify-between gap-5 sm:mt-8">
+          <div className="min-w-0 max-w-3xl">
+            <div className="mb-2 text-sm font-medium text-[#69736B] dark:text-[#AEB6AA]">
               {activeLeague.info.shortCode}
               {activeLeague.formats.length > 0 ? ` · ${activeLeague.formats.join(', ')}` : ''}
             </div>
-            <h1 className="font-display text-xl font-semibold leading-[1.05] tracking-tight text-white sm:text-2xl">
+            <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight text-[#20251F] dark:text-[#F1EEE5] sm:text-4xl">
               {activeLeague.info.shortCode} {activeYearSummary.year} Results
             </h1>
             {activeLeague.firstDate && activeLeague.lastDate && (
-              <p className="mt-1.5 text-[10px] text-white/75 sm:text-[11px]">
+              <p className="mt-2 text-sm text-[#69736B] dark:text-[#AEB6AA]">
                 {formatFullDate(activeLeague.firstDate)} – {formatFullDate(activeLeague.lastDate)}
               </p>
             )}
           </div>
 
           {activeLeagueLogoUrl && (
-            <div className="pointer-events-none absolute right-3 top-[68%] z-10 aspect-square w-[22%] max-w-[112px] -translate-y-1/2 sm:right-8">
+            <div className="pointer-events-none hidden h-20 w-20 shrink-0 sm:block sm:h-24 sm:w-24">
               <img
                 src={activeLeagueLogoUrl}
                 alt=""
@@ -1150,10 +1153,11 @@ export function ResultsPage() {
               />
             </div>
           )}
+          </div>
         </div>
       </section>
 
-      <div className="border-y border-white/10 bg-[#10191D]">
+      <div className="border-b border-[#D5D3CA] bg-[#E2E0D8] dark:border-[#303630] dark:bg-[#202720]">
         <div
           role="tablist"
           aria-label="Results sections"
@@ -1177,14 +1181,14 @@ export function ResultsPage() {
                 aria-selected={isActive}
                 onClick={() => setActiveResultsTab(tab.key)}
                 className={`relative shrink-0 py-3 text-xs font-medium transition-colors ${
-                  isActive ? 'text-white' : 'text-white/60 hover:text-white/90'
+                  isActive ? 'text-[#26382F]' : 'text-[#69736B] hover:text-[#26382F] dark:text-[#AEB6AA] dark:hover:text-white'
                 }`}
               >
                 {tab.label}
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#E8808C]"
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#A34A35]"
                   />
                 )}
               </button>
@@ -1193,12 +1197,12 @@ export function ResultsPage() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
 
       {activeResultsTab === 'overview' && (
-        <section className="space-y-2">
+        <section className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
+            <h2 className="font-display text-lg font-semibold text-[#20251F] dark:text-white">
               Recent Matches
             </h2>
             <button
@@ -1296,7 +1300,7 @@ export function ResultsPage() {
                     <div className="text-[13px] text-[#3A3A3C] dark:text-[#E5E5EA]">
                       {formatWeekdayDate(match.match_date)}
                     </div>
-                    <div className="mt-3 text-[10px] text-[#86868B] dark:text-[#A1A1AA]">
+            <div className="mt-3 text-xs text-[#69736B] dark:text-[#AEB6AA]">
                       {matchTitle}
                     </div>
                     <div className="mt-3 grid grid-cols-[minmax(0,1fr)_92px_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] sm:gap-4">
@@ -1389,7 +1393,7 @@ export function ResultsPage() {
 
       {/* Season KPI Strip */}
       {activeResultsTab === 'details' && (
-      <div className="apple-card grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden rounded-2xl dark:bg-[#0A0A0A]">
+      <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] divide-y divide-[#D9D7CF] dark:divide-[#303630] dark:border-[#303630] dark:bg-[#171D18] lg:grid-cols-4 lg:divide-x lg:divide-y-0">
         <div className="p-4 sm:p-5">
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Total Matches
@@ -1481,7 +1485,7 @@ export function ResultsPage() {
 
       {activeResultsTab === 'details' && (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <div className="apple-card p-4 dark:bg-[#0A0A0A]">
+        <div className="rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] p-4 dark:border-[#303630] dark:bg-[#171D18]">
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Bat 1st vs Chase Wins
           </div>
@@ -1505,7 +1509,7 @@ export function ResultsPage() {
           </div>
         </div>
 
-        <div className="apple-card p-4 dark:bg-[#0A0A0A]">
+        <div className="rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] p-4 dark:border-[#303630] dark:bg-[#171D18]">
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Avg Winning 1st Innings
           </div>
@@ -1517,7 +1521,7 @@ export function ResultsPage() {
           </div>
         </div>
 
-        <div className="apple-card p-4 dark:bg-[#0A0A0A]">
+        <div className="rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] p-4 dark:border-[#303630] dark:bg-[#171D18]">
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Highest Chase
           </div>
@@ -1529,7 +1533,7 @@ export function ResultsPage() {
           </div>
         </div>
 
-        <div className="apple-card p-4 dark:bg-[#0A0A0A]">
+        <div className="rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] p-4 dark:border-[#303630] dark:bg-[#171D18]">
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Lowest Defended
           </div>
@@ -1542,7 +1546,7 @@ export function ResultsPage() {
         </div>
 
         <div
-          className="apple-card p-4 dark:bg-[#0A0A0A]"
+          className="rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] p-4 dark:border-[#303630] dark:bg-[#171D18]"
           title="Batter runs divided by team runs across completed innings with recorded batting scorecards."
         >
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1612,7 +1616,7 @@ export function ResultsPage() {
       {activeResultsTab === 'standings' && (
         <section className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-xs font-semibold text-[#1D1D1F] dark:text-white">
+            <h2 className="font-display text-lg font-semibold text-[#20251F] dark:text-white">
               Standings ({activeLeague.info.shortCode} {activeYearSummary.year})
             </h2>
             {teamFilter && (
@@ -1625,10 +1629,10 @@ export function ResultsPage() {
               </button>
             )}
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-left text-xs">
+          <div className="overflow-x-auto rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] dark:border-[#303630] dark:bg-[#171D18]">
+            <table className="w-full min-w-[520px] text-left text-sm tabular-nums">
               <thead>
-                <tr className="bg-[#F5F5F5] text-[#A1A1A1] dark:bg-white/[0.04] dark:text-[#A1A1AA]">
+                <tr className="border-b border-[#D9D7CF] bg-[#ECEAE3] text-[#69736B] dark:border-[#303630] dark:bg-[#202720] dark:text-[#AEB6AA]">
                   <th className="py-2 pl-3 pr-2 font-medium">Team</th>
                   <th className="px-1.5 py-2 font-medium text-right">P</th>
                   <th className="px-1.5 py-2 font-medium text-right">W</th>
@@ -1646,11 +1650,11 @@ export function ResultsPage() {
                       key={row.name}
                       className={`transition-colors ${
                         selected
-                          ? 'bg-[#EEF5FF] dark:bg-[#0A84FF]/15'
-                          : 'hover:bg-[#F5F5F7]/60 dark:hover:bg-white/[0.04]'
+                          ? 'bg-[#EDE8DD] dark:bg-[#2A302A]'
+                          : 'hover:bg-[#F0EFE9] dark:hover:bg-white/[0.04]'
                       }`}
                     >
-                      <td className="py-2.5 pl-3 pr-2 font-medium text-[#55565A] dark:text-[#E5E5EA]">
+                      <td className="py-3 pl-3 pr-2 font-medium text-[#303630] dark:text-[#E5E5EA]">
                         <span className="flex min-w-0 items-center gap-2">
                           <TeamMark
                             name={row.name}
@@ -1660,24 +1664,24 @@ export function ResultsPage() {
                           <span className="truncate">{row.name}</span>
                         </span>
                       </td>
-                      <td className="px-1.5 py-2.5 text-right text-[#626267] dark:text-[#D1D1D6]">
+                      <td className="px-1.5 py-3 text-right text-[#555D56] dark:text-[#D1D1D6]">
                         {row.played}
                       </td>
-                      <td className="px-1.5 py-2.5 text-right text-[#626267] dark:text-[#D1D1D6]">
+                      <td className="px-1.5 py-3 text-right text-[#555D56] dark:text-[#D1D1D6]">
                         {row.wins}
                       </td>
-                      <td className="px-1.5 py-2.5 text-right text-[#626267] dark:text-[#D1D1D6]">
+                      <td className="px-1.5 py-3 text-right text-[#555D56] dark:text-[#D1D1D6]">
                         {row.losses}
                       </td>
-                      <td className="px-1.5 py-2.5 text-right text-[#626267] dark:text-[#D1D1D6]">
+                      <td className="px-1.5 py-3 text-right text-[#555D56] dark:text-[#D1D1D6]">
                         {row.noResults}
                       </td>
-                      <td className="px-2 py-2.5 text-right text-[#626267] dark:text-[#D1D1D6]">
+                      <td className="px-2 py-3 text-right text-[#555D56] dark:text-[#D1D1D6]">
                         {row.netRunRate === null
                           ? '—'
                           : `${row.netRunRate > 0 ? '+' : ''}${row.netRunRate.toFixed(3)}`}
                       </td>
-                      <td className="py-2.5 pl-1.5 pr-3 text-right font-semibold text-[#A35C00] dark:text-[#F5B34C]">
+                      <td className="py-3 pl-1.5 pr-3 text-right font-semibold text-[#A34A35] dark:text-[#E69B84]">
                         {row.points}
                       </td>
                     </tr>
@@ -1932,9 +1936,9 @@ export function ResultsPage() {
           </div>
         </div>
 
-        <div className="apple-card grid grid-cols-2 gap-2 p-3 text-[11px] lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#D9D7CF] bg-[#F8F7F2] p-3 text-sm dark:border-[#303630] dark:bg-[#171D18] lg:grid-cols-5 sm:gap-3 sm:p-4">
           <div className="relative col-span-2 lg:col-span-2">
-            <Search className="w-3.5 h-3.5 text-[#6E6E73] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#69736B] dark:text-[#AEB6AA] pointer-events-none" />
             <input
               type="text"
               value={search}
@@ -1942,8 +1946,8 @@ export function ResultsPage() {
                 setSearch(e.target.value);
                 setVisibleLimit(50);
               }}
-              placeholder="Search team, venue, player, or result…"
-              className="w-full rounded-xl border border-black/10 dark:border-white/12 bg-[#F5F5F7] dark:bg-[#1A1A20] py-1.5 pl-8 pr-3 text-[11px] text-[#1D1D1F] dark:text-white placeholder:text-[#86868B]"
+              placeholder="Search teams, venues, players, or results"
+              className="min-h-11 w-full rounded-lg border border-[#D2D0C8] bg-[#FDFCFA] py-2.5 pl-10 pr-3 text-sm text-[#20251F] placeholder:text-[#777E77] focus:border-[#A34A35] focus:outline-none focus:ring-2 focus:ring-[#A34A35]/20 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white dark:placeholder:text-[#AEB6AA]"
             />
           </div>
 
@@ -1954,7 +1958,7 @@ export function ResultsPage() {
               setVisibleLimit(50);
             }}
             aria-label="Filter by team"
-            className="w-full min-w-0 rounded-xl border border-black/10 dark:border-white/12 bg-[#F5F5F7] dark:bg-[#1A1A20] px-2.5 py-1.5 text-[11px] text-[#1D1D1F] dark:text-white"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-[#D2D0C8] bg-[#FDFCFA] px-3 py-2 text-sm text-[#20251F] focus:border-[#A34A35] focus:outline-none focus:ring-2 focus:ring-[#A34A35]/20 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white"
           >
             <option value="">All Teams</option>
             {yearAnalytics.availableTeams.map((t) => (
@@ -1971,7 +1975,7 @@ export function ResultsPage() {
               setVisibleLimit(50);
             }}
             aria-label="Filter by format"
-            className="w-full min-w-0 rounded-xl border border-black/10 dark:border-white/12 bg-[#F5F5F7] dark:bg-[#1A1A20] px-2.5 py-1.5 text-[11px] text-[#1D1D1F] dark:text-white"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-[#D2D0C8] bg-[#FDFCFA] px-3 py-2 text-sm text-[#20251F] focus:border-[#A34A35] focus:outline-none focus:ring-2 focus:ring-[#A34A35]/20 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white"
           >
             <option value="">All Formats</option>
             {yearAnalytics.availableFormats.map((f) => (
@@ -1989,7 +1993,7 @@ export function ResultsPage() {
                 setVisibleLimit(50);
               }}
               aria-label="Filter by status"
-              className="min-w-0 flex-1 rounded-xl border border-black/10 dark:border-white/12 bg-[#F5F5F7] dark:bg-[#1A1A20] px-2.5 py-1.5 text-[11px] text-[#1D1D1F] dark:text-white"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-[#D2D0C8] bg-[#FDFCFA] px-3 py-2 text-sm text-[#20251F] focus:border-[#A34A35] focus:outline-none focus:ring-2 focus:ring-[#A34A35]/20 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white"
             >
               <option value="">All Status</option>
               <option value="Completed">Completed</option>
@@ -2001,7 +2005,7 @@ export function ResultsPage() {
             <button
               type="button"
               onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-              className="rounded-xl border border-black/10 dark:border-white/12 bg-[#F5F5F7] dark:bg-[#1A1A20] px-2.5 py-1.5 text-[11px] font-semibold text-[#1D1D1F] dark:text-white whitespace-nowrap cursor-pointer"
+              className="min-h-11 rounded-lg border border-[#D2D0C8] bg-[#FDFCFA] px-3 py-2 text-sm font-medium text-[#20251F] whitespace-nowrap cursor-pointer transition-colors hover:bg-[#F0EFE9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A34A35]/30 dark:border-[#3B433C] dark:bg-[#202720] dark:text-white dark:hover:bg-[#283128]"
               title="Toggle date sort order"
             >
               {sortOrder === 'desc' ? 'Newest' : 'Oldest'}

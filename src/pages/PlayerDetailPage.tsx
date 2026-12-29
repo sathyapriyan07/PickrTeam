@@ -54,15 +54,6 @@ const TEAM_SHORT_CODES: Record<string, string> = {
   'hobart hurricanes': 'HBH',
 };
 
-const SERIES_BADGE_THEMES = [
-  'from-[#1E3A8A] to-[#2563EB] text-white',
-  'from-[#0F766E] to-[#14B8A6] text-white',
-  'from-[#312E81] to-[#6366F1] text-white',
-  'from-[#1F2937] to-[#4B5563] text-white',
-  'from-[#9A3412] to-[#EA580C] text-white',
-  'from-[#581C87] to-[#9333EA] text-white',
-];
-
 function getMatchYear(m: CricketMatch): string {
   const fromDate = (m.match_date ?? '').match(/^(\d{4})/);
   if (fromDate) return fromDate[1];
@@ -280,12 +271,7 @@ function getSeriesBadgeMeta(shortCode: string | null | undefined, title: string)
       .slice(0, 3)
       .toUpperCase() ||
     'CR';
-  let hash = 0;
-  for (let i = 0; i < title.length; i += 1) {
-    hash = (hash * 31 + title.charCodeAt(i)) | 0;
-  }
-  const theme = SERIES_BADGE_THEMES[Math.abs(hash) % SERIES_BADGE_THEMES.length];
-  return { label: label.slice(0, 4), theme };
+  return { label: label.slice(0, 4) };
 }
 
 function findLeagueLogoUrl(
@@ -355,7 +341,6 @@ interface SeriesMatchGroup {
   teamPlayedFor: string;
   logoUrl: string | null;
   badgeLabel: string;
-  badgeTheme: string;
   latestDate: string;
   matches: PlayerMatchScoreEntry[];
   runs: number;
@@ -895,7 +880,6 @@ export function PlayerDetailPage() {
         teamPlayedFor,
         logoUrl,
         badgeLabel: badge.label,
-        badgeTheme: badge.theme,
         latestDate: maxDate,
         matches: sorted,
         runs,
@@ -1279,7 +1263,6 @@ export function PlayerDetailPage() {
       )
     )
   );
-  const playerHeroBlue = '#06265C';
   const isBowler = player.role === 'BOWL';
   const formatStats = getPlayerFormatStats(player, activeFormat);
   const hasBattingData =
@@ -1383,13 +1366,13 @@ export function PlayerDetailPage() {
 
   const FormatSelector =
     availableFormats.length > 1 ? (
-      <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-black/[0.05] dark:bg-white/[0.08] p-0.5">
+      <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-surface-raised p-1">
         {availableFormats.map((fmt) => (
           <button
             key={fmt}
             type="button"
             onClick={() => setSelectedFormat(fmt)}
-            className={`px-2.5 py-0.5 rounded-md text-[10px] font-medium transition-colors cursor-pointer ${
+            className={`min-h-9 rounded-md px-3 text-xs font-medium transition-colors cursor-pointer ${
               activeFormat === fmt
                 ? 'apple-segment-active'
                 : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
@@ -1402,27 +1385,18 @@ export function PlayerDetailPage() {
     ) : null;
 
   return (
-    <main className="min-h-screen w-full bg-[#F7F7F6] pb-8 text-[#111]">
-      <div className="relative left-1/2 w-screen -translate-x-1/2 bg-[#F7F7F6] pb-4 text-[#111]">
-        <section className="mx-auto max-w-7xl px-3 pb-0.5 pt-3 sm:px-8 sm:pt-4">
-          <div className="mb-4 flex items-center gap-1.5 text-[11px] font-medium text-[#555]">
-            <Link to="/" className="transition-colors hover:text-white">
+    <main className="min-h-screen w-full bg-background pb-8 text-foreground">
+      <div className="w-full bg-background pb-4 text-foreground">
+        <section className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
+          <div className="mb-5 flex items-center gap-2 text-sm text-muted-foreground">
+            <Link to="/" className="transition-colors hover:text-primary">
               Home
             </Link>
-            <ChevronRight className="h-3 w-3" aria-hidden="true" />
-            <span className="truncate text-[#111]">{playerFullName}</span>
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            <span className="truncate text-foreground">{playerFullName}</span>
           </div>
 
-          <article className="relative isolate min-h-[330px] overflow-hidden text-[#111] sm:min-h-[390px]">
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 z-0 hidden opacity-30"
-              style={{
-                backgroundImage:
-                  'repeating-conic-gradient(from 220deg at 50% 100%, rgba(32,92,170,.45) 0deg 7deg, transparent 7deg 23deg)',
-              }}
-            />
-
+          <article className="grid min-h-[280px] grid-cols-[minmax(112px,0.8fr)_minmax(0,1.2fr)] overflow-hidden rounded-2xl border border-border bg-card sm:min-h-[340px] sm:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.6fr)]">
             <img
               src={playerImageSrc}
               alt={player.name}
@@ -1434,28 +1408,25 @@ export function PlayerDetailPage() {
                   setFailedPlayerImageUrl(playerImageUrl);
                 }
               }}
-              className="pointer-events-none absolute left-0 top-8 z-0 h-[250px] w-[48%] max-w-[360px] object-contain object-bottom [mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_70%,transparent_100%)] sm:top-4 sm:h-[310px]"
+              className="h-[220px] w-full max-w-[360px] self-end object-contain object-bottom sm:h-[300px]"
             />
 
             <div
-              className="absolute right-0 top-12 z-10 w-[48%] px-2 text-right sm:top-16"
-              style={{
-                backgroundImage: 'none',
-              }}
+              className="min-w-0 self-center px-3 py-5 text-left sm:px-8 sm:py-8"
             >
-              <div className="mb-1 text-xs font-medium uppercase text-[#555] dark:text-white/75">
+              <div className="text-sm font-medium text-primary">
                 {roleMeta.fullName}
               </div>
-              <h1 className="mb-3 font-display text-xl font-bold uppercase leading-tight sm:text-3xl">
+              <h1 className="mt-1 break-words font-display text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
                 {playerFullName}
               </h1>
-              <dl className="flex flex-col items-end gap-y-1">
+              <dl className="mt-5 grid grid-cols-2 gap-x-3 gap-y-3 sm:mt-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-4">
                 {[
                   {
                     label: 'Nationality',
                     value: (
                       <span className="inline-flex items-center gap-1.5">
-                        <NationalityFlag nationality={player.nationality} size="xs" />
+                        <NationalityFlag nationality={player.nationality} size="sm" />
                         <span>{player.nationality || 'Unknown'}</span>
                       </span>
                     ),
@@ -1463,11 +1434,11 @@ export function PlayerDetailPage() {
                   { label: 'Role', value: roleChipLabel },
                   { label: 'Born', value: formatBirthDate(player.date_of_birth) },
                   {
-                    label: 'Bowling Style',
+                    label: 'Bowling style',
                     value: expandPlayerStyleLabel(player.bowling_style) || '—',
                   },
                   {
-                    label: 'Batting Style',
+                    label: 'Batting style',
                     value: expandPlayerStyleLabel(player.batting_style) || '—',
                   },
                   {
@@ -1482,11 +1453,21 @@ export function PlayerDetailPage() {
                   },
                 ].map((item) => (
                   <div key={item.label} className="min-w-0">
-                <dt className="text-[10px] font-medium leading-4 text-[#666] sm:text-[11px]">
+                    <dt className="text-xs leading-4 text-muted-foreground">
                       {item.label}
                     </dt>
-                    <dd className="truncate text-[13px] font-bold leading-5 text-[#111] sm:text-sm">
+                    <dd className="mt-1 truncate text-sm font-medium leading-5 text-foreground">
                       {item.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-4 sm:grid-cols-4">
+                {atGlanceStats.map((stat) => (
+                  <div key={stat.label}>
+                    <dt className="text-xs text-muted-foreground">{stat.label}</dt>
+                    <dd className="mt-1 font-display text-xl font-medium tabular-nums text-primary sm:text-2xl">
+                      {stat.value}
                     </dd>
                   </div>
                 ))}
@@ -1496,7 +1477,7 @@ export function PlayerDetailPage() {
         </section>
       </div>
 
-      <div className="border-y border-black/10 bg-[#F7F7F6]">
+      <div className="border-y border-border bg-background">
         <div
           role="tablist"
           aria-label="Player sections"
@@ -1520,15 +1501,15 @@ export function PlayerDetailPage() {
                 onClick={() => setActivePageTab(tab.key)}
                 className={`relative shrink-0 py-3 text-xs font-medium transition-colors sm:text-[13px] ${
                   isActive
-                    ? 'text-[#111]'
-                    : 'text-[#777] hover:text-[#111]'
+                  ? 'text-primary'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {tab.label}
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#16749A]"
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-primary"
                   />
                 )}
               </button>
@@ -1619,22 +1600,22 @@ export function PlayerDetailPage() {
               const summaryCells =
                 activeCraft === 'bowling'
                   ? [
-                      { value: group.wickets, label: 'WICKETS' },
-                      { value: group.overs, label: 'OVERS' },
-                      { value: group.economy, label: 'ECONOMY' },
-                      { value: group.bowlAvg, label: 'AVG' },
+                      { value: group.wickets, label: 'Wickets' },
+                      { value: group.overs, label: 'Overs' },
+                      { value: group.economy, label: 'Economy' },
+                      { value: group.bowlAvg, label: 'Average' },
                     ]
                   : [
-                      { value: group.runs, label: 'RUNS' },
-                      { value: group.batInns, label: 'INNS' },
-                      { value: group.batAvg, label: 'AVG' },
-                      { value: group.strikeRate, label: 'STRIKE RATE' },
+                      { value: group.runs, label: 'Runs' },
+                      { value: group.batInns, label: 'Innings' },
+                      { value: group.batAvg, label: 'Average' },
+                      { value: group.strikeRate, label: 'Strike rate' },
                     ];
 
               return (
                 <div
                   key={group.key}
-                  className="space-y-2 overflow-hidden rounded-2xl border border-black/[0.08] p-3 dark:border-white/[0.1] sm:space-y-3.5 sm:p-4"
+                  className="space-y-4 overflow-hidden rounded-xl border border-border bg-card p-4 sm:space-y-5 sm:p-5"
                 >
                   {/* Series Header */}
                   <div className="flex items-center justify-between gap-3">
@@ -1648,7 +1629,7 @@ export function PlayerDetailPage() {
                         />
                       ) : (
                         <div
-                          className={`h-8 w-8 shrink-0 rounded-lg bg-gradient-to-br ${group.badgeTheme} flex items-center justify-center shadow-xs select-none sm:h-12 sm:w-12 sm:rounded-xl`}
+                          className="flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-lg border border-border bg-surface-raised font-display text-xs font-medium text-primary sm:h-12 sm:w-12 sm:rounded-xl"
                           aria-hidden="true"
                         >
                           <span className="text-[9px] font-semibold tracking-tight sm:text-xs">
@@ -1664,7 +1645,7 @@ export function PlayerDetailPage() {
                         >
                           {group.title}
                         </Link>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0 text-[10px] font-normal leading-tight text-[#6E6E73] dark:text-[#A1A1AA] sm:gap-x-1.5 sm:gap-y-0.5 sm:text-[13px] sm:leading-normal">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-normal text-muted-foreground sm:text-sm">
                           {group.dateSpan && <span>{group.dateSpan}</span>}
                           {group.dateSpan && group.teamPlayedFor && (
                             <span aria-hidden="true">·</span>
@@ -1686,7 +1667,7 @@ export function PlayerDetailPage() {
                       }
                       aria-expanded={isExpanded}
                       aria-label={isExpanded ? 'Collapse series matches' : 'Expand series matches'}
-                      className="inline-flex shrink-0 items-center gap-0.5 rounded-lg px-1 py-0.5 text-[10px] font-medium text-[#6E6E73] transition-colors hover:bg-black/[0.04] hover:text-[#1D1D1F] dark:text-[#A1A1AA] dark:hover:bg-white/[0.06] dark:hover:text-[#F5F5F7] sm:gap-1 sm:px-2 sm:py-1 sm:text-[11px]"
+                      className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-raised hover:text-foreground sm:gap-2 sm:px-3 sm:text-sm"
                     >
                       <span className="hidden sm:inline ">
                         {group.matches.length}{' '}
@@ -1754,17 +1735,17 @@ export function PlayerDetailPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-4 divide-x divide-black/[0.08] dark:divide-white/[0.08]">
+                    <div className="grid grid-cols-4 divide-x divide-border border-y border-border">
                       {summaryCells.map((cell) => (
                         <div
                           key={cell.label}
-                          className="flex h-12 min-w-0 flex-col items-center justify-center px-1 sm:h-[72px] sm:px-2"
+                          className="flex min-h-16 min-w-0 flex-col items-center justify-center px-2 py-3 sm:min-h-20 sm:px-3"
                         >
                           <div className="inline-flex flex-col items-center text-center">
-                            <div className="whitespace-nowrap text-[6px] font-bold leading-2.5 text-[#454545] dark:text-[#A1A1AA] sm:text-[10px] sm:leading-3">
+                            <div className="whitespace-nowrap text-[11px] font-medium leading-4 text-muted-foreground sm:text-xs">
                               {cell.label}
                             </div>
-                            <div className="whitespace-nowrap text-base font-bold leading-5 text-[#454545] dark:text-[#F5F5F7] sm:text-[34px] sm:leading-9">
+                            <div className="whitespace-nowrap font-display text-lg font-medium leading-6 tabular-nums text-foreground sm:text-2xl sm:leading-8">
                               {cell.value}
                             </div>
                           </div>

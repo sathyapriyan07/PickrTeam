@@ -1189,10 +1189,10 @@ export function MatchScorecardView({
       : '');
   const activeTabClass = compactHeader
     ? 'text-[#005DBA] dark:text-[#8ABEFF] border-[#007AFF]'
-    : 'text-white border-[#FF4A3D]';
+    : 'text-[#26382F] border-[#B14A36]';
   const inactiveTabClass = compactHeader
     ? 'text-[#6E6E73] dark:text-[#A1A1AA] border-transparent hover:text-[#1D1D1F] dark:hover:text-white'
-    : 'text-white/70 border-transparent hover:text-white';
+    : 'text-[#6A716B] border-transparent hover:text-[#26382F]';
 
   return (
     <div className={compactHeader ? 'space-y-4' : 'space-y-0'}>
@@ -1288,24 +1288,16 @@ export function MatchScorecardView({
         )}
       </section>
       ) : (
-        <section className="relative isolate overflow-hidden bg-[#06265C] text-white">
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 opacity-30"
-            style={{
-              backgroundImage:
-                'repeating-conic-gradient(from 220deg at 50% 100%, rgba(32,92,170,.45) 0deg 7deg, transparent 7deg 23deg)',
-            }}
-          />
-          <div className="relative mx-auto max-w-7xl px-3 py-2 sm:px-8 sm:py-3">
-            <div className="flex h-6 items-center justify-between gap-2">
+        <section className="border-y border-[#D8D1C4] bg-[#F8F5EE] text-[#20251F] dark:border-[#353A34] dark:bg-[#1B211C] dark:text-[#E8E5DA]">
+          <div className="relative mx-auto max-w-6xl px-4 py-4 sm:px-8 sm:py-6">
+            <div className="flex min-h-8 items-center justify-between gap-3">
               <Link
                 to={seriesHref}
                 aria-label={`Back to ${seriesLabel || 'results'}`}
-                className="inline-flex min-w-0 items-center gap-1 rounded-md p-1 text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="inline-flex min-w-0 items-center gap-2 rounded-md py-1 text-[#69736B] transition-colors hover:text-[#20251F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B14A36] dark:text-[#AEB6AA] dark:hover:text-white"
               >
                 <ArrowLeft className="h-4 w-4 shrink-0" />
-                <span className="truncate text-[10px] font-medium">
+                <span className="truncate text-sm font-medium">
                   Back to {seriesLabel ? `${seriesLabel} results` : 'Results'}
                 </span>
               </Link>
@@ -1315,7 +1307,7 @@ export function MatchScorecardView({
                     <button
                       type="button"
                       onClick={onEditScorecard}
-                      className="rounded border border-white/20 bg-white/10 px-2 py-1 text-[9px] font-medium text-white transition-colors hover:bg-white/20"
+                      className="rounded-md border border-[#D8D1C4] bg-white px-3 py-2 text-xs font-medium text-[#26382F] transition-colors hover:bg-[#F0EBE0] dark:border-[#3C443D] dark:bg-[#222A23] dark:text-[#E8E5DA]"
                     >
                       {innings.length === 0 ? 'Add Scorecard' : 'Edit Scorecard'}
                     </button>
@@ -1323,7 +1315,7 @@ export function MatchScorecardView({
                   {publicLinkTo && (
                     <Link
                       to={publicLinkTo}
-                      className="inline-flex items-center gap-1 rounded border border-white/20 bg-white/10 px-2 py-1 text-[9px] font-medium text-white transition-colors hover:bg-white/20"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#D8D1C4] bg-white px-3 py-2 text-xs font-medium text-[#26382F] transition-colors hover:bg-[#F0EBE0] dark:border-[#3C443D] dark:bg-[#222A23] dark:text-[#E8E5DA]"
                     >
                       Open Page
                       <ExternalLink className="h-3 w-3" />
@@ -1332,72 +1324,46 @@ export function MatchScorecardView({
                 </div>
               )}
             </div>
-            <h1 className="sr-only">
+            <h1 className="mt-5 text-center font-display text-2xl font-semibold tracking-[-0.02em] text-[#20251F] dark:text-[#F1EEE5] sm:text-3xl">
               {match.title || `${leftSide.name} vs ${rightSide.name}`}
             </h1>
-            <div className="mt-1 text-center text-[10px] font-semibold leading-4 text-white sm:text-xs">
-              {heroResultText}
+            <div className="mt-2 text-center text-sm text-[#69736B] dark:text-[#AEB6AA]">
+              {[matchOrdinal, seriesLabel, infoDate, matchTime, match.venue].filter(Boolean).join(' · ')}
             </div>
 
-            <div className="relative mt-2 flex h-[126px] overflow-hidden rounded-lg">
+            <div className="mx-auto mt-6 grid max-w-4xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-y border-[#D8D1C4] py-5 dark:border-[#353A34] sm:gap-8 sm:py-7">
               {[{ side: leftSide, score: leftScore }, { side: rightSide, score: rightScore }].map(
                 ({ side, score }, index) => (
-                  <div
-                    key={side.id ?? side.name}
-                    className={`relative flex min-w-0 flex-1 flex-col items-center justify-center text-white ${
-                      index === 0
-                        ? 'z-10 -mr-[8%] pr-[8%]'
-                        : '-ml-[8%] pl-[8%]'
-                    }`}
-                    style={{
-                      backgroundColor: side.team?.color_hex || (index === 0 ? '#C8102E' : '#082142'),
-                      backgroundImage:
-                        'linear-gradient(rgba(3,18,42,.38), rgba(3,18,42,.38)), repeating-conic-gradient(from 220deg at 50% 100%, rgba(255,255,255,.08) 0deg 8deg, transparent 8deg 24deg)',
-                      clipPath:
-                        index === 0
-                          ? 'polygon(0 0, 100% 0, 82% 100%, 0 100%)'
-                          : 'polygon(18% 0, 100% 0, 100% 100%, 0 100%)',
-                    }}
-                  >
-                    <TeamCrest side={side} size="hero" />
-                    <span className="mt-0.5 text-[10px] font-bold">{side.shortCode}</span>
-                    <span className="mt-0.5 text-base font-bold leading-5 sm:text-lg">
-                      {score.score.replace(/-/g, '/')}
-                    </span>
-                    {score.overs && (
-                      <span className="text-[10px] leading-3 text-white/75">{score.overs}</span>
-                    )}
+                  <div key={side.id ?? side.name} className={`flex min-w-0 ${index === 0 ? 'col-start-1' : 'col-start-3'} items-center gap-3 sm:gap-4 ${index === 1 ? 'justify-end text-right' : ''}`}>
+                    {index === 0 && <TeamCrest side={side} size="hero" />}
+                    <div className={`min-w-0 ${index === 1 ? 'order-1' : ''}`}>
+                      <div className="truncate text-sm font-semibold text-[#26382F] dark:text-[#E8E5DA] sm:text-base">{side.name}</div>
+                      <div className="mt-1 flex items-baseline gap-2 tabular-nums">
+                        <span className="text-2xl font-semibold leading-none tracking-tight text-[#20251F] dark:text-white sm:text-4xl">{score.score.replace(/-/g, '/')}</span>
+                        {score.overs && <span className="text-xs text-[#69736B] dark:text-[#AEB6AA]">{score.overs}</span>}
+                      </div>
+                      <div className="mt-1 text-xs font-medium text-[#B14A36]">{side.shortCode}</div>
+                    </div>
+                    {index === 1 && <TeamCrest side={side} size="hero" />}
                   </div>
                 )
               )}
-              <span className="absolute left-1/2 top-1/2 z-20 grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#06172D] text-[9px] font-bold text-white shadow">
-                VS
-              </span>
+              <span className="col-start-2 row-start-1 text-xs font-semibold uppercase tracking-wide text-[#8B9188]">vs</span>
             </div>
-
-            <div className="mt-2 text-center text-[10px] font-semibold leading-4 text-white">
-              {matchFooterStatus}
-              {infoDate && `${matchFooterStatus ? ' · ' : ''}${infoDate}`}
-              {matchTime && `, ${matchTime}`}
-            </div>
-            {match.venue && (
-              <div className="text-center text-[10px] leading-4 text-white/75">
-                {match.venue}
-              </div>
-            )}
+            <div className="mt-4 text-center text-sm font-semibold text-[#26382F] dark:text-[#E8E5DA]">{heroResultText || matchFooterStatus}</div>
           </div>
         </section>
       )}
 
       {/* Tab Controller: Summary | Scorecard | Match Info */}
-      <div className={compactHeader ? 'w-full' : 'border-y border-white/10 bg-[#092B6A]'}>
+      <div className={compactHeader ? 'w-full' : 'border-b border-[#D8D1C4] bg-[#ECE7DB] dark:border-[#353A34] dark:bg-[#222922]'}>
         <div
           role="tablist"
           aria-label="Match view tabs"
           className={`mx-auto grid w-full grid-cols-3 items-center gap-1 sm:gap-3 ${
             compactHeader
               ? 'border-b border-black/[0.08] dark:border-white/[0.08]'
-              : 'max-w-7xl px-4 sm:px-8'
+              : 'max-w-6xl px-4 sm:px-8'
           }`}
         >
           <button
@@ -1405,7 +1371,7 @@ export function MatchScorecardView({
             role="tab"
             aria-selected={activeTab === 'summary'}
             onClick={() => setActiveTab('summary')}
-            className={`relative w-full justify-center px-1 sm:px-4 py-2 border-b-2 text-[10px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
+            className={`relative w-full justify-center px-1 sm:px-4 py-3 border-b-2 text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
               activeTab === 'summary' ? activeTabClass : inactiveTabClass
             }`}
           >
@@ -1417,7 +1383,7 @@ export function MatchScorecardView({
             role="tab"
             aria-selected={activeTab === 'scorecard'}
             onClick={() => setActiveTab('scorecard')}
-            className={`relative w-full justify-center px-2 sm:px-4 py-2 border-b-2 text-[10px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
+            className={`relative w-full justify-center px-2 sm:px-4 py-3 border-b-2 text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
               activeTab === 'scorecard' ? activeTabClass : inactiveTabClass
             }`}
           >
@@ -1429,7 +1395,7 @@ export function MatchScorecardView({
             role="tab"
             aria-selected={activeTab === 'info'}
             onClick={() => setActiveTab('info')}
-            className={`relative w-full justify-center px-2 sm:px-4 py-2 border-b-2 text-[10px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
+            className={`relative w-full justify-center px-2 sm:px-4 py-3 border-b-2 text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
               activeTab === 'info' ? activeTabClass : inactiveTabClass
             }`}
           >
@@ -1861,14 +1827,14 @@ export function MatchScorecardView({
           className={
             compactHeader
               ? 'rounded-2xl bg-white dark:bg-[#1C1C21]'
-              : 'relative left-1/2 w-screen -translate-x-1/2 bg-white dark:bg-[#080D10]'
+              : 'relative left-1/2 w-screen -translate-x-1/2 border-y border-[#E2DDD2] bg-[#FBFAF6] dark:border-[#303630] dark:bg-[#151A16]'
           }
         >
         <div
           className={
             compactHeader
               ? 'space-y-4 p-3 text-[#1D1D1F] dark:p-4 dark:text-[#D1D5D8] sm:p-5'
-              : 'mx-auto max-w-6xl space-y-2 px-4 pb-2 pt-3 text-[#1D1D1F] dark:text-[#D1D5D8] sm:px-6'
+              : 'mx-auto max-w-6xl space-y-4 px-4 pb-6 pt-5 text-[#20251F] dark:text-[#D1D5D8] sm:px-6 sm:pt-6'
           }
         >
           {/* Team and innings score switcher */}
@@ -1876,7 +1842,7 @@ export function MatchScorecardView({
             <div
               role="group"
               aria-label="Select innings scorecard"
-              className="flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[#CBD2E0] bg-[#E8EBF3] p-1 dark:border-[#343B49] dark:bg-[#252B33]"
+              className="flex w-full flex-nowrap items-center gap-2 overflow-x-auto border-b border-[#D8D1C4] dark:border-[#353A34]"
             >
               {innings.map((inn, idx) => {
                 const code = teamNamesMatch(inn.batting_team_name, match.home_team_name)
@@ -1891,10 +1857,10 @@ export function MatchScorecardView({
                     type="button"
                     onClick={() => setActiveInningsIdx(idx)}
                     aria-pressed={idx === activeInningsIdx}
-                    className={`min-w-[calc(50%-0.25rem)] flex-1 rounded-full px-3 py-1.5 text-center whitespace-nowrap text-[10px] font-semibold transition-colors cursor-pointer ${
+                    className={`min-w-[calc(50%-0.25rem)] flex-1 border-b-2 px-3 py-3 text-center whitespace-nowrap text-xs font-semibold transition-colors cursor-pointer ${
                       idx === activeInningsIdx
-                        ? 'bg-[#203F91] text-white'
-                        : 'text-[#17315E] hover:bg-white/50 dark:text-[#D1D5D8]'
+                        ? 'border-[#B14A36] text-[#26382F] dark:text-[#E8E5DA]'
+                        : 'border-transparent text-[#69736B] hover:text-[#26382F] dark:text-[#AEB6AA] dark:hover:text-white'
                     }`}
                   >
                     {inn.super_over ? `SO ${code}` : `1st ${code}`}

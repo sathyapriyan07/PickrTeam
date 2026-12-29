@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, Search, Trophy } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { buildResultsUrl, type MatchLeagueInfo } from '../../lib/resultsLeague';
 
 interface ResultsLeagueOption {
@@ -57,31 +57,43 @@ export function ResultsLanding({
   const seasonCount = seasons.filter((season) => season.year !== 'Unknown').length;
 
   return (
-    <main className="min-h-screen bg-[#f3f5f2] text-[#18251f]">
-      <section className="relative overflow-hidden bg-[#14251e] text-white">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-40 h-[28rem] w-[28rem] rounded-full border border-white/[0.08]" />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-28 h-[22rem] w-[22rem] rounded-full border border-white/[0.08]" />
-        <div className="relative mx-auto max-w-6xl px-5 pb-8 pt-9 sm:px-8 sm:pb-10 sm:pt-12">
-          <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#b9d57c]">Cricket results archive</div>
-          <div className="mt-3 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+    <main className="min-h-screen bg-[#F3F4F2] text-[#18251F]">
+      <header className="bg-[#14251E] text-white" style={{ backgroundColor: '#14251E' }}>
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
-              <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Results, season by season.</h1>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-white/65 sm:text-base">
-                Browse league seasons, match records, standings, and player leaderboards in one place.
+              <p className="text-sm font-medium text-[#C5D6B4]">Cricket results archive</p>
+              <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+                Results by season
+              </h1>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-white/75 sm:text-base">
+                Browse league seasons, match records, standings, and player leaderboards.
               </p>
             </div>
-            <div className="grid grid-cols-3 gap-5 border-t border-white/15 pt-4 md:min-w-[330px] md:border-l md:border-t-0 md:pl-6 md:pt-0">
-              <div><div className="text-2xl font-semibold tabular-nums sm:text-3xl">{matchCount}</div><div className="mt-1 text-[10px] uppercase tracking-wider text-white/50">Matches</div></div>
-              <div><div className="text-2xl font-semibold tabular-nums sm:text-3xl">{seasonCount}</div><div className="mt-1 text-[10px] uppercase tracking-wider text-white/50">Seasons</div></div>
-              <div><div className="text-2xl font-semibold tabular-nums sm:text-3xl">{completedCount}</div><div className="mt-1 text-[10px] uppercase tracking-wider text-white/50">Completed</div></div>
-            </div>
+            <dl className="grid grid-cols-3 gap-5 border-t border-white/15 pt-4 lg:min-w-[320px] lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+              <div>
+                <dt className="text-xs text-white/65">Matches</dt>
+                <dd className="mt-1 font-display text-xl font-medium tabular-nums sm:text-2xl">{matchCount}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-white/65">Seasons</dt>
+                <dd className="mt-1 font-display text-xl font-medium tabular-nums sm:text-2xl">{seasonCount}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-white/65">Completed</dt>
+                <dd className="mt-1 font-display text-xl font-medium tabular-nums sm:text-2xl">{completedCount}</dd>
+              </div>
+            </dl>
           </div>
         </div>
-      </section>
+      </header>
 
-      <div className="mx-auto max-w-6xl px-5 pb-12 sm:px-8">
+      <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
         {leagues.length > 0 && (
-          <nav aria-label="Filter results by league" className="-mx-5 flex gap-2 overflow-x-auto border-b border-[#d9ded9] px-5 py-4 sm:mx-0 sm:px-0">
+          <nav
+            aria-label="Filter results by league"
+            className="-mx-4 flex gap-2 overflow-x-auto border-b border-[#D8DDD8] px-4 py-4 sm:mx-0 sm:px-0"
+          >
             {leagues.map((league) => {
               const selected = activeLeague?.info.key === league.info.key;
               const logo = leagueLogos.get(league.info.key);
@@ -91,11 +103,28 @@ export function ResultsLanding({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => onSelectLeague(league.info.key)}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${selected ? 'border-[#233d30] bg-[#233d30] text-white' : 'border-[#d5dbd5] bg-white text-[#45534b] hover:border-[#87958b]'}`}
+                  style={selected ? { backgroundColor: '#233D30', borderColor: '#233D30' } : undefined}
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#315840] focus-visible:ring-offset-2 ${
+                    selected
+                      ? 'border-[#233D30] bg-[#233D30] text-white'
+                      : 'border-[#D8DDD8] bg-white text-[#45534B] hover:bg-[#E9ECE9]'
+                  }`}
                 >
-                  {logo && <img src={logo} alt="" className="h-4 w-4 object-contain" referrerPolicy="no-referrer" />}
-                  {league.info.label}
-                  <span className={selected ? 'text-white/65' : 'text-[#88938b]'}>{league.matches.length}</span>
+                  {logo && (
+                    <img
+                      src={logo}
+                      alt=""
+                      aria-hidden="true"
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="h-4 w-4 object-contain"
+                    />
+                  )}
+                  <span>{league.info.label}</span>
+                  <span className={selected ? 'tabular-nums text-white/70' : 'tabular-nums text-[#77827A]'}>
+                    {league.matches.length}
+                  </span>
                 </button>
               );
             })}
@@ -103,64 +132,94 @@ export function ResultsLanding({
         )}
 
         <section className="pt-6 sm:pt-8">
-          <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#718078]">{activeLeague?.info.label ?? 'All competitions'}</div>
-              <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl">Season archive</h2>
+              <p className="text-sm font-medium text-[#52665A]">
+                {activeLeague?.info.label ?? 'All competitions'}
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+                Season archive
+              </h2>
             </div>
-            <label className="relative block sm:w-64">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#829087]" />
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Find a season or team"
-                className="w-full rounded-xl border border-[#d9ded9] bg-white py-2.5 pl-9 pr-3 text-sm outline-none placeholder:text-[#97a198] focus:border-[#496a53] focus:ring-2 focus:ring-[#496a53]/15"
-              />
+            <label className="block sm:w-72">
+              <span className="mb-1.5 block text-xs font-medium text-[#52665A]">Search seasons</span>
+              <span className="relative block">
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#758178]" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Year, team, or format"
+                  aria-label="Search seasons"
+                  className="h-11 w-full rounded-lg border border-[#D5DAD5] bg-white pl-10 pr-3 text-sm text-[#18251F] outline-none placeholder:text-[#758178] focus:border-[#315840] focus:ring-2 focus:ring-[#315840]/15"
+                />
+              </span>
             </label>
           </div>
 
           {visibleSeasons.length ? (
-            <div className="overflow-hidden rounded-2xl border border-[#d9ded9] bg-white shadow-[0_8px_30px_rgba(26,45,34,0.04)]">
-              {visibleSeasons.map((season, index) => (
-                <Link
-                  key={`${activeLeague?.info.key ?? 'league'}-${season.year}`}
-                  to={buildResultsUrl(season.year, activeLeague?.info.key)}
-                  className="group grid gap-4 border-b border-[#e8ebe8] px-4 py-5 last:border-b-0 hover:bg-[#f8faf7] sm:grid-cols-[minmax(100px,0.7fr)_minmax(180px,1.4fr)_minmax(170px,1fr)_auto] sm:items-center sm:px-6"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-[10px] font-semibold tabular-nums text-[#a0aaa2]">{String(index + 1).padStart(2, '0')}</span>
+            <ol className="overflow-hidden rounded-xl border border-[#D8DDD8] bg-white">
+              {visibleSeasons.map((season) => (
+                <li key={`${activeLeague?.info.key ?? 'league'}-${season.year}`}>
+                  <Link
+                    to={buildResultsUrl(season.year, activeLeague?.info.key)}
+                    className="group grid gap-4 border-b border-[#E5E8E5] px-4 py-5 last:border-b-0 hover:bg-[#F8F9F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#315840] sm:grid-cols-[minmax(120px,0.7fr)_minmax(180px,1.4fr)_minmax(220px,1.1fr)_auto] sm:items-center sm:px-6"
+                  >
                     <div>
-                      <div className="font-display text-2xl font-semibold tracking-tight">{season.year}</div>
-                      <div className="mt-0.5 text-[11px] text-[#7c8980]">{season.formats.join(' / ') || 'Season'}</div>
+                      <div className="font-display text-2xl font-medium tracking-tight tabular-nums">
+                        {season.year}
+                      </div>
+                      <div className="mt-1 text-sm text-[#66736A]">
+                        {season.formats.join(' / ') || 'Season'}
+                      </div>
                     </div>
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#89958c]">Season winner</div>
-                    <div className="mt-1 flex items-center gap-2 text-sm font-semibold">
-                      <Trophy className="h-4 w-4 shrink-0 text-[#a17a36]" />
-                      <span className="truncate">{season.winner ?? 'Not recorded'}</span>
+
+                    <div className="min-w-0">
+                      <div className="text-xs text-[#66736A]">Season winner</div>
+                      <div className="mt-1 flex min-w-0 items-center gap-2 text-sm font-medium">
+                        <Trophy aria-hidden="true" className="h-4 w-4 shrink-0 text-[#8A6B31]" />
+                        <span className="truncate">{season.winner ?? 'Not recorded'}</span>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#68776d]">
-                    <span>{season.matches.length} matches</span>
-                    <span>{season.completedCount} completed</span>
-                    {season.firstDate && season.lastDate && (
-                      <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{displayDate(season.firstDate)} – {displayDate(season.lastDate)}</span>
-                    )}
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#315840]">Explore <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
-                </Link>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#66736A]">
+                      <span><span className="tabular-nums text-[#18251F]">{season.matches.length}</span> matches</span>
+                      <span><span className="tabular-nums text-[#18251F]">{season.completedCount}</span> completed</span>
+                      {season.firstDate && season.lastDate && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0" />
+                          {displayDate(season.firstDate)} – {displayDate(season.lastDate)}
+                        </span>
+                      )}
+                    </div>
+
+                    <span className="inline-flex items-center gap-2 text-sm font-medium text-[#315840]">
+                      Open season
+                      <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    </span>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ol>
           ) : (
-            <div className="rounded-2xl border border-dashed border-[#cbd4cc] bg-white px-6 py-12 text-center">
-              <Trophy className="mx-auto h-8 w-8 text-[#8a9a8e]" />
-              <h3 className="mt-3 font-display text-xl font-semibold">{seasons.length ? 'No seasons found' : 'No match results yet'}</h3>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#718078]">
-                {seasons.length ? 'Try another search to find a season or team.' : 'Import scorecards to start building your cricket results archive.'}
+            <div className="border-y border-[#D8DDD8] px-6 py-10 text-center">
+              <h3 className="font-display text-lg font-medium">
+                {seasons.length ? 'No seasons found' : 'No match results yet'}
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#66736A]">
+                {seasons.length
+                  ? 'Try another search to find a season or team.'
+                  : 'Import scorecards to start building your cricket results archive.'}
               </p>
-              {!seasons.length && <Link to="/admin" className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#233d30] px-4 py-2 text-xs font-semibold text-white hover:bg-[#315840]">Open Admin Importer <ArrowRight className="h-3.5 w-3.5" /></Link>}
+              {!seasons.length && (
+                <Link
+                  to="/admin"
+                  className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#233D30] px-4 text-sm font-medium text-white transition-colors hover:bg-[#315840] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#315840] focus-visible:ring-offset-2"
+                >
+                  Open admin importer
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </Link>
+              )}
             </div>
           )}
         </section>

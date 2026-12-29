@@ -14,7 +14,7 @@ export function PublicMatchScorecardPage() {
   const leagueInfo = scorecard ? getMatchLeagueInfo(scorecard.match) : null;
 
   return (
-    <main className="min-h-screen w-full bg-[#F5F5F3] pb-8 dark:bg-[#111312]">
+    <main className="min-h-screen w-full bg-[#F3F0E8] pb-8 text-[#20251F] dark:bg-[#111512] dark:text-[#E8E5DA]">
       {isLoading || error || !scorecard ? (
         <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6">
           <div className="flex items-center justify-between">
