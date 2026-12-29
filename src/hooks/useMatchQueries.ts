@@ -1637,7 +1637,11 @@ export function usePlayerMatchScores(playerId?: string) {
           home_team_name, away_team_name, venue, match_date, match_result,
           winning_team, player_of_match_player_id, status, data_source,
           league:leagues(id, code, name),
-          tournament:tournaments(id, name, short_code, format, season)
+          tournament:tournaments(id, name, short_code, format, season),
+          home_team:teams!matches_home_team_id_fkey(id, name, short_code, logo_url),
+          away_team:teams!matches_away_team_id_fkey(id, name, short_code, logo_url),
+          home_tournament_team:tournament_teams!matches_home_tournament_team_id_fkey(id, name, short_code, logo_url),
+          away_tournament_team:tournament_teams!matches_away_tournament_team_id_fkey(id, name, short_code, logo_url)
         )
       `;
 

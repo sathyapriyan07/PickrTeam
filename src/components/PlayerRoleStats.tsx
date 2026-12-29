@@ -91,7 +91,7 @@ export function PlayerRoleStats({
           <dd
             className={`${
               compact ? 'text-[11px]' : 'text-xs sm:text-sm'
-            } stat-number tabular-nums whitespace-nowrap font-semibold text-foreground mt-1`}
+            } whitespace-nowrap font-semibold text-foreground mt-1`}
           >
             {item.value}
           </dd>

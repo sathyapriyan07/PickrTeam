@@ -109,10 +109,10 @@ function ScoreForSide({ match, side }: { match: CricketMatch; side: 'home' | 'aw
   const won = matchWinnerIsSide(match, side);
   return (
     <div className="mt-3 text-center">
-      <div className={`font-display text-2xl tabular-nums leading-none sm:text-3xl ${won ? 'text-[#1c5a37] dark:text-[#b9d57c]' : 'text-[#26352d] dark:text-[#edf0eb]'}`}>
+      <div className={`font-display text-2xl leading-none sm:text-3xl ${won ? 'text-[#1c5a37] dark:text-[#b9d57c]' : 'text-[#26352d] dark:text-[#edf0eb]'}`}>
         {innings ? `${innings.total_runs}/${innings.total_wickets}` : '—'}
       </div>
-      <div className="mt-1.5 text-[11px] tabular-nums text-[#718078] dark:text-[#a4aea6]">
+      <div className="mt-1.5 text-[11px] text-[#718078] dark:text-[#a4aea6]">
         {innings ? `${innings.overs} ov` : 'No innings'}
       </div>
     </div>
@@ -178,11 +178,11 @@ function RecentMatchRow({ match }: { match: CricketMatch }) {
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] items-center gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <TeamIdentity match={match} side="home" compact />
-          <span className="shrink-0 text-xs font-semibold tabular-nums text-[#26352d] dark:text-[#edf0eb]">{homeInnings ? `${homeInnings.total_runs}/${homeInnings.total_wickets}` : '—'}</span>
+          <span className="shrink-0 text-xs font-semibold text-[#26352d] dark:text-[#edf0eb]">{homeInnings ? `${homeInnings.total_runs}/${homeInnings.total_wickets}` : '—'}</span>
         </div>
         <span className="text-center text-[10px] text-[#859188]">v</span>
         <div className="flex min-w-0 items-center justify-end gap-2">
-          <span className="shrink-0 text-xs font-semibold tabular-nums text-[#26352d] dark:text-[#edf0eb]">{awayInnings ? `${awayInnings.total_runs}/${awayInnings.total_wickets}` : '—'}</span>
+          <span className="shrink-0 text-xs font-semibold text-[#26352d] dark:text-[#edf0eb]">{awayInnings ? `${awayInnings.total_runs}/${awayInnings.total_wickets}` : '—'}</span>
           <TeamIdentity match={match} side="away" compact />
         </div>
       </div>

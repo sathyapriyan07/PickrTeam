@@ -117,7 +117,7 @@ function TeamRow({
       <span className={`min-w-0 flex-1 truncate text-xs uppercase leading-tight sm:text-sm ${isWinner ? 'font-bold text-foreground' : 'font-medium text-muted-foreground'}`}>
         {name}
       </span>
-      <span className={`score-number shrink-0 text-sm leading-none sm:text-base ${isWinner ? 'font-bold text-primary' : 'font-semibold text-foreground'}`} data-tabular>
+      <span className={`shrink-0 text-sm leading-none sm:text-base ${isWinner ? 'font-bold text-primary' : 'font-semibold text-foreground'}`}>
         {score}
       </span>
     </div>
@@ -175,7 +175,7 @@ export function MatchResultCard({
         </div>
         <div className="flex w-12 shrink-0 flex-col items-center justify-center border-r border-border px-1 text-center sm:w-16">
           <span className="text-[9px] font-semibold text-muted-foreground sm:text-[10px]">{date.weekday}</span>
-          <span className="score-number tabular-nums text-xl font-bold leading-none text-foreground sm:text-2xl" data-tabular>{date.day}</span>
+          <span className="text-xl font-bold leading-none text-foreground sm:text-2xl">{date.day}</span>
           <span className="text-[9px] font-semibold text-muted-foreground sm:text-[10px]">{date.month}</span>
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-2 py-2 sm:gap-1.5 sm:px-3">

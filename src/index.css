@@ -3,26 +3,10 @@
 @import "shadcn/tailwind.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@font-face {
-  font-family: "ABCDiatype";
-  src: url("/ABC Diatype.woff2") format("woff2");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Legend";
-  src: url("/fonts/Legend%20Bold.otf") format("opentype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 @theme {
-  --font-display: "ABCDiatype", sans-serif;
-  --font-sans: "ABCDiatype", sans-serif;
-  --font-mono: "ABCDiatype", sans-serif;
+  --font-display: "Inter Variable", sans-serif;
+  --font-sans: "Inter Variable", sans-serif;
+  --font-mono: "Inter Variable", sans-serif;
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -715,7 +699,7 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
   --portal-divider: rgba(21, 24, 28, 0.1);
   --portal-accent: #0a84ff;
   --portal-nav: rgba(255, 255, 255, 0.96);
-  --portal-font-body: "ABCDiatype", sans-serif;
+  --portal-font-body: "Inter Variable", sans-serif;
   --portal-type-2xs: 0.625rem;
   --portal-type-xs: 0.6875rem;
   --portal-type-sm: 0.75rem;
@@ -813,12 +797,6 @@ html.dark [class~="divide-black/[0.06]"] > :not(:last-child) {
   --sidebar-border: var(--portal-divider);
   --sidebar-ring: var(--portal-accent);
   --surface-hover: #202226;
-}
-
-.score-number,
-.stat-number,
-[data-tabular] {
-  font-variant-numeric: tabular-nums lining-nums;
 }
 
 html.dark [class*="bg-[#007AFF]"]:not([class*="hover:bg"]),

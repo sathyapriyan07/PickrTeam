@@ -71,9 +71,9 @@ export function ResultsLanding({
               </p>
             </div>
             <div className="grid grid-cols-3 gap-5 border-t border-white/15 pt-4 md:min-w-[330px] md:border-l md:border-t-0 md:pl-6 md:pt-0">
-              <div><div className="text-2xl font-semibold tabular-nums sm:text-3xl">{matchCount}</div><div className="mt-1 text-[10px] uppercase tracking-wider text-white/50">Matches</div></div>
-              <div><div className="text-2xl font-semibold tabular-nums sm:text-3xl">{seasonCount}</div><div className="mt-1 text-[10px] uppercase tracking-wider text-white/50">Seasons</div></div>
-              <div><div className="text-2xl font-semibold tabular-nums sm:text-3xl">{completedCount}</div><div className="mt-1 text-[10px] uppercase tracking-wider text-white/50">Completed</div></div>
+              <div><div className="text-2xl font-semibold sm:text-3xl">{matchCount}</div><div className="mt-1 text-[10px] uppercase tracking-wider text-white/50">Matches</div></div>
+              <div><div className="text-2xl font-semibold sm:text-3xl">{seasonCount}</div><div className="mt-1 text-[10px] uppercase tracking-wider text-white/50">Seasons</div></div>
+              <div><div className="text-2xl font-semibold sm:text-3xl">{completedCount}</div><div className="mt-1 text-[10px] uppercase tracking-wider text-white/50">Completed</div></div>
             </div>
           </div>
         </div>
@@ -129,7 +129,7 @@ export function ResultsLanding({
                   className="group grid gap-4 border-b border-[#e8ebe8] px-4 py-5 last:border-b-0 hover:bg-[#f8faf7] sm:grid-cols-[minmax(100px,0.7fr)_minmax(180px,1.4fr)_minmax(170px,1fr)_auto] sm:items-center sm:px-6"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-[10px] font-semibold tabular-nums text-[#a0aaa2]">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="text-[10px] font-semibold text-[#a0aaa2]">{String(index + 1).padStart(2, '0')}</span>
                     <div>
                       <div className="font-display text-2xl font-semibold tracking-tight">{season.year}</div>
                       <div className="mt-0.5 text-[11px] text-[#7c8980]">{season.formats.join(' / ') || 'Season'}</div>

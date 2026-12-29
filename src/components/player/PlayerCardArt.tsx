@@ -28,13 +28,13 @@ export function PlayerCardArt({
 
   return (
     <div
-      className={`relative isolate flex items-stretch overflow-hidden normal-nums ${className}`}
+      className={`relative isolate flex items-stretch overflow-hidden ${className}`}
       style={{
         backgroundColor: '#1C1C1C',
       }}
     >
       <div className="relative z-20 flex min-w-0 flex-1 flex-col justify-center px-3 py-2 sm:px-4">
-        <div className="line-clamp-2 font-['Legend'] text-sm uppercase leading-[0.98] text-white [-webkit-text-stroke:0.35px_currentColor] sm:text-lg">
+        <div className="line-clamp-2 font-display text-sm font-semibold uppercase leading-[0.98] text-white [-webkit-text-stroke:0.35px_currentColor] sm:text-lg">
           {givenNames}{surname && ' '}<span style={{ color: surnameColor }}>{surname}</span>
         </div>
         <div className="mt-1 truncate text-[11px] font-semibold text-white/90 sm:text-xs">

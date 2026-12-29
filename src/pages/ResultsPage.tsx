@@ -1485,7 +1485,7 @@ export function ResultsPage() {
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Bat 1st vs Chase Wins
           </div>
-          <div className="mt-1 flex items-baseline gap-2 font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 flex items-baseline gap-2 font-semibold text-[#1D1D1F] dark:text-white">
             <span>
               {yearAnalytics.battingFirstWinPercentage === null
                 ? '—'
@@ -1509,7 +1509,7 @@ export function ResultsPage() {
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Avg Winning 1st Innings
           </div>
-          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">
             {yearAnalytics.avgWinningFirstInningsScore ?? '—'}
           </div>
           <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1521,7 +1521,7 @@ export function ResultsPage() {
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Highest Chase
           </div>
-          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">
             {yearAnalytics.highestSuccessfulChase ?? '—'}
           </div>
           <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1533,7 +1533,7 @@ export function ResultsPage() {
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Lowest Defended
           </div>
-          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">
             {yearAnalytics.lowestSuccessfulDefense ?? '—'}
           </div>
           <div className="mt-0.5 text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1548,7 +1548,7 @@ export function ResultsPage() {
           <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
             Batting Contribution
           </div>
-          <div className="mt-1 font-display text-xl font-semibold proportional-nums text-[#1D1D1F] dark:text-white">
+          <div className="mt-1 font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">
             {yearAnalytics.battingContributionPercentage === null
               ? '—'
               : `${yearAnalytics.battingContributionPercentage.toFixed(1)}%`}

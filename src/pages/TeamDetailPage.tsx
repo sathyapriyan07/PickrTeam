@@ -1031,7 +1031,7 @@ export function TeamDetailPage() {
                 ].map((stat) => (
                   <div key={stat.label} title={stat.title} className="min-w-0 border-b border-border px-2 py-2 sm:px-3">
                     <div className="text-[10px] font-medium text-muted-foreground sm:text-[11px]">{stat.label}</div>
-                    <div className="stat-number mt-0.5 truncate text-xl font-bold leading-tight text-foreground sm:text-2xl" data-tabular>{stat.value}</div>
+                    <div className="mt-0.5 truncate text-xl font-bold leading-tight text-foreground sm:text-2xl">{stat.value}</div>
                   </div>
                 ))}
               </div>

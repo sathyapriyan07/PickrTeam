@@ -52,7 +52,7 @@ export function TeamsPage() {
           </h1>
         </div>
         <p className="text-sm text-muted-foreground" aria-live="polite">
-          <span className="font-medium tabular-nums text-foreground">{filteredTeams.length}</span>{' '}
+          <span className="font-medium text-foreground">{filteredTeams.length}</span>{' '}
           {filteredTeams.length === 1 ? 'team' : 'teams'}
         </p>
       </header>
@@ -140,7 +140,7 @@ export function TeamsPage() {
                     {league ? getDisplayCompetitionName(league.name) : 'Independent team'}
                   </span>
                 </span>
-                <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
+                <span className="shrink-0 text-xs font-medium text-muted-foreground">
                   {team.short_code}
                 </span>
               </Link>

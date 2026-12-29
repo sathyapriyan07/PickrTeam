@@ -177,9 +177,9 @@ export function PlayersPage() {
         </div>
         <div className="flex shrink-0 items-center gap-5">
           <div className="text-sm text-muted-foreground" aria-live="polite">
-            <span className="font-semibold tabular-nums text-foreground">{filteredPlayers.length}</span>
+            <span className="font-semibold text-foreground">{filteredPlayers.length}</span>
             <span> of </span>
-            <span className="tabular-nums text-foreground">{players.length}</span>
+            <span className="text-foreground">{players.length}</span>
             <span> players</span>
           </div>
           <Link to="/results" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:opacity-75">
@@ -355,7 +355,7 @@ export function PlayersPage() {
       {!isLoading && !isError && filteredPlayers.length > PAGE_SIZE && (
         <nav aria-label="Player pages" className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
-            Showing <span className="tabular-nums">{firstVisiblePlayer}?{lastVisiblePlayer}</span> of <span className="tabular-nums">{filteredPlayers.length}</span> players
+            Showing <span>{firstVisiblePlayer}?{lastVisiblePlayer}</span> of <span>{filteredPlayers.length}</span> players
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -364,7 +364,7 @@ export function PlayersPage() {
               disabled={currentPage === 1}
               className="min-h-10 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
             >Previous</button>
-            <span className="min-w-16 text-center text-sm tabular-nums text-muted-foreground">
+            <span className="min-w-16 text-center text-sm text-muted-foreground">
               {currentPage} / {pageCount}
             </span>
             <button

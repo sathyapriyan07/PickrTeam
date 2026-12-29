@@ -1271,7 +1271,7 @@ export function MatchScorecardView({
                         {score.overs}
                       </span>
                     )}
-                    <span className={`text-base font-bold proportional-nums ${side.isWinner ? 'text-[#1D1D1F] dark:text-white' : 'text-[#737373] dark:text-[#A1A1AA]'}`}>
+                    <span className={`text-base font-bold ${side.isWinner ? 'text-[#1D1D1F] dark:text-white' : 'text-[#737373] dark:text-[#A1A1AA]'}`}>
                       {score.score.replace(/-/g, '/')}
                     </span>
                   </div>
