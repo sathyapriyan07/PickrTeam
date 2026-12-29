@@ -1,38 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Search } from 'lucide-react';
+import { ArrowRight, Search, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { SetupBanner } from '../components/SetupBanner';
 import { useLeagues } from '../hooks/useQueries';
 import { getDisplayCompetitionName } from '../lib/resultsLeague';
 import { isSupabaseConfigured } from '../lib/supabase';
-import { sanitizeUrl } from '../lib/constants';
-import type { League } from '../types/database';
-
-function LeagueMark({ league }: { league: League }) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const logoUrl = sanitizeUrl(league.logo_url);
-
-  return (
-    <span className="grid h-12 w-12 shrink-0 place-items-center border-t-2 border-rule-2 bg-paper-2 sm:h-14 sm:w-14">
-      {logoUrl && failedUrl !== logoUrl ? (
-        <img
-          src={logoUrl}
-          alt={`${getDisplayCompetitionName(league.name)} logo`}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setFailedUrl(logoUrl)}
-          className="h-9 w-9 object-contain sm:h-10 sm:w-10"
-        />
-      ) : (
-        <span className="console-mono text-xs text-muted-foreground" aria-hidden="true">
-          {league.code.slice(0, 4)}
-        </span>
-      )}
-    </span>
-  );
-}
 
 export function LeaguesPage() {
   const {
@@ -65,71 +38,98 @@ export function LeaguesPage() {
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-4 pb-12 pt-7 sm:px-6 sm:pt-10">
-      <header className="flex flex-col justify-between gap-4 border-b-2 border-rule-2 pb-5 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-display text-4xl font-extrabold leading-none tracking-tight text-ink sm:text-5xl">Leagues</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Competitions, teams, and player rosters.</p>
+    <main className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:space-y-6 sm:px-6 sm:py-10">
+      <section className="apple-card rounded-2xl bg-white p-4 dark:bg-[#1C1C21] sm:rounded-3xl sm:p-7">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="space-y-1.5">
+            <div className="text-[10px] font-semibold text-[#007AFF] dark:text-[#64B5F6]">
+              COMPETITION DIRECTORY
+            </div>
+            <h1 className="font-display text-xl font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-3xl">
+              Leagues
+            </h1>
+            <p className="max-w-2xl text-xs text-[#6E6E73] dark:text-[#A1A1AA] sm:text-sm">
+              Browse competitions, teams, and player rosters.
+            </p>
+          </div>
+          <div className="text-xs font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+            {isLoading ? 'Loading leagues…' : `${filteredLeagues.length} active leagues`}
+          </div>
         </div>
-        <p className="text-sm text-muted-foreground" aria-live="polite">
-          {isLoading ? 'Loading leagues' : <><span className="console-mono text-ink">{filteredLeagues.length}</span>{' '}{filteredLeagues.length === 1 ? 'active league' : 'active leagues'}</>}
-        </p>
-      </header>
-
-      <section aria-label="Search leagues" className="border-b border-rule py-5">
-        <label className="block max-w-2xl">
-          <span className="mb-1.5 block text-sm font-medium text-muted-foreground">Search leagues</span>
-          <span className="relative block">
-            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Name, country, or season"
-              aria-label="Search leagues"
-              className="h-11 w-full rounded-card border border-rule-2 bg-paper-2 pl-10 pr-3 text-sm text-ink outline-none placeholder:text-muted focus:border-focus focus-visible:ring-2 focus-visible:ring-focus/30"
-            />
-          </span>
-        </label>
       </section>
 
+      <label className="relative block">
+        <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868B]" />
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search leagues, countries, or seasons"
+          aria-label="Search leagues"
+          className="apple-input w-full py-2.5 pl-10 pr-3 text-xs sm:text-sm"
+        />
+      </label>
+
       {isError ? (
-        <section className="space-y-3 border-y border-rule py-6">
-          <h2 className="font-display text-2xl font-extrabold text-ink">Could not load leagues</h2>
-          <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : 'Unexpected database error'}</p>
-          <button type="button" onClick={() => void refetch()} className="apple-btn-primary px-4 py-2 text-sm">Try again</button>
+        <section className="apple-card space-y-3 rounded-2xl bg-white p-6 dark:bg-[#1C1C21]">
+          <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+            Could not load leagues
+          </h2>
+          <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+            {error instanceof Error ? error.message : 'Unexpected database error'}
+          </p>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="apple-btn-primary px-4 py-2 text-xs"
+          >
+            Try again
+          </button>
         </section>
       ) : isLoading ? (
-        <div aria-label="Loading leagues" className="divide-y divide-rule border-b border-rule-2">
-          {Array.from({ length: 6 }, (_, index) => <div key={index} className="h-20 animate-pulse bg-paper-2" />)}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div
+              key={index}
+              className="apple-card h-36 animate-pulse rounded-2xl bg-white dark:bg-[#1C1C21]"
+            />
+          ))}
         </div>
       ) : filteredLeagues.length === 0 ? (
-        <section className="space-y-2 border-y border-rule py-10">
-          <h2 className="font-display text-2xl font-extrabold text-ink">{leagues.length === 0 ? 'No active leagues yet' : 'No leagues match your search'}</h2>
-          <p className="text-sm text-muted-foreground">{leagues.length === 0 ? 'Active leagues will appear here when they are available.' : 'Try a different league, country, or season.'}</p>
+        <section className="apple-card space-y-2 rounded-2xl bg-white p-10 text-center dark:bg-[#1C1C21]">
+          <Trophy className="mx-auto h-8 w-8 text-[#86868B]" />
+          <h2 className="font-display text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+            {leagues.length === 0 ? 'No active leagues yet' : 'No leagues match your search'}
+          </h2>
+          <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
+            {leagues.length === 0
+              ? 'Active leagues will appear here when they are available.'
+              : 'Try a different league, country, or season.'}
+          </p>
         </section>
       ) : (
-        <section aria-label="Leagues" className="border-b-2 border-rule-2">
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           {filteredLeagues.map((league) => (
             <Link
               key={league.id}
               to={`/leagues/${encodeURIComponent(league.code)}`}
-              className="group grid min-h-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-rule px-1 py-3 text-ink no-underline transition-colors hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-focus sm:gap-5 sm:px-2"
+              className="apple-card group rounded-2xl bg-white transition-transform hover:-translate-y-0.5 dark:bg-[#1C1C21]"
             >
-              <LeagueMark league={league} />
-              <span className="min-w-0">
-                <span className="block truncate font-display text-xl font-bold uppercase leading-none sm:text-2xl">{getDisplayCompetitionName(league.name)}</span>
-                <span className="mt-1.5 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                  <NationalityFlag nationality={league.country} size="sm" />
-                  <span className="truncate">{league.country}</span>
-                  <span aria-hidden="true">/</span>
-                  <span className="truncate">{getDisplayCompetitionName(league.format)}</span>
-                </span>
-              </span>
-              <span className="flex items-center gap-3">
-                <span className="hidden text-right sm:block"><span className="console-mono block text-sm text-ink">{league.season}</span><span className="mt-1 block text-xs text-muted-foreground">{league.is_active ? 'Active' : 'Archived'}</span></span>
-                <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-2 transition-transform group-hover:translate-x-0.5" />
-              </span>
+              <div className="flex items-center gap-3 p-4 sm:p-5">
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
+                    <NationalityFlag nationality={league.country} size="xs" />
+                    <span className="truncate">{league.country}</span>
+                  </div>
+                  <h2 className="truncate font-display text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] sm:text-lg">
+                    {getDisplayCompetitionName(league.name)}
+                  </h2>
+                  <p className="mt-0.5 text-[11px] text-[#6E6E73] dark:text-[#A1A1AA]">
+                    {getDisplayCompetitionName(league.format)}
+                  </p>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#6E6E73] transition-transform group-hover:translate-x-1 dark:text-[#A1A1AA]" />
+              </div>
             </Link>
           ))}
         </section>

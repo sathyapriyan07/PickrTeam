@@ -100,7 +100,7 @@ function SquadCardImage({ player }: { player: SquadRowPlayer }) {
   return (
     <div
       className={`w-8 h-8 sm:w-9 sm:h-9 shrink-0 self-center flex items-center justify-center overflow-hidden rounded-md ${
-        usingPlaceholder ? 'bg-[#243247] dark:bg-black' : 'bg-paper-2 dark:bg-[#25252B]'
+        usingPlaceholder ? 'bg-[#243247] dark:bg-black' : 'bg-[#F2F4F7] dark:bg-[#25252B]'
       }`}
     >
       <img
@@ -141,12 +141,12 @@ function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'l
   const nameText = player.playerId ? (
     <Link
       to={`/players/${player.playerId}`}
-      className="text-[11px] sm:text-[12.5px] font-medium text-ink dark:text-[#F5F5F7] hover:underline truncate leading-tight transition-colors"
+      className="text-[11px] sm:text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline truncate leading-tight transition-colors"
     >
       {displayName}
     </Link>
   ) : (
-    <span className="text-[11px] sm:text-[12.5px] font-medium text-ink dark:text-[#F5F5F7] truncate leading-tight">
+    <span className="text-[11px] sm:text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate leading-tight">
       {displayName}
     </span>
   );
@@ -161,13 +161,13 @@ function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'l
           <div className="flex items-center gap-1 min-w-0">
             {nameText}
           </div>
-          <div className="text-[9.5px] sm:text-[10.5px] font-normal text-muted dark:text-muted truncate leading-tight mt-0.5">
+          <div className="text-[9.5px] sm:text-[10.5px] font-normal text-[#6E6E73] dark:text-[#AEAEB2] truncate leading-tight mt-0.5">
             {player.roleLabel}
           </div>
         </div>
         {player.isOverseas && (
           <Plane
-            className="w-3 h-3 text-muted dark:text-muted rotate-45 shrink-0"
+            className="w-3 h-3 text-[#8E8E93] dark:text-[#98989D] rotate-45 shrink-0"
             aria-label="Overseas player"
           />
         )}
@@ -181,7 +181,7 @@ function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'l
     >
       {player.isOverseas && (
         <Plane
-          className="w-3 h-3 text-muted dark:text-muted -rotate-45 shrink-0"
+          className="w-3 h-3 text-[#8E8E93] dark:text-[#98989D] -rotate-45 shrink-0"
           aria-label="Overseas player"
         />
       )}
@@ -189,7 +189,7 @@ function SquadCell({ player, align }: { player: SquadRowPlayer | null; align: 'l
         <div className="flex items-center justify-end gap-1 min-w-0">
           {nameText}
         </div>
-        <div className="text-[9.5px] sm:text-[10.5px] font-normal text-muted dark:text-muted truncate leading-tight mt-0.5">
+        <div className="text-[9.5px] sm:text-[10.5px] font-normal text-[#6E6E73] dark:text-[#AEAEB2] truncate leading-tight mt-0.5">
           {player.roleLabel}
         </div>
       </div>
@@ -310,7 +310,7 @@ export function MatchSquadTab({
 
   if (leftXI.length === 0 && rightXI.length === 0 && !isLoading) {
     return (
-      <section className="py-8 text-center text-sm text-muted dark:text-muted">
+      <section className="py-8 text-center text-sm text-[#6E6E73] dark:text-[#AEAEB2]">
         No Playing XI records available for this match yet.
       </section>
     );
@@ -322,7 +322,7 @@ export function MatchSquadTab({
         <div
           role="tablist"
           aria-label="Select team Playing XI"
-          className="flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-rule bg-paper-2 p-0.5 dark:border-rule-2 dark:bg-paper-3"
+          className="flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[#CBD2E0] bg-[#E8EBF3] p-0.5 dark:border-[#343B49] dark:bg-[#252B33]"
         >
           {([
             { key: 'left', team: leftTeam },
@@ -336,7 +336,7 @@ export function MatchSquadTab({
               onClick={() => setSelectedTeam(key)}
               className={`flex min-w-[calc(50%-0.25rem)] flex-1 items-center justify-center rounded-full px-2 py-1 text-center text-[9px] font-semibold transition-colors ${
                 selectedTeam === key
-                  ? 'bg-accent text-accent-ink'
+                  ? 'bg-[#203F91] text-white'
                   : 'text-[#17315E] hover:bg-white/50 dark:text-[#D1D5D8]'
               }`}
             >
@@ -354,7 +354,7 @@ export function MatchSquadTab({
           <SquadCell key={player.key} player={player} align="left" />
         ))}
         {selectedXI.length === 0 && !isLoading && (
-          <div className="px-3 py-4 text-center text-[10px] text-muted dark:text-muted">
+          <div className="px-3 py-4 text-center text-[10px] text-[#6E6E73] dark:text-[#AEAEB2]">
             No Playing XI records available for {selectedTeam === 'left' ? leftTeam.shortCode : rightTeam.shortCode}.
           </div>
         )}

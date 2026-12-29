@@ -4,7 +4,6 @@ import { Link, useParams } from 'react-router-dom';
 import { MatchResultCard } from '../components/MatchResultCard';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerCardArt } from '../components/player/PlayerCardArt';
-import { TeamEmblem } from '../components/TeamEmblem';
 import { NationalityFlag } from '../components/NationalityFlag';
 import { SetupBanner } from '../components/SetupBanner';
 import {
@@ -462,9 +461,9 @@ function BattingLeaderboardTable({
     : title.replace('Most ', '');
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card">
-      <h3 className="border-b border-border px-4 py-3 text-sm font-medium text-foreground">{title}</h3>
-      <div className={`grid items-center gap-2 border-b border-border px-4 py-2 text-xs font-medium text-muted-foreground ${showAverage ? 'grid-cols-[minmax(0,1fr)_3rem_3.5rem]' : 'grid-cols-[minmax(0,1fr)_3.5rem]'}`}>
+    <section className="overflow-hidden rounded-xl border border-black/[0.08] bg-white dark:border-white/[0.1] dark:bg-[#1C1C21]">
+      <h3 className="border-b border-black/[0.08] px-2.5 py-2 text-xs font-semibold text-[#1D1D1F] dark:border-white/[0.1] dark:text-[#F5F5F7]">{title}</h3>
+      <div className={`grid items-center gap-2 border-b border-black/[0.08] px-2.5 py-1.5 text-[10px] font-semibold text-[#6E6E73] dark:border-white/[0.1] dark:text-[#A1A1AA] ${showAverage ? 'grid-cols-[minmax(0,1fr)_3rem_3.5rem]' : 'grid-cols-[minmax(0,1fr)_3.5rem]'}`}>
         <span>Player</span>
         {showAverage && <span className="text-right">Avg</span>}
         <span className="text-right">{valueLabel}</span>
@@ -474,11 +473,11 @@ function BattingLeaderboardTable({
           const profile = player.playerId ? playerById.get(player.playerId) : undefined;
           const row = (
             <div
-              className={`grid min-h-12 items-stretch gap-2 px-4 ${showAverage ? 'grid-cols-[minmax(0,1fr)_3rem_3.5rem]' : 'grid-cols-[minmax(0,1fr)_3.5rem]'} ${index === 0 ? 'text-white' : 'text-[#1D1D1F] dark:text-[#F5F5F7]'}`}
+              className={`grid min-h-[44px] items-stretch gap-2 px-2.5 ${showAverage ? 'grid-cols-[minmax(0,1fr)_3rem_3.5rem]' : 'grid-cols-[minmax(0,1fr)_3.5rem]'} ${index === 0 ? 'text-white' : 'text-[#1D1D1F] dark:text-[#F5F5F7]'}`}
               style={index === 0 ? { backgroundColor: 'var(--primary)' } : undefined}
             >
               <div className="flex min-w-0 items-stretch gap-1.5">
-                <span className="w-5 shrink-0 self-center text-center text-xs font-medium">{index + 1}</span>
+                <span className="w-4 shrink-0 self-center text-center text-[10px] font-bold">{index + 1}</span>
                 <span className="flex h-full shrink-0 items-end">
                   <PlayerAvatar
                     name={player.name}
@@ -489,21 +488,21 @@ function BattingLeaderboardTable({
                     fallbackToPlayerPlaceholder
                   />
                 </span>
-                <span className="min-w-0 self-center text-sm font-medium leading-tight">
+                <span className="min-w-0 self-center text-[11px] font-semibold leading-tight">
                   <span className="block">{player.name}</span>
-                  {player.recordLabel && <span className="block text-xs font-normal opacity-70">{player.recordLabel}</span>}
+                  {player.recordLabel && <span className="block text-[9px] font-normal opacity-70">{player.recordLabel}</span>}
                 </span>
               </div>
               {showAverage && (
-                <span className="self-center text-right text-xs font-medium tabular-nums">
+                <span className="self-center text-right text-[10px] font-medium">
                   {player.dismissals > 0 ? (player.runs / player.dismissals).toFixed(1) : '—'}
                 </span>
               )}
-              <span className="self-center text-right font-display text-base font-medium tabular-nums">{getValue(player)}</span>
+              <span className="self-center text-right font-display text-sm font-black">{getValue(player)}</span>
             </div>
           );
           return player.playerId ? (
-            <Link key={player.key} to={`/players/${player.playerId}`} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">{row}</Link>
+            <Link key={player.key} to={`/players/${player.playerId}`} className="block hover:brightness-95 dark:hover:brightness-110">{row}</Link>
           ) : <div key={player.key}>{row}</div>;
         })}
         {players.length === 0 && <p className="px-2.5 py-3 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">No records available.</p>}
@@ -875,8 +874,8 @@ export function TeamDetailPage() {
   if (teamsLoading || playersLoading) {
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-4">
-        <div className="h-12 border-b border-border bg-surface-raised" />
-        <div className="h-28 border-b border-border bg-surface-raised" />
+        <div className="h-12 animate-pulse border-b border-border bg-surface-raised" />
+        <div className="h-28 animate-pulse border-b border-border bg-surface-raised" />
       </main>
     );
   }
@@ -939,67 +938,45 @@ export function TeamDetailPage() {
 
   return (
     <main className="max-w-7xl mx-auto">
-      <nav aria-label="Teams in this league" className="overflow-x-auto border-b border-border px-4 py-3 sm:px-6">
-        <div className="flex min-w-max items-center gap-2">
-          <Link
-            to="/teams"
-            aria-label="Back to teams"
-            className="mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-raised hover:text-foreground"
-          >
+      {/* League teams strip */}
+      <div className="overflow-x-auto border-b border-border px-3 py-1 sm:px-6">
+        <div className="flex min-w-max items-center gap-1">
+          <Link to="/teams" aria-label="Back to teams" className="mr-1 shrink-0 rounded-sm p-1 text-muted-foreground hover:bg-surface-raised hover:text-foreground">
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          {[team, ...leagueTeams].map((leagueTeam) => {
-            const isCurrent = leagueTeam.id === team.id;
-            const content = (
-              <>
-                <TeamEmblem team={leagueTeam} size="sm" />
-                <span className="max-w-24 truncate text-xs font-medium">
-                  {leagueTeam.short_code}
-                </span>
-              </>
-            );
-            const className = `flex min-w-16 flex-col items-center gap-1 rounded-lg border-b-2 border-transparent px-2 py-2 transition-colors ${
-              isCurrent
-                ? 'bg-surface-raised text-foreground'
-                : 'text-muted-foreground hover:bg-surface-raised hover:text-foreground'
-            }`;
-            return isCurrent ? (
-              <div
-                key={leagueTeam.id}
-                aria-current="page"
-                aria-label={`${leagueTeam.name}, selected team`}
-                className={className}
-                style={{ borderColor: accent }}
-              >
-                {content}
-              </div>
-            ) : (
-              <Link
-                key={leagueTeam.id}
-                to={`/teams/${leagueTeam.id}`}
-                aria-label={leagueTeam.name}
-                title={leagueTeam.name}
-                className={className}
-              >
-                {content}
+          {/* Current team */}
+          <div className="flex flex-col items-center gap-1 border-b-2 px-1.5 py-1" style={{ borderColor: accent }}>
+            <div className="flex h-8 w-8 items-center justify-center overflow-hidden">
+              {team.logo_url
+                ? <img src={team.logo_url} alt={team.name} className="w-full h-full object-contain" />
+                : <span className="text-[10px] font-bold" style={{ color: accent }}>{team.short_code}</span>}
+            </div>
+          </div>
+          {leagueTeams.map((lt) => {
+            const ltColor = lt.color_hex?.startsWith('#') ? lt.color_hex : `#${lt.color_hex ?? '888'}`;
+            return (
+              <Link key={lt.id} to={`/teams/${lt.id}`} aria-label={lt.name} className="flex flex-col items-center gap-1 rounded-sm px-1.5 py-1 hover:bg-surface-raised">
+                <div className="flex h-8 w-8 items-center justify-center overflow-hidden">
+                  {lt.logo_url
+                    ? <img src={lt.logo_url} alt={lt.name} className="w-full h-full object-contain" />
+                    : <span className="text-[10px] font-bold" style={{ color: ltColor }}>{lt.short_code}</span>}
+                </div>
               </Link>
             );
           })}
         </div>
-      </nav>
+      </div>
 
-      <header className="border-b border-border bg-card px-4 py-6 sm:px-6 sm:py-8">
-        <div className="mx-auto flex max-w-7xl items-center gap-5 sm:gap-7">
-          <span aria-hidden="true" className="h-20 w-1 shrink-0 rounded-full sm:h-24" style={{ backgroundColor: accent }} />
-          <TeamEmblem team={team} size="lg" />
+      <header className="border-b border-border px-4 py-2.5 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border-l-2 bg-surface-raised" style={{ borderColor: accent }}>
+            {team.logo_url
+              ? <img src={team.logo_url} alt={team.name} className="h-8 w-8 object-contain" />
+              : <span className="text-[10px] font-bold" style={{ color: accent }}>{team.short_code}</span>}
+          </div>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-muted-foreground">
-              {team.league?.name ?? 'Team profile'}
-            </p>
-            <h1 className="mt-1 break-words font-display text-2xl font-medium leading-tight tracking-tight text-foreground sm:text-4xl">
-              {team.name}
-            </h1>
-            <p className="mt-2 text-sm font-medium tabular-nums text-primary">{team.short_code}</p>
+            <h1 className="truncate text-base font-bold leading-tight text-foreground sm:text-lg">{team.name}</h1>
+            <div aria-hidden="true" className="h-2" />
           </div>
         </div>
       </header>
@@ -1012,7 +989,7 @@ export function TeamDetailPage() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex min-h-11 shrink-0 items-center justify-center border-b-2 px-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
+              className={`flex min-h-9 shrink-0 items-center justify-center border-b-2 px-1 text-[11px] font-semibold transition-colors sm:min-h-10 sm:text-xs ${
                 activeTab === tab.id
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -1025,11 +1002,11 @@ export function TeamDetailPage() {
       </div>
 
       {/* Tab content */}
-      <div className="space-y-8 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="space-y-5 px-3 py-4 sm:px-6 sm:py-5">
 
         {/* Overview tab */}
         {activeTab === 'overview' && (
-          <section className="space-y-5">
+          <section className="space-y-3">
             {matchesError ? (
               <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">
@@ -1040,39 +1017,7 @@ export function TeamDetailPage() {
             ) : matchesLoading || !careerStats ? (
               <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-5 text-sm text-[#6E6E73] dark:text-[#A1A1AA]">Loading team stats…</div>
             ) : (
-              <div className="space-y-5">
-                <div className="grid gap-4 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)]">
-                  <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
-                    <p className="text-sm text-muted-foreground">Wins</p>
-                    <p className="stat-number mt-1 font-display text-4xl font-medium leading-none tabular-nums sm:text-5xl" data-tabular style={{ color: accent }}>
-                      {careerStats.wins}
-                    </p>
-                    <p className="mt-3 text-sm text-muted-foreground">
-                      {careerStats.winPercentage}% win rate across {careerStats.matches} matches
-                    </p>
-                  </section>
-                  <dl className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-card p-5 sm:grid-cols-3 sm:p-6">
-                    <div>
-                      <dt className="text-sm text-muted-foreground">Matches</dt>
-                      <dd className="stat-number mt-1 font-display text-xl font-medium tabular-nums text-foreground sm:text-2xl" data-tabular>
-                        {careerStats.matches}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm text-muted-foreground">Losses</dt>
-                      <dd className="stat-number mt-1 font-display text-xl font-medium tabular-nums text-foreground sm:text-2xl" data-tabular>
-                        {careerStats.losses}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm text-muted-foreground">Win rate</dt>
-                      <dd className="stat-number mt-1 font-display text-xl font-medium tabular-nums text-foreground sm:text-2xl" data-tabular>
-                        {careerStats.winPercentage}%
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4 sm:gap-x-6 sm:gap-y-6">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
                 {[
                   { label: 'Matches', value: String(careerStats.matches) },
                   { label: 'Wins', value: String(careerStats.wins) },
@@ -1082,13 +1027,12 @@ export function TeamDetailPage() {
                   { label: 'Title years', value: careerStats.titleYears.join(' · ') || '—', title: careerStats.titleYears.join(', ') },
                   { label: 'Times qualified', value: String(careerStats.qualifications) },
                   { label: 'Finals played', value: String(careerStats.finalsPlayed) },
-                ].filter((stat) => !['Matches', 'Wins', 'Losses', 'Win %'].includes(stat.label)).map((stat) => (
-                  <div key={stat.label} title={stat.title} className="min-w-0 border-b border-border px-1 py-3 sm:px-2 sm:py-4">
-                    <div className="text-xs font-medium text-muted-foreground">{stat.label}</div>
-                    <div className="stat-number mt-1 truncate font-display text-2xl font-medium leading-tight tabular-nums text-foreground sm:text-3xl" data-tabular>{stat.value}</div>
+                ].map((stat) => (
+                  <div key={stat.label} title={stat.title} className="min-w-0 border-b border-border px-2 py-2 sm:px-3">
+                    <div className="text-[10px] font-medium text-muted-foreground sm:text-[11px]">{stat.label}</div>
+                    <div className="stat-number mt-0.5 truncate text-xl font-bold leading-tight text-foreground sm:text-2xl" data-tabular>{stat.value}</div>
                   </div>
                 ))}
-                </div>
               </div>
             )}
           </section>
@@ -1097,9 +1041,9 @@ export function TeamDetailPage() {
         {/* Squad tab */}
         {activeTab === 'squad' && (
           <section className="space-y-3">
-            <div className="flex justify-start">
+            <div className="flex justify-end">
               <div className="w-full sm:w-auto">
-                <SearchableYearSelect value={displaySquadYear} options={yearOptions} onChange={setSelectedSquadYear} label="Squad year" />
+                <SearchableYearSelect value={displaySquadYear} options={yearOptions} onChange={setSelectedSquadYear} hideLabel />
               </div>
             </div>
             {activityError && (
@@ -1135,19 +1079,17 @@ export function TeamDetailPage() {
                         <Link
                           key={player.id}
                           to={`/players/${player.id}`}
-                          className="group relative block overflow-hidden rounded-xl border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                          className="group relative block overflow-hidden bg-transparent"
                         >
                           <PlayerCardArt
                             name={player.full_name?.trim() || player.name}
                             role={ROLE_META[player.role].fullName}
                             avatarUrl={player.card_image_url}
                             teamColor={accent}
-                            className="h-40 w-full transition-[filter] group-hover:brightness-105 sm:h-48"
+                            className="h-24 w-full transition-[filter] group-hover:brightness-110 sm:h-28"
                           />
                           {player.is_overseas && (
-                            <span aria-label="Overseas player" className="absolute right-2 top-2 z-40 rounded-md bg-black/70 px-2 py-1 text-xs font-medium text-white">
-                              Overseas
-                            </span>
+                            <span className="absolute right-1.5 top-1.5 z-40 text-[10px] text-white drop-shadow">✈️</span>
                           )}
                         </Link>
                       ))}
@@ -1180,7 +1122,7 @@ export function TeamDetailPage() {
               </div>
             ) : matchesLoading ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {[0, 1, 2].map((item) => <div key={item} className="apple-card h-44 rounded-xl bg-white dark:bg-[#1C1C21]" />)}
+                {[0, 1, 2].map((item) => <div key={item} className="apple-card h-44 animate-pulse rounded-xl bg-white dark:bg-[#1C1C21]" />)}
               </div>
             ) : matchCardsByYear.length === 0 ? (
               <div className="apple-card rounded-xl bg-white p-5 text-sm text-[#6E6E73] dark:bg-[#1C1C21] dark:text-[#A1A1AA]">No matchcards are available for this team.</div>
@@ -1220,7 +1162,7 @@ export function TeamDetailPage() {
             ) : leaderboardLoading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 {[...Array(6)].map((_, index) => (
-                  <div key={index} className="apple-card h-52 rounded-2xl bg-white dark:bg-[#1C1C21]" />
+                  <div key={index} className="apple-card h-52 rounded-2xl bg-white dark:bg-[#1C1C21] animate-pulse" />
                 ))}
               </div>
             ) : leaderboardMatchIds.length === 0 ? (

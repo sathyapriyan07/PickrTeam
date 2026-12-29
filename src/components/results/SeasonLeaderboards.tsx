@@ -181,20 +181,20 @@ function LeaderboardCard<T extends { key: string }>({
     .filter((column) => column !== primaryMetric);
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-rule bg-white dark:border-white/[0.1] dark:bg-[#0A0A0A]">
+    <div className="flex flex-col overflow-hidden rounded-xl border border-[#E5E5E5] bg-white dark:border-white/[0.1] dark:bg-[#0A0A0A]">
       <div className="px-3.5 py-2.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
-        <h3 className="font-display text-sm font-semibold text-ink dark:text-white truncate">
+        <h3 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white truncate">
           {title}
         </h3>
         {visibleSubtitle && (
-          <span className="text-[10px] font-medium text-muted dark:text-muted shrink-0">
+          <span className="text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA] shrink-0">
             {visibleSubtitle}
           </span>
         )}
       </div>
 
       {visibleRows.length === 0 ? (
-        <div className="px-3.5 py-4 text-xs text-muted dark:text-muted text-center">
+        <div className="px-3.5 py-4 text-xs text-[#6E6E73] dark:text-[#A1A1AA] text-center">
           {emptyText}
         </div>
       ) : (
@@ -208,7 +208,7 @@ function LeaderboardCard<T extends { key: string }>({
                   : ''
               }`}
             >
-              <span className="w-4 shrink-0 text-xs text-muted dark:text-muted">
+              <span className="w-4 shrink-0 text-xs text-[#86868B] dark:text-[#A1A1AA]">
                 {idx + 1}
               </span>
               <div className="min-w-0 flex-1">
@@ -218,19 +218,19 @@ function LeaderboardCard<T extends { key: string }>({
                 {primaryMetric && (
                   <>
                     <div
-                      className={`font-display text-xl font-bold leading-tight text-ink dark:text-white ${
+                      className={`font-display text-xl font-bold leading-tight text-[#1D1D1F] dark:text-white ${
                         primaryMetric.className ?? ''
                       }`}
                     >
                       {primaryMetric.render(row, idx)}
                     </div>
-                    <div className="text-[10px] font-medium text-muted dark:text-muted">
+                    <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#A1A1AA]">
                       {primaryMetric.header}
                     </div>
                   </>
                 )}
                 {secondaryMetrics.length > 0 && (
-                  <div className="mt-0.5 flex justify-end gap-2 text-[9px] text-muted dark:text-muted">
+                  <div className="mt-0.5 flex justify-end gap-2 text-[9px] text-[#86868B] dark:text-[#A1A1AA]">
                     {secondaryMetrics.map((column) => (
                       <span key={column.header}>
                         {column.header} {column.render(row, idx)}
@@ -264,7 +264,7 @@ function PlayerCell({
   const firstName = nameParts.slice(0, -1).join(' ');
   const lastName = nameParts[nameParts.length - 1] ?? name;
   const playerNameClass =
-    'min-w-0 truncate text-sm text-ink dark:text-[#F5F5F7] hover:underline leading-tight';
+    'min-w-0 truncate text-sm text-[#1D1D1F] dark:text-[#F5F5F7] hover:underline leading-tight';
 
   return (
     <div className="flex min-w-0 items-center gap-2">
@@ -287,7 +287,7 @@ function PlayerCell({
             <span className="font-bold">{lastName}</span>
           </span>
         )}
-        <div className="truncate text-xs leading-tight text-muted dark:text-muted">
+        <div className="truncate text-xs leading-tight text-[#6E6E73] dark:text-[#A1A1AA]">
           {teamName}
         </div>
       </div>
@@ -681,10 +681,10 @@ export function SeasonLeaderboards({
     if (isLoading) {
       return (
         <section className="space-y-2">
-          <h2 className="font-display text-sm font-semibold text-ink dark:text-white">
+          <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
             Key Stats
           </h2>
-          <div className="py-3 text-center text-[10px] text-muted dark:text-muted">
+          <div className="py-3 text-center text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
             Loading season stats…
           </div>
         </section>
@@ -694,7 +694,7 @@ export function SeasonLeaderboards({
     if (isError) {
       return (
         <section className="space-y-2">
-          <h2 className="font-display text-sm font-semibold text-ink dark:text-white">
+          <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
             Key Stats
           </h2>
           <div className="py-2 text-[10px] text-[#B42318] dark:text-[#E98A8E]">
@@ -722,7 +722,7 @@ export function SeasonLeaderboards({
 
     return (
       <section className="space-y-2">
-        <h2 className="font-display text-sm font-semibold text-ink dark:text-white">
+        <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
           Key Stats
         </h2>
         <div className="space-y-2">
@@ -752,27 +752,27 @@ export function SeasonLeaderboards({
                   {leader?.playerId ? (
                     <Link
                       to={`/players/${leader.playerId}`}
-                      className="block truncate text-sm font-semibold leading-tight text-ink hover:underline dark:text-white"
+                      className="block truncate text-sm font-semibold leading-tight text-[#1D1D1F] hover:underline dark:text-white"
                     >
                       {displayName}
                     </Link>
                   ) : (
-                    <div className="truncate text-sm font-semibold leading-tight text-ink dark:text-white">
+                    <div className="truncate text-sm font-semibold leading-tight text-[#1D1D1F] dark:text-white">
                       {displayName || 'No leader yet'}
                     </div>
                   )}
                   {leader && (
-                    <div className="mt-0.5 truncate text-[10px] text-muted dark:text-muted">
+                    <div className="mt-0.5 truncate text-[10px] text-[#86868B] dark:text-[#A1A1AA]">
                       {teamMeta?.teamName || leader.teamCode || '—'}
                     </div>
                   )}
                 </div>
                 <div className="shrink-0 text-right">
-                  <div className="font-display text-2xl font-normal leading-none text-ink dark:text-white">
+                  <div className="font-display text-2xl font-normal leading-none text-[#111111] dark:text-white">
                     {value}
                   </div>
                   {stat.unit && (
-                    <div className="mt-0.5 text-xs text-ink dark:text-[#D1D1D6]">
+                    <div className="mt-0.5 text-xs text-[#3A3A3C] dark:text-[#D1D1D6]">
                       {stat.unit}
                     </div>
                   )}
@@ -783,9 +783,9 @@ export function SeasonLeaderboards({
             return (
               <article
                 key={stat.title}
-                className="overflow-hidden border border-rule bg-white dark:border-white/[0.12] dark:bg-[#0A0A0A]"
+                className="overflow-hidden border border-[#E5E5E5] bg-white dark:border-white/[0.12] dark:bg-[#0A0A0A]"
               >
-                <h3 className="border-b border-rule px-3 py-1.5 text-xs font-normal text-muted dark:border-white/[0.1] dark:text-muted">
+                <h3 className="border-b border-[#E5E5E5] px-3 py-1.5 text-xs font-normal text-[#86868B] dark:border-white/[0.1] dark:text-[#A1A1AA]">
                   {stat.title}
                 </h3>
                 {leader ? (
@@ -793,7 +793,7 @@ export function SeasonLeaderboards({
                     {playerDetails}
                   </div>
                 ) : (
-                  <div className="px-3 py-3 text-[10px] text-muted dark:text-muted">
+                  <div className="px-3 py-3 text-[10px] text-[#86868B] dark:text-[#A1A1AA]">
                     No recorded stats yet.
                   </div>
                 )}
@@ -1083,10 +1083,10 @@ export function SeasonLeaderboards({
     <section className="space-y-2">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-            <h2 className="font-display text-sm font-semibold text-ink dark:text-white leading-tight">
+            <h2 className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white leading-tight">
               Season Leaderboards ({scopeTitle})
             </h2>
-            <p className="text-[9px] leading-tight text-muted dark:text-muted">
+            <p className="text-[9px] leading-tight text-[#6E6E73] dark:text-[#A1A1AA]">
               Top 5 batting and bowling performers across recorded {scopeTitle} matches.
             </p>
         </div>
@@ -1105,7 +1105,7 @@ export function SeasonLeaderboards({
             className={`inline-flex items-center gap-1 px-2 py-0.5 font-medium transition-colors cursor-pointer ${
               category === 'batting'
                 ? 'apple-segment-active'
-                : 'text-muted dark:text-muted hover:text-ink dark:hover:text-white'
+                : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
             }`}
           >
             <span>Batting</span>
@@ -1118,7 +1118,7 @@ export function SeasonLeaderboards({
             className={`inline-flex items-center gap-1 px-2 py-0.5 font-medium transition-colors cursor-pointer ${
               category === 'bowling'
                 ? 'apple-segment-active'
-                : 'text-muted dark:text-muted hover:text-ink dark:hover:text-white'
+                : 'text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
             }`}
           >
             <span>Bowling</span>
@@ -1127,16 +1127,16 @@ export function SeasonLeaderboards({
       </div>
 
       {isLoading ? (
-        <div className="h-24 flex items-center justify-center text-[10px] text-muted dark:text-muted">
+        <div className="h-24 flex items-center justify-center text-[10px] text-[#6E6E73] dark:text-[#A1A1AA]">
           Loading season leaderboards…
         </div>
       ) : isError ? (
-        <div className="py-6 text-xs text-ink dark:text-[#F5F5F7]">
+        <div className="py-6 text-xs text-[#1D1D1F] dark:text-[#F5F5F7]">
           Unable to load season leaderboards:{' '}
           {error instanceof Error ? error.message : 'Unknown error'}
         </div>
       ) : !boards.hasAnyData ? (
-        <div className="py-6 text-xs text-muted dark:text-muted">
+        <div className="py-6 text-xs text-[#6E6E73] dark:text-[#A1A1AA]">
           No detailed batting or bowling scorecards recorded for {scopeTitle} yet.
         </div>
       ) : (
@@ -1166,9 +1166,9 @@ export function SeasonLeaderboards({
                   className={`whitespace-nowrap shrink-0 px-2 py-1 text-[9px] font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
                     selected
                       ? category === 'bowling'
-                        ? 'border-[#157347] dark:border-[#30D158] text-ink dark:text-[#F5F5F7]'
-                        : 'border-[#007AFF] dark:border-[#409CFF] text-ink dark:text-[#F5F5F7]'
-                      : 'border-transparent text-muted dark:text-muted hover:text-ink dark:hover:text-white'
+                        ? 'border-[#157347] dark:border-[#30D158] text-[#1D1D1F] dark:text-[#F5F5F7]'
+                        : 'border-[#007AFF] dark:border-[#409CFF] text-[#1D1D1F] dark:text-[#F5F5F7]'
+                      : 'border-transparent text-[#6E6E73] dark:text-[#A1A1AA] hover:text-[#1D1D1F] dark:hover:text-white'
                   }`}
                 >
                   {tab.label}

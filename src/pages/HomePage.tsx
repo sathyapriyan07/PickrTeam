@@ -7,11 +7,11 @@ import { sanitizeUrl } from '../lib/constants';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { CricketMatch, MatchInnings } from '../types/database';
 
-const ARCHIVE_LINKS = [
-  { label: 'Players', detail: 'Batting and bowling records', to: '/players', index: '01' },
-  { label: 'Teams', detail: 'Clubs and franchises', to: '/teams', index: '02' },
-  { label: 'Results', detail: 'Match scorecards', to: '/results', index: '03' },
-  { label: 'Leagues', detail: 'Seasons and standings', to: '/leagues', index: '04' },
+const QUICK_LINKS = [
+  { label: 'Players', to: '/players' },
+  { label: 'Teams', to: '/teams' },
+  { label: 'Results', to: '/results' },
+  { label: 'Leagues', to: '/leagues' },
 ];
 
 function normalizeTeamName(name: string): string {
@@ -36,7 +36,7 @@ function getTeamCode(match: CricketMatch, side: 'home' | 'away'): string {
 }
 
 function getTeamColor(match: CricketMatch, side: 'home' | 'away'): string {
-  return getTeamForSide(match, side)?.color_hex || '#8a9aab';
+  return getTeamForSide(match, side)?.color_hex || '#42564a';
 }
 
 function getTeamLogo(match: CricketMatch, side: 'home' | 'away'): string | null {
@@ -46,7 +46,11 @@ function getTeamLogo(match: CricketMatch, side: 'home' | 'away'): string | null 
 function getSideInnings(match: CricketMatch, side: 'home' | 'away'): MatchInnings | undefined {
   const team = getTeamForSide(match, side);
   const names = new Set(
-    [side === 'home' ? match.home_team_name : match.away_team_name, team?.name, team?.short_code]
+    [
+      side === 'home' ? match.home_team_name : match.away_team_name,
+      team?.name,
+      team?.short_code,
+    ]
       .filter((name): name is string => Boolean(name))
       .map(normalizeTeamName)
   );
@@ -60,8 +64,11 @@ function matchWinnerIsSide(match: CricketMatch, side: 'home' | 'away'): boolean 
   const winner = normalizeTeamName(match.winning_team ?? '');
   if (!winner) return false;
   const team = getTeamForSide(match, side);
-  return [side === 'home' ? match.home_team_name : match.away_team_name, team?.name, team?.short_code]
-    .some((candidate) => Boolean(candidate) && normalizeTeamName(candidate ?? '') === winner);
+  return [
+    side === 'home' ? match.home_team_name : match.away_team_name,
+    team?.name,
+    team?.short_code,
+  ].some((candidate) => Boolean(candidate) && normalizeTeamName(candidate ?? '') === winner);
 }
 
 function formatMatchDate(matchDate: string): string {
@@ -80,18 +87,18 @@ function TeamIdentity({ match, side, compact = false }: { match: CricketMatch; s
   return (
     <div className={`flex min-w-0 items-center ${compact ? 'gap-2' : 'flex-col gap-2 text-center'}`}>
       <div
-        className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-console-rule ${compact ? 'h-9 w-9' : 'h-14 w-14 sm:h-16 sm:w-16'}`}
-        style={{ backgroundColor: `${color}18` }}
+        className={`flex shrink-0 items-center justify-center overflow-hidden border border-black/[0.06] dark:border-white/[0.08] ${compact ? 'h-9 w-9 rounded-lg' : 'h-14 w-14 rounded-xl sm:h-16 sm:w-16'}`}
+        style={{ backgroundColor: `${color}12` }}
       >
         {logo ? (
-          <img src={logo} alt={`${name} logo`} loading={compact ? 'lazy' : 'eager'} decoding="async" referrerPolicy="no-referrer" className={`${compact ? 'h-7 w-7' : 'h-10 w-10 sm:h-12 sm:w-12'} object-contain`} />
+          <img src={logo} alt={`${name} logo`} loading="lazy" decoding="async" referrerPolicy="no-referrer" className={`${compact ? 'h-7 w-7' : 'h-10 w-10 sm:h-12 sm:w-12'} object-contain`} />
         ) : (
           <span className={`font-semibold ${compact ? 'text-[10px]' : 'text-sm'}`} style={{ color }}>{code.slice(0, 3)}</span>
         )}
       </div>
       <div className={`min-w-0 ${compact ? '' : 'w-full'}`}>
-        <div className={`truncate font-medium text-console-ink ${compact ? 'text-xs' : 'text-sm'}`}>{name}</div>
-        {!compact && <div className="console-mono mt-1 text-[10px] text-console-muted">{code}</div>}
+        <div className={`truncate font-medium text-foreground ${compact ? 'text-xs' : 'text-sm'}`}>{name}</div>
+        {!compact && <div className="mt-0.5 text-[11px] text-[#718078] dark:text-[#a4aea6]">{code}</div>}
       </div>
     </div>
   );
@@ -102,10 +109,10 @@ function ScoreForSide({ match, side }: { match: CricketMatch; side: 'home' | 'aw
   const won = matchWinnerIsSide(match, side);
   return (
     <div className="mt-3 text-center">
-      <div className={`console-mono text-xl leading-none sm:text-2xl ${won ? 'text-console-cool' : 'text-console-ink'}`}>
+      <div className={`font-display text-2xl tabular-nums leading-none sm:text-3xl ${won ? 'text-[#1c5a37] dark:text-[#b9d57c]' : 'text-[#26352d] dark:text-[#edf0eb]'}`}>
         {innings ? `${innings.total_runs}/${innings.total_wickets}` : '—'}
       </div>
-      <div className="console-mono mt-2 text-[10px] text-console-muted">
+      <div className="mt-1.5 text-[11px] tabular-nums text-[#718078] dark:text-[#a4aea6]">
         {innings ? `${innings.overs} ov` : 'No innings'}
       </div>
     </div>
@@ -122,25 +129,25 @@ function FeaturedMatch({ match }: { match: CricketMatch }) {
     <Link
       to={`/matches/${match.id}`}
       aria-label={`Open scorecard: ${getTeamName(match, 'home')} versus ${getTeamName(match, 'away')}`}
-      className="console-card group block w-full min-w-0 p-4 text-inherit no-underline transition-colors hover:border-console-rule-2 focus-visible:outline-2 focus-visible:outline-offset-4 sm:p-5"
+      className="group block w-full min-w-0 rounded-2xl border border-border bg-card p-5 text-inherit no-underline transition-colors hover:border-[#aebbb0] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1769aa] dark:hover:border-[#59645b] sm:p-6"
     >
-      <div className="flex items-start justify-between gap-4 border-b border-console-rule pb-3">
+      <div className="flex items-start justify-between gap-4 border-b border-[#e6eae5] pb-4 dark:border-white/10">
         <div>
-          <div className="text-xs font-medium text-console-ink">Latest scorecard</div>
-          <div className="console-mono mt-1 text-[10px] text-console-muted">{match.format} / {formatMatchDate(match.match_date)}</div>
+          <div className="text-xs font-medium text-[#68766c] dark:text-[#a4aea6]">Latest scorecard</div>
+          <div className="mt-1 text-[11px] text-[#8a958d] dark:text-[#929d94]">{match.format} · {formatMatchDate(match.match_date)}</div>
         </div>
-          <span className="console-mono rounded-sm bg-console-cool-soft px-2 py-1 text-[10px] text-console-cool">Latest</span>
+        <ArrowRight aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-[#6e7e72] transition-transform group-hover:translate-x-1" />
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_32px_minmax(0,1fr)] items-center gap-2 py-5 sm:gap-4 sm:py-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_40px_minmax(0,1fr)] items-center gap-2 py-5 sm:gap-4 sm:py-7">
         <div className="min-w-0">
           <TeamIdentity match={match} side="home" />
           <ScoreForSide match={match} side="home" />
         </div>
-        <div className="flex flex-col items-center justify-center" aria-hidden="true">
-          <span className="h-6 w-px bg-console-rule-2" />
-          <span className="console-mono py-2 text-[10px] text-console-muted">vs</span>
-          <span className="h-6 w-px bg-console-rule-2" />
+        <div className="flex h-28 flex-col items-center justify-center" aria-hidden="true">
+          <span className="h-8 w-px bg-[#c9d1ca] dark:bg-[#4a554c]" />
+          <span className="py-2 text-[10px] font-medium text-[#7c8980]">v</span>
+          <span className="h-8 w-px bg-[#c9d1ca] dark:bg-[#4a554c]" />
         </div>
         <div className="min-w-0">
           <TeamIdentity match={match} side="away" />
@@ -148,9 +155,9 @@ function FeaturedMatch({ match }: { match: CricketMatch }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-console-rule pt-3">
-        <span className="min-w-0 truncate text-xs text-console-ink-2">{result}</span>
-        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-console-accent">Scorecard <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" /></span>
+      <div className="flex items-center justify-between gap-3 border-t border-[#e6eae5] pt-4 dark:border-white/10">
+        <span className="min-w-0 truncate text-xs text-[#526158] dark:text-[#c2c9c3]">{result}</span>
+        <span className="shrink-0 text-xs font-semibold text-[#1769aa] dark:text-[#8ec4f2]">Scorecard</span>
       </div>
     </Link>
   );
@@ -165,22 +172,22 @@ function RecentMatchRow({ match }: { match: CricketMatch }) {
     <Link
       to={`/matches/${match.id}`}
       aria-label={`Open scorecard: ${getTeamName(match, 'home')} versus ${getTeamName(match, 'away')}`}
-      className="group grid gap-3 border-t border-console-rule py-3 text-inherit no-underline transition-colors hover:bg-console-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 sm:grid-cols-[minmax(115px,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:py-4"
+      className="group grid gap-3 border-t border-[#dfe4de] py-4 text-inherit no-underline transition-colors hover:bg-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1769aa] dark:border-white/10 dark:hover:bg-white/[0.03] sm:grid-cols-[minmax(120px,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:py-5"
     >
-      <div className="console-mono text-[10px] text-console-muted">{formatMatchDate(match.match_date)} <span className="px-1 text-console-rule-2">/</span> {match.format}</div>
+      <div className="text-xs text-[#718078] dark:text-[#a4aea6]">{formatMatchDate(match.match_date)}<span className="mx-2 text-[#a8b0a9]">·</span>{match.format}</div>
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] items-center gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <TeamIdentity match={match} side="home" compact />
-          <span className="console-mono shrink-0 text-xs text-console-ink">{homeInnings ? `${homeInnings.total_runs}/${homeInnings.total_wickets}` : '—'}</span>
+          <span className="shrink-0 text-xs font-semibold tabular-nums text-[#26352d] dark:text-[#edf0eb]">{homeInnings ? `${homeInnings.total_runs}/${homeInnings.total_wickets}` : '—'}</span>
         </div>
-        <span className="console-mono text-center text-[10px] text-console-muted">vs</span>
+        <span className="text-center text-[10px] text-[#859188]">v</span>
         <div className="flex min-w-0 items-center justify-end gap-2">
-          <span className="console-mono shrink-0 text-xs text-console-ink">{awayInnings ? `${awayInnings.total_runs}/${awayInnings.total_wickets}` : '—'}</span>
+          <span className="shrink-0 text-xs font-semibold tabular-nums text-[#26352d] dark:text-[#edf0eb]">{awayInnings ? `${awayInnings.total_runs}/${awayInnings.total_wickets}` : '—'}</span>
           <TeamIdentity match={match} side="away" compact />
         </div>
       </div>
-      <div className="truncate text-xs text-console-ink-2">{result}</div>
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-console-accent">Open <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" /></span>
+      <div className="truncate text-xs text-[#718078] dark:text-[#a4aea6]">{result}</div>
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1769aa] dark:text-[#8ec4f2]">Scorecard <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></span>
     </Link>
   );
 }
@@ -200,31 +207,32 @@ export function HomePage() {
   }
 
   return (
-    <main className="hallmark-home mx-auto max-w-7xl px-4 pb-8 pt-7 sm:px-6 sm:pt-10">
-      <section className="grid min-w-0 items-center gap-7 border-b border-console-rule pb-8 md:grid-cols-[0.9fr_1.1fr] md:gap-10 md:pb-10 lg:gap-14">
-        <div className="min-w-0 py-1 sm:py-4">
-          <h1 className="max-w-[12ch] font-display text-4xl font-semibold leading-[1.02] tracking-tight text-console-ink sm:text-5xl lg:text-[58px]">
-            Cricket, on the record.
+    <main className="mx-auto max-w-7xl space-y-10 px-4 pb-8 pt-8 sm:space-y-12 sm:px-6 sm:pt-12">
+      <section className="grid min-w-0 items-center gap-8 md:grid-cols-2 md:gap-10 lg:gap-14">
+        <div className="min-w-0 max-w-xl py-2 sm:py-6">
+          <div className="mb-4 text-sm font-medium text-[#1769aa] dark:text-[#8ec4f2]">The T20 cricket archive</div>
+          <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-tight text-[#1d2922] dark:text-[#f0f2ef] sm:text-5xl lg:text-[56px]">
+            Cricket, on the record
           </h1>
-          <p className="mt-4 max-w-md text-sm leading-6 text-console-ink-2 sm:text-base sm:leading-7">
-            Find a player or open a scorecard from the T20 archive.
+          <p className="mt-4 max-w-lg text-base leading-7 text-[#647168] dark:text-[#aab2ac]">
+            Find players, teams, league tables, and scorecards from across the T20 game.
           </p>
 
-          <form onSubmit={handleSearch} className="mt-6 max-w-lg">
-            <label htmlFor="home-player-search" className="console-mono mb-2 block text-[10px] text-console-muted">Player search</label>
+          <form onSubmit={handleSearch} className="mt-7 max-w-lg">
+            <label htmlFor="home-player-search" className="mb-2 block text-xs font-medium text-[#46564b] dark:text-[#c9d0ca]">Find a player</label>
             <div className="flex gap-2">
               <div className="relative min-w-0 flex-1">
-                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-console-muted" />
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7e8a81]" />
                 <input
                   id="home-player-search"
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Player name"
-                  className="console-control h-11 w-full bg-console-paper-2 pl-10 pr-3 text-sm text-console-ink outline-none placeholder:text-console-muted focus:border-console-focus"
+                  className="h-11 w-full rounded-lg border border-border bg-card pl-10 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-[#1769aa] focus:ring-2 focus:ring-[#1769aa]/15"
                 />
               </div>
-              <button type="submit" className="console-control h-11 shrink-0 border-console-accent bg-console-accent px-4 text-sm font-semibold text-console-accent-ink transition-colors hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2">
+              <button type="submit" className="h-11 shrink-0 rounded-lg bg-[#1769aa] px-4 text-sm font-medium text-white transition-colors hover:bg-[#125889] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1769aa]">
                 Search
               </button>
             </div>
@@ -235,48 +243,43 @@ export function HomePage() {
           {featuredMatch ? (
             <FeaturedMatch match={featuredMatch} />
           ) : (
-            <div className="console-card p-5 text-sm text-console-muted">
+            <div className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
               Recent scorecards will appear here when match records are available.
             </div>
           )}
         </div>
       </section>
 
-      <nav aria-label="Archive sections" className="grid grid-cols-2 border-b border-console-rule sm:grid-cols-4">
-        {ARCHIVE_LINKS.map(({ label, detail, to, index }) => (
-          <Link key={to} to={to} className="group flex min-h-24 flex-col justify-between border-b border-r border-console-rule px-3 py-3 text-inherit no-underline transition-colors hover:bg-console-paper-2 focus-visible:outline-2 focus-visible:outline-inset sm:min-h-28 sm:px-4 sm:py-4 sm:border-b-0 last:border-r-0 odd:border-l-0">
-            <span className="console-mono text-[10px] text-console-muted">{index}</span>
-            <span className="flex items-end justify-between gap-2">
-              <span>
-                <span className="block text-sm font-semibold text-console-ink">{label}</span>
-                <span className="mt-1 block text-[10px] text-console-muted">{detail}</span>
-              </span>
-              <ArrowRight aria-hidden="true" className="mb-0.5 h-3.5 w-3.5 shrink-0 text-console-accent transition-transform group-hover:translate-x-0.5" />
-            </span>
+      <nav aria-label="Browse the archive" className="flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-[#dfe4de] py-4 dark:border-white/10">
+        <span className="text-xs font-medium text-[#78857c] dark:text-[#a4aea6]">Browse</span>
+        {QUICK_LINKS.map(({ label, to }) => (
+          <Link key={to} to={to} className="text-sm font-medium text-[#34463a] underline decoration-[#b7c3b9] underline-offset-4 transition-colors hover:text-[#1769aa] hover:decoration-[#1769aa] dark:text-[#dce2dc] dark:hover:text-[#8ec4f2]">
+            {label}
           </Link>
         ))}
       </nav>
 
-      {!isSupabaseConfigured && <div className="py-6"><SetupBanner /></div>}
+      {!isSupabaseConfigured && <SetupBanner />}
 
       {isSupabaseConfigured && (
-        <section aria-labelledby="recent-matches-heading" className="pt-7 sm:pt-9">
-          <div className="flex items-end justify-between gap-4 pb-2">
+        <section aria-labelledby="recent-matches-heading">
+          <div className="flex items-end justify-between gap-4 pb-3">
             <div>
-              <h2 id="recent-matches-heading" className="mt-2 font-display text-2xl font-semibold tracking-tight text-console-ink">Recent matches</h2>
+              <div className="text-xs text-[#78857c] dark:text-[#a4aea6]">From the archive</div>
+              <h2 id="recent-matches-heading" className="mt-1 font-display text-2xl font-semibold text-[#1d2922] dark:text-[#f0f2ef]">Recent matches</h2>
             </div>
-            <Link to="/results" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-console-accent transition-colors hover:brightness-125">
-              All results <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+            <Link to="/results" className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[#1769aa] transition-colors hover:text-[#125889] dark:text-[#8ec4f2]">
+              All results <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
           {moreMatches.length > 0 ? (
-            <div className="border-b border-console-rule">
+            <div className="border-b border-[#dfe4de] dark:border-white/10">
               {moreMatches.map((match) => <RecentMatchRow key={match.id} match={match} />)}
             </div>
           ) : homeData && !featuredMatch ? (
-            <p className="border-t border-console-rule py-5 text-sm text-console-muted">No recent matches found. Import scorecards in the Admin Console.</p>
-          ) : <p className="border-t border-console-rule py-5 text-sm text-console-muted">Loading recent results</p>}
+            <p className="border-t border-[#dfe4de] py-5 text-sm text-[#718078] dark:border-white/10 dark:text-[#a4aea6]">No recent matches found. Import scorecards in the Admin Console.</p>
+          ) : <p className="border-t border-[#dfe4de] py-5 text-sm text-[#718078] dark:border-white/10 dark:text-[#a4aea6]">Loading recent results</p>}
         </section>
       )}
     </main>
