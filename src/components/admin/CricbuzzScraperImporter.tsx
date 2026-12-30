@@ -4,12 +4,14 @@ import {
   fetchFromProviderProxy,
   usePlayerExternalIds,
   useRunMatchImportJobMutation,
+  useRecalculatePlayerStatsMutation,
   useProviderStatus,
 } from '../../hooks/useMatchQueries';
 import { useLeagues, usePlayers, useTeams, useTournaments } from '../../hooks/useQueries';
 import { buildMatchPlayerPlan, type PlayerIdentityResolutionRow } from '../../lib/playerMatcher';
 import { parseCricbuzzScraperPayload } from '../../lib/scorecardParsers';
-import type { CricketFormat, NormalizedScorecardPayload } from '../../types/database';
+import { getUniqueTeamIdentityMatch, normalizeTeamIdentity } from '../../lib/teamMatcher';
+import type { CricketFormat, NormalizedScorecardPayload, Tournament } from '../../types/database';
 
 interface CricbuzzMatchOption {
   id: string;
@@ -31,6 +33,20 @@ function textOf(value: unknown): string {
   if (typeof value === 'string' || typeof value === 'number') return String(value);
   const record = recordOf(value);
   return String(record.name ?? record.teamName ?? record.short_name ?? record.shortName ?? '');
+}
+
+function findSeriesTournament(seriesName: string, tournaments: Tournament[]) {
+  const series = normalizeTeamIdentity(seriesName);
+  if (!series) return null;
+  const seriesTokens = series.split(' ').filter(Boolean);
+  const initials = seriesTokens.map((token) => token[0]).join('');
+  const matches = tournaments.filter((tournament) => {
+    const name = normalizeTeamIdentity(tournament.name);
+    const code = normalizeTeamIdentity(tournament.short_code);
+    return name === series || code === series || code === initials ||
+      (name.length >= 6 && (series.includes(name) || name.includes(series)));
+  });
+  return matches.length === 1 ? matches[0] : null;
 }
 
 function extractMatchOptions(payloads: unknown[]): CricbuzzMatchOption[] {
@@ -97,6 +113,7 @@ export function CricbuzzScraperImporter() {
   const { data: tournaments = [] } = useTournaments(false);
   const { data: externalIds = [], isLoading: externalIdsLoading } = usePlayerExternalIds(true);
   const runImport = useRunMatchImportJobMutation();
+  const recalculateStats = useRecalculatePlayerStatsMutation();
 
   const [matchId, setMatchId] = useState('');
   const [leagueId, setLeagueId] = useState('');
@@ -109,6 +126,7 @@ export function CricbuzzScraperImporter() {
   const [searching, setSearching] = useState(false);
   const [scorecard, setScorecard] = useState<NormalizedScorecardPayload | null>(null);
   const [playerSelections, setPlayerSelections] = useState<Record<string, string>>({});
+  const [teamSelections, setTeamSelections] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -116,6 +134,11 @@ export function CricbuzzScraperImporter() {
     () => scorecard ? buildMatchPlayerPlan([scorecard], players, externalIds, 'cricbuzz_scraper') : [],
     [scorecard, players, externalIds]
   );
+  const incomingTeams = useMemo(() => scorecard ? [...new Set([
+    scorecard.home_team_name,
+    scorecard.away_team_name,
+  ].map((name) => name.trim()).filter(Boolean))] : [], [scorecard]);
+  const leagueTeams = teams.filter((team) => !leagueId || team.league_id === leagueId);
   const allPlayersResolved = identityPlan.every(
     (row) => Boolean(playerSelections[row.key] ?? row.matchedPlayerId)
   ) && !playersLoading && !externalIdsLoading;
@@ -139,7 +162,10 @@ export function CricbuzzScraperImporter() {
         externalMatchIdHint: id,
       });
       if (cards.length !== 1) throw new Error(`Expected one match scorecard, received ${cards.length}.`);
+      const detectedTournament = findSeriesTournament(cards[0].series_name, tournaments);
+      if (detectedTournament) setTournamentId(detectedTournament.id);
       setPlayerSelections({});
+      setTeamSelections({});
       setPlayerSearches({});
       setScorecard(cards[0]);
     } catch (err) {
@@ -189,7 +215,11 @@ export function CricbuzzScraperImporter() {
         tournamentId: tournamentId || null,
         leagueId: leagueId || null,
         season,
-        scorecards: [scorecard],
+        scorecards: [{
+          ...scorecard,
+          league_id: leagueId || null,
+          tournament_id: tournamentId || null,
+        }],
         duplicatePolicy: 'update',
         autoCreateMissingPlayers: true,
         defaultPlayerNationality: 'Unknown',
@@ -205,11 +235,29 @@ export function CricbuzzScraperImporter() {
             teamNames: row.teamNames,
           }];
         })),
+        teamResolutions: Object.fromEntries(incomingTeams.map((name) => {
+          const selected = teamSelections[name];
+          const autoMatched = getUniqueTeamIdentityMatch(
+            name,
+            teams.filter((team) => !leagueId || team.league_id === leagueId)
+          );
+          return [name, selected || autoMatched?.id || null];
+        })),
         teams,
         tournaments,
         batchSize: 1,
       });
-      setNotice(`Import ${result.status}: ${result.imported} added, ${result.updated} updated, ${result.skipped} skipped, ${result.failed} failed.`);
+      let statsNotice = '';
+      if (result.imported > 0 || result.updated > 0) {
+        try {
+          const statsResult = await recalculateStats.mutateAsync({ mode: 'preserve_manual' });
+          statsNotice = ` Player stats synced for ${statsResult.playersAffected} players across ${statsResult.completedMatchesCount} completed matches.`;
+        } catch (statsError) {
+          const message = statsError instanceof Error ? statsError.message : 'Unknown stats sync error';
+          setError(`Match import finished, but player stats could not be synced: ${message}`);
+        }
+      }
+      setNotice(`Import ${result.status}: ${result.imported} added, ${result.updated} updated, ${result.skipped} skipped, ${result.failed} failed.${statsNotice}`);
       if (result.errors.length) setError(result.errors.map((item) => item.message).join(' '));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Cricbuzz scorecard import failed.');
@@ -282,6 +330,14 @@ export function CricbuzzScraperImporter() {
               <option value="">No tournament</option>
               {tournaments.map((tournament) => <option key={tournament.id} value={tournament.id}>{tournament.name}</option>)}
             </select>
+            {scorecard?.series_name && (
+              <span className="mt-1 block font-normal text-[#68766d] dark:text-[#a1aaa3]">
+                Cricbuzz series: {scorecard.series_name}
+                {findSeriesTournament(scorecard.series_name, tournaments)
+                  ? ` · unique match: ${findSeriesTournament(scorecard.series_name, tournaments)?.name}`
+                  : ' · choose the matching tournament above if needed'}
+              </span>
+            )}
           </label>
           <label className="text-xs font-semibold text-[#455449] dark:text-[#c2cbc4]">
             Season fallback
@@ -319,6 +375,37 @@ export function CricbuzzScraperImporter() {
             </div>
             <div className="mt-4 border-t border-[#dce2dc] pt-4 dark:border-white/10">
               <div className="mb-3">
+                <h4 className="text-sm font-semibold text-[#1D1D1F] dark:text-[#f0f2ef]">Link Cricbuzz teams</h4>
+                <p className="mt-1 text-xs text-[#526156] dark:text-[#b7c0b9]">
+                  Unique team name and short-code matches are selected automatically. Review or change either mapping; unmatched names create team records under the selected league.
+                </p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {incomingTeams.map((name) => {
+                  const autoMatched = getUniqueTeamIdentityMatch(name, leagueTeams);
+                  const selected = teamSelections[name] ?? autoMatched?.id ?? '';
+                  return (
+                    <label key={name} className="text-xs font-medium text-[#455449] dark:text-[#c2cbc4]">
+                      {name}{autoMatched && selected === autoMatched.id ? ' · auto-matched' : ''}
+                      <select
+                        aria-label={`Link Cricbuzz team ${name}`}
+                        className={inputClass}
+                        value={selected}
+                        disabled={!leagueId}
+                        onChange={(event) => setTeamSelections((prev) => ({ ...prev, [name]: event.target.value }))}
+                      >
+                        <option value="">Auto-match or create from Cricbuzz name</option>
+                        <option value="__create_new__">Create a new team record</option>
+                        {leagueTeams.map((team) => <option key={team.id} value={team.id}>{team.name} ({team.short_code})</option>)}
+                      </select>
+                    </label>
+                  );
+                })}
+              </div>
+              {!leagueId && <p className="mt-2 text-xs text-amber-800 dark:text-amber-200">Select a league above to link Cricbuzz teams to existing league teams.</p>}
+            </div>
+            <div className="mt-4 border-t border-[#dce2dc] pt-4 dark:border-white/10">
+              <div className="mb-3">
                 <h4 className="text-sm font-semibold text-[#1D1D1F] dark:text-[#f0f2ef]">Link Cricbuzz players</h4>
                 <p className="mt-1 text-xs text-[#526156] dark:text-[#b7c0b9]">
                   Saved Cricbuzz IDs and unique exact-name matches are linked automatically. Review ambiguous and unmatched names before importing; these links are saved for future imports.
@@ -335,6 +422,8 @@ export function CricbuzzScraperImporter() {
                     ? 'Saved Cricbuzz ID'
                     : row.status === 'exact_name'
                     ? 'Exact name'
+                    : row.status === 'initial_surname'
+                    ? 'Initial + surname · auto-linked, editable'
                     : row.status === 'ambiguous'
                     ? 'Needs review'
                     : 'No exact match';

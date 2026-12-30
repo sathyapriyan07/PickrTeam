@@ -1309,6 +1309,8 @@ export function ScorecardImporter() {
                             ? 'External ID'
                             : row.status === 'exact_name'
                             ? 'Exact Name'
+                            : row.status === 'initial_surname'
+                            ? 'Initial + Surname (editable)'
                             : 'Mapped'}
                         </span>
                       ) : row.status === 'ambiguous' ? (

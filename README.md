@@ -81,7 +81,7 @@ VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-public-key
 ```
 
-For **Admin → Cricbuzz API**, add `CRICBUZZ_SCRAPER_API_KEY` to the server environment when using Omkar Cloud, or set `CRICBUZZ_SCRAPER_BASE_URL` to your self-hosted scraper URL. The API key is read only by the server and is not sent to the browser. The importer requests `/matches/scorecard?match=<match-id>` and saves the returned match through the standard match import job.
+For **Admin → Cricbuzz API**, add `CRICBUZZ_SCRAPER_API_KEY` to the server environment when using Omkar Cloud, or set `CRICBUZZ_SCRAPER_BASE_URL` to a scraper URL such as `https://cricbuzz-scraper-3nwo.onrender.com` (without brackets). On Vercel, `/api/providers/status` and `/api/providers/fetch` are serverless functions that read these values; redeploy after adding or changing environment variables. The API key is read only by the server and is not sent to the browser. The importer requests `/matches/scorecard?match=<match-id>` and saves the returned match through the standard match import job.
 
 ### 3. Run Database Migration & Seed
 

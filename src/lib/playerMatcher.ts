@@ -68,6 +68,7 @@ export interface PlayerIdentityCandidate {
 export type PlayerMatchStatus =
   | 'exact_external_id'
   | 'exact_name'
+  | 'initial_surname'
   | 'ambiguous'
   | 'unmatched';
 
@@ -114,8 +115,8 @@ export function getCandidatePlayerSuggestions(
  * Follows strict safety rules:
  * 1. Exact match by saved external_player_id in `player_external_ids`
  * 2. Exact normalized player name (only if uniquely matched to 1 player)
- * 3. NEVER auto-merges based solely on approximate/fuzzy similarity; surfaces
- *    ambiguous/approximate suggestions for explicit admin decision.
+ * 3. A unique first-initial + surname match is auto-linked.
+ * 4. Other approximate matches remain suggestions for explicit admin review.
  */
 export function buildMatchPlayerPlan(
   scorecards: NormalizedScorecardPayload[],
@@ -282,7 +283,36 @@ export function buildMatchPlayerPlan(
       continue;
     }
 
-    // Step 3: Approximate candidates only (NEVER auto-merged)
+    // Step 3: Auto-link a unique first-initial + surname match, such as
+    // "Beau Webster" -> "BJ Webster". Duplicate candidates stay reviewable.
+    const externalTokens = norm.split(' ').filter(Boolean);
+    const externalInitial = externalTokens[0]?.[0];
+    const externalSurname = externalTokens.at(-1);
+    const initialSurnameMatches = existingPlayers.filter((player) => {
+      const tokens = normalizePlayerName(player.name).split(' ').filter(Boolean);
+      return externalInitial && externalSurname && tokens.length >= 2 &&
+        tokens[0][0] === externalInitial && tokens.at(-1) === externalSurname;
+    });
+    if (initialSurnameMatches.length === 1) {
+      const player = initialSurnameMatches[0];
+      rows.push({
+        key,
+        externalName: item.externalName,
+        externalPlayerId: item.externalPlayerId,
+        teamNames: [...item.teams],
+        rolesSeen: [...item.roles],
+        status: 'initial_surname',
+        matchedPlayerId: player.id,
+        candidates: [{
+          player,
+          score: 0.85,
+          reason: 'Initial + surname match',
+        }],
+      });
+      continue;
+    }
+
+    // Step 4: Other approximate candidates stay suggestions for admin review.
     const suggestions = getCandidatePlayerSuggestions(item.externalName, existingPlayers, 5);
     rows.push({
       key,
@@ -300,6 +330,7 @@ export function buildMatchPlayerPlan(
   const rank: Record<PlayerMatchStatus, number> = {
     unmatched: 0,
     ambiguous: 1,
+    initial_surname: 2,
     exact_name: 2,
     exact_external_id: 3,
   };

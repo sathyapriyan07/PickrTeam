@@ -4,6 +4,7 @@ import {
   type AggregationMode,
 } from '../lib/playerStatsEngine';
 import { normalizePlayerName } from '../lib/playerMatcher';
+import { getUniqueTeamIdentityMatch, normalizeTeamIdentity } from '../lib/teamMatcher';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 import { matchEditSchema } from '../lib/validation';
 import { queryKeys as coreQueryKeys } from './useQueries';
@@ -2518,16 +2519,6 @@ export function useBulkCreateMissingPlayersMutation() {
   });
 }
 
-function normalizeTeamIdentity(name: string): string {
-  return name
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-}
-
 function createTeamShortCode(name: string, reserved: Set<string>, maxLength: number): string {
   const tokens = normalizeTeamIdentity(name).split(' ').filter(Boolean);
   const initials = tokens.map((token) => token[0]).join('');
@@ -2561,6 +2552,7 @@ export interface RunImportJobInput {
   autoCreateMissingPlayers?: boolean;
   defaultPlayerNationality?: string;
   playerResolutions: Record<string, PlayerResolutionChoice>;
+  teamResolutions?: Record<string, string | null>;
   teams: Team[];
   tournaments: Tournament[];
   batchSize?: number;
@@ -2632,6 +2624,7 @@ export function useRunMatchImportJobMutation() {
         (t) => t.id === input.tournamentId
       );
       let resolvedTeams = [...input.teams];
+      const createdTeamIdsBySource = new Map<string, string>();
       const resolvedTournamentTeams = new Map<string, TournamentTeam[]>();
       if (selectedTournament) {
         resolvedTournamentTeams.set(selectedTournament.id, [...(selectedTournament.teams ?? [])]);
@@ -2639,13 +2632,13 @@ export function useRunMatchImportJobMutation() {
       const resolveTeamId = (teamName: string, leagueId = input.leagueId): string | null => {
         const clean = normalizeTeamIdentity(teamName);
         if (!clean || !leagueId) return null;
-        const candidates = resolvedTeams.filter(
-          (team) =>
-            team.league_id === leagueId &&
-            (normalizeTeamIdentity(team.name) === clean ||
-              normalizeTeamIdentity(team.short_code) === clean)
-        );
-        return candidates.length === 1 ? candidates[0].id : null;
+        const candidates = resolvedTeams.filter((team) => team.league_id === leagueId);
+        const selectedId = input.teamResolutions?.[teamName];
+        if (selectedId === '__create_new__') {
+          return createdTeamIdsBySource.get(normalizeTeamIdentity(teamName)) ?? null;
+        }
+        if (selectedId && candidates.some((team) => team.id === selectedId)) return selectedId;
+        return getUniqueTeamIdentityMatch(teamName, candidates)?.id ?? null;
       };
       const resolveTournamentTeamId = (
         teamName: string,
@@ -2654,12 +2647,10 @@ export function useRunMatchImportJobMutation() {
         if (!tournamentId) return null;
         const clean = normalizeTeamIdentity(teamName);
         if (!clean) return null;
-        const candidates = (resolvedTournamentTeams.get(tournamentId) ?? []).filter(
-          (team) =>
-            normalizeTeamIdentity(team.name) === clean ||
-            normalizeTeamIdentity(team.short_code) === clean
-        );
-        return candidates.length === 1 ? candidates[0].id : null;
+        return getUniqueTeamIdentityMatch(
+          teamName,
+          resolvedTournamentTeams.get(tournamentId) ?? []
+        )?.id ?? null;
       };
 
       const logs: MatchImportJob['logs'] = [];
@@ -2720,12 +2711,10 @@ export function useRunMatchImportJobMutation() {
         }
         const existingTeams = (existingRows ?? []) as Team[];
         const teamExists = (name: string, rows: Team[]) => {
-          const normalized = normalizeTeamIdentity(name);
-          return rows.some(
-            (team) =>
-              normalizeTeamIdentity(team.name) === normalized ||
-              normalizeTeamIdentity(team.short_code) === normalized
-          );
+          const selectedId = input.teamResolutions?.[name];
+          if (selectedId === '__create_new__') return false;
+          if (selectedId && rows.some((team) => team.id === selectedId)) return true;
+          return getUniqueTeamIdentityMatch(name, rows) !== null;
         };
         const reservedCodes = new Set(
           existingTeams.map((team) => team.short_code.trim().toLowerCase())
@@ -2749,6 +2738,9 @@ export function useRunMatchImportJobMutation() {
             throw new Error(`Unable to create missing league teams: ${error.message}`);
           }
           createdTeams = (data ?? []) as Team[];
+          for (const team of createdTeams) {
+            createdTeamIdsBySource.set(normalizeTeamIdentity(team.name), team.id);
+          }
           teamsCreated += createdTeams.length;
         }
         resolvedTeams = [
@@ -2768,12 +2760,7 @@ export function useRunMatchImportJobMutation() {
         }
         const existingTournamentTeams = (existingRows ?? []) as TournamentTeam[];
         const teamExists = (name: string) => {
-          const normalized = normalizeTeamIdentity(name);
-          return existingTournamentTeams.some(
-            (team) =>
-              normalizeTeamIdentity(team.name) === normalized ||
-              normalizeTeamIdentity(team.short_code) === normalized
-          );
+          return getUniqueTeamIdentityMatch(name, existingTournamentTeams) !== null;
         };
         const reservedCodes = new Set(
           existingTournamentTeams.map((team) => team.short_code.trim().toLowerCase())
