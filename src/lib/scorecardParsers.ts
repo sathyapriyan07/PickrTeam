@@ -1247,9 +1247,10 @@ export function parseCricbuzzScraperPayload(
 ): NormalizedScorecardPayload[] {
   let root = asRecord(rawPayload);
   if (root.data && typeof root.data === 'object' && !Array.isArray(root.data)) root = asRecord(root.data);
-  const header = asRecord(pickValue(root, 'matchHeader', 'match_header', 'header'));
+  const header = asRecord(pickValue(root, 'matchHeader', 'match_header', 'header', 'match'));
   const scorecardValue = pickValue(root, 'scoreCard', 'scorecard', 'score_card') ??
-    pickValue(header, 'scoreCard', 'scorecard', 'score_card');
+    pickValue(header, 'scoreCard', 'scorecard', 'score_card') ??
+    pickValue(root, 'innings');
   const scorecardRecord = asRecord(scorecardValue);
   const rawInnings = Array.isArray(scorecardValue)
     ? scorecardValue
@@ -1261,33 +1262,41 @@ export function parseCricbuzzScraperPayload(
 
   const team1 = pickValue(header, 'team1', 'team_1') ?? pickValue(root, 'team1', 'team_1');
   const team2 = pickValue(header, 'team2', 'team_2') ?? pickValue(root, 'team2', 'team_2');
+  const toss = asRecord(pickValue(header, 'toss', 'tossResults'));
+  const result = asRecord(pickValue(header, 'result'));
+  const playersOfMatch = pickValue(header, 'players_of_the_match', 'playersOfTheMatch', 'playerOfTheMatch', 'player_of_match');
+  const playerOfMatch = Array.isArray(playersOfMatch) ? playersOfMatch[0] : playersOfMatch;
   const homeTeam = pickName(team1) || String(pickValue(root, 'homeTeam', 'home_team') ?? 'Team A');
   const awayTeam = pickName(team2) || String(pickValue(root, 'awayTeam', 'away_team') ?? 'Team B');
   const normalized = {
     id: pickValue(root, 'id', 'matchId', 'match_id') ?? pickValue(header, 'matchId', 'match_id'),
-    name: pickValue(root, 'description', 'name', 'title') ?? pickValue(header, 'matchDescription', 'match_description'),
+    name: pickValue(root, 'description', 'name', 'title') ?? pickValue(header, 'description', 'matchDescription', 'match_description'),
     format: pickValue(root, 'format', 'matchType') ?? pickValue(header, 'matchFormat', 'match_format'),
-    dateTimeGMT: pickValue(root, 'start_time', 'startTime', 'dateTimeGMT', 'matchDate'),
+    dateTimeGMT: pickValue(root, 'start_time', 'startTime', 'dateTimeGMT', 'matchDate') ?? pickValue(header, 'start_time', 'startTime', 'matchDate'),
     series: pickName(pickValue(root, 'series', 'seriesName', 'series_name')) ||
       String(pickValue(header, 'seriesName', 'series_name') ?? ''),
+    season: pickValue(root, 'season') ?? pickValue(header, 'year', 'season'),
     homeTeam,
     awayTeam,
     venue: pickName(pickValue(root, 'venue', 'ground')) || String(pickValue(header, 'venue', 'venueName') ?? ''),
     status: pickValue(root, 'status', 'result') ?? pickValue(header, 'status', 'result'),
-    matchWinner: pickName(pickValue(header, 'winningTeam', 'matchWinner', 'winner')) ||
+    matchWinner: pickName(pickValue(header, 'winningTeam', 'winning_team', 'matchWinner', 'winner')) ||
+      pickName(pickValue(result, 'winning_team', 'winningTeam', 'winner')) ||
       pickName(pickValue(root, 'winningTeam', 'matchWinner', 'winner')),
-    playerOfTheMatch: pickName(pickValue(header, 'playersOfTheMatch', 'playerOfTheMatch', 'player_of_match')) ||
+    playerOfTheMatch: pickName(playerOfMatch) ||
       String(pickValue(root, 'playerOfTheMatch', 'player_of_match') ?? ''),
-    tossWinner: pickName(pickValue(header, 'tossResults', 'tossWinner', 'toss_winner')),
-    tossChoice: String(pickValue(header, 'tossChoice', 'toss_decision') ?? ''),
-    matchEnded: true,
+    tossWinner: pickName(pickValue(toss, 'winner_team', 'winnerTeam', 'winner')) ||
+      pickName(pickValue(header, 'tossWinner', 'toss_winner')),
+    tossChoice: String(pickValue(toss, 'decision', 'tossChoice', 'toss_decision') ?? ''),
+    matchEnded: pickValue(root, 'is_complete', 'matchEnded') ?? pickValue(header, 'is_complete', 'matchEnded') ?? true,
     scorecard: rawInnings.map((value, index) => {
       const inn = asRecord(value);
-      const battingTeam = pickName(pickValue(inn, 'batTeamName', 'battingTeam', 'batting_team_name', 'teamName')) ||
+      const score = asRecord(pickValue(inn, 'score', 'scoreDetails', 'score_details'));
+      const battingTeam = pickName(pickValue(inn, 'batTeamName', 'battingTeam', 'batting_team', 'batting_team_name', 'teamName')) ||
         (index % 2 === 0 ? homeTeam : awayTeam);
-      const score = asRecord(pickValue(inn, 'scoreDetails', 'score_details', 'score'));
       const battingRows = (pickValue(inn, 'batting', 'batsman', 'batsmen') as unknown[] | undefined) ?? [];
       const bowlingRows = (pickValue(inn, 'bowling', 'bowler', 'bowlers') as unknown[] | undefined) ?? [];
+      const extras = asRecord(pickValue(inn, 'extras'));
       return {
         battingTeam,
         runs: pickValue(inn, 'runs', 'totalRuns') ?? pickValue(score, 'runs', 'run'),
@@ -1295,25 +1304,40 @@ export function parseCricbuzzScraperPayload(
         overs: pickValue(inn, 'overs') ?? pickValue(score, 'overs'),
         batting: battingRows.map((row) => {
           const batter = asRecord(row);
+          const batterPlayer = asRecord(pickValue(batter, 'batsman', 'player'));
+          const dismissal = pickValue(batter, 'dismissal', 'outDesc', 'out_desc', 'dismissalText');
+          const dismissalRecord = asRecord(dismissal);
+          const dismissalText = typeof dismissal === 'string'
+            ? dismissal
+            : String(pickValue(dismissalRecord, 'text', 'description') ?? 'not out');
           return {
-            batsman: { id: pickValue(batter, 'id', 'playerId', 'player_id'), name: pickName(pickValue(batter, 'batsman', 'player')) || String(pickValue(batter, 'name', 'batterName', 'batter_name') ?? '') },
+            batsman: { id: pickValue(batter, 'id', 'playerId', 'player_id') ?? pickValue(batterPlayer, 'id'), name: pickName(pickValue(batter, 'batsman', 'player')) || String(pickValue(batter, 'name', 'batterName', 'batter_name') ?? '') },
             r: pickValue(batter, 'runs', 'r'), b: pickValue(batter, 'balls', 'ballsFaced', 'b'),
             '4s': pickValue(batter, 'fours', '4s'), '6s': pickValue(batter, 'sixes', '6s'),
             sr: pickValue(batter, 'strikeRate', 'strike_rate', 'sr'),
-            'dismissal-text': pickValue(batter, 'dismissal', 'outDesc', 'out_desc', 'dismissalText') ?? 'not out',
+            dismissal: pickValue(dismissalRecord, 'type', 'kind') ?? dismissalText,
+            'dismissal-text': dismissalText,
           };
         }),
         bowling: bowlingRows.map((row) => {
           const bowler = asRecord(row);
+          const bowlerPlayer = asRecord(pickValue(bowler, 'bowler', 'player'));
           return {
-            bowler: { id: pickValue(bowler, 'id', 'playerId', 'player_id'), name: pickName(pickValue(bowler, 'bowler', 'player')) || String(pickValue(bowler, 'name', 'bowlerName', 'bowler_name') ?? '') },
+            bowler: { id: pickValue(bowler, 'id', 'playerId', 'player_id') ?? pickValue(bowlerPlayer, 'id'), name: pickName(pickValue(bowler, 'bowler', 'player')) || String(pickValue(bowler, 'name', 'bowlerName', 'bowler_name') ?? '') },
             o: pickValue(bowler, 'overs', 'o'), m: pickValue(bowler, 'maidens', 'm'),
             r: pickValue(bowler, 'runs', 'runsConceded', 'r'), w: pickValue(bowler, 'wickets', 'w'),
             eco: pickValue(bowler, 'economy', 'eco'), wd: pickValue(bowler, 'wides', 'wd'),
-            nb: pickValue(bowler, 'noBalls', 'no_balls', 'nb'),
+            nb: pickValue(bowler, 'noBalls', 'no_balls', 'noballs', 'nb'),
           };
         }),
-        extras: pickValue(inn, 'extras') ?? {},
+        extras: {
+          r: pickValue(extras, 'total_extras', 'total', 'r'),
+          b: pickValue(extras, 'byes', 'b'),
+          lb: pickValue(extras, 'leg_byes', 'legByes', 'lb'),
+          wd: pickValue(extras, 'wides', 'wd'),
+          nb: pickValue(extras, 'no_balls', 'noBalls', 'nb'),
+          p: pickValue(extras, 'penalty', 'penalty_runs', 'p'),
+        },
       };
     }),
   };

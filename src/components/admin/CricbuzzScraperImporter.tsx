@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Download, Loader2, Search } from 'lucide-react';
 import {
   fetchFromProviderProxy,
+  usePlayerExternalIds,
   useRunMatchImportJobMutation,
   useProviderStatus,
 } from '../../hooks/useMatchQueries';
-import { useLeagues, useTeams, useTournaments } from '../../hooks/useQueries';
+import { useLeagues, usePlayers, useTeams, useTournaments } from '../../hooks/useQueries';
+import { buildMatchPlayerPlan, type PlayerIdentityResolutionRow } from '../../lib/playerMatcher';
 import { parseCricbuzzScraperPayload } from '../../lib/scorecardParsers';
 import type { CricketFormat, NormalizedScorecardPayload } from '../../types/database';
 
@@ -68,11 +70,32 @@ function extractMatchOptions(payloads: unknown[]): CricbuzzMatchOption[] {
   return [...found.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
 
+async function fetchScraperEndpoint(
+  endpoint: string,
+  query?: Record<string, string | number | boolean>
+): Promise<unknown> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await fetchFromProviderProxy({ provider: 'cricbuzz_scraper', endpoint, query });
+    } catch (err) {
+      lastError = err;
+      const message = err instanceof Error ? err.message : String(err);
+      const retryable = /502|fetch failed|network|timeout|abort/i.test(message);
+      if (!retryable || attempt === 2) break;
+      await new Promise((resolve) => window.setTimeout(resolve, 1200 * (attempt + 1)));
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('Cricbuzz Scraper request failed.');
+}
+
 export function CricbuzzScraperImporter() {
   const { data: providerStatus } = useProviderStatus();
   const { data: leagues = [] } = useLeagues(false);
+  const { data: players = [], isLoading: playersLoading } = usePlayers(undefined, false);
   const { data: teams = [] } = useTeams(undefined, false);
   const { data: tournaments = [] } = useTournaments(false);
+  const { data: externalIds = [], isLoading: externalIdsLoading } = usePlayerExternalIds(true);
   const runImport = useRunMatchImportJobMutation();
 
   const [matchId, setMatchId] = useState('');
@@ -82,10 +105,20 @@ export function CricbuzzScraperImporter() {
   const [format, setFormat] = useState<CricketFormat>('T20');
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState<CricbuzzMatchOption[]>([]);
+  const [playerSearches, setPlayerSearches] = useState<Record<string, string>>({});
   const [searching, setSearching] = useState(false);
   const [scorecard, setScorecard] = useState<NormalizedScorecardPayload | null>(null);
+  const [playerSelections, setPlayerSelections] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  const identityPlan = useMemo(
+    () => scorecard ? buildMatchPlayerPlan([scorecard], players, externalIds, 'cricbuzz_scraper') : [],
+    [scorecard, players, externalIds]
+  );
+  const allPlayersResolved = identityPlan.every(
+    (row) => Boolean(playerSelections[row.key] ?? row.matchedPlayerId)
+  ) && !playersLoading && !externalIdsLoading;
 
   const fetchScorecard = async (matchIdOverride?: string) => {
     const id = (matchIdOverride ?? matchId).trim();
@@ -97,11 +130,7 @@ export function CricbuzzScraperImporter() {
     setNotice('');
     setScorecard(null);
     try {
-      const payload = await fetchFromProviderProxy({
-        provider: 'cricbuzz_scraper',
-        endpoint: 'matches/scorecard',
-        query: { match: id },
-      });
+      const payload = await fetchScraperEndpoint('matches/scorecard', { match: id });
       const cards = parseCricbuzzScraperPayload(payload, {
         leagueId: leagueId || null,
         tournamentId: tournamentId || null,
@@ -110,6 +139,8 @@ export function CricbuzzScraperImporter() {
         externalMatchIdHint: id,
       });
       if (cards.length !== 1) throw new Error(`Expected one match scorecard, received ${cards.length}.`);
+      setPlayerSelections({});
+      setPlayerSearches({});
       setScorecard(cards[0]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not fetch this Cricbuzz scorecard.');
@@ -122,8 +153,8 @@ export function CricbuzzScraperImporter() {
     setSearching(true);
     try {
       const [recent, upcoming] = await Promise.all([
-        fetchFromProviderProxy({ provider: 'cricbuzz_scraper', endpoint: 'matches/recent' }),
-        fetchFromProviderProxy({ provider: 'cricbuzz_scraper', endpoint: 'matches/upcoming' }),
+        fetchScraperEndpoint('matches/recent'),
+        fetchScraperEndpoint('matches/upcoming'),
       ]);
       const matches = extractMatchOptions([recent, upcoming]);
       const term = searchTerm.trim().toLowerCase();
@@ -144,6 +175,10 @@ export function CricbuzzScraperImporter() {
 
   const importScorecard = async () => {
     if (!scorecard) return;
+    if (!allPlayersResolved) {
+      setError('Resolve every player to an existing record or explicitly choose Create new before importing.');
+      return;
+    }
     setError('');
     setNotice('');
     try {
@@ -158,7 +193,18 @@ export function CricbuzzScraperImporter() {
         duplicatePolicy: 'update',
         autoCreateMissingPlayers: true,
         defaultPlayerNationality: 'Unknown',
-        playerResolutions: {},
+        playerResolutions: Object.fromEntries(identityPlan.map((row) => {
+          const selected = playerSelections[row.key] ?? row.matchedPlayerId;
+          const hasMultipleRoles = row.rolesSeen.includes('BAT') && row.rolesSeen.includes('BOWL');
+          const roleHint = hasMultipleRoles ? 'AR' : row.rolesSeen.includes('BOWL') ? 'BOWL' : 'BAT';
+          return [row.key, {
+            playerId: selected && selected !== '__create_new__' ? selected : null,
+            externalPlayerId: row.externalPlayerId,
+            externalName: row.externalName,
+            roleHint,
+            teamNames: row.teamNames,
+          }];
+        })),
         teams,
         tournaments,
         batchSize: 1,
@@ -266,10 +312,81 @@ export function CricbuzzScraperImporter() {
                   {scorecard.innings.length} innings · {scorecard.innings.reduce((sum, innings) => sum + innings.batting.length, 0)} batting entries · {scorecard.innings.reduce((sum, innings) => sum + innings.bowling.length, 0)} bowling entries
                 </p>
               </div>
-              <button type="button" onClick={() => void importScorecard()} disabled={runImport.isPending} className="apple-btn-primary inline-flex min-h-10 items-center gap-2 rounded-lg px-4 text-sm disabled:opacity-50">
+              <button type="button" onClick={() => void importScorecard()} disabled={runImport.isPending || !allPlayersResolved} className="apple-btn-primary inline-flex min-h-10 items-center gap-2 rounded-lg px-4 text-sm disabled:opacity-50">
                 {runImport.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                Import match
+                {allPlayersResolved ? 'Import match' : 'Resolve players first'}
               </button>
+            </div>
+            <div className="mt-4 border-t border-[#dce2dc] pt-4 dark:border-white/10">
+              <div className="mb-3">
+                <h4 className="text-sm font-semibold text-[#1D1D1F] dark:text-[#f0f2ef]">Link Cricbuzz players</h4>
+                <p className="mt-1 text-xs text-[#526156] dark:text-[#b7c0b9]">
+                  Saved Cricbuzz IDs and unique exact-name matches are linked automatically. Review ambiguous and unmatched names before importing; these links are saved for future imports.
+                </p>
+              </div>
+              <div className="max-h-80 space-y-2 overflow-y-auto">
+                {identityPlan.map((row: PlayerIdentityResolutionRow) => {
+                  const selected = playerSelections[row.key] ?? row.matchedPlayerId ?? '';
+                  const playerSearch = (playerSearches[row.key] ?? '').trim().toLowerCase();
+                  const searchedPlayers = playerSearch.length >= 2
+                    ? players.filter((player) => player.name.toLowerCase().includes(playerSearch)).slice(0, 12)
+                    : [];
+                  const statusLabel = row.status === 'exact_external_id'
+                    ? 'Saved Cricbuzz ID'
+                    : row.status === 'exact_name'
+                    ? 'Exact name'
+                    : row.status === 'ambiguous'
+                    ? 'Needs review'
+                    : 'No exact match';
+                  return (
+                    <div key={row.key} className="grid gap-2 rounded-lg border border-[#dce2dc] bg-white p-2.5 dark:border-white/10 dark:bg-[#111312] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:items-center">
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-[#1D1D1F] dark:text-[#f0f2ef]">{row.externalName}</span>
+                        <span className="mt-0.5 block text-[11px] text-[#68766d] dark:text-[#a1aaa3]">{statusLabel} · Cricbuzz ID {row.externalPlayerId}</span>
+                      </span>
+                      <div className="space-y-1.5">
+                        <input
+                          aria-label={`Search existing players for ${row.externalName}`}
+                          className="min-h-9 w-full rounded-lg border border-black/10 bg-white px-2.5 text-xs text-[#1D1D1F] placeholder:text-[#68766d] dark:border-white/15 dark:bg-[#171918] dark:text-[#f0f2ef] dark:placeholder:text-[#a1aaa3]"
+                          value={playerSearches[row.key] ?? ''}
+                          onChange={(event) => setPlayerSearches((prev) => ({ ...prev, [row.key]: event.target.value }))}
+                          placeholder="Search all existing players…"
+                        />
+                        <select
+                          aria-label={`Link ${row.externalName} to an existing player`}
+                          className="min-h-9 w-full rounded-lg border border-black/10 bg-white px-2.5 text-xs text-[#1D1D1F] dark:border-white/15 dark:bg-[#171918] dark:text-[#f0f2ef]"
+                          value={selected}
+                          onChange={(event) => setPlayerSelections((prev) => ({ ...prev, [row.key]: event.target.value }))}
+                        >
+                          <option value="">Choose a player…</option>
+                          {selected && selected !== '__create_new__' && !row.candidates.some((candidate) => candidate.player.id === selected) && !searchedPlayers.some((player) => player.id === selected) && (() => {
+                            const selectedPlayer = players.find((player) => player.id === selected);
+                            return selectedPlayer ? <option value={selectedPlayer.id}>{selectedPlayer.name} ({selectedPlayer.role})</option> : null;
+                          })()}
+                          {row.candidates.length > 0 && (
+                            <optgroup label="Suggested existing players">
+                              {row.candidates.map(({ player, reason }) => (
+                                <option key={`candidate-${player.id}`} value={player.id}>{player.name} — {reason}</option>
+                              ))}
+                            </optgroup>
+                          )}
+                          {searchedPlayers.length > 0 && (
+                            <optgroup label="Search results">
+                              {searchedPlayers.map((player) => (
+                                <option key={`search-${player.id}`} value={player.id}>{player.name} ({player.role})</option>
+                              ))}
+                            </optgroup>
+                          )}
+                          <option value="__create_new__">Create new player record</option>
+                        </select>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-xs text-[#526156] dark:text-[#b7c0b9]">
+                {identityPlan.filter((row) => Boolean(playerSelections[row.key] ?? row.matchedPlayerId)).length} of {identityPlan.length} players resolved
+              </p>
             </div>
           </div>
         )}
