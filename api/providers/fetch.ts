@@ -204,7 +204,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return res.status(413).json({ error: 'Upstream response exceeds 12 MB safety limit' });
     }
     if (!upstreamResponse.ok) {
-      return res.status(502).json({ error: `Upstream provider returned HTTP ${upstreamResponse.status}` });
+      const detail = rawText.replace(/\s+/g, ' ').trim().slice(0, 300);
+      return res.status(502).json({
+        error: `Upstream provider returned HTTP ${upstreamResponse.status}${detail ? `: ${detail}` : ''}`,
+      });
     }
     let data: unknown;
     try {

@@ -119,25 +119,41 @@ export async function fetchFromProviderProxy(params: {
   query?: Record<string, string | number | boolean>;
 }): Promise<unknown> {
   const auth = await getBearerHeader();
-  const res = await fetch('/api/providers/fetch', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: auth,
-    },
-    body: JSON.stringify(params),
-  });
-  const rawBody = await res.text();
-  let body: { data?: unknown; error?: string } = {};
-  try {
-    body = JSON.parse(rawBody) as { data?: unknown; error?: string };
-  } catch {
-    if (res.ok) throw new Error('Provider proxy returned an invalid response.');
+  const attempts = params.provider === 'cricbuzz_scraper' ? 2 : 1;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const res = await fetch('/api/providers/fetch', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: auth,
+        },
+        body: JSON.stringify(params),
+      });
+      const rawBody = await res.text();
+      let body: { data?: unknown; error?: string } = {};
+      try {
+        body = JSON.parse(rawBody) as { data?: unknown; error?: string };
+      } catch {
+        if (res.ok) throw new Error('Provider proxy returned an invalid response.');
+      }
+      if (!res.ok) {
+        const error = new Error(body.error || rawBody.trim().slice(0, 300) || `Provider request failed (${res.status})`);
+        if (res.status !== 502 || attempt + 1 >= attempts) throw error;
+        lastError = error;
+        await new Promise((resolve) => window.setTimeout(resolve, 1200));
+        continue;
+      }
+      return body.data;
+    } catch (error) {
+      lastError = error;
+      const retryable = error instanceof TypeError || /502|network|fetch failed/i.test(error instanceof Error ? error.message : String(error));
+      if (!retryable || attempt + 1 >= attempts) throw error;
+      await new Promise((resolve) => window.setTimeout(resolve, 1200));
+    }
   }
-  if (!res.ok) {
-    throw new Error(body.error || rawBody.trim().slice(0, 300) || `Provider request failed (${res.status})`);
-  }
-  return body.data;
+  throw lastError instanceof Error ? lastError : new Error('Provider request failed.');
 }
 
 export interface ProviderStatusResponse {
