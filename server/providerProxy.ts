@@ -1,5 +1,3 @@
-import net from 'node:net';
-
 export interface ApiRequest {
   method?: string;
   headers: Record<string, string | string[] | undefined>;
@@ -133,14 +131,14 @@ function resolveProviderConfig(provider: ProviderName): ProviderConfig | null {
 function isPrivateOrDisallowedHost(hostname: string): boolean {
   const host = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
   if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return true;
-  const ipVersion = net.isIP(host);
-  if (ipVersion === 4) {
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
     const [a, b] = host.split('.').map(Number);
+    if (host.split('.').some((part) => Number(part) > 255)) return true;
     return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) ||
       (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
       (a === 100 && b >= 64 && b <= 127);
   }
-  if (ipVersion === 6) {
+  if (host.includes(':') && /^[0-9a-f:]+$/.test(host)) {
     return host === '::' || host === '::1' || host.startsWith('fe80:') ||
       host.startsWith('fc') || host.startsWith('fd') || host.startsWith('::ffff:127.') ||
       host.startsWith('::ffff:10.') || host.startsWith('::ffff:192.168.') ||
