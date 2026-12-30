@@ -12,7 +12,7 @@ const MAX_UPSTREAM_BYTES = 12 * 1024 * 1024; // 12 MB ceiling
 const DEFAULT_CRICSHEET_BASE_URL = 'https://cricsheet.org/downloads/';
 
 const providerRequestSchema = z.object({
-  provider: z.enum(['cricsheet', 'cricapi', 'custom_provider', 'espncricinfo_authorized']),
+  provider: z.enum(['cricsheet', 'cricapi', 'custom_provider', 'espncricinfo_authorized', 'cricbuzz_scraper']),
   endpoint: z.string().trim().min(1).max(600),
   query: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
 });
@@ -152,6 +152,18 @@ function resolveProviderConfig(provider: z.infer<typeof providerRequestSchema>['
     return { baseUrl, headers };
   }
 
+  if (provider === 'cricbuzz_scraper') {
+    const baseUrl = (process.env.CRICBUZZ_SCRAPER_BASE_URL || 'https://cricbuzz-scraper.omkar.cloud').trim().replace(/\/+$/, '');
+    const apiKey = (process.env.CRICBUZZ_SCRAPER_API_KEY || '').trim();
+    return {
+      baseUrl,
+      headers: {
+        Accept: 'application/json',
+        ...(apiKey ? { 'API-Key': apiKey } : {}),
+      },
+    };
+  }
+
   // cricapi or custom_provider (all env vars optional; only active when configured)
   const baseUrl = (process.env.CRICKET_PROVIDER_BASE_URL || '').trim().replace(/\/+$/, '');
   const apiKey = (process.env.CRICKET_PROVIDER_API_KEY || '').trim();
@@ -248,6 +260,7 @@ async function createServer() {
         process.env.ESPNCRICINFO_AUTHORIZED_BASE_URL?.trim() &&
           process.env.ESPNCRICINFO_AUTHORIZED_TOKEN?.trim()
       ),
+      cricbuzz_scraper: Boolean(process.env.CRICBUZZ_SCRAPER_API_KEY?.trim() || process.env.CRICBUZZ_SCRAPER_BASE_URL?.trim()),
     });
   });
 

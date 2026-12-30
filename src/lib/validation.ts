@@ -559,6 +559,7 @@ export const matchDataSourceSchema = z.enum([
   'cricapi',
   'custom_provider',
   'espncricinfo_authorized',
+  'cricbuzz_scraper',
 ]);
 
 export const matchEditSchema = z.object({
@@ -724,7 +725,7 @@ export const normalizedScorecardSchema = z.object({
 });
 
 export const providerFetchRequestSchema = z.object({
-  provider: z.enum(['cricsheet', 'cricapi', 'custom_provider', 'espncricinfo_authorized']),
+  provider: z.enum(['cricsheet', 'cricapi', 'custom_provider', 'espncricinfo_authorized', 'cricbuzz_scraper']),
   endpoint: z.string().trim().min(1).max(600),
   query: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
 });

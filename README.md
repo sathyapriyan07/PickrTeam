@@ -81,6 +81,8 @@ VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-public-key
 ```
 
+For **Admin → Cricbuzz API**, add `CRICBUZZ_SCRAPER_API_KEY` to the server environment when using Omkar Cloud, or set `CRICBUZZ_SCRAPER_BASE_URL` to your self-hosted scraper URL. The API key is read only by the server and is not sent to the browser. The importer requests `/matches/scorecard?match=<match-id>` and saves the returned match through the standard match import job.
+
 ### 3. Run Database Migration & Seed
 
 Open the **SQL Editor** in your Supabase dashboard and run the scripts in order:

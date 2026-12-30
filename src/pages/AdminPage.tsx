@@ -4,6 +4,7 @@ import {
   Award,
   BarChart3,
   ClipboardList,
+  CloudDownload,
   Download,
   Flag,
   Link2,
@@ -21,6 +22,7 @@ import { MatchManager } from '../components/admin/MatchManager';
 import { NationalitiesManager } from '../components/admin/NationalitiesManager';
 import { PlayersManager } from '../components/admin/PlayersManager';
 import { ScorecardImporter } from '../components/admin/ScorecardImporter';
+import { CricbuzzScraperImporter } from '../components/admin/CricbuzzScraperImporter';
 import { TeamsManager } from '../components/admin/TeamsManager';
 import { TeamLinksManager } from '../components/admin/TeamLinksManager';
 import { TournamentsManager } from '../components/admin/TournamentsManager';
@@ -36,6 +38,7 @@ type AdminTab =
   | 'tournaments'
   | 'matches'
   | 'importer'
+  | 'cricbuzz-importer'
   | 'exporter'
   | 'players'
   | 'flags';
@@ -188,6 +191,20 @@ where id = '${user.id}';`}
             <h1 className="font-display text-xl text-[#1D1D1F] mt-0.5">League Control</h1>
           </div>
 
+          <button
+            type="button"
+            onClick={() => setActiveTab('cricbuzz-importer')}
+            aria-current={activeTab === 'cricbuzz-importer' ? 'page' : undefined}
+            className={`w-full min-h-10 rounded-lg border px-3 py-2 text-xs font-semibold flex items-center gap-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#315b45] ${
+              activeTab === 'cricbuzz-importer'
+                ? 'bg-[#EAF2FF] dark:bg-[#142A48] border-[#007AFF]/20 text-[#005DBA] dark:text-[#B9D7FF]'
+                : 'border-[#cfd8d0] bg-[#f5f8f5] text-[#284c3b] hover:bg-[#edf3ee] dark:border-white/15 dark:bg-[#1a1c1b] dark:text-[#c5d8ca] dark:hover:bg-[#222523]'
+            }`}
+          >
+            <CloudDownload className="w-4 h-4 shrink-0" />
+            <span>Cricbuzz Import</span>
+          </button>
+
           <nav className="grid grid-cols-2 min-[480px]:grid-cols-3 lg:grid-cols-1 gap-1" aria-label="Admin sections">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -229,6 +246,7 @@ where id = '${user.id}';`}
             <MatchManager initialTournamentId={selectedTournamentIdForMatches} />
           )}
           {activeTab === 'importer' && <ScorecardImporter />}
+          {activeTab === 'cricbuzz-importer' && <CricbuzzScraperImporter />}
           {activeTab === 'exporter' && <DataExporter />}
           {activeTab === 'players' && <PlayersManager />}
           {activeTab === 'flags' && <NationalitiesManager />}

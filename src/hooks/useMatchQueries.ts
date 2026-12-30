@@ -112,7 +112,7 @@ async function getBearerHeader(): Promise<string> {
 }
 
 export async function fetchFromProviderProxy(params: {
-  provider: 'cricsheet' | 'cricapi' | 'custom_provider' | 'espncricinfo_authorized';
+  provider: 'cricsheet' | 'cricapi' | 'custom_provider' | 'espncricinfo_authorized' | 'cricbuzz_scraper';
   endpoint: string;
   query?: Record<string, string | number | boolean>;
 }): Promise<unknown> {
@@ -138,6 +138,7 @@ export interface ProviderStatusResponse {
   cricapi: boolean;
   custom_provider: boolean;
   espncricinfo_authorized: boolean;
+  cricbuzz_scraper: boolean;
 }
 
 const DEFAULT_PROVIDER_STATUS: ProviderStatusResponse = {
@@ -146,6 +147,7 @@ const DEFAULT_PROVIDER_STATUS: ProviderStatusResponse = {
   cricapi: false,
   custom_provider: false,
   espncricinfo_authorized: false,
+  cricbuzz_scraper: false,
 };
 
 export function useProviderStatus(enabled = true) {

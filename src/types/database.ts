@@ -264,7 +264,8 @@ export type MatchDataSource =
   | 'excel'
   | 'cricapi'
   | 'custom_provider'
-  | 'espncricinfo_authorized';
+  | 'espncricinfo_authorized'
+  | 'cricbuzz_scraper';
 
 export type ImportScope =
   | 'individual'
