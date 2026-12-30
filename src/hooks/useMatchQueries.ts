@@ -22,6 +22,7 @@ import type {
   MatchImportJob,
   MatchInnings,
   MatchPartnership,
+  MatchProviderData,
   MatchStatus,
   NormalizedScorecardPayload,
   Player,
@@ -649,6 +650,7 @@ export function useMatchScorecard(matchId?: string) {
         fowRows,
         partRows,
         delCountRes,
+        providerDataRes,
       ] =
         await Promise.all([
           sb
@@ -723,10 +725,28 @@ export function useMatchScorecard(matchId?: string) {
             .from('match_deliveries')
             .select('id', { count: 'exact', head: true })
             .eq('match_id', matchId),
+          sb
+            .from('match_provider_data')
+            .select('*')
+            .eq('match_id', matchId)
+            .maybeSingle(),
         ]);
 
       if (matchRes.error) throw new Error(matchRes.error.message);
       if (!matchRes.data) return null;
+      if (providerDataRes.error && !isMissingMatchSchema(providerDataRes.error.message)) {
+        throw new Error(providerDataRes.error.message);
+      }
+      const match = matchRes.data as CricketMatch;
+      if (match.venue_id) {
+        const { data: venue, error: venueError } = await sb
+          .from('venues')
+          .select('*')
+          .eq('id', match.venue_id)
+          .maybeSingle();
+        if (venueError && !isMissingMatchSchema(venueError.message)) throw new Error(venueError.message);
+        match.venue_record = venue;
+      }
 
       const hydratedInnings: MatchInnings[] = inningsRows.map((inn) => ({
         ...inn,
@@ -738,9 +758,10 @@ export function useMatchScorecard(matchId?: string) {
       }));
 
       return {
-        match: matchRes.data as CricketMatch,
+        match,
         innings: hydratedInnings,
         deliveriesCount: delCountRes.count ?? 0,
+        providerData: (providerDataRes.data ?? null) as MatchProviderData | null,
       };
     },
   });
@@ -2974,7 +2995,7 @@ export function useRunMatchImportJobMutation() {
           }));
         }
       );
-      const existingMatchesByKey = new Map<string, { id: string }>();
+      const existingMatchesByKey = new Map<string, { id: string; venue_id: string | null }>();
       const duplicateExistingMatchKeys = new Set<string>();
       input.onProgress?.({
         processed: 0,
@@ -2991,7 +3012,7 @@ export function useRunMatchImportJobMutation() {
           batch.map(({ dataSource, ids }) =>
             sb
               .from('matches')
-              .select('id, data_source, external_match_id')
+              .select('id, data_source, external_match_id, venue_id')
               .eq('data_source', dataSource)
               .in('external_match_id', ids)
           )
@@ -3005,7 +3026,7 @@ export function useRunMatchImportJobMutation() {
               duplicateExistingMatchKeys.add(key);
               continue;
             }
-            existingMatchesByKey.set(key, { id: match.id });
+            existingMatchesByKey.set(key, { id: match.id, venue_id: match.venue_id ?? null });
           }
         }
       }
@@ -3117,11 +3138,54 @@ export function useRunMatchImportJobMutation() {
               continue;
             }
 
+            let venueId: string | null = existingMatch?.venue_id ?? null;
+            if (sc.data_source === 'cricbuzz_scraper' && sc.venue.trim()) {
+              const rawVenueValue = sc.raw_metadata?.cricbuzz_venue;
+              const venueDetails = rawVenueValue && typeof rawVenueValue === 'object' && !Array.isArray(rawVenueValue)
+                ? rawVenueValue as Record<string, unknown>
+                : {};
+              const coordinates = venueDetails.coordinates && typeof venueDetails.coordinates === 'object'
+                ? venueDetails.coordinates as Record<string, unknown>
+                : {};
+              const rawVenueId = venueDetails.id ?? venueDetails.venue_id ?? venueDetails.venueId;
+              const externalVenueId = rawVenueId === undefined || rawVenueId === null ? null : String(rawVenueId);
+              const latitudeValue = Number(coordinates.latitude ?? venueDetails.latitude);
+              const longitudeValue = Number(coordinates.longitude ?? venueDetails.longitude);
+              const venuePayload = {
+                cricbuzz_venue_id: externalVenueId,
+                name: sc.venue.trim(),
+                city: String(venueDetails.city ?? ''),
+                timezone: String(venueDetails.timezone ?? ''),
+                latitude: Number.isFinite(latitudeValue) ? latitudeValue : null,
+                longitude: Number.isFinite(longitudeValue) ? longitudeValue : null,
+                raw_metadata: venueDetails,
+              };
+              let existingVenue: { id: string } | null = null;
+              if (externalVenueId) {
+                const { data, error } = await sb.from('venues').select('id').eq('cricbuzz_venue_id', externalVenueId).maybeSingle();
+                if (error) throw new Error(`Unable to match Cricbuzz venue: ${error.message}`);
+                existingVenue = data;
+              }
+              if (!existingVenue) {
+                const { data, error } = await sb.from('venues').select('id').eq('name', sc.venue.trim()).limit(2);
+                if (error) throw new Error(`Unable to match venue: ${error.message}`);
+                if (data?.length === 1) existingVenue = data[0];
+              }
+              const venueResult = existingVenue
+                ? await sb.from('venues').update(venuePayload).eq('id', existingVenue.id).select('id').single()
+                : await sb.from('venues').insert(venuePayload).select('id').single();
+              if (venueResult.error || !venueResult.data) {
+                throw new Error(`Unable to save match venue: ${venueResult.error?.message ?? 'No venue record returned'}`);
+              }
+              venueId = venueResult.data.id;
+            }
+
             const matchPayload = {
               external_match_id: sc.external_match_id,
               data_source: sc.data_source,
               league_id: sc.league_id ?? input.leagueId ?? null,
               tournament_id: sc.tournament_id ?? input.tournamentId ?? null,
+              venue_id: venueId,
               season: sc.season || input.season,
               series_name: sc.series_name,
               format: sc.format,
@@ -3173,7 +3237,7 @@ export function useRunMatchImportJobMutation() {
                 .single();
               if (updErr || !upd) throw new Error(updErr?.message || 'Match update failed');
               matchId = upd.id;
-              existingMatchesByKey.set(externalMatchKey, { id: matchId });
+              existingMatchesByKey.set(externalMatchKey, { id: matchId, venue_id: venueId });
 
               // Clear existing child innings (cascade deletes batting, bowling, extras, fow, partnerships, deliveries)
               const { error: delInnErr } = await sb
@@ -3190,7 +3254,7 @@ export function useRunMatchImportJobMutation() {
                 .single();
               if (insErr || !ins) throw new Error(insErr?.message || 'Match insert failed');
               matchId = ins.id;
-              existingMatchesByKey.set(externalMatchKey, { id: matchId });
+              existingMatchesByKey.set(externalMatchKey, { id: matchId, venue_id: venueId });
               imported += 1;
             }
 

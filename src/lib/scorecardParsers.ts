@@ -1341,7 +1341,22 @@ export function parseCricbuzzScraperPayload(
       };
     }),
   };
-  return parseProviderScorecardPayload('cricbuzz_scraper', normalized, context);
+  const parsed = parseProviderScorecardPayload('cricbuzz_scraper', normalized, context);
+  const venueMetadata = pickValue(root, 'venue', 'ground', 'venueInfo', 'venue_info') ??
+    pickValue(header, 'venue', 'venueInfo', 'venue_info');
+  const seriesMetadata = pickValue(root, 'series', 'seriesName', 'series_name') ??
+    pickValue(header, 'series', 'seriesName', 'series_name');
+  const tossMetadata = pickValue(root, 'toss', 'tossResults', 'toss_result') ??
+    pickValue(header, 'toss', 'tossResults', 'toss_result');
+  return parsed.map((scorecard) => ({
+    ...scorecard,
+    raw_metadata: {
+      ...(scorecard.raw_metadata ?? {}),
+      cricbuzz_venue: venueMetadata ?? null,
+      cricbuzz_series: seriesMetadata ?? null,
+      cricbuzz_toss: tossMetadata ?? null,
+    },
+  }));
 }
 
 function parseSingleProviderMatch(

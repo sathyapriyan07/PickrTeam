@@ -12,6 +12,7 @@ import {
   Info,
   ListOrdered,
   MapPin,
+  MessageCircle,
   Trophy,
 } from 'lucide-react';
 import {
@@ -24,6 +25,7 @@ import {
 import { usePlayers } from '../../hooks/useQueries';
 import { DEFAULT_PLAYER_CARD_IMAGE, sanitizeUrl } from '../../lib/constants';
 import { MatchSquadTab } from './MatchSquadTab';
+import { MatchProviderDataTab } from './MatchProviderDataTab';
 import { PillNavTabs } from '../ui/PillNavTabs';
 import { FlipCard } from '../ui/FlipCard';
 import type {
@@ -753,7 +755,7 @@ export function MatchScorecardView({
   compactHeader = false,
 }: MatchScorecardViewProps) {
   const { match, innings, deliveriesCount } = scorecard;
-  const [activeTab, setActiveTab] = useState<'summary' | 'scorecard' | 'info'>('summary');
+  const [activeTab, setActiveTab] = useState<'summary' | 'scorecard' | 'info' | 'provider'>('summary');
   const [activeInningsIdx, setActiveInningsIdx] = useState(0);
   const [partnershipInningsIdx, setPartnershipInningsIdx] = useState(0);
   const [phaseInningsId, setPhaseInningsId] = useState<string | null>(null);
@@ -1137,7 +1139,7 @@ export function MatchScorecardView({
         ]
       : []),
     ...(match.venue
-      ? [{ label: 'Venue', value: match.venue, icon: <MapPin className="h-3.5 w-3.5" /> }]
+      ? [{ label: 'Venue', value: [match.venue, match.venue_record?.city, match.venue_record?.timezone].filter(Boolean).join(' · '), icon: <MapPin className="h-3.5 w-3.5" /> }]
       : []),
     ...(tossText
       ? [{ label: 'Toss', value: tossText, icon: <Flag className="h-3.5 w-3.5" /> }]
@@ -1369,7 +1371,7 @@ export function MatchScorecardView({
         </section>
       )}
 
-      {/* Tab Controller: Summary | Scorecard | Match Info */}
+      {/* Tab Controller: Summary | Scorecard | Match Info | Cricbuzz data */}
       <div className="w-full">
         <div className={`mx-auto flex justify-center py-1 ${compactHeader ? '' : 'max-w-7xl px-4 sm:px-8'}`}>
           <PillNavTabs
@@ -1380,6 +1382,7 @@ export function MatchScorecardView({
               { key: 'summary', label: 'Summary', icon: <Trophy /> },
               { key: 'scorecard', label: 'Scorecard', icon: <ListOrdered /> },
               { key: 'info', label: 'Match Info', icon: <Info /> },
+              ...(scorecard.providerData ? [{ key: 'provider', label: 'Cricbuzz data', icon: <MessageCircle /> }] : []),
             ]}
             collapse="never"
             size="sm"
@@ -1809,6 +1812,8 @@ export function MatchScorecardView({
             error={teamInsightsError}
           />
         </div>
+      ) : activeTab === 'provider' ? (
+        <MatchProviderDataTab data={scorecard.providerData} />
       ) : !activeInnings ? (
         <div className="apple-card rounded-2xl bg-white dark:bg-[#1C1C21] p-8 text-center space-y-3">
           <div className="text-sm text-[#6E6E73] dark:text-[#A1A1AA]">

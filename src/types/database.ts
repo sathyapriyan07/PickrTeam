@@ -79,6 +79,17 @@ export interface TournamentTeam {
   updated_at?: string;
 }
 
+export interface MatchVenue {
+  id: string;
+  cricbuzz_venue_id: string | null;
+  name: string;
+  city: string;
+  timezone: string;
+  latitude: number | null;
+  longitude: number | null;
+  raw_metadata?: Record<string, unknown>;
+}
+
 export interface Tournament {
   id: string;
   name: string;
@@ -281,6 +292,7 @@ export interface CricketMatch {
   data_source: MatchDataSource | string;
   league_id: string | null;
   tournament_id: string | null;
+  venue_id?: string | null;
   season: string;
   series_name: string;
   format: CricketFormat;
@@ -311,6 +323,7 @@ export interface CricketMatch {
     Partial<Pick<League, 'country' | 'season'>>
   ) | null;
   tournament?: Pick<Tournament, 'id' | 'name' | 'short_code' | 'format' | 'season'> | null;
+  venue_record?: MatchVenue | null;
   home_team?: Pick<Team, 'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url'> | null;
   away_team?: Pick<Team, 'id' | 'name' | 'short_code' | 'color_hex' | 'logo_url'> | null;
   home_tournament_team?: Pick<
@@ -446,6 +459,20 @@ export interface MatchFullScorecard {
   match: CricketMatch;
   innings: MatchInnings[];
   deliveriesCount: number;
+  providerData?: MatchProviderData | null;
+}
+
+export interface MatchProviderData {
+  match_id: string;
+  cricbuzz_match_id: string;
+  partnerships: unknown;
+  ball_by_ball: unknown;
+  commentary: unknown;
+  full_commentary: unknown;
+  overs: unknown;
+  graphs: unknown;
+  player_performance: unknown;
+  updated_at?: string;
 }
 
 export interface MatchImportJob {

@@ -11,6 +11,7 @@ import { useLeagues, usePlayers, useTeams, useTournaments } from '../../hooks/us
 import { buildMatchPlayerPlan, type PlayerIdentityResolutionRow } from '../../lib/playerMatcher';
 import { parseCricbuzzScraperPayload } from '../../lib/scorecardParsers';
 import { getUniqueTeamIdentityMatch, normalizeTeamIdentity } from '../../lib/teamMatcher';
+import { getSupabase } from '../../lib/supabase';
 import type { CricketFormat, NormalizedScorecardPayload, Tournament } from '../../types/database';
 import { CricbuzzEntityImporter } from './CricbuzzEntityImporter';
 
@@ -144,6 +145,79 @@ export function CricbuzzScraperImporter() {
     (row) => Boolean(playerSelections[row.key] ?? row.matchedPlayerId)
   ) && !playersLoading && !externalIdsLoading;
 
+  const importSupplementaryMatchData = async (cricbuzzMatchId: string) => {
+    const sb = getSupabase();
+    const { data: importedMatch, error: matchLookupError } = await sb
+      .from('matches')
+      .select('id')
+      .eq('data_source', 'cricbuzz_scraper')
+      .eq('external_match_id', cricbuzzMatchId)
+      .maybeSingle();
+    if (matchLookupError || !importedMatch) {
+      throw new Error(matchLookupError?.message || 'Imported match record could not be found for supplementary data.');
+    }
+
+    const requests: Array<{ key: string; endpoint: string; query: Record<string, string> }> = [
+      { key: 'partnerships', endpoint: 'matches/partnerships', query: { match: cricbuzzMatchId } },
+      { key: 'ball_by_ball', endpoint: 'matches/ball-by-ball', query: { match: cricbuzzMatchId } },
+      { key: 'commentary', endpoint: 'matches/commentary', query: { match: cricbuzzMatchId } },
+      { key: 'full_commentary', endpoint: 'matches/full-commentary', query: { match: cricbuzzMatchId } },
+      { key: 'overs', endpoint: 'matches/overs', query: { match: cricbuzzMatchId } },
+      { key: 'graphs', endpoint: 'matches/graphs', query: { match: cricbuzzMatchId } },
+    ];
+    const playerIds = [...new Set([
+      ...identityPlan.map((row) => row.externalPlayerId),
+      ...Object.values(scorecard?.player_registry ?? {}),
+    ].filter((id) => /^\d+$/.test(id)))];
+    requests.push(...playerIds.map((playerId) => ({
+      key: `player_performance_${playerId}`,
+      endpoint: 'matches/player-performance',
+      query: { match: cricbuzzMatchId, player: playerId },
+    })));
+
+    const collected: Record<string, unknown> = {};
+    const failures: string[] = [];
+    for (let index = 0; index < requests.length; index += 4) {
+      const group = requests.slice(index, index + 4);
+      const results = await Promise.allSettled(group.map((request) => fetchScraperEndpoint(request.endpoint, request.query)));
+      results.forEach((result, offset) => {
+        const request = group[offset];
+        if (result.status === 'fulfilled') collected[request.key] = result.value;
+        else failures.push(`${request.endpoint}: ${result.reason instanceof Error ? result.reason.message : String(result.reason)}`);
+      });
+    }
+
+    const performances = Object.entries(collected)
+      .filter(([key]) => key.startsWith('player_performance_'))
+      .map(([key, data]) => ({ playerId: key.slice('player_performance_'.length), data }));
+    const fields: Record<string, unknown> = {};
+    for (const key of ['partnerships', 'ball_by_ball', 'commentary', 'full_commentary', 'overs', 'graphs'] as const) {
+      if (key in collected) fields[key] = collected[key];
+    }
+    if (performances.length > 0) fields.player_performance = performances;
+
+    if (Object.keys(fields).length > 0) {
+      const { data: existing, error: existingError } = await sb
+        .from('match_provider_data')
+        .select('*')
+        .eq('match_id', importedMatch.id)
+        .maybeSingle();
+      if (existingError) throw new Error(`Supplementary match data table unavailable: ${existingError.message}`);
+      const payload = {
+        ...(existing ?? {}),
+        ...fields,
+        match_id: importedMatch.id,
+        cricbuzz_match_id: cricbuzzMatchId,
+        updated_at: new Date().toISOString(),
+      };
+      const saveResult = existing
+        ? await sb.from('match_provider_data').update(payload).eq('match_id', importedMatch.id)
+        : await sb.from('match_provider_data').insert(payload);
+      if (saveResult.error) throw new Error(`Could not save supplementary match data: ${saveResult.error.message}`);
+    }
+    return { saved: Object.keys(fields).length, failures };
+  };
+
   const fetchScorecard = async (matchIdOverride?: string) => {
     const id = (matchIdOverride ?? matchId).trim();
     if (!id) {
@@ -249,7 +323,19 @@ export function CricbuzzScraperImporter() {
         batchSize: 1,
       });
       let statsNotice = '';
+      let supplementaryNotice = '';
       if (result.imported > 0 || result.updated > 0) {
+        try {
+          const supplementary = await importSupplementaryMatchData(scorecard.external_match_id);
+          supplementaryNotice = ` Saved ${supplementary.saved} supplementary data sections`;
+          if (supplementary.failures.length > 0) {
+            supplementaryNotice += `; ${supplementary.failures.length} endpoint${supplementary.failures.length === 1 ? '' : 's'} unavailable`;
+          }
+          supplementaryNotice += '.';
+        } catch (supplementaryError) {
+          const message = supplementaryError instanceof Error ? supplementaryError.message : 'Unknown supplementary import error';
+          setError(`Match imported, but supplementary data was not saved: ${message}`);
+        }
         try {
           const statsResult = await recalculateStats.mutateAsync({ mode: 'preserve_manual' });
           statsNotice = ` Player stats synced for ${statsResult.playersAffected} players across ${statsResult.completedMatchesCount} completed matches.`;
@@ -258,7 +344,7 @@ export function CricbuzzScraperImporter() {
           setError(`Match import finished, but player stats could not be synced: ${message}`);
         }
       }
-      setNotice(`Import ${result.status}: ${result.imported} added, ${result.updated} updated, ${result.skipped} skipped, ${result.failed} failed.${statsNotice}`);
+      setNotice(`Import ${result.status}: ${result.imported} added, ${result.updated} updated, ${result.skipped} skipped, ${result.failed} failed.${supplementaryNotice}${statsNotice}`);
       if (result.errors.length) setError(result.errors.map((item) => item.message).join(' '));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Cricbuzz scorecard import failed.');
