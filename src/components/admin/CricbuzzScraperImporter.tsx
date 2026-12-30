@@ -12,6 +12,7 @@ import { buildMatchPlayerPlan, type PlayerIdentityResolutionRow } from '../../li
 import { parseCricbuzzScraperPayload } from '../../lib/scorecardParsers';
 import { getUniqueTeamIdentityMatch, normalizeTeamIdentity } from '../../lib/teamMatcher';
 import type { CricketFormat, NormalizedScorecardPayload, Tournament } from '../../types/database';
+import { CricbuzzEntityImporter } from './CricbuzzEntityImporter';
 
 interface CricbuzzMatchOption {
   id: string;
@@ -268,6 +269,7 @@ export function CricbuzzScraperImporter() {
 
   return (
     <div className="space-y-4">
+      <CricbuzzEntityImporter />
       <section className="apple-card space-y-4 rounded-2xl bg-white p-4 dark:bg-[#171918] sm:p-5">
         <div>
           <h2 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-[#f0f2ef]">Cricbuzz API Import</h2>
