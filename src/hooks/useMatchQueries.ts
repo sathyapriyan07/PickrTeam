@@ -126,9 +126,15 @@ export async function fetchFromProviderProxy(params: {
     },
     body: JSON.stringify(params),
   });
-  const body = (await res.json()) as { data?: unknown; error?: string };
+  const rawBody = await res.text();
+  let body: { data?: unknown; error?: string } = {};
+  try {
+    body = JSON.parse(rawBody) as { data?: unknown; error?: string };
+  } catch {
+    if (res.ok) throw new Error('Provider proxy returned an invalid response.');
+  }
   if (!res.ok) {
-    throw new Error(body.error || `Provider request failed (${res.status})`);
+    throw new Error(body.error || rawBody.trim().slice(0, 300) || `Provider request failed (${res.status})`);
   }
   return body.data;
 }
